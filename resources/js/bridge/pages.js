@@ -30,6 +30,10 @@ export const pages = {
         page: () => import('../pages/user/DashboardPage.jsx'),
         mock: () => import('../mocks/dashboard-user.js'),
     },
+    'modul-c/analysis': {
+        page: () => import('../pages/modul-c/AnalysisPage.jsx'),
+        mock: () => import('../mocks/modul-c/analysis.js'),
+    },
     placeholder: {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),

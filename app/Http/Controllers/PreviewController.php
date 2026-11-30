@@ -7,6 +7,7 @@ use App\Livewire\Ksdas\Admin\DashboardLivewire as AdminDashboardLivewire;
 use App\Livewire\Ksdas\Admin\HakAksesLivewire;
 use App\Livewire\Ksdas\Admin\RiwayatLivewire;
 use App\Livewire\Ksdas\LoginLivewire;
+use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\PlaceholderLivewire;
 use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
 use App\Livewire\Ksdas\User\DashboardLivewire as UserDashboardLivewire;
@@ -62,6 +63,13 @@ class PreviewController extends Controller
         $title = 'Struktur Organisasi & Dokumen';
 
         return $this->reactPage($title, StrukturOrganisasiLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+    }
+
+    public function analysis(Request $request)
+    {
+        $title = 'Analisis';
+
+        return $this->reactPage($title, AnalysisLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
     }
 
     public function placeholder(Request $request)

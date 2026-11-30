@@ -38,12 +38,14 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/hak-akses', [PreviewController::class, 'hakAkses'])->name('hak-akses');
         Route::get('/riwayat', [PreviewController::class, 'riwayat'])->name('riwayat');
         Route::get('/struktur-organisasi', [PreviewController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');
+        Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
         Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis')->defaults('role', 'admin')->name('placeholder');
     });
 
     Route::name('preview.user.')->group(function () {
         Route::get('/dashboard', [PreviewController::class, 'userDashboard'])->name('dashboard');
         Route::get('/struktur-organisasi', [PreviewController::class, 'strukturOrganisasi'])->defaults('role', 'user')->name('struktur-organisasi');
+        Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'user')->name('analysis');
         Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis|spmi-ami|petunjuk')->defaults('role', 'user')->name('placeholder');
     });
 
