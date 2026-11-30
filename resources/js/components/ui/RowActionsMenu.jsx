@@ -1,0 +1,56 @@
+import { useState } from 'react';
+import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
+import Icon from '../icons/Icon';
+
+/**
+ * Tombol ⋮ + popover aksi baris (frame #5, "Ubah" / "Hapus").
+ * `actions`: [{ key, label, icon, tone?: 'danger', onSelect }]
+ */
+export default function RowActionsMenu({ label, actions }) {
+    const [open, setOpen] = useState(false);
+    const { refs: { setReference, setFloating }, floatingStyles, context } = useFloating({
+        open,
+        onOpenChange: setOpen,
+        placement: 'left-start',
+        strategy: 'fixed',
+        middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+        whileElementsMounted: autoUpdate,
+    });
+    const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'menu' })]);
+
+    return (
+        <>
+            <button
+                ref={setReference}
+                type="button"
+                aria-label={label}
+                title={label}
+                className="inline-flex size-7 items-center justify-center rounded-control-sm text-fg-ink hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+                {...getReferenceProps()}
+            >
+                <Icon name="kebab" size={16} />
+            </button>
+            {open ? (
+                <FloatingFocusManager context={context} modal={false}>
+                    <div ref={setFloating} style={floatingStyles} {...getFloatingProps()} className="z-50 flex w-[132px] flex-col rounded-control-sm border border-border-menu bg-surface p-1 shadow-popover">
+                        {actions.map((action) => (
+                            <button
+                                key={action.key}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                    setOpen(false);
+                                    action.onSelect();
+                                }}
+                                className={`flex h-8 items-center gap-2.5 rounded-[6px] px-3 text-left text-[13px] leading-none font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted ${action.tone === 'danger' ? 'text-danger-text' : 'text-menu-fg'}`}
+                            >
+                                {action.icon ? <Icon name={action.icon} size={14} /> : null}
+                                {action.label}
+                            </button>
+                        ))}
+                    </div>
+                </FloatingFocusManager>
+            ) : null}
+        </>
+    );
+}
