@@ -1,12 +1,15 @@
 import Panel from '../dashboard/Panel';
 import Button from '../ui/Button';
+import SelectField from '../ui/SelectField';
 
 /**
- * UI-C01 (US-1.1): checkbox prodi berbentuk chip. Pilihan baru berlaku setelah Generate.
- * `hint`: pesan singkat di samping tombol.
+ * UI-C01 (US-1.1): checkbox prodi berbentuk chip + dropdown jenis & tahun. Berlaku setelah Generate.
+ * `value`: { programIds, type, year }. `hint`: pesan singkat di samping tombol.
  */
-export default function ProdiFilterBar({ programs, selectedIds, onChange, onGenerate, onReset, hint }) {
-    const toggle = (id) => onChange(selectedIds.includes(id) ? selectedIds.filter((selectedId) => selectedId !== id) : [...selectedIds, id]);
+export default function ProdiFilterBar({ programs, typeOptions, yearOptions, value, onChange, onGenerate, onReset, hint }) {
+    const { programIds } = value;
+    const setField = (field) => (next) => onChange({ ...value, [field]: next });
+    const toggle = (id) => setField('programIds')(programIds.includes(id) ? programIds.filter((programId) => programId !== id) : [...programIds, id]);
 
     const onSubmit = (event) => {
         event.preventDefault();
@@ -14,12 +17,12 @@ export default function ProdiFilterBar({ programs, selectedIds, onChange, onGene
     };
 
     return (
-        <Panel as="form" onSubmit={onSubmit} aria-label="Filter prodi" className="px-[23px] py-5">
+        <Panel as="form" onSubmit={onSubmit} aria-label="Filter analisis" className="px-[23px] py-5">
             <fieldset>
                 <legend className="text-[17px] leading-[21px] font-bold text-fg">Filter prodi</legend>
                 <div className="mt-4 flex flex-wrap gap-2.5">
                     {programs.map((program) => {
-                        const checked = selectedIds.includes(program.id);
+                        const checked = programIds.includes(program.id);
 
                         return (
                             <label key={program.id} className="relative cursor-pointer">
@@ -34,8 +37,13 @@ export default function ProdiFilterBar({ programs, selectedIds, onChange, onGene
                 </div>
             </fieldset>
 
+            <div className="mt-4 grid max-w-[520px] grid-cols-2 gap-4">
+                <SelectField label="Jenis" value={value.type} onChange={setField('type')} options={typeOptions} placeholder="Pilih jenis" />
+                <SelectField label="Tahun" value={value.year} onChange={setField('year')} options={yearOptions} placeholder="Pilih tahun" />
+            </div>
+
             <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button type="submit" disabled={selectedIds.length === 0} className="min-w-[110px]">
+                <Button type="submit" className="min-w-[110px]">
                     Generate
                 </Button>
                 <Button variant="ghost" onClick={onReset} className="min-w-[80px]">

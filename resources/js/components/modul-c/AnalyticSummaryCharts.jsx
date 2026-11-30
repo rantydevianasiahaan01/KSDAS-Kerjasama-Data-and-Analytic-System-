@@ -28,7 +28,7 @@ export default function AnalyticSummaryCharts({ summary }) {
         return (
             <Panel className="flex min-h-[240px] flex-col items-center justify-center px-6 text-center">
                 <p className="text-[17px] font-bold text-fg">Belum ada naskah</p>
-                <p className="mt-2 text-[13px] leading-5 text-fg-muted">Prodi yang dipilih belum memiliki naskah kerja sama.</p>
+                <p className="mt-2 text-[13px] leading-5 text-fg-muted">Tidak ada naskah yang cocok dengan filter yang dipilih.</p>
             </Panel>
         );
     }
@@ -36,7 +36,7 @@ export default function AnalyticSummaryCharts({ summary }) {
     return (
         <>
             <section aria-label="Ringkasan naskah" className="grid grid-cols-4 gap-[17.5px]">
-                <SummaryCard label="Total naskah" value={summary.total} caption="Naskah prodi terpilih" barClass="bg-info" />
+                <SummaryCard label="Total naskah" value={summary.total} caption="Sesuai filter" barClass="bg-info" />
                 <SummaryCard label="Aktif" value={summary.active} caption="Berlaku lebih dari 30 hari" barClass="bg-success" />
                 <SummaryCard label="Akan berakhir" value={summary.expiring} caption="Berakhir dalam 30 hari" barClass="bg-warning" />
                 <SummaryCard label="Kedaluwarsa" value={summary.expired} caption="Masa berlaku sudah lewat" barClass="bg-danger" />
