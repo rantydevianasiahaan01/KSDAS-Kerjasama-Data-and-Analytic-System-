@@ -30,7 +30,7 @@ const documents = [
     { id: 4, type: 'MoU', title: 'Naskah contoh 4', partnerId: 2, partnerScope: 'internasional', startDate: '2023-06-01', endDate: '2028-06-01', programIds: ['informatika', 'teknik-elektro'] },
     { id: 5, type: 'MoU', title: 'Naskah contoh 5', partnerId: 3, partnerScope: 'lokal', startDate: '2022-08-15', endDate: '2026-12-20', programIds: ['manajemen-rekayasa', 'sistem-informasi'] },
     { id: 6, type: 'PKS', title: 'Naskah contoh 6', partnerId: 3, partnerScope: 'lokal', startDate: '2023-01-20', endDate: '2026-12-11', programIds: ['manajemen-rekayasa'] },
-    { id: 7, type: 'MoA', title: 'Naskah contoh 7', partnerId: 4, partnerScope: 'nasional', startDate: '2022-11-01', endDate: '2026-11-01', programIds: ['bioteknologi', 'teknik-bioproses'] },
+    { id: 7, type: 'PKS', title: 'Naskah contoh 7', partnerId: 4, partnerScope: 'nasional', startDate: '2022-11-01', endDate: '2026-11-01', programIds: ['bioteknologi', 'teknik-bioproses'] },
     { id: 8, type: 'IA', title: 'Naskah contoh 8', partnerId: 4, partnerScope: 'nasional', startDate: '2025-05-05', endDate: '2027-05-05', programIds: ['teknik-bioproses'] },
     { id: 9, type: 'MoU', title: 'Naskah contoh 9', partnerId: 5, partnerScope: 'nasional', startDate: '2025-07-01', endDate: '2029-07-01', programIds: ['teknik-metalurgi', 'teknik-elektro'] },
     { id: 10, type: 'PKS', title: 'Naskah contoh 10', partnerId: 5, partnerScope: 'nasional', startDate: '2025-09-12', endDate: '2028-09-12', programIds: ['teknik-metalurgi'] },
@@ -42,5 +42,8 @@ const documents = [
     { id: 16, type: 'IA', title: 'Naskah contoh 16', partnerId: 8, partnerScope: 'nasional', startDate: '2024-10-07', endDate: '2026-10-07', programIds: ['teknologi-komputer'] },
 ];
 
-/** `defaultProgramIds`: diisi prodi sendiri saat Kaprodi login; kosong = semua prodi. */
+/**
+ * `defaultProgramIds`: prodi yang otomatis tercentang (prodi sendiri saat Kaprodi login, dari sesi login/BE).
+ * Kosong = semua prodi sesuai otorisasi. Uji manual Kaprodi: isi sementara `['informatika']`, jangan di-commit.
+ */
 export default { layoutByRole, programs, documents, defaultProgramIds: [] };

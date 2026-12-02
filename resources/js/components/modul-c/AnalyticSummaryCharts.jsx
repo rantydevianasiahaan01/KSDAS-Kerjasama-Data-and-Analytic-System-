@@ -1,61 +1,90 @@
-import Panel, { PanelHeader } from '../dashboard/Panel';
-import { BarList } from '../ui/ProgressBar';
 import ColumnChart from './ColumnChart';
 
-function SummaryCard({ label, value, caption, barClass }) {
+/** Kartu ringkasan Figma Analisis: warna angka per status (Kedaluwarsa memang abu-abu di desain). */
+const CARDS = [
+    { key: 'total', label: 'Total naskah', valueClass: 'text-fg' },
+    { key: 'active', label: 'Aktif', valueClass: 'text-success' },
+    { key: 'expiring', label: 'Akan berakhir', valueClass: 'text-attention' },
+    { key: 'expired', label: 'Kedaluwarsa', valueClass: 'text-fg-body' },
+];
+
+/** Warna batang per jenis (Figma: MoU navy, PKS biru, IA biru keabuan). Jenis lain memakai warna batang utama. */
+const TYPE_FILL = { MoU: 'bg-bar', PKS: 'bg-info', IA: 'bg-connector' };
+
+const EMPTY_SUMMARY = { total: 0, active: 0, expiring: 0, expired: 0, byType: [], byYear: [] };
+
+const cardClass = 'flex min-w-0 flex-1 flex-col rounded-tile border border-border bg-surface px-6 py-5';
+
+function ChartPanel({ id, title, children }) {
     return (
-        <article className="rounded-card border border-border bg-surface px-[23px] pt-5 pb-4">
-            <h2 className="text-[14px] leading-none font-bold text-fg">{label}</h2>
-            <p className="mt-3 text-[36px] leading-none font-bold text-fg">{value}</p>
-            <p className="mt-2 text-[12px] leading-none text-fg-muted">{caption}</p>
-            <span aria-hidden="true" className={`mt-4 block h-[5px] rounded-full ${barClass}`} />
-        </article>
+        <section aria-labelledby={id} className={`${cardClass} gap-5`}>
+            <h2 id={id} className="text-[20px] leading-normal font-bold text-fg">
+                {title}
+            </h2>
+            {children}
+        </section>
     );
 }
 
-function ChartPanel({ id, title, subtitle, children }) {
+/**
+ * Bar horizontal per jenis (Figma: track 330×16 radius 8, isi tanpa radius sehingga ujung kanan persegi).
+ * Tidak memakai ui/ProgressBar karena isinya selalu membulat di kedua ujung.
+ */
+function TypeBars({ items }) {
+    const max = Math.max(...items.map((item) => item.value), 1);
+
     return (
-        <Panel aria-labelledby={id} className="px-[23px] pt-5 pb-6">
-            <PanelHeader id={id} title={title} subtitle={subtitle} />
-            <div className="mt-7">{children}</div>
-        </Panel>
+        <ul aria-label="Naskah per jenis" className="flex flex-col gap-[22px]">
+            {items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3">
+                    <span className="w-11 shrink-0 text-[16px] leading-normal font-medium text-fg-body">{item.label}</span>
+                    <div
+                        role="progressbar"
+                        aria-label={item.label}
+                        aria-valuemin={0}
+                        aria-valuemax={max}
+                        aria-valuenow={item.value}
+                        className="h-4 min-w-0 shrink basis-[330px] overflow-hidden rounded-lg bg-progress-track"
+                    >
+                        <div className={`h-full ${TYPE_FILL[item.id] ?? 'bg-bar'}`} style={{ width: `${(item.value / max) * 100}%` }} />
+                    </div>
+                    <span className="shrink-0 text-[16px] leading-normal font-bold text-fg">{item.value}</span>
+                </li>
+            ))}
+        </ul>
     );
 }
 
-/** UI-C02 (US-1.1): kartu ringkasan & grafik. `summary` dari summarizeDocuments() atau backend. */
-export default function AnalyticSummaryCharts({ summary }) {
-    if (summary.total === 0) {
-        return (
-            <Panel className="flex min-h-[240px] flex-col items-center justify-center px-6 text-center">
-                <p className="text-[17px] font-bold text-fg">Belum ada naskah</p>
-                <p className="mt-2 text-[13px] leading-5 text-fg-muted">Tidak ada naskah yang cocok dengan filter yang dipilih.</p>
-            </Panel>
-        );
-    }
-
+/**
+ * UI-C02 AnalyticSummaryCharts (US-1.1): 4 kartu ringkasan + grafik "Naskah per jenis" dan "Naskah per tahun"
+ * (Figma Analisis 785:2032). Bisa dipasang di Analisis maupun Beranda.
+ *
+ * Props:
+ * - summary: { total, active, expiring, expired, byType: {id,label,value}[], byYear: {id,label,value}[] }
+ *   hasil summarizeDocuments() di lib/modul-c/analytics.js atau ringkasan jadi dari backend.
+ *
+ * Contoh: <AnalyticSummaryCharts summary={summarizeDocuments(documents, filter)} />
+ */
+export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY }) {
     return (
-        <>
-            <section aria-label="Ringkasan naskah" className="grid grid-cols-4 gap-[17.5px]">
-                <SummaryCard label="Total naskah" value={summary.total} caption="Sesuai filter" barClass="bg-info" />
-                <SummaryCard label="Aktif" value={summary.active} caption="Berlaku lebih dari 30 hari" barClass="bg-success" />
-                <SummaryCard label="Akan berakhir" value={summary.expiring} caption="Berakhir dalam 30 hari" barClass="bg-warning" />
-                <SummaryCard label="Kedaluwarsa" value={summary.expired} caption="Masa berlaku sudah lewat" barClass="bg-danger" />
+        <div className="flex flex-col gap-6">
+            <section aria-label="Ringkasan naskah" className="flex gap-5">
+                {CARDS.map((card) => (
+                    <article key={card.key} className={`${cardClass} gap-1.5`}>
+                        <h2 className="text-[16px] leading-normal font-medium text-fg-body">{card.label}</h2>
+                        <p className={`text-[36px] leading-normal font-bold ${card.valueClass}`}>{summary[card.key]}</p>
+                    </article>
+                ))}
             </section>
 
-            <div className="mt-[17.5px] grid grid-cols-2 gap-[17.5px]">
-                <ChartPanel id="grafik-jenis" title="Naskah per jenis" subtitle="Jumlah naskah">
-                    <BarList label="Naskah per jenis" items={summary.byType} />
+            <div className="flex gap-5">
+                <ChartPanel id="grafik-jenis" title="Naskah per jenis">
+                    <TypeBars items={summary.byType} />
                 </ChartPanel>
-                <ChartPanel id="grafik-tahun" title="Naskah per tahun" subtitle="Berdasarkan tahun mulai berlaku">
+                <ChartPanel id="grafik-tahun" title="Naskah per tahun">
                     <ColumnChart label="Naskah per tahun" items={summary.byYear} />
                 </ChartPanel>
-                <ChartPanel id="grafik-status" title="Status berlaku" subtitle="Jumlah naskah">
-                    <BarList label="Status berlaku" items={summary.byStatus} />
-                </ChartPanel>
-                <ChartPanel id="grafik-mitra" title="Mitra per skop kerja sama" subtitle="Jumlah mitra, tiap mitra dihitung satu kali">
-                    <BarList label="Mitra per skop kerja sama" items={summary.partnersByScope} />
-                </ChartPanel>
             </div>
-        </>
+        </div>
     );
 }
