@@ -52,4 +52,4 @@ export const navigation = {
     ],
 };
 
-export const LOGOUT_HREF = '/login';
+export const LOGOUT_HREF = '/auth/logout';

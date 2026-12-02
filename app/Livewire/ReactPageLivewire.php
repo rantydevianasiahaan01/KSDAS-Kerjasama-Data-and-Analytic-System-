@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use Livewire\Component;
 
@@ -15,12 +16,33 @@ abstract class ReactPageLivewire extends Component
 {
     use WithComponentNameHelper;
 
+    /**
+     * Data pengguna terautentikasi dari CheckAuthMiddleware, disimpan di properti
+     * Livewire agar tetap tersedia saat komponen melakukan re-render via AJAX.
+     *
+     * @var array<string, mixed>
+     */
+    public array $authUser = [];
+
+    public function mount(): void
+    {
+        $auth = request()->attributes->get('auth');
+        if ($auth) {
+            $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
+            $this->authUser = [
+                'id' => $auth->id ?? null,
+                'name' => $auth->name ?? ($auth->username ?? 'Pengguna'),
+                'username' => $auth->username ?? null,
+                'role' => $isAdmin ? 'admin' : 'user',
+            ];
+        }
+    }
+
     /** Kunci halaman di resources/js/bridge/pages.js. */
     abstract protected function reactPage(): string;
 
     /**
-     * Props untuk halaman React. Fase 1 kosong sehingga React memakai mock;
-     * Fase 2 kirim data asli di sini (menimpa mock per kunci).
+     * Props untuk halaman React. Data backend dikirim di sini dan menimpa mock per kunci.
      *
      * @return array<string, mixed>
      */
@@ -31,9 +53,21 @@ abstract class ReactPageLivewire extends Component
 
     public function render()
     {
+        $props = $this->reactProps();
+
+        if ($this->authUser !== [] && ! isset($props['layout'])) {
+            $user = $this->authUser;
+            if (isset($props['role']) && is_string($props['role'])) {
+                $user['role'] = $props['role'];
+            }
+            $props['layout'] = [
+                'user' => $user,
+            ];
+        }
+
         return view('components.react-page', [
             'page' => $this->reactPage(),
-            'props' => $this->reactProps(),
+            'props' => $props,
         ]);
     }
 }

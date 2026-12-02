@@ -39,11 +39,11 @@ class AuthController extends Controller
     public function login()
     {
         $data = [
-            'title' => 'Login',
+            'title' => 'Masuk',
             'livewire' => LoginLivewire::getComponentName()
         ];
 
-        return view('pages.auth', $data);
+        return view('pages.auth-ksdas', $data);
     }
 
     public function loginQRCode()
