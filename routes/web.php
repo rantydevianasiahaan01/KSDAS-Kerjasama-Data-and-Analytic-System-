@@ -4,6 +4,7 @@ use App\Http\Controllers\AppController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GateController;
 use App\Http\Controllers\ModulC\LaporanTindakLanjutController;
+use App\Http\Controllers\ModulC\ModulCExportController;
 use App\Http\Controllers\PreviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,13 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     Route::get('/modul-c/laporan/{evidenceId}/unduh', [LaporanTindakLanjutController::class, 'download'])
         ->whereUuid('evidenceId')
         ->name('modul-c.laporan.unduh');
+
+    // Modul C (S4-04): ekspor Excel & template impor AMI. Pindahkan ke grup check.auth saat SSO dipakai.
+    Route::prefix('modul-c')->name('modul-c.')->group(function () {
+        Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
+        Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
+        Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
+    });
 
     Route::prefix('admin')->name('preview.admin.')->group(function () {
         Route::get('/dashboard', [PreviewController::class, 'adminDashboard'])->name('dashboard');

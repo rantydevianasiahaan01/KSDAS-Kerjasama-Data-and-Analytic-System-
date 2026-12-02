@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Http\Controllers\ModulC;
+
+use App\Http\Controllers\Controller;
+use App\Services\ModulC\AmiService;
+use App\Services\ModulC\ModulCExcelBuilder;
+use App\Services\ModulC\NaskahAnalyticsService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Unduh Excel Modul C (S4-04).
+ *
+ *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025
+ *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
+ *   GET /modul-c/ami/template
+ *
+ * Parameter kosong atau "Semua" = tanpa filter. Fase 1 (preview) memakai
+ * ?sebagai=<uuid user contoh> sebagai identitas: kaprodi otomatis dibatasi
+ * ke prodinya sendiri. Saat SSO dipakai, ganti actor() dengan pengguna login.
+ */
+class ModulCExportController extends Controller
+{
+    private const ALL = 'Semua';
+
+    public function naskah(Request $request, NaskahAnalyticsService $analytics, ModulCExcelBuilder $builder): StreamedResponse
+    {
+        $input = $this->validated($request, [
+            'prodi' => ['nullable', 'array', 'max:100'],
+            'prodi.*' => ['uuid'],
+            'jenis' => ['nullable', 'string', Rule::in([self::ALL, ...NaskahAnalyticsService::TYPES])],
+            'tahun' => ['nullable', 'string', 'regex:/^(Semua|(19|20)\d{2})$/'],
+        ]);
+        $actor = $this->actor($request);
+
+        $filter = [
+            'programIds' => array_values(array_unique($input['prodi'] ?? [])),
+            'type' => ($input['jenis'] ?? self::ALL) === self::ALL ? null : $input['jenis'],
+            'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
+        ];
+        if ($ownProdi = $this->restrictedProdi($actor)) {
+            $filter['programIds'] = [$ownProdi];
+        }
+
+        $now = now();
+        $documents = $analytics->documents();
+        $selected = $analytics->filter($documents, $filter);
+        $summary = $analytics->summarize($documents, $filter, $now);
+
+        $programNames = $filter['programIds'] === []
+            ? 'Semua prodi'
+            : DB::table('prodi')->whereIn('id', $filter['programIds'])->orderBy('name')->pluck('name')->implode(', ');
+        $filterLines = [
+            ['Prodi', $programNames ?: '-'],
+            ['Jenis', $filter['type'] ?? self::ALL],
+            ['Tahun mulai', $filter['year'] !== null ? (string) $filter['year'] : self::ALL],
+            ['Diunduh', $now->format('Y-m-d H:i')],
+        ];
+
+        $this->log($actor, 'EXCEL_NASKAH', $filter, count($selected));
+
+        return $this->download(
+            $builder->naskah($filterLines, $summary, $selected, fn (array $document) => $analytics->status($document, $now)),
+            'analisis-kerjasama-'.$now->format('Ymd-His').'.xlsx',
+        );
+    }
+
+    public function ami(Request $request, AmiService $ami, ModulCExcelBuilder $builder): StreamedResponse
+    {
+        $input = $this->validated($request, [
+            'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
+            'prodi' => ['nullable', 'uuid'],
+        ]);
+        $actor = $this->actor($request);
+
+        $prodiId = $this->restrictedProdi($actor) ?? ($input['prodi'] ?? null);
+        $academicYearId = isset($input['tahun_akademik']) ? (int) $input['tahun_akademik'] : null;
+        $rows = $ami->exportRows($academicYearId, $prodiId);
+
+        $this->log($actor, 'EXCEL_AMI', ['academicYearId' => $academicYearId, 'prodiId' => $prodiId], count($rows));
+
+        return $this->download($builder->ami($rows, $ami->indicators()), 'data-ami-'.now()->format('Ymd-His').'.xlsx');
+    }
+
+    public function amiTemplate(AmiService $ami, ModulCExcelBuilder $builder): StreamedResponse
+    {
+        $prodis = DB::table('prodi')->whereNotNull('kode')->orderBy('name')->get(['kode', 'name']);
+        $years = DB::table('academic_years')->orderBy('start_date')->get(['name']);
+
+        return $this->download($builder->amiTemplate($prodis, $years, $ami->indicators()), 'template-impor-ami.xlsx');
+    }
+
+    /**
+     * @param  array<string, mixed>  $rules
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, array $rules): array
+    {
+        $validator = Validator::make($request->query(), [...$rules, 'sebagai' => ['nullable', 'uuid']]);
+        abort_if($validator->fails(), 422, $validator->errors()->first());
+
+        return $validator->validated();
+    }
+
+    /**
+     * Fase 1: identitas dari ?sebagai=. Tanpa parameter = tidak dibatasi (mode preview).
+     *
+     * @return object{id: string, role: ?string, prodi_id: ?string}|null
+     */
+    private function actor(Request $request): ?object
+    {
+        $id = $request->query('sebagai');
+        if (! is_string($id) || ! Str::isUuid($id)) {
+            return null;
+        }
+
+        $actor = DB::table('users as u')
+            ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
+            ->where('u.id', $id)
+            ->first(['u.id', 'r.name as role', 'u.prodi_id']);
+        abort_if($actor === null, 422, 'Pengguna tidak ditemukan.');
+
+        return $actor;
+    }
+
+    /** Kaprodi hanya boleh mengunduh data prodinya sendiri. */
+    private function restrictedProdi(?object $actor): ?string
+    {
+        if ($actor?->role !== 'kaprodi') {
+            return null;
+        }
+        abort_if($actor->prodi_id === null, 403, 'Akun kaprodi belum terhubung ke prodi.');
+
+        return $actor->prodi_id;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function log(?object $actor, string $type, array $filters, int $rowCount): void
+    {
+        DB::table('export_logs')->insert([
+            'id' => (string) Str::uuid(),
+            'user_id' => $actor?->id,
+            'export_type' => $type,
+            'filters' => json_encode($filters),
+            'row_count' => $rowCount,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function download(Spreadsheet $spreadsheet, string $filename): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+}

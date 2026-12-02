@@ -25,11 +25,75 @@ class ModulCContohSeeder extends Seeder
         ['email' => 'dekan.contoh@example.com', 'role' => 'dekan'],
     ];
 
+    /** Prodi contoh: kode => [nama, jenjang, fakultas]. */
+    private const PRODI = [
+        'S1-IF' => ['S1 Informatika', 'S1', 'FITE'],
+        'S1-SI' => ['S1 Sistem Informasi', 'S1', 'FITE'],
+        'S1-TE' => ['S1 Teknik Elektro', 'S1', 'FITE'],
+        'S1-MR' => ['S1 Manajemen Rekayasa', 'S1', 'FTI'],
+        'S1-TM' => ['S1 Teknik Metalurgi', 'S1', 'FTI'],
+        'S1-BP' => ['S1 Teknik Bioproses', 'S1', 'FB'],
+        'S1-BT' => ['S1 Bioteknologi', 'S1', 'FB'],
+        'D4-TRPL' => ['D4 Teknologi Rekayasa Perangkat Lunak', 'D4', 'FV'],
+        'D3-TI' => ['D3 Teknologi Informasi', 'D3', 'FV'],
+        'D3-TK' => ['D3 Teknologi Komputer', 'D3', 'FV'],
+    ];
+
+    private const ACADEMIC_YEARS = [
+        ['2023/2024', '2023-08-01', '2024-07-31'],
+        ['2024/2025', '2024-08-01', '2025-07-31'],
+        ['2025/2026', '2025-08-01', '2026-07-31'],
+    ];
+
     public function run(): void
     {
+        $this->seedProdi();
+        $this->seedAcademicYears();
         $this->seedNaskah();
+        $this->seedNaskahProdi();
         $this->seedUsers();
         $this->seedComments();
+    }
+
+    private function seedProdi(): void
+    {
+        $added = 0;
+        foreach (self::PRODI as $kode => [$name, $jenjang, $faculty]) {
+            if (DB::table('prodi')->where('kode', $kode)->exists()) {
+                continue;
+            }
+            $facultyId = DB::table('faculties')->where('name', $faculty)->value('id');
+            if (! $facultyId) {
+                $facultyId = (string) Str::uuid();
+                DB::table('faculties')->insert(['id' => $facultyId, 'name' => $faculty]);
+            }
+            DB::table('prodi')->insert(['id' => (string) Str::uuid(), 'faculty_id' => $facultyId, 'name' => $name, 'kode' => $kode, 'jenjang' => $jenjang]);
+            $added++;
+        }
+
+        $this->command->info("Prodi contoh ditambahkan: {$added}.");
+    }
+
+    private function seedAcademicYears(): void
+    {
+        foreach (self::ACADEMIC_YEARS as [$name, $start, $end]) {
+            DB::table('academic_years')->insertOrIgnore(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $name === '2025/2026']);
+        }
+    }
+
+    /** Menghubungkan naskah contoh ke prodi (dilewati bila sudah terhubung). */
+    private function seedNaskahProdi(): void
+    {
+        $links = ['Naskah contoh MoU' => ['S1-IF', 'S1-SI'], 'Naskah contoh PKS' => ['S1-IF'], 'Naskah contoh IA (tanpa entri)' => ['D3-TI']];
+        foreach ($links as $judul => $kodes) {
+            $naskahId = DB::table('naskah')->where('judul', $judul)->value('naskah_id');
+            if (! $naskahId || DB::table('naskah_prodi')->where('naskah_id', $naskahId)->exists()) {
+                continue;
+            }
+            foreach ($kodes as $kode) {
+                DB::table('naskah_prodi')->insert(['naskah_id' => $naskahId, 'prodi_id' => DB::table('prodi')->where('kode', $kode)->value('id')]);
+            }
+        }
     }
 
     private function seedNaskah(): void
@@ -78,6 +142,10 @@ class ModulCContohSeeder extends Seeder
             ]);
             $added++;
         }
+
+        // Kaprodi contoh memimpin S1 Informatika (dipakai pembatasan ekspor S4-04).
+        DB::table('users')->where('email', 'kaprodi.contoh@example.com')->whereNull('prodi_id')
+            ->update(['prodi_id' => DB::table('prodi')->where('kode', 'S1-IF')->value('id')]);
 
         $this->command->info("User contoh ditambahkan: {$added}.");
     }
