@@ -8,6 +8,7 @@ use App\Livewire\Ksdas\Admin\HakAksesLivewire;
 use App\Livewire\Ksdas\Admin\RiwayatLivewire;
 use App\Livewire\Ksdas\LoginLivewire;
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
+use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Livewire\Ksdas\PlaceholderLivewire;
 use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
 use App\Livewire\Ksdas\User\DashboardLivewire as UserDashboardLivewire;
@@ -70,6 +71,13 @@ class PreviewController extends Controller
         $title = 'Analisis';
 
         return $this->reactPage($title, AnalysisLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+    }
+
+    public function benefitEvidence(Request $request)
+    {
+        $title = 'Bukti Manfaat';
+
+        return $this->reactPage($title, BenefitEvidenceLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
     }
 
     public function placeholder(Request $request)

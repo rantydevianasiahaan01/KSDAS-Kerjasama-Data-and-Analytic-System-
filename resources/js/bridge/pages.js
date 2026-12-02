@@ -34,6 +34,10 @@ export const pages = {
         page: () => import('../pages/modul-c/AnalysisPage.jsx'),
         mock: () => import('../mocks/modul-c/analysis.js'),
     },
+    'modul-c/benefit-evidence': {
+        page: () => import('../pages/modul-c/BenefitEvidencePage.jsx'),
+        mock: () => import('../mocks/modul-c/benefit-evidence.js'),
+    },
     placeholder: {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),
