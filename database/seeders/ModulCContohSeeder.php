@@ -3,22 +3,39 @@
 namespace Database\Seeders;
 
 use App\Models\BenefitModel;
+use App\Models\CommentModel;
 use App\Models\EvidenceFileModel;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Data contoh (fiktif) untuk mencoba Modul C di database lokal.
  * Sengaja tidak dipanggil DatabaseSeeder; jalankan manual:
  *   php artisan db:seed --class=ModulCContohSeeder
- * Aman dijalankan berulang: dilewati bila data contoh sudah ada.
+ * Aman dijalankan berulang: tiap bagian dilewati bila datanya sudah ada.
  */
 class ModulCContohSeeder extends Seeder
 {
+    /** User contoh untuk mencoba komentar sebelum login SSO dipakai (S4-03). */
+    private const USERS = [
+        ['email' => 'dosen.contoh@example.com', 'role' => 'dosen'],
+        ['email' => 'kaprodi.contoh@example.com', 'role' => 'kaprodi'],
+        ['email' => 'dekan.contoh@example.com', 'role' => 'dekan'],
+    ];
+
     public function run(): void
     {
+        $this->seedNaskah();
+        $this->seedUsers();
+        $this->seedComments();
+    }
+
+    private function seedNaskah(): void
+    {
         if (DB::table('mitra')->where('nama', 'Mitra Contoh A')->exists()) {
-            $this->command->info('Data contoh Modul C sudah ada, dilewati.');
+            $this->command->info('Naskah & manfaat contoh sudah ada, dilewati.');
 
             return;
         }
@@ -40,7 +57,58 @@ class ModulCContohSeeder extends Seeder
             $this->benefit($pks, 'FASILITAS', '2026-09-02', 'Contoh: peminjaman perangkat laboratorium dari Mitra Contoh A.');
         });
 
-        $this->command->info('Data contoh Modul C ditambahkan.');
+        $this->command->info('Naskah & manfaat contoh ditambahkan.');
+    }
+
+    private function seedUsers(): void
+    {
+        $added = 0;
+        foreach (self::USERS as $user) {
+            if (DB::table('users')->where('email', $user['email'])->exists()) {
+                continue;
+            }
+
+            DB::table('users')->insert([
+                'id' => (string) Str::uuid(),
+                'email' => $user['email'],
+                // Tidak dipakai untuk login (login lewat SSO); hanya mengisi kolom wajib.
+                'password_hash' => Hash::make(Str::random(40)),
+                'role_id' => DB::table('roles')->where('name', $user['role'])->value('id'),
+                'is_active' => true,
+            ]);
+            $added++;
+        }
+
+        $this->command->info("User contoh ditambahkan: {$added}.");
+    }
+
+    private function seedComments(): void
+    {
+        $pks = DB::table('naskah')->where('judul', 'Naskah contoh PKS')->value('naskah_id');
+        if (! $pks || CommentModel::where('naskah_id', $pks)->exists()) {
+            $this->command->info('Komentar contoh sudah ada atau naskah contoh belum ada, dilewati.');
+
+            return;
+        }
+
+        $dosen = DB::table('users')->where('email', 'dosen.contoh@example.com')->value('id');
+        $kaprodi = DB::table('users')->where('email', 'kaprodi.contoh@example.com')->value('id');
+
+        CommentModel::create([
+            'naskah_id' => $pks,
+            'user_id' => $dosen,
+            'content' => 'Contoh: tanggal berakhir di sistem berbeda dengan dokumen PDF.',
+            'status' => CommentModel::STATUS_DIBACA,
+            'dibaca_pada' => now(),
+        ]);
+        CommentModel::create([
+            'naskah_id' => $pks,
+            'user_id' => $kaprodi,
+            'content' => 'Contoh: prodi S1 Sistem Informasi belum tercantum sebagai pelaksana.',
+            'status' => CommentModel::STATUS_BARU,
+        ]);
+
+        $this->command->info('Komentar contoh ditambahkan.');
     }
 
     private function mitra(string $nama, string $skala, string $kategori): int
