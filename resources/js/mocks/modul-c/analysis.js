@@ -62,4 +62,11 @@ const documents = [
  * `defaultProgramIds`: prodi yang otomatis tercentang (prodi sendiri saat Kaprodi login, dari sesi login/BE).
  * Kosong = semua prodi sesuai otorisasi. Uji manual Kaprodi: isi sementara `[P.informatika]`, jangan di-commit.
  */
-export default { layoutByRole, programs, documents, defaultProgramIds: [] };
+export default {
+    layoutByRole,
+    programs,
+    documents,
+    defaultProgramIds: [],
+    // Data mock tidak ada di database, jadi tombol Export dimatikan (Livewire mengirim alamatnya bila DB siap).
+    exportUrl: null,
+};

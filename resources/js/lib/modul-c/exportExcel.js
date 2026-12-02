@@ -1,0 +1,65 @@
+import { ALL } from './analytics';
+
+/** Nama file cadangan bila server tidak mengirim nama di header Content-Disposition. */
+const FALLBACK_NAME = 'analisis-kerjasama.xlsx';
+
+/**
+ * Alamat ekspor Excel naskah sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, S4-04).
+ * `prodi[]` = UUID prodi terpilih; jenis/tahun "Semua" tidak dikirim (= tanpa filter).
+ */
+export function buildExportUrl(baseUrl, { programIds, type, year }) {
+    const params = new URLSearchParams();
+    programIds.forEach((id) => params.append('prodi[]', id));
+    if (type !== ALL) params.set('jenis', type);
+    if (year !== ALL) params.set('tahun', year);
+
+    const query = params.toString();
+    return query ? `${baseUrl}?${query}` : baseUrl;
+}
+
+function fileNameFrom(disposition) {
+    if (!disposition) return FALLBACK_NAME;
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    if (encoded) return decodeURIComponent(encoded[1]);
+    const plain = /filename="?([^";]+)"?/i.exec(disposition);
+    return plain ? plain[1] : FALLBACK_NAME;
+}
+
+/** Pesan error dari Laravel (JSON { message }) bila ada. */
+async function errorMessage(response) {
+    try {
+        const body = await response.json();
+        if (body?.message) return body.message;
+    } catch {
+        // Bukan JSON (mis. halaman error HTML).
+    }
+    return `Server menolak permintaan (HTTP ${response.status}).`;
+}
+
+/**
+ * Ambil file .xlsx dari server lalu unduh di browser.
+ * Mengembalikan nama file; melempar Error berisi pesan yang siap ditampilkan bila gagal.
+ */
+export async function downloadExcel(url) {
+    let response;
+    try {
+        // Accept JSON agar error Laravel (mis. 422 filter tidak valid) dikirim sebagai { message }.
+        response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    } catch {
+        throw new Error('Tidak dapat terhubung ke server. Coba lagi.');
+    }
+    if (!response.ok) throw new Error(await errorMessage(response));
+
+    const name = fileNameFrom(response.headers.get('Content-Disposition'));
+    const href = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // Beri waktu browser memulai unduhan sebelum alamat sementara dilepas.
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+
+    return name;
+}

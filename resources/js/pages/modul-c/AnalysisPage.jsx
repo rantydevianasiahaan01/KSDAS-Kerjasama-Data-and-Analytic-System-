@@ -5,6 +5,7 @@ import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import ProdiFilterBar from '../../components/modul-c/ProdiFilterBar';
 import { useToast } from '../../components/ui/Toast';
 import { emptyFilter, summarizeDocuments, typeOptions, yearOptions } from '../../lib/modul-c/analytics';
+import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 
 /**
  * Tab halaman Analisis (Figma 785:2032). Tab "SPMI / AMI" belum dipasang: menyusul di US-3.2/3.5 (Sprint 5)
@@ -12,15 +13,27 @@ import { emptyFilter, summarizeDocuments, typeOptions, yearOptions } from '../..
  */
 const TABS = [{ id: 'data-kerja-sama', label: 'Data Kerja Sama' }];
 
-function AnalysisContent({ title, programs, documents, defaultProgramIds }) {
+function AnalysisContent({ title, programs, documents, defaultProgramIds, exportUrl }) {
     const toast = useToast();
     const [filter, setFilter] = useState(() => emptyFilter(defaultProgramIds));
     const [activeTab, setActiveTab] = useState(TABS[0].id);
+    const [exporting, setExporting] = useState(false);
+    const summary = summarizeDocuments(documents, filter);
 
-    // Fase 1: simulasi. S4-04 menggantinya dengan ekspor .xlsx sesuai filter aktif lewat Livewire.
-    const exportExcel = () => {
-        console.info('[ksdas] export excel analisis (mock)', filter);
-        toast.show('Export Excel sesuai filter aktif (simulasi). Unduhan .xlsx menyusul di S4-04.');
+    // Tanpa exportUrl = data mock (tidak ada di database), jadi isi file tidak akan sama dengan layar.
+    const exportBlocked = !exportUrl ? 'Ekspor Excel butuh data dari database.' : summary.total === 0 ? 'Tidak ada naskah sesuai filter untuk diekspor.' : '';
+
+    // S4-04: unduh .xlsx sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
+    const exportExcel = async () => {
+        setExporting(true);
+        try {
+            const name = await downloadExcel(buildExportUrl(exportUrl, filter));
+            toast.show(`File ${name} diunduh.`);
+        } catch (error) {
+            toast.show(`Ekspor gagal: ${error.message}`);
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
@@ -30,7 +43,7 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds }) {
                     <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
                     <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
                 </div>
-                <ExportExcelButton onExport={exportExcel} />
+                <ExportExcelButton onExport={exportExcel} loading={exporting} disabled={exportBlocked !== ''} disabledReason={exportBlocked} />
             </header>
 
             <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} yearOptions={yearOptions(documents)} value={filter} onChange={setFilter} />
@@ -57,19 +70,23 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds }) {
             </div>
 
             <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
-                <AnalyticSummaryCharts summary={summarizeDocuments(documents, filter)} />
+                <AnalyticSummaryCharts summary={summary} />
             </div>
         </div>
     );
 }
 
-/** Halaman Analisis Modul C (US-1.1), dipakai admin & user. `defaultProgramIds`: prodi Kaprodi dari sesi login (menyusul dari BE). */
-export default function AnalysisPage({ layout, layoutByRole, role, title, programs = [], documents = [], defaultProgramIds = [] }) {
+/**
+ * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user.
+ * `defaultProgramIds`: prodi Kaprodi dari sesi login (menyusul dari BE).
+ * `exportUrl`: alamat ekspor Excel dari AnalysisLivewire; null saat memakai data mock.
+ */
+export default function AnalysisPage({ layout, layoutByRole, role, title, programs = [], documents = [], defaultProgramIds = [], exportUrl = null }) {
     const frame = layout ?? layoutByRole[role];
 
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
-            <AnalysisContent title={title} programs={programs} documents={documents} defaultProgramIds={defaultProgramIds} />
+            <AnalysisContent title={title} programs={programs} documents={documents} defaultProgramIds={defaultProgramIds} exportUrl={exportUrl} />
         </AppLayout>
     );
 }

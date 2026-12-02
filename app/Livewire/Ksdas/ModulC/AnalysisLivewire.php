@@ -14,6 +14,7 @@ use Throwable;
  * Props ke React (resources/js/pages/modul-c/AnalysisPage.jsx):
  *   programs  : [{ id: uuid, name }]   daftar prodi untuk filter Fakultas/Prodi
  *   documents : bentuk NaskahAnalyticsService::documents()
+ *   exportUrl : alamat ekspor Excel (route modul-c.ekspor.naskah, S4-04)
  * Bila database belum siap (tabel belum ada atau prodi kosong), hanya role & title
  * yang dikirim sehingga React memakai data mock.
  */
@@ -36,6 +37,8 @@ class AnalysisLivewire extends RoleScopedLivewire
             ...$props,
             'programs' => $this->programs(),
             'documents' => app(NaskahAnalyticsService::class)->documents(),
+            // Alamat relatif agar unduhan selalu ke host yang sama dengan halaman.
+            'exportUrl' => route('modul-c.ekspor.naskah', [], false),
         ];
     }
 
