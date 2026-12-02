@@ -1,0 +1,333 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/inter';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.jsx';
+
+/* Dark mode berbasis class (K-2): <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens KSDAS — nilai diambil dari file Figma (lihat docs/DESIGN.md § 2).
+ * Komponen hanya boleh memakai utilitas token (bg-surface, text-fg, ...), bukan hex.
+ * `.light` / `.dark` juga bisa dipasang pada elemen untuk memaksa tema di cakupan itu.
+ */
+:root,
+.light {
+    /* Permukaan */
+    --ksdas-bg: #f3f0e8;
+    --ksdas-surface: #ffffff;
+    --ksdas-surface-muted: #f1f5f9;
+    --ksdas-surface-selected: #dde5f2;
+
+    /* Merek */
+    --ksdas-sidebar: #122b54;
+    --ksdas-hero: #122b54;
+    --ksdas-primary: #112b55;
+    --ksdas-primary-border: #112b55;
+    --ksdas-on-primary: #ffffff;
+    --ksdas-on-primary-muted: #d6dce8;
+    --ksdas-on-primary-subtle: #aeb9ce;
+    --ksdas-highlight: #ffc542;
+
+    /* Teks */
+    --ksdas-fg: #122b54;
+    --ksdas-fg-ink: #000000;
+    --ksdas-fg-muted: #4a5568;
+    --ksdas-fg-subtle: #64748b;
+    --ksdas-fg-label: #263650;
+    --ksdas-fg-body: #334155;
+    --ksdas-link: #2f5fb3;
+    --ksdas-icon: #122b54;
+
+    /* Menu (dropdown, popover) */
+    --ksdas-menu-fg: #1e293b;
+    --ksdas-menu-icon: #475569;
+
+    /* Garis */
+    --ksdas-border: #d9d3c7;
+    --ksdas-border-strong: #122b54;
+    --ksdas-border-input: #b9b3a3;
+    --ksdas-border-soft: #e3ded0;
+    --ksdas-border-menu: #e2e8f0;
+    --ksdas-divider: #eee9df;
+
+    /* Status */
+    --ksdas-success: #1e8e5a;
+    --ksdas-success-strong: #16a34a;
+    --ksdas-danger: #c62828;
+    --ksdas-danger-strong: #ff3b3b;
+    --ksdas-danger-text: #dc2626;
+    --ksdas-danger-soft: #fdecec;
+    --ksdas-danger-icon-bg: #f8d4d4;
+    --ksdas-danger-badge: #c62828;
+    --ksdas-info: #2f5fb3;
+    --ksdas-info-track: #dce6f7;
+    --ksdas-warning: #b36b00;
+    --ksdas-warning-icon: #b36b00;
+    --ksdas-warning-soft: #fff6e3;
+    --ksdas-warning-icon-bg: #ffe8b8;
+    --ksdas-attention: #ea580c;
+    --ksdas-notify: #dc2626;
+
+    /* Badge */
+    --ksdas-badge-active-bg: #e3f4ea;
+    --ksdas-badge-active-fg: #0f5132;
+    --ksdas-badge-inactive-bg: #fbe4e4;
+    --ksdas-badge-inactive-fg: #7a1f1f;
+    --ksdas-badge-valid-bg: #dcfce7;
+    --ksdas-badge-valid-fg: #15803d;
+    --ksdas-badge-event-bg: #e0f2fe;
+    --ksdas-badge-event-fg: #122d53;
+
+    /* Data viz */
+    --ksdas-track: #e8e3d8;
+    --ksdas-progress-track: #ece8de;
+    --ksdas-bar: #122b54;
+    --ksdas-map-surface: rgb(143 163 199 / 0.25);
+    --ksdas-map-border: #8fa3c7;
+    --ksdas-avatar: #112b55;
+
+    /* Akses Cepat (Beranda User) */
+    --ksdas-qa-primary: #122b54;
+    --ksdas-qa-tile: #f4f0e9;
+
+    /* Diagram alur MoU → PKS → IA */
+    --ksdas-flow-node: #17304f;
+    --ksdas-flow-node-fg: #d5deee;
+    --ksdas-flow-pill-bg: #dce6fa;
+    --ksdas-flow-pill-fg: #2b55b5;
+    --ksdas-flow-soft: #b9cceb;
+    --ksdas-flow-soft-fg: #19336c;
+    --ksdas-flow-card: #fffefb;
+    --ksdas-flow-ia-pill-bg: #17304f;
+    --ksdas-flow-ia-pill-fg: #b9cceb;
+    --ksdas-connector: #8e9bb4;
+
+    /* Struktur organisasi (4 level) */
+    --ksdas-org-1: #15305a;
+    --ksdas-org-2: #284e8a;
+    --ksdas-org-3: #4b79c1;
+    --ksdas-org-4: #9ab7e4;
+    --ksdas-org-on: #ffffff;
+    --ksdas-org-eyebrow: #bfd2ea;
+    --ksdas-org-4-fg: #003476;
+    --ksdas-org-chip: #ffffff;
+    --ksdas-org-line: #000000;
+
+    /* Shadow (sama di light & dark sesuai Figma) */
+    --ksdas-shadow-menu: 0 4px 12px rgb(0 0 0 / 0.12);
+    --ksdas-shadow-popover: 0 8px 20px rgb(15 23 42 / 0.12);
+}
+
+.dark {
+    --ksdas-bg: #101722;
+    --ksdas-surface: #1b2738;
+    --ksdas-surface-muted: #26364c;
+    --ksdas-surface-selected: #30496b;
+
+    --ksdas-sidebar: #112b55;
+    --ksdas-hero: #193455;
+    --ksdas-primary: #315d96;
+    --ksdas-primary-border: #607b9f;
+    --ksdas-on-primary: #f2f6fc;
+    --ksdas-on-primary-muted: #b8c6da;
+    --ksdas-on-primary-subtle: #aebed5;
+    --ksdas-highlight: #ffc542;
+
+    --ksdas-fg: #e4ecf7;
+    --ksdas-fg-ink: #ffffff;
+    --ksdas-fg-muted: #b3c0d3;
+    --ksdas-fg-subtle: #a6b5ca;
+    --ksdas-fg-label: #d4e0f0;
+    --ksdas-fg-body: #d4e0f0;
+    --ksdas-link: #8ab6ff;
+    --ksdas-icon: #a1c4f5;
+
+    --ksdas-menu-fg: #e4ecf7;
+    --ksdas-menu-icon: #b3c0d3;
+
+    --ksdas-border: #344458;
+    --ksdas-border-strong: #607b9f;
+    --ksdas-border-input: #3b4b61;
+    --ksdas-border-soft: #3b4b61;
+    --ksdas-border-menu: #3b4b61;
+    --ksdas-divider: #344458;
+
+    --ksdas-success: #52ca90;
+    --ksdas-success-strong: #4bd281;
+    --ksdas-danger: #f07780;
+    --ksdas-danger-strong: #d93f4b;
+    --ksdas-danger-text: #ff878e;
+    --ksdas-danger-soft: #3a232c;
+    --ksdas-danger-icon-bg: #5c303c;
+    --ksdas-danger-badge: #c62828;
+    --ksdas-info: #8ab6ff;
+    --ksdas-info-track: #32435c;
+    --ksdas-warning: #99600c;
+    --ksdas-warning-icon: #f4bf68;
+    --ksdas-warning-soft: #352c20;
+    --ksdas-warning-icon-bg: #59411f;
+    --ksdas-attention: #ffb16e;
+    --ksdas-notify: #ff878e;
+
+    --ksdas-badge-active-bg: #163d31;
+    --ksdas-badge-active-fg: #7ddeae;
+    --ksdas-badge-inactive-bg: #472a32;
+    --ksdas-badge-inactive-fg: #ffa4aa;
+    --ksdas-badge-valid-bg: #163d31;
+    --ksdas-badge-valid-fg: #7ddeae;
+    --ksdas-badge-event-bg: #30496b;
+    --ksdas-badge-event-fg: #a5c9ff;
+
+    --ksdas-track: #344458;
+    --ksdas-progress-track: #344458;
+    --ksdas-bar: #a1c4f5;
+    --ksdas-map-surface: rgb(96 123 163 / 0.25);
+    --ksdas-map-border: #607ba3;
+    --ksdas-avatar: #a1c4f5;
+
+    --ksdas-qa-primary: #234675;
+    --ksdas-qa-tile: #223047;
+
+    --ksdas-flow-node: #315d96;
+    --ksdas-flow-node-fg: #c4d2e6;
+    --ksdas-flow-pill-bg: #30496b;
+    --ksdas-flow-pill-fg: #a5c9ff;
+    --ksdas-flow-soft: #355681;
+    --ksdas-flow-soft-fg: #c6dbff;
+    --ksdas-flow-card: #1b2738;
+    --ksdas-flow-ia-pill-bg: #a1c4f5;
+    --ksdas-flow-ia-pill-fg: #355681;
+    --ksdas-connector: #8e9bb4;
+
+    --ksdas-org-1: #193455;
+    --ksdas-org-2: #30496b;
+    --ksdas-org-3: #355681;
+    --ksdas-org-4: #1b2738;
+    --ksdas-org-on: #f2f6fc;
+    --ksdas-org-eyebrow: #b8c6da;
+    --ksdas-org-4-fg: #a5c9ff;
+    --ksdas-org-chip: #30496b;
+    --ksdas-org-line: #8e9bb4;
+}
+
+@theme inline {
+    --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-inter: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --breakpoint-laptop: 80rem; /* 1280px */
+    --breakpoint-desktop: 90rem; /* 1440px — ukuran acuan Figma */
+    --breakpoint-wide: 100rem; /* 1600px */
+
+    --color-bg: var(--ksdas-bg);
+    --color-surface: var(--ksdas-surface);
+    --color-surface-muted: var(--ksdas-surface-muted);
+    --color-surface-selected: var(--ksdas-surface-selected);
+    --color-sidebar: var(--ksdas-sidebar);
+    --color-hero: var(--ksdas-hero);
+    --color-primary: var(--ksdas-primary);
+    --color-primary-border: var(--ksdas-primary-border);
+    --color-on-primary: var(--ksdas-on-primary);
+    --color-on-primary-muted: var(--ksdas-on-primary-muted);
+    --color-on-primary-subtle: var(--ksdas-on-primary-subtle);
+    --color-highlight: var(--ksdas-highlight);
+    --color-fg: var(--ksdas-fg);
+    --color-fg-ink: var(--ksdas-fg-ink);
+    --color-fg-muted: var(--ksdas-fg-muted);
+    --color-fg-subtle: var(--ksdas-fg-subtle);
+    --color-fg-label: var(--ksdas-fg-label);
+    --color-fg-body: var(--ksdas-fg-body);
+    --color-link: var(--ksdas-link);
+    --color-icon: var(--ksdas-icon);
+    --color-menu-fg: var(--ksdas-menu-fg);
+    --color-menu-icon: var(--ksdas-menu-icon);
+    --color-border: var(--ksdas-border);
+    --color-border-strong: var(--ksdas-border-strong);
+    --color-border-input: var(--ksdas-border-input);
+    --color-border-soft: var(--ksdas-border-soft);
+    --color-border-menu: var(--ksdas-border-menu);
+    --color-divider: var(--ksdas-divider);
+    --color-success: var(--ksdas-success);
+    --color-success-strong: var(--ksdas-success-strong);
+    --color-danger: var(--ksdas-danger);
+    --color-danger-strong: var(--ksdas-danger-strong);
+    --color-danger-text: var(--ksdas-danger-text);
+    --color-danger-soft: var(--ksdas-danger-soft);
+    --color-danger-icon-bg: var(--ksdas-danger-icon-bg);
+    --color-danger-badge: var(--ksdas-danger-badge);
+    --color-info: var(--ksdas-info);
+    --color-info-track: var(--ksdas-info-track);
+    --color-warning: var(--ksdas-warning);
+    --color-warning-icon: var(--ksdas-warning-icon);
+    --color-warning-soft: var(--ksdas-warning-soft);
+    --color-warning-icon-bg: var(--ksdas-warning-icon-bg);
+    --color-attention: var(--ksdas-attention);
+    --color-notify: var(--ksdas-notify);
+    --color-badge-active-bg: var(--ksdas-badge-active-bg);
+    --color-badge-active-fg: var(--ksdas-badge-active-fg);
+    --color-badge-inactive-bg: var(--ksdas-badge-inactive-bg);
+    --color-badge-inactive-fg: var(--ksdas-badge-inactive-fg);
+    --color-badge-valid-bg: var(--ksdas-badge-valid-bg);
+    --color-badge-valid-fg: var(--ksdas-badge-valid-fg);
+    --color-badge-event-bg: var(--ksdas-badge-event-bg);
+    --color-badge-event-fg: var(--ksdas-badge-event-fg);
+    --color-track: var(--ksdas-track);
+    --color-progress-track: var(--ksdas-progress-track);
+    --color-bar: var(--ksdas-bar);
+    --color-map-surface: var(--ksdas-map-surface);
+    --color-map-border: var(--ksdas-map-border);
+    --color-avatar: var(--ksdas-avatar);
+    --color-qa-primary: var(--ksdas-qa-primary);
+    --color-qa-tile: var(--ksdas-qa-tile);
+    --color-flow-node: var(--ksdas-flow-node);
+    --color-flow-node-fg: var(--ksdas-flow-node-fg);
+    --color-flow-pill-bg: var(--ksdas-flow-pill-bg);
+    --color-flow-pill-fg: var(--ksdas-flow-pill-fg);
+    --color-flow-soft: var(--ksdas-flow-soft);
+    --color-flow-soft-fg: var(--ksdas-flow-soft-fg);
+    --color-flow-card: var(--ksdas-flow-card);
+    --color-flow-ia-pill-bg: var(--ksdas-flow-ia-pill-bg);
+    --color-flow-ia-pill-fg: var(--ksdas-flow-ia-pill-fg);
+    --color-connector: var(--ksdas-connector);
+    --color-org-1: var(--ksdas-org-1);
+    --color-org-2: var(--ksdas-org-2);
+    --color-org-3: var(--ksdas-org-3);
+    --color-org-4: var(--ksdas-org-4);
+    --color-org-on: var(--ksdas-org-on);
+    --color-org-eyebrow: var(--ksdas-org-eyebrow);
+    --color-org-4-fg: var(--ksdas-org-4-fg);
+    --color-org-chip: var(--ksdas-org-chip);
+    --color-org-line: var(--ksdas-org-line);
+
+    --radius-map: 6px;
+    --radius-control-sm: 8px;
+    --radius-control: 10px;
+    --radius-tile: 12px;
+    --radius-item: 14px;
+    --radius-dialog: 16px;
+    --radius-table: 20px;
+    --radius-card: 22px;
+    --radius-hero: 28px;
+
+    --shadow-menu: var(--ksdas-shadow-menu);
+    --shadow-popover: var(--ksdas-shadow-popover);
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-bg font-sans text-fg antialiased;
+    }
+}

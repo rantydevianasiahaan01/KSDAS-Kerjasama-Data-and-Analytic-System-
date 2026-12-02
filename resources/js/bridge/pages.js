@@ -1,0 +1,37 @@
+/**
+ * Registri halaman React. Kunci = nilai ReactPageLivewire::reactPage().
+ * `mock` hanya untuk Fase 1; hapus setelah Livewire mengirim data asli.
+ */
+export const pages = {
+    'dev/tokens': {
+        page: () => import('../pages/dev/TokensPage.jsx'),
+        mock: () => import('../config/design-tokens.js'),
+    },
+    'auth/login': {
+        page: () => import('../pages/auth/LoginPage.jsx'),
+    },
+    'admin/dashboard': {
+        page: () => import('../pages/admin/DashboardPage.jsx'),
+        mock: () => import('../mocks/dashboard-admin.js'),
+    },
+    'admin/hak-akses': {
+        page: () => import('../pages/admin/HakAksesPage.jsx'),
+        mock: () => import('../mocks/users-access.js'),
+    },
+    'admin/riwayat': {
+        page: () => import('../pages/admin/RiwayatPage.jsx'),
+        mock: () => import('../mocks/audit-log.js'),
+    },
+    'struktur-organisasi': {
+        page: () => import('../pages/StrukturOrganisasiPage.jsx'),
+        mock: () => import('../mocks/org-structure.js'),
+    },
+    'user/dashboard': {
+        page: () => import('../pages/user/DashboardPage.jsx'),
+        mock: () => import('../mocks/dashboard-user.js'),
+    },
+    placeholder: {
+        page: () => import('../pages/PlaceholderPage.jsx'),
+        mock: () => import('../mocks/layout.js'),
+    },
+};

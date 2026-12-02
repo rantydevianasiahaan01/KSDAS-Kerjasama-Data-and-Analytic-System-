@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Livewire\Dev\TokensLivewire;
+use App\Livewire\Ksdas\Admin\DashboardLivewire as AdminDashboardLivewire;
+use App\Livewire\Ksdas\Admin\HakAksesLivewire;
+use App\Livewire\Ksdas\Admin\RiwayatLivewire;
+use App\Livewire\Ksdas\LoginLivewire;
+use App\Livewire\Ksdas\PlaceholderLivewire;
+use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
+use App\Livewire\Ksdas\User\DashboardLivewire as UserDashboardLivewire;
+use Illuminate\Http\Request;
+
+/**
+ * Fase 1: route preview halaman React (tanpa auth dan tanpa database).
+ */
+class PreviewController extends Controller
+{
+    /** Judul halaman placeholder per slug (K-3). */
+    private const PLACEHOLDERS = [
+        'mou' => 'MoU',
+        'pks' => 'PKS',
+        'ia' => 'IA',
+        'analisis' => 'Analisis',
+        'spmi-ami' => 'SPMI & AMI',
+        'petunjuk' => 'Petunjuk',
+    ];
+
+    public function tokens()
+    {
+        return $this->reactPage('Design Tokens', TokensLivewire::getComponentName());
+    }
+
+    public function login()
+    {
+        return $this->reactPage('Masuk', LoginLivewire::getComponentName());
+    }
+
+    public function adminDashboard()
+    {
+        return $this->reactPage('Beranda', AdminDashboardLivewire::getComponentName());
+    }
+
+    public function hakAkses()
+    {
+        return $this->reactPage('Hak Akses', HakAksesLivewire::getComponentName());
+    }
+
+    public function riwayat()
+    {
+        return $this->reactPage('Riwayat', RiwayatLivewire::getComponentName());
+    }
+
+    public function userDashboard()
+    {
+        return $this->reactPage('Beranda', UserDashboardLivewire::getComponentName());
+    }
+
+    public function strukturOrganisasi(Request $request)
+    {
+        $title = 'Struktur Organisasi & Dokumen';
+
+        return $this->reactPage($title, StrukturOrganisasiLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+    }
+
+    public function placeholder(Request $request)
+    {
+        // Ambil per nama: parameter default (role) dan URI (slug) tidak dijamin berurutan.
+        $role = (string) $request->route('role');
+        $slug = (string) $request->route('slug');
+        abort_unless(isset(self::PLACEHOLDERS[$slug]), 404);
+        $title = self::PLACEHOLDERS[$slug];
+
+        return $this->reactPage($title, PlaceholderLivewire::getComponentName(), ['role' => $role, 'title' => $title]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function reactPage(string $title, string $livewire, array $params = [])
+    {
+        return view('pages.react', [
+            'title' => $title,
+            'livewire' => $livewire,
+            'params' => $params,
+        ]);
+    }
+}
