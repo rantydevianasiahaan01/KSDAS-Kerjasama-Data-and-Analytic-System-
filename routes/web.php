@@ -3,6 +3,7 @@
 use App\Http\Controllers\AppController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GateController;
+use App\Http\Controllers\ModulC\LaporanTindakLanjutController;
 use App\Http\Controllers\PreviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,11 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     // Fase 1 (frontend React + mock): preview tanpa auth dan tanpa database.
     Route::get('/dev/tokens', [PreviewController::class, 'tokens'])->name('preview.tokens');
     Route::get('/login', [PreviewController::class, 'login'])->name('preview.login');
+
+    // Modul C (US-2.15): unduh PDF laporan tindak lanjut. Pindahkan ke grup check.auth saat SSO dipakai.
+    Route::get('/modul-c/laporan/{evidenceId}/unduh', [LaporanTindakLanjutController::class, 'download'])
+        ->whereUuid('evidenceId')
+        ->name('modul-c.laporan.unduh');
 
     Route::prefix('admin')->name('preview.admin.')->group(function () {
         Route::get('/dashboard', [PreviewController::class, 'adminDashboard'])->name('dashboard');
