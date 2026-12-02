@@ -44,6 +44,8 @@ export function documentStatus(document, now = new Date()) {
 
 /**
  * Ringkasan naskah sesuai filter (US-1.1). `programIds` kosong = semua prodi; tahun = tahun mulai berlaku.
+ * `documents`: [{ id, type, startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD'|null, programIds: uuid[] }],
+ * bentuk NaskahAnalyticsService::documents() di BE (field lain diabaikan). Aturan hitung di BE harus sama.
  * Naskah lintas prodi masuk bila salah satu prodinya terpilih, dan dihitung satu kali
  * di total gabungan. Rentang tahun memakai seluruh data agar sumbu tetap saat filter berubah.
  */
