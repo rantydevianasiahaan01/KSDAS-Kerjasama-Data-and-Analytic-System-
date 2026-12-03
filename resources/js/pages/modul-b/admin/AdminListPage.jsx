@@ -1,0 +1,15 @@
+import '../../../../css/modul-b.css';
+import AppLayout from '../../../components/layout/AppLayout';
+import NaskahListPage from '../../../components/naskah/NaskahListPage';
+
+/**
+ * Modul B — Daftar naskah Admin (/admin/{mou,pks}). `type` dari mock (Fase 1) atau Livewire (Fase 2).
+ * Figma MoU 2001:6/2001:44 dst.; PKS 2001:4576 dst.
+ */
+export default function AdminListPage({ type, layout, items, asOf, options }) {
+    return (
+        <AppLayout role="admin" user={layout.user} notifications={layout.notifications}>
+            <NaskahListPage type={type} items={items} asOf={asOf} options={options} detailBase={`/admin/${type}`} />
+        </AppLayout>
+    );
+}
