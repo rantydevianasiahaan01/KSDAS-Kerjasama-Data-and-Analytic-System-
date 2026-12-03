@@ -55,6 +55,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
         Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'admin')->name('benefit-evidence');
         Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'admin')->name('naskah-comments');
+        Route::get('/spmi-ami', [PreviewController::class, 'spmiAmi'])->defaults('role', 'admin')->name('spmi-ami');
         Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis')->defaults('role', 'admin')->name('placeholder');
     });
 

@@ -42,6 +42,10 @@ export const pages = {
         page: () => import('../pages/modul-c/NaskahCommentsPage.jsx'),
         mock: () => import('../mocks/modul-c/naskah-comments.js'),
     },
+    'modul-c/ami-import': {
+        page: () => import('../pages/modul-c/AmiImportPage.jsx'),
+        mock: () => import('../mocks/modul-c/ami-import.js'),
+    },
     placeholder: {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),

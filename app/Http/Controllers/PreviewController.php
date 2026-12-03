@@ -7,6 +7,7 @@ use App\Livewire\Ksdas\Admin\DashboardLivewire as AdminDashboardLivewire;
 use App\Livewire\Ksdas\Admin\HakAksesLivewire;
 use App\Livewire\Ksdas\Admin\RiwayatLivewire;
 use App\Livewire\Ksdas\LoginLivewire;
+use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
@@ -98,6 +99,14 @@ class PreviewController extends Controller
             'naskahId' => $naskah > 0 ? $naskah : null,
             'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
         ]);
+    }
+
+    /** Impor/ekspor data perhitungan SPMI/AMI (Modul C, S4-04). Admin saja. */
+    public function spmiAmi(Request $request)
+    {
+        $title = 'SPMI & AMI';
+
+        return $this->reactPage($title, AmiImportLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
     }
 
     public function placeholder(Request $request)

@@ -17,12 +17,12 @@ export function buildExportUrl(baseUrl, { programIds, type, year }) {
     return query ? `${baseUrl}?${query}` : baseUrl;
 }
 
-function fileNameFrom(disposition) {
-    if (!disposition) return FALLBACK_NAME;
+function fileNameFrom(disposition, fallbackName) {
+    if (!disposition) return fallbackName;
     const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
     if (encoded) return decodeURIComponent(encoded[1]);
     const plain = /filename="?([^";]+)"?/i.exec(disposition);
-    return plain ? plain[1] : FALLBACK_NAME;
+    return plain ? plain[1] : fallbackName;
 }
 
 /** Pesan error dari Laravel (JSON { message }) bila ada. */
@@ -39,8 +39,9 @@ async function errorMessage(response) {
 /**
  * Ambil file .xlsx dari server lalu unduh di browser.
  * Mengembalikan nama file; melempar Error berisi pesan yang siap ditampilkan bila gagal.
+ * `fallbackName` dipakai bila server tidak mengirim nama file (dipakai juga untuk template/ekspor AMI).
  */
-export async function downloadExcel(url) {
+export async function downloadExcel(url, fallbackName = FALLBACK_NAME) {
     let response;
     try {
         // Accept JSON agar error Laravel (mis. 422 filter tidak valid) dikirim sebagai { message }.
@@ -50,7 +51,7 @@ export async function downloadExcel(url) {
     }
     if (!response.ok) throw new Error(await errorMessage(response));
 
-    const name = fileNameFrom(response.headers.get('Content-Disposition'));
+    const name = fileNameFrom(response.headers.get('Content-Disposition'), fallbackName);
     const href = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = href;
