@@ -29,3 +29,5 @@ Route::group(['middleware' => 'api.check.auth'], function () {
 
     });
 });
+
+require __DIR__ . '/modul_b.php';

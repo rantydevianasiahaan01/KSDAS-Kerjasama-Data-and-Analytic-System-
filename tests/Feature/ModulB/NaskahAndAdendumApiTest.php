@@ -1,0 +1,180 @@
+<?php
+
+namespace Tests\Feature\ModulB;
+
+use App\Models\ModulB\Fakultas;
+use App\Models\ModulB\Mitra;
+use App\Models\ModulB\Prodi;
+use Illuminate\Http\UploadedFile;
+
+class NaskahAndAdendumApiTest extends ModulBTestCase
+{
+    public function test_siklus_hidup_naskah_mou_pks_ia_perpanjangan_dan_adendum(): void
+    {
+        $mitra = Mitra::firstOrFail();
+        $fite = Fakultas::where('kode', 'FITE')->firstOrFail();
+        $ifProdi = Prodi::where('kode', 'S1-IF')->firstOrFail();
+
+        // 1. Buat Draft MoU belum lengkap -> label_draf otomatis 'Belum lengkap'
+        $draftRes = $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'Draft MoU Awal',
+            'status' => 'Draft',
+        ]);
+        $draftRes->assertStatus(201)
+            ->assertJsonPath('data.status', 'Draft')
+            ->assertJsonPath('data.label_draf', 'Belum lengkap')
+            ->assertJsonPath('data.kode_dokumen', 'DOC-01');
+
+        $draftId = $draftRes->json('data.id');
+
+        // Update Draft agar metadata lengkap tapi tanpa PDF -> label_draf otomatis 'Perlu PDF'
+        $this->putJson("/api/modul-b/naskah/{$draftId}", [
+            'nomor_dokumen' => '001/ITDEL/MOU/2026',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addDays(20)->toDateString(),
+            'tingkat' => 'Institusi',
+            'status' => 'Draft',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.label_draf', 'Perlu PDF');
+
+        // Terbitkan Draft menjadi Aktif dengan upload PDF & Lampiran
+        $pdfMou = UploadedFile::fake()->create('mou.pdf', 100, 'application/pdf');
+        $lampiranMou = UploadedFile::fake()->create('lampiran.docx', 50);
+
+        $publishRes = $this->post("/api/modul-b/naskah/{$draftId}", [
+            '_method' => 'PUT',
+            'status' => 'Aktif',
+            'berkas_pdf' => $pdfMou,
+            'berkas_lampiran' => $lampiranMou,
+            'tridharma' => ['Pendidikan', 'Penelitian'],
+        ]);
+        $publishRes->assertStatus(200)
+            ->assertJsonPath('data.status', 'Aktif')
+            ->assertJsonPath('data.label_draf', null)
+            ->assertJsonPath('data.akan_berakhir', true)
+            ->assertJsonPath('data.mou_induk_id', $draftId);
+
+        // Unduh PDF & Lampiran
+        $this->get("/api/modul-b/naskah/{$draftId}/unduh-pdf")->assertStatus(200);
+        $this->get("/api/modul-b/naskah/{$draftId}/unduh-lampiran")->assertStatus(200);
+
+        // Hapus naskah Aktif ditolak
+        $this->deleteJson("/api/modul-b/naskah/{$draftId}")->assertStatus(422);
+
+        // 2. Buat PKS Aktif tingkat Unit (dalam 1 transaksi bersama naskah_unit & tridharma)
+        $pdfPks = UploadedFile::fake()->create('pks.pdf', 100, 'application/pdf');
+        $pksRes = $this->post('/api/modul-b/naskah', [
+            'jenis' => 'PKS',
+            'induk_id' => $draftId,
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => '001/ITDEL/PKS/2026',
+            'judul' => 'PKS Magang Industri Informatika',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Unit',
+            'is_magang' => 1,
+            'status' => 'Aktif',
+            'berkas_pdf' => $pdfPks,
+            'units' => [
+                ['fakultas_id' => $fite->id, 'prodi_id' => $ifProdi->id],
+            ],
+            'tridharma' => ['Pendidikan', 'PKM'],
+        ]);
+        $pksRes->assertStatus(201)
+            ->assertJsonPath('data.jenis', 'PKS')
+            ->assertJsonPath('data.induk_id', $draftId)
+            ->assertJsonPath('data.mou_induk_id', $draftId)
+            ->assertJsonPath('data.is_magang', true)
+            ->assertJsonCount(1, 'data.units');
+
+        $pksId = $pksRes->json('data.id');
+
+        // 3. Buat IA Aktif (induk = PKS) -> mou_induk_id otomatis menunjuk MoU!
+        $pdfIa = UploadedFile::fake()->create('ia.pdf', 100, 'application/pdf');
+        $iaRes = $this->post('/api/modul-b/naskah', [
+            'jenis' => 'IA',
+            'induk_id' => $pksId,
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => '001/ITDEL/IA/2026',
+            'judul' => 'IA Kuliah Tamu Informatika',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addMonths(6)->toDateString(),
+            'tingkat' => 'Unit',
+            'status' => 'Aktif',
+            'berkas_pdf' => $pdfIa,
+            'units' => [
+                ['fakultas_id' => $fite->id, 'prodi_id' => $ifProdi->id],
+            ],
+            'tridharma' => ['Pendidikan'],
+        ]);
+        $iaRes->assertStatus(201)
+            ->assertJsonPath('data.induk_id', $pksId)
+            ->assertJsonPath('data.mou_induk_id', $draftId);
+
+        // 4. Cek duplikat berdasarkan nomor dokumen
+        $this->postJson('/api/modul-b/naskah/cek-duplikat', [
+            'jenis' => 'PKS',
+            'nomor_dokumen' => '001/itdel/pks/2026',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.terdeteksi_duplikat', true)
+            ->assertJsonPath('data.jumlah', 1);
+
+        // 5. Filter GET /api/modul-b/naskah
+        $this->getJson("/api/modul-b/naskah?jenis=PKS&is_magang=true&fakultas_id={$fite->id}&prodi_id={$ifProdi->id}&tridharma=PKM&q=Magang")
+            ->assertStatus(200)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $pksId);
+
+        // 6. Perpanjangan MoU
+        $perpanjangRes = $this->postJson("/api/modul-b/naskah/{$draftId}/perpanjang", [
+            'nomor_dokumen' => '002/ITDEL/MOU/2027',
+            'tgl_mulai' => now()->addDays(21)->toDateString(),
+            'tgl_berakhir' => now()->addYears(3)->toDateString(),
+            'status' => 'Draft',
+        ]);
+        $perpanjangRes->assertStatus(201)
+            ->assertJsonPath('data.perpanjangan_dari_id', $draftId)
+            ->assertJsonPath('data.status', 'Draft');
+
+        $perpanjanganId = $perpanjangRes->json('data.id');
+
+        // 7. Adendum pada naskah Aktif -> Sukses + Unduh PDF
+        $pdfAdendum = UploadedFile::fake()->create('adendum-1.pdf', 80, 'application/pdf');
+        $adendumRes = $this->post("/api/modul-b/naskah/{$draftId}/adendum", [
+            'nomor' => 'ADD-01/ITDEL/2026',
+            'tanggal' => now()->toDateString(),
+            'keterangan' => 'Penambahan ruang lingkup magang.',
+            'berkas_pdf' => $pdfAdendum,
+        ]);
+        $adendumRes->assertStatus(201)
+            ->assertJsonPath('data.naskah_id', $draftId);
+
+        $adendumId = $adendumRes->json('data.id');
+        $this->getJson("/api/modul-b/naskah/{$draftId}/adendum")
+            ->assertStatus(200)
+            ->assertJsonPath('meta.total', 1);
+        $this->get("/api/modul-b/adendum/{$adendumId}/unduh-pdf")->assertStatus(200);
+
+        // Adendum pada naskah Draft -> Ditolak (422)
+        $pdfAdendum2 = UploadedFile::fake()->create('adendum-2.pdf', 80, 'application/pdf');
+        $this->post("/api/modul-b/naskah/{$perpanjanganId}/adendum", [
+            'nomor' => 'ADD-02/ITDEL/2026',
+            'tanggal' => now()->toDateString(),
+            'berkas_pdf' => $pdfAdendum2,
+        ])->assertStatus(422);
+
+        // Detail MoU memuat anak, perpanjangan_berikutnya, dan adendum
+        $this->getJson("/api/modul-b/naskah/{$draftId}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data.anak')
+            ->assertJsonCount(1, 'data.perpanjangan_berikutnya')
+            ->assertJsonCount(1, 'data.adendum');
+
+        // Hapus naskah Draft perpanjangan -> Sukses
+        $this->deleteJson("/api/modul-b/naskah/{$perpanjanganId}")
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+    }
+}
