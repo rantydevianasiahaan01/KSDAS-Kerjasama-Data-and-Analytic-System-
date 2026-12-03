@@ -33,8 +33,11 @@ class NaskahAnalyticsService
     /**
      * Semua naskah dalam bentuk yang dipakai halaman Analisis.
      *
+     * Kunci partnerCategory/partnerProvince/partnerCountry dipakai dasbor Beranda (S4-05).
+     *
      * @return list<array{id: int, type: string, number: ?string, title: string, partnerId: ?int, partner: ?string,
-     *   partnerScope: ?string, startDate: string, endDate: ?string, programIds: list<string>, programNames: list<string>}>
+     *   partnerScope: ?string, partnerCategory: ?string, partnerProvince: ?string, partnerCountry: ?string,
+     *   startDate: string, endDate: ?string, programIds: list<string>, programNames: list<string>}>
      */
     public function documents(): array
     {
@@ -48,7 +51,8 @@ class NaskahAnalyticsService
             ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
             ->orderBy('n.tgl_mulai')
             ->orderBy('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'm.mitra_id', 'm.nama', 'm.skala_wilayah'])
+            ->get(['n.naskah_id', 'n.jenis', 'n.nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'm.mitra_id', 'm.nama', 'm.skala_wilayah',
+                'm.kategori_mitra', 'm.provinsi_kode', 'm.negara'])
             ->map(function ($row) use ($programs) {
                 $linked = $programs->get($row->naskah_id, collect());
 
@@ -60,6 +64,9 @@ class NaskahAnalyticsService
                     'partnerId' => $row->mitra_id !== null ? (int) $row->mitra_id : null,
                     'partner' => $row->nama,
                     'partnerScope' => $row->skala_wilayah !== null ? strtolower($row->skala_wilayah) : null,
+                    'partnerCategory' => $row->kategori_mitra,
+                    'partnerProvince' => $row->provinsi_kode,
+                    'partnerCountry' => $row->negara !== null && trim($row->negara) !== '' ? trim($row->negara) : null,
                     'startDate' => substr((string) $row->tgl_mulai, 0, 10),
                     'endDate' => $row->tgl_berakhir !== null ? substr((string) $row->tgl_berakhir, 0, 10) : null,
                     'programIds' => $linked->pluck('id')->values()->all(),
@@ -103,9 +110,10 @@ class NaskahAnalyticsService
      *
      * @param  list<array<string, mixed>>  $documents  seluruh naskah (belum difilter)
      * @param  array{programIds: list<string>, type: ?string, year: ?int}  $filter
+     * @param  list<array<string, mixed>>|null  $axisDocuments  sumber rentang tahun bila $documents sudah dipersempit
      * @return array<string, mixed>
      */
-    public function summarize(array $documents, array $filter, CarbonInterface $now): array
+    public function summarize(array $documents, array $filter, CarbonInterface $now, ?array $axisDocuments = null): array
     {
         $selected = $this->filter($documents, $filter);
         $countBy = fn (callable $key, $id) => count(array_filter($selected, fn ($document) => $key($document) === $id));
@@ -134,7 +142,7 @@ class NaskahAnalyticsService
             'byType' => $byType,
             'byStatus' => array_map(fn ($id, $label) => ['id' => $id, 'label' => $label, 'value' => $status[$id]], array_keys(self::STATUSES), self::STATUSES),
             'partnersByScope' => array_map(fn ($id, $label) => ['id' => $id, 'label' => $label, 'value' => count(array_filter($scopeByPartner, fn ($scope) => $scope === $id))], array_keys(self::SCOPES), self::SCOPES),
-            'byYear' => array_map(fn (int $year) => ['id' => $year, 'label' => (string) $year, 'value' => $countBy(fn ($document) => $this->startYear($document), $year)], $this->yearRange($documents)),
+            'byYear' => array_map(fn (int $year) => ['id' => $year, 'label' => (string) $year, 'value' => $countBy(fn ($document) => $this->startYear($document), $year)], $this->yearRange($axisDocuments ?? $documents)),
         ];
     }
 

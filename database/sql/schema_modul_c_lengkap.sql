@@ -9,7 +9,7 @@
 -- !! FILE INI UNTUK DIBACA / DIBANDINGKAN, BUKAN UNTUK DIJALANKAN !!
 --   Database dibuat lewat:  php artisan migrate
 --   (migration 2026_12_02_000001 = master, 2026_12_02_000002 = Modul C v2,
---    2026_12_02_000003 = status komentar S4-03).
+--    2026_12_02_000003 = status komentar S4-03, 2026_12_02_000004 = provinsi mitra S4-05).
 --   Menjalankan file ini di atas master akan dilewati diam-diam karena
 --   memakai CREATE TABLE IF NOT EXISTS. Di database KOSONG file ini bisa
 --   dijalankan sendiri dan menghasilkan struktur yang sama.
@@ -17,6 +17,7 @@
 -- Label pada setiap kolom:
 --   [v2]     kolom/aturan tambahan Modul C (belum ada di master)
 --   [S4-03]  kolom komentar ketidaksesuaian (migration 2026_12_02_000003)
+--   [S4-05]  lokasi mitra untuk peta dasbor (migration 2026_12_02_000004)
 --   tanpa label = sama persis dengan master
 --
 -- PEMETAAN VERSI 1 -> VERSI LENGKAP
@@ -114,23 +115,36 @@ CREATE TABLE IF NOT EXISTS academic_years (
 -- BAGIAN 2. MITRA & NASKAH (milik Modul B)
 -- ==========================================================
 
+-- 6a. PROVINSI (referensi lokasi mitra untuk peta pin dasbor)   [S4-05]
+--     38 provinsi (kode Kemendagri) + koordinat perkiraan ibu kota.
+--     Isinya ditambahkan migration 2026_12_02_000004.
+CREATE TABLE IF NOT EXISTS provinsi (
+    kode      VARCHAR(2)   PRIMARY KEY,
+    nama      VARCHAR(100) NOT NULL UNIQUE,
+    ibu_kota  VARCHAR(100) NOT NULL,
+    latitude  NUMERIC(9,6) NOT NULL,
+    longitude NUMERIC(9,6) NOT NULL
+);
+
 -- 6. MITRA
 CREATE TABLE IF NOT EXISTS mitra (
     mitra_id         BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nama             VARCHAR(255) NOT NULL,
     alamat           TEXT         NULL,
     bidang           VARCHAR(100) NULL,
-    negara           VARCHAR(100) NULL,
+    negara           VARCHAR(100) NULL,                      -- mitra luar negeri: pin per negara
     aktif            BOOLEAN      DEFAULT TRUE,
     skala_wilayah    VARCHAR(20)  NULL,                      -- [v2] Indikator 1-3
-    kategori_mitra   VARCHAR(30)  NULL,                      -- [v2]
+    kategori_mitra   VARCHAR(30)  NULL,                      -- [v2] "bidang" pada grafik dasbor
     nama_normalisasi VARCHAR(255) NULL,                      -- [v2] anti-duplikat Indikator 4
+    provinsi_kode    VARCHAR(2)   NULL REFERENCES provinsi(kode) ON DELETE SET NULL,   -- [S4-05] pin per provinsi
     CONSTRAINT chk_mitra_skala CHECK (skala_wilayah IN ('INTERNASIONAL','NASIONAL','LOKAL')),
     CONSTRAINT chk_mitra_kategori CHECK (kategori_mitra IN
         ('PENDIDIKAN','INDUSTRI','PEMERINTAH','ORGANISASI','LEMBAGA','YAYASAN','UMKM'))
 );
 CREATE INDEX IF NOT EXISTS idx_mitra_skala_wilayah    ON mitra(skala_wilayah);       -- [v2]
 CREATE INDEX IF NOT EXISTS idx_mitra_nama_normalisasi ON mitra(nama_normalisasi);    -- [v2]
+CREATE INDEX IF NOT EXISTS idx_mitra_provinsi         ON mitra(provinsi_kode);       -- [S4-05]
 
 -- 7. NASKAH
 CREATE TABLE IF NOT EXISTS naskah (

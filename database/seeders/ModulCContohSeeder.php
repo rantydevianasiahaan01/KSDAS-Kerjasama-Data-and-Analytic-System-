@@ -50,6 +50,7 @@ class ModulCContohSeeder extends Seeder
         $this->seedProdi();
         $this->seedAcademicYears();
         $this->seedNaskah();
+        $this->seedMitraLokasi();
         $this->seedNaskahProdi();
         $this->seedUsers();
         $this->seedComments();
@@ -79,6 +80,13 @@ class ModulCContohSeeder extends Seeder
         foreach (self::ACADEMIC_YEARS as [$name, $start, $end]) {
             DB::table('academic_years')->insertOrIgnore(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $name === '2025/2026']);
         }
+    }
+
+    /** Lokasi mitra contoh untuk peta dasbor (S4-05); hanya mengisi yang masih kosong. */
+    private function seedMitraLokasi(): void
+    {
+        DB::table('mitra')->where('nama', 'Mitra Contoh A')->whereNull('provinsi_kode')->update(['provinsi_kode' => '12']);
+        DB::table('mitra')->where('nama', 'Mitra Contoh B')->whereNull('negara')->update(['negara' => 'Jepang']);
     }
 
     /** Menghubungkan naskah contoh ke prodi (dilewati bila sudah terhubung). */
