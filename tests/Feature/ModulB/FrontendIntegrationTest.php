@@ -24,7 +24,9 @@ class FrontendIntegrationTest extends ModulBTestCase
             'berkas_pdf_path' => 'modul-b/naskah/pdf/sample.pdf',
             'status' => 'Aktif',
             'dibuat_oleh' => $pengguna->id,
-        ]);
+        ])->refresh();
+
+        $this->assertSame('DOC-01', $mou->kode_dokumen);
 
         // Admin List MoU memuat data asli dari PostgreSQL & useApi = true
         $this->get('/admin/mou')
@@ -33,8 +35,10 @@ class FrontendIntegrationTest extends ModulBTestCase
             ->assertSee($mou->kode_dokumen)
             ->assertSee('&quot;useApi&quot;:true', false);
 
-        // Admin Detail, Catat, Impor, dan User MoU/PKS/IA semuanya HTTP 200
-        $this->get("/admin/mou/{$mou->kode_dokumen}")->assertStatus(200);
+        // Admin Detail (DOC-01), Catat, Impor, dan User MoU/PKS/IA semuanya HTTP 200
+        $this->get("/admin/mou/{$mou->kode_dokumen}")
+            ->assertStatus(200)
+            ->assertSee('MoU Integrasi Frontend Backend');
         $this->get('/admin/mou/catat')->assertStatus(200);
         $this->get('/admin/mou/impor')->assertStatus(200);
         $this->get('/admin/pks')->assertStatus(200);

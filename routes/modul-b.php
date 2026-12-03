@@ -10,7 +10,7 @@ use App\Http\Controllers\ModulB\PreviewController as ModulBPreviewController;
 use Illuminate\Support\Facades\Route;
 
 $jenis = 'mou|pks|ia';
-$naskahId = 'Doc-[0-9]+';
+$naskahId = '(?:DOC|Doc)-[0-9]+|[0-9]+';
 
 Route::prefix('admin')->name('preview.modul-b.admin.')->group(function () use ($jenis, $naskahId) {
     Route::get('/{jenis}', [ModulBPreviewController::class, 'adminList'])->where('jenis', $jenis)->name('list');
