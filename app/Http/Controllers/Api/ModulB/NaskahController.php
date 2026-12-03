@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Http\Controllers\Api\ModulB;
+
+use App\Http\Requests\ModulB\CekDuplikatNaskahRequest;
+use App\Http\Requests\ModulB\PerpanjangNaskahRequest;
+use App\Http\Requests\ModulB\StoreNaskahRequest;
+use App\Http\Requests\ModulB\UpdateNaskahRequest;
+use App\Http\Resources\ModulB\NaskahResource;
+use App\Models\ModulB\Naskah;
+use App\Models\ModulB\VNaskah;
+use App\Services\ModulB\NaskahService;
+use App\Services\ModulB\PenggunaContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class NaskahController extends ModulBController
+{
+    public function __construct(
+        protected NaskahService $naskahService,
+        protected PenggunaContext $penggunaContext,
+    ) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $query = VNaskah::query()->with(['units.fakultas', 'units.prodi', 'tridharma']);
+
+        if ($request->filled('jenis')) {
+            $query->where('jenis', $request->string('jenis')->toString());
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        if ($request->filled('status_terkini')) {
+            $query->where('status_terkini', $request->string('status_terkini')->toString());
+        }
+
+        if ($request->filled('tingkat')) {
+            $query->where('tingkat', $request->string('tingkat')->toString());
+        }
+
+        if ($request->filled('mitra_id')) {
+            $query->where('mitra_id', (int) $request->query('mitra_id'));
+        }
+
+        if ($request->has('akan_berakhir') && $request->query('akan_berakhir') !== '') {
+            $query->where('akan_berakhir', filter_var($request->query('akan_berakhir'), FILTER_VALIDATE_BOOLEAN));
+        }
+
+        if ($request->has('is_magang') && $request->query('is_magang') !== '') {
+            $query->where('is_magang', filter_var($request->query('is_magang'), FILTER_VALIDATE_BOOLEAN));
+        }
+
+        if ($request->filled('fakultas_id')) {
+            $fakultasId = (int) $request->query('fakultas_id');
+            $query->whereHas('units', fn ($u) => $u->where('fakultas_id', $fakultasId));
+        }
+
+        if ($request->filled('prodi_id')) {
+            $prodiId = (int) $request->query('prodi_id');
+            $query->whereHas('units', fn ($u) => $u->where('prodi_id', $prodiId));
+        }
+
+        if ($request->filled('tridharma')) {
+            $tridharma = $request->string('tridharma')->toString();
+            $query->whereHas('tridharma', fn ($t) => $t->where('tridharma', $tridharma));
+        }
+
+        $q = trim((string) $request->query('q', ''));
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q): void {
+                $sub->where('judul', 'ILIKE', '%' . $q . '%')
+                    ->orWhere('nomor_dokumen', 'ILIKE', '%' . $q . '%')
+                    ->orWhere('mitra_nama', 'ILIKE', '%' . $q . '%')
+                    ->orWhere('kode_dokumen', 'ILIKE', '%' . $q . '%')
+                    ->orWhereRaw('similarity(COALESCE(judul, \'\'), ?) > 0.2', [$q])
+                    ->orWhereRaw('similarity(COALESCE(nomor_dokumen, \'\'), ?) > 0.2', [$q])
+                    ->orWhereRaw('similarity(COALESCE(mitra_nama, \'\'), ?) > 0.2', [$q]);
+            });
+        }
+
+        $query->orderByDesc('id');
+
+        $perPage = max(1, min(100, (int) $request->query('per_page', 15)));
+        $paginator = $query->paginate($perPage);
+
+        return $this->paginated($paginator, NaskahResource::class, 'Daftar naskah berhasil diambil.');
+    }
+
+    public function cekDuplikat(CekDuplikatNaskahRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $duplikat = $this->naskahService->cekDuplikat(
+            $validated,
+            isset($validated['exclude_id']) ? (int) $validated['exclude_id'] : null
+        );
+
+        return $this->success([
+            'terdeteksi_duplikat' => $duplikat->isNotEmpty(),
+            'jumlah' => $duplikat->count(),
+            'daftar_duplikat' => $duplikat->values()->all(),
+        ], $duplikat->isNotEmpty() ? 'Terdeteksi potensi duplikat naskah.' : 'Tidak ditemukan duplikat naskah.');
+    }
+
+    public function store(StoreNaskahRequest $request): JsonResponse
+    {
+        $penggunaId = $this->penggunaContext->resolveId($request);
+
+        $naskah = $this->naskahService->create(
+            $request->validated(),
+            $penggunaId,
+            $request->file('berkas_pdf'),
+            $request->file('berkas_lampiran'),
+        );
+
+        $viewRecord = $this->loadDetail($naskah->id);
+
+        return $this->success(
+            (new NaskahResource($viewRecord))->resolve(),
+            'Naskah berhasil disimpan.',
+            201
+        );
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $viewRecord = $this->loadDetail($id);
+
+        return $this->success(
+            (new NaskahResource($viewRecord))->resolve(),
+            'Detail naskah berhasil diambil.'
+        );
+    }
+
+    public function update(UpdateNaskahRequest $request, int $id): JsonResponse
+    {
+        $naskah = Naskah::findOrFail($id);
+
+        $this->naskahService->update(
+            $naskah,
+            $request->validated(),
+            $request->file('berkas_pdf'),
+            $request->file('berkas_lampiran'),
+        );
+
+        $viewRecord = $this->loadDetail($naskah->id);
+
+        return $this->success(
+            (new NaskahResource($viewRecord))->resolve(),
+            'Naskah berhasil diperbarui.'
+        );
+    }
+
+    public function perpanjang(PerpanjangNaskahRequest $request, int $id): JsonResponse
+    {
+        $sumber = Naskah::findOrFail($id);
+        $penggunaId = $this->penggunaContext->resolveId($request);
+
+        $baru = $this->naskahService->perpanjang(
+            $sumber,
+            $request->validated(),
+            $penggunaId,
+            $request->file('berkas_pdf'),
+            $request->file('berkas_lampiran'),
+        );
+
+        $viewRecord = $this->loadDetail($baru->id);
+
+        return $this->success(
+            (new NaskahResource($viewRecord))->resolve(),
+            'Naskah perpanjangan berhasil dibuat.',
+            201
+        );
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $naskah = Naskah::findOrFail($id);
+
+        if ($naskah->status !== 'Draft') {
+            return $this->error(
+                'Naskah hanya dapat dihapus jika berstatus Draft.',
+                422
+            );
+        }
+
+        $pdfPath = $naskah->berkas_pdf_path;
+        $lampiranPath = $naskah->berkas_lampiran_path;
+
+        $naskah->delete();
+
+        if ($pdfPath && Storage::disk('local')->exists($pdfPath)) {
+            Storage::disk('local')->delete($pdfPath);
+        }
+        if ($lampiranPath && Storage::disk('local')->exists($lampiranPath)) {
+            Storage::disk('local')->delete($lampiranPath);
+        }
+
+        return $this->success(null, 'Naskah Draft berhasil dihapus.');
+    }
+
+    public function unduhPdf(int $id): StreamedResponse|JsonResponse
+    {
+        $naskah = Naskah::findOrFail($id);
+
+        if (! $naskah->berkas_pdf_path || ! Storage::disk('local')->exists($naskah->berkas_pdf_path)) {
+            return $this->error('Berkas PDF naskah tidak ditemukan.', 404);
+        }
+
+        $filename = $naskah->kode_dokumen . '.pdf';
+
+        return Storage::disk('local')->download($naskah->berkas_pdf_path, $filename);
+    }
+
+    public function unduhLampiran(int $id): StreamedResponse|JsonResponse
+    {
+        $naskah = Naskah::findOrFail($id);
+
+        if (! $naskah->berkas_lampiran_path || ! Storage::disk('local')->exists($naskah->berkas_lampiran_path)) {
+            return $this->error('Berkas lampiran naskah tidak ditemukan.', 404);
+        }
+
+        $ext = pathinfo($naskah->berkas_lampiran_path, PATHINFO_EXTENSION);
+        $filename = $naskah->kode_dokumen . '-lampiran' . ($ext ? '.' . $ext : '');
+
+        return Storage::disk('local')->download($naskah->berkas_lampiran_path, $filename);
+    }
+
+    protected function loadDetail(int $id): VNaskah
+    {
+        return VNaskah::query()
+            ->with([
+                'units.fakultas',
+                'units.prodi',
+                'tridharma',
+                'induk',
+                'anak',
+                'perpanjanganDari',
+                'perpanjanganBerikutnya',
+                'adendum',
+            ])
+            ->findOrFail($id);
+    }
+}

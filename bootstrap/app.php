@@ -22,6 +22,54 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // Khusus api buat json
         $exceptions->renderable(function (Throwable $e, $request) {
+            if ($request->is('api/modul-b/*') || $request->is('api/modul-b')) {
+                if ($e instanceof \Illuminate\Validation\ValidationException) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $e->getMessage() ?: 'Data yang dikirim tidak valid.',
+                        'data' => null,
+                        'meta' => (object) [],
+                        'errors' => $e->errors(),
+                    ], 422);
+                }
+
+                if ($e instanceof \Illuminate\Database\Eloquent\ModelNotFoundException
+                    || $e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Data tidak ditemukan.',
+                        'data' => null,
+                        'meta' => (object) [],
+                    ], 404);
+                }
+
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $e->getMessage() ?: 'Permintaan tidak dapat diproses.',
+                        'data' => null,
+                        'meta' => (object) [],
+                    ], $e->getStatusCode());
+                }
+
+                if ($e instanceof \Illuminate\Database\QueryException || $e instanceof \PDOException) {
+                    $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                    if (in_array($sqlState, ['23001', '23505', '23503', '23514', 'P0001'], true)) {
+                        $rawMessage = $e->errorInfo[2] ?? $e->getMessage();
+                        // Ambil pesan bersih dari PostgreSQL RAISE EXCEPTION bila ada
+                        if (preg_match('/ERROR:\s*(.+?)(?:\n|CONTEXT:|$)/s', (string) $rawMessage, $m)) {
+                            $rawMessage = trim($m[1]);
+                        }
+                        return response()->json([
+                            'success' => false,
+                            'message' => $rawMessage,
+                            'data' => null,
+                            'meta' => (object) [],
+                        ], $sqlState === '23505' ? 409 : 422);
+                    }
+                }
+            }
+
             if ($request->is('api/*')) {
                 $status = 500;
                 if (method_exists($e, 'getCode') && is_int($e->getCode()) && $e->getCode() >= 400 && $e->getCode() < 600) {
