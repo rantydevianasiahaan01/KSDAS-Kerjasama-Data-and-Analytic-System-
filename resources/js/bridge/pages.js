@@ -1,3 +1,5 @@
+import { modulBPages } from './pages-modul-b';
+
 /**
  * Registri halaman React. Kunci = nilai ReactPageLivewire::reactPage().
  * `mock` hanya untuk Fase 1; hapus setelah Livewire mengirim data asli.
@@ -34,4 +36,5 @@ export const pages = {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),
     },
+    ...modulBPages,
 };

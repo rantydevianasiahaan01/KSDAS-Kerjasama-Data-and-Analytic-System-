@@ -1,0 +1,391 @@
+import { useMemo, useState } from 'react';
+import Icon from '../icons/Icon';
+import CompletenessCard from './CompletenessCard';
+import FakultasProdiPicker from './FakultasProdiPicker';
+import FileDropzone from './FileDropzone';
+import { Checkbox, CheckChip, DateInput, FormField, GroupField, RadioChip, SelectInput, TextInput } from './FormControls';
+import NaskahIcon from './NaskahIcon';
+import RelasiNaskahPicker from './RelasiNaskahPicker';
+import { deleteItem, nextId, saveItem, setFlash } from './naskah-store';
+import { formatShortDate, STATUS_META, TYPE_META } from './naskah-utils';
+
+const TRI_DHARMA = [
+    { id: 'pendidikan', label: 'Pendidikan' },
+    { id: 'penelitian', label: 'Penelitian' },
+    { id: 'pengabdian', label: 'Pengabdian' },
+];
+
+/** Isian awal: kosong untuk Catat, atau dari naskah + detail untuk Lanjutkan Draf. */
+function initialForm(item, detail) {
+    const childIds = (type) => (detail?.children ?? []).filter((child) => child.type === type).map((child) => child.id);
+    return {
+        partnerName: item?.partner.name ?? '',
+        origin: item?.partner.origin ?? '',
+        field: item?.partner.field ?? '',
+        title: item?.title ?? '',
+        documentNumber: item?.documentNumber ?? '',
+        startDate: item?.startDate ?? '',
+        endDate: item?.endDate ?? '',
+        scope: item?.scope ?? { institutionLevel: false, fakultasIds: [], prodiIds: [] },
+        triDharma: detail?.triDharma ?? [],
+        internship: detail?.internship ?? null,
+        signatoryItDel: detail?.signatoryItDel ?? '',
+        signatoryPartner: detail?.signatoryPartner ?? '',
+        hasParent: Boolean(item?.parentId),
+        // IA: hanya PKS induk yang dipilih di form (MoU terisi otomatis dari PKS, Figma 2001:10264).
+        parentIds: item?.parentId && (item.type !== 'ia' || item.parentType === 'pks') ? [item.parentId] : [],
+        forwardPks: childIds('pks').length > 0,
+        pksIds: childIds('pks'),
+        forwardIa: childIds('ia').length > 0,
+        iaIds: childIds('ia'),
+        pdf: detail?.pdf ?? null,
+        excel: null,
+    };
+}
+
+/**
+ * Kelengkapan SIMULASI: 12 kolom template impor + berkas PDF.
+ * Rumus resmi belum diketahui (K-11: requirement menyebut "kolom inti terisi ÷ 10" dan ambang 40%).
+ */
+function completenessOf(form, code, type) {
+    const filled = (value) => (Array.isArray(value) ? value.length > 0 : value !== null && value !== '');
+    const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
+    const columns = [form.partnerName, form.documentNumber, form.title, form.startDate, form.endDate, form.triDharma, form.origin, form.field, form.internship, form.signatoryItDel, form.signatoryPartner];
+    const count = columns.filter(filled).length + (scopeFilled ? 1 : 0) + (form.pdf ? 1 : 0);
+    const requiredOk = [form.partnerName, form.title, form.documentNumber, form.startDate].every(filled);
+    const signatoriesOk = filled(form.signatoryItDel) && filled(form.signatoryPartner);
+    const relationMarked = (form.forwardPks && form.pksIds.length > 0) || (form.forwardIa && form.iaIds.length > 0);
+    const parentMarked = form.hasParent && form.parentIds.length > 0;
+    const checks = [
+        { ok: requiredOk, text: requiredOk ? 'Data wajib terisi' : 'Data wajib belum lengkap' },
+        { ok: signatoriesOk, text: signatoriesOk ? 'Penandatangan terisi' : 'Penandatangan belum diisi (opsional)' },
+        // Figma PKS 2001:6753: "✓ MoU induk dipilih"; MoU 2001:2229: "✓ Relasi naskah ditandai".
+        ...(type === 'pks' && parentMarked ? [{ ok: true, text: 'MoU induk dipilih' }] : []),
+        // Figma IA 2001:10639: "• PKS induk belum ada".
+        ...(type === 'ia' ? [{ ok: form.parentIds.length > 0, text: form.parentIds.length ? 'PKS induk dipilih' : 'PKS induk belum ada' }] : []),
+        ...(relationMarked ? [{ ok: true, text: 'Relasi naskah ditandai' }] : []),
+        { ok: Boolean(form.pdf), text: form.pdf ? 'Berkas PDF diunggah' : 'Berkas PDF belum diunggah' },
+    ];
+    const canSave = requiredOk && Boolean(form.pdf);
+    return {
+        percent: Math.round((count / 13) * 100),
+        checks,
+        canSave,
+        note: canSave ? `Simpan untuk mencatat ${code}, atau simpan sebagai draf jika belum selesai.` : `Lengkapi kolom wajib dan unggah PDF agar ${code} bisa disimpan.`,
+    };
+}
+
+function Card({ title, className = '', children }) {
+    return (
+        <section className={`rounded-control border border-border bg-surface px-[19px] pt-[17px] pb-[19px] ${className}`}>
+            <h2 className="mb-3 text-[14px] font-bold text-fg">{title}</h2>
+            {children}
+        </section>
+    );
+}
+
+/** "28 Nov 2026, 15.40" */
+function formatStamp(value) {
+    const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Jakarta' }).format(new Date(value));
+    return `${formatShortDate(value)}, ${time.replace(':', '.')}`;
+}
+
+/**
+ * Form Catat MoU (Figma 2001:1829, dropdown 2001:2002) dan Lanjutkan Draf MoU (2001:2229, dropdown PKS 2001:2419).
+ * Simpan/Simpan sebagai draf/Hapus draf = SIMULASI di sessionStorage (naskah-store), lalu kembali ke Daftar
+ * dengan toast (Figma 2001:2630, 2001:2892, 2001:3155).
+ */
+export default function NaskahForm({ type, item, detail, draftInfo, allItems, options, relationCandidates, listHref }) {
+    const meta = TYPE_META[type];
+    const isDraft = Boolean(item);
+    const [form, setForm] = useState(() => initialForm(item, detail));
+    const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+    const status = useMemo(() => completenessOf(form, meta.code, type), [form, meta.code, type]);
+
+    const requiredError = (value) => (isDraft && !value ? 'Kolom wajib.' : null);
+
+    const submit = (asDraft) => {
+        const id = item?.id ?? nextId(allItems);
+        const children = [...(form.forwardPks ? form.pksIds : []), ...(form.forwardIa ? form.iaIds : [])]
+            .map((childId) => relationCandidates.find((candidate) => candidate.id === childId))
+            .filter(Boolean)
+            .map((candidate) => ({ id: candidate.id, type: candidate.type, title: candidate.title, period: candidate.period, isDraft: candidate.isDraft }));
+        const saved = {
+            id,
+            type,
+            documentNumber: form.documentNumber.trim() || null,
+            title: form.title.trim(),
+            partner: { name: form.partnerName.trim(), origin: form.origin || null, field: form.field || null },
+            startDate: form.startDate || null,
+            endDate: form.endDate || null,
+            scope: form.scope,
+            derivatives: { pks: children.filter((child) => child.type === 'pks').length, ia: children.filter((child) => child.type === 'ia').length },
+            ...(type === 'pks' ? { parentId: form.hasParent ? (form.parentIds[0] ?? null) : null, parentType: 'mou' } : {}),
+            ...(type === 'ia' ? (form.parentIds[0] ? { parentId: form.parentIds[0], parentType: 'pks' } : { parentId: item?.parentType === 'mou' ? item.parentId : null, parentType: item?.parentType === 'mou' ? 'mou' : null }) : {}),
+            isDraft: asDraft,
+            validationStatus: null,
+        };
+        const now = new Date().toISOString();
+        const historyTitle = asDraft ? 'Disimpan sebagai draf' : isDraft && item.isDraft ? 'Disimpan dari draf, status Aktif' : 'Dicatat, status Aktif';
+        saveItem(
+            type,
+            saved,
+            {
+                triDharma: form.triDharma,
+                internship: form.internship,
+                signatoryItDel: form.signatoryItDel.trim() || null,
+                signatoryPartner: form.signatoryPartner.trim() || null,
+                pdf: form.pdf,
+                completeness: { percent: status.percent, checks: status.checks },
+                history: [{ title: historyTitle, actor: 'Admin', at: now }, ...(detail?.history ?? [])],
+                children,
+            },
+        );
+        setFlash({ kind: asDraft ? 'draft' : isDraft && item.isDraft ? 'fromDraft' : 'saved', id, title: saved.title, partner: saved.partner.name });
+        window.location.assign(listHref);
+    };
+
+    const removeDraft = () => {
+        deleteItem(type, item.id);
+        setFlash({ kind: 'deleted', id: item.id, title: item.title, partner: item.partner.name });
+        window.location.assign(listHref);
+    };
+
+    return (
+        <div className="font-inter">
+            <nav aria-label="Breadcrumb" className="text-[11.5px] text-fg-subtle">
+                <a href={listHref} className="font-bold text-menu-fg hover:underline">
+                    {meta.code}
+                </a>{' '}
+                / {isDraft ? `${item.id} / Lanjutkan draf` : `Catat ${meta.code}`}
+            </nav>
+            <div className="mt-1 flex items-center gap-2">
+                <a href={listHref} aria-label={`Kembali ke Daftar ${meta.code}`} className="inline-flex size-7 items-center justify-center rounded-control-sm text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                    <Icon name="chevronBack" size={14} />
+                </a>
+                <h1 className="text-[25px] leading-[30px] font-bold text-fg">{isDraft ? `Lanjutkan Draf ${meta.code}` : `Catat ${meta.code}`}</h1>
+            </div>
+
+            {isDraft ? (
+                <p className="mt-3 flex items-center gap-2 rounded-control-sm border border-border bg-surface px-3 py-2 text-[11.5px] text-fg-subtle">
+                    <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold ${STATUS_META.draft.tone}`}>Draft</span>
+                    <span>
+                        <b className="text-menu-fg">
+                            {item.id} · {item.title || '(Judul belum diisi)'}
+                        </b>{' '}
+                        belum disimpan.{draftInfo ? ` Terakhir disimpan sebagai draf oleh ${draftInfo.by} ${formatStamp(draftInfo.at)}.` : ''}
+                    </span>
+                </p>
+            ) : null}
+
+            <form
+                className="mt-5"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    if (status.canSave) submit(false);
+                }}
+                noValidate
+            >
+                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+                    <Card title={`Data ${meta.code}`}>
+                        <div className="grid grid-cols-2 gap-x-3.5 gap-y-[18px]">
+                            <GroupField label="Jenis Dokumen" hint={`Otomatis ${meta.code} karena dicatat dari menu ${meta.code}.`} className="col-span-2">
+                                <span className="inline-flex h-[18px] items-center gap-1 rounded-full bg-flow-pill-bg px-2 text-[10px] font-bold text-flow-pill-fg">
+                                    <NaskahIcon name="lock" size={9} strokeWidth={2.5} /> {meta.code}
+                                </span>
+                            </GroupField>
+
+                            <FormField label="Nama Mitra" required error={requiredError(form.partnerName)} className="col-span-2">
+                                {(props) => <TextInput {...props} value={form.partnerName} onChange={(partnerName) => set({ partnerName })} placeholder="Nama instansi mitra" />}
+                            </FormField>
+
+                            <FormField label="Asal mitra" hint={options.asalMitra.map((o) => o.label).join(' · ')}>
+                                {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
+                            </FormField>
+                            <FormField label="Bidang mitra" hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
+                                {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
+                            </FormField>
+
+                            <FormField label="Judul Dokumen" required error={requiredError(form.title)} className="col-span-2">
+                                {(props) => <TextInput {...props} value={form.title} onChange={(title) => set({ title })} placeholder="Judul sesuai naskah" />}
+                            </FormField>
+
+                            <FormField label="Nomor Dokumen" required error={requiredError(form.documentNumber)} hint="Nomor asli di naskah. Berbeda dengan ID sistem (dibuat otomatis saat disimpan)." className="col-span-2">
+                                {(props) => <TextInput {...props} value={form.documentNumber} onChange={(documentNumber) => set({ documentNumber })} placeholder="mis. 090/ITDel/MoU/IX/2026" />}
+                            </FormField>
+
+                            <FormField label="Tanggal mulai" required error={requiredError(form.startDate)}>
+                                {(props) => <DateInput {...props} value={form.startDate} onChange={(startDate) => set({ startDate })} />}
+                            </FormField>
+                            <FormField label="Berlaku s.d." error={form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : null}>
+                                {(props) => <DateInput {...props} value={form.endDate} onChange={(endDate) => set({ endDate })} />}
+                            </FormField>
+
+                            <FormField label="Fakultas / Prodi" className="col-span-2">
+                                {(props) => <FakultasProdiPicker {...props} value={form.scope} onChange={(scope) => set({ scope })} fakultas={options.fakultas} />}
+                            </FormField>
+
+                            <GroupField label="Tri Dharma" hint="Boleh lebih dari satu.">
+                                <div className="flex flex-wrap gap-2">
+                                    {TRI_DHARMA.map((option) => (
+                                        <CheckChip
+                                            key={option.id}
+                                            checked={form.triDharma.includes(option.id)}
+                                            onChange={(checked) => set({ triDharma: checked ? [...form.triDharma, option.id] : form.triDharma.filter((value) => value !== option.id) })}
+                                        >
+                                            {option.label}
+                                        </CheckChip>
+                                    ))}
+                                </div>
+                            </GroupField>
+                            <GroupField label="Kerjasama magang" hint="Dipakai untuk indikator AMI.">
+                                <div className="flex gap-2">
+                                    <RadioChip name="magang" checked={form.internship === true} onChange={() => set({ internship: true })}>
+                                        Ya
+                                    </RadioChip>
+                                    <RadioChip name="magang" checked={form.internship === false} onChange={() => set({ internship: false })}>
+                                        Tidak
+                                    </RadioChip>
+                                </div>
+                            </GroupField>
+
+                            <FormField label="Penandatangan IT Del" hint="Tidak ada di Excel AMI. Isi dari naskah PDF.">
+                                {(props) => <TextInput {...props} value={form.signatoryItDel} onChange={(signatoryItDel) => set({ signatoryItDel })} placeholder="Isi nama / jabatan" />}
+                            </FormField>
+                            <FormField label="Penandatangan Mitra" hint="Tidak ada di Excel AMI. Isi dari naskah PDF.">
+                                {(props) => <TextInput {...props} value={form.signatoryPartner} onChange={(signatoryPartner) => set({ signatoryPartner })} placeholder="Isi nama / jabatan" />}
+                            </FormField>
+
+                            <GroupField label="Relasi Naskah" className="col-span-2">
+                                <div className="rounded-control-sm border border-(--modul-b-chip-border) bg-(--modul-b-chip-bg) px-3 py-3">
+                                    <p className="text-[10.5px] text-fg-subtle">
+                                        {type === 'pks'
+                                            ? 'PKS bisa berada di bawah MoU, atau berdiri sendiri (Tanpa MoU). Tandai IA yang menjadi pelaksanaannya.'
+                                            : type === 'ia'
+                                              ? 'IA adalah pelaksanaan dari PKS. Pilih PKS induknya; MoU terisi otomatis dari PKS tersebut.'
+                                              : `${meta.code} adalah naskah payung. Tandai jika ${meta.code} ini sudah ditindaklanjuti dengan PKS atau IA.`}
+                                    </p>
+                                    <div className="mt-2.5 flex flex-col gap-2">
+                                        {type === 'pks' ? (
+                                            <div>
+                                                <Checkbox checked={form.hasParent} onChange={(hasParent) => set({ hasParent, parentIds: hasParent ? form.parentIds : [] })}>
+                                                    Memiliki MoU
+                                                </Checkbox>
+                                                {form.hasParent ? (
+                                                    <RelasiNaskahPicker
+                                                        type="mou"
+                                                        single
+                                                        partnerName={form.partnerName}
+                                                        candidates={relationCandidates}
+                                                        value={form.parentIds}
+                                                        onChange={(parentIds) => set({ parentIds })}
+                                                        hint="Hanya MoU yang sudah disimpan (bukan Draft). Kosongkan jika PKS tanpa MoU."
+                                                        footer="Pilih satu MoU induk. MoU yang masih Draft belum bisa dipilih."
+                                                    />
+                                                ) : null}
+                                            </div>
+                                        ) : null}
+                                        {type === 'ia' ? (
+                                            <div className="grid grid-cols-2 gap-3.5">
+                                                <div>
+                                                    <p className="mb-1.5 text-[12px] font-bold text-menu-fg">PKS induk</p>
+                                                    <RelasiNaskahPicker
+                                                        type="pks"
+                                                        single
+                                                        compact
+                                                        placeholder="Pilih PKS induk"
+                                                        partnerName={form.partnerName}
+                                                        candidates={relationCandidates}
+                                                        value={form.parentIds}
+                                                        onChange={(parentIds) => set({ parentIds })}
+                                                        hint={relationCandidates.some((c) => c.type === 'pks' && c.partnerName.toLowerCase() === form.partnerName.trim().toLowerCase()) ? 'Pilih satu PKS induk.' : 'Belum ada PKS dengan mitra ini.'}
+                                                        emptyText="Tidak ada PKS dengan mitra ini"
+                                                        footer="Catat PKS dulu, atau biarkan kosong bila tim memutuskan IA boleh tanpa PKS."
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <p className="mb-1.5 text-[12px] font-bold text-menu-fg">MoU (otomatis dari PKS)</p>
+                                                    <p className="flex h-9 items-center rounded-[7px] border border-border bg-surface-muted px-3 text-[12.5px] text-fg-subtle">
+                                                        {relationCandidates.find((c) => c.id === form.parentIds[0])?.parentId ?? (item?.parentType === 'mou' ? `${item.parentId} (langsung)` : '–')}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                        <div className={type !== 'mou' ? 'hidden' : ''}>
+                                            <Checkbox checked={form.forwardPks} onChange={(forwardPks) => set({ forwardPks, pksIds: forwardPks ? form.pksIds : [] })}>
+                                                Diteruskan dengan PKS
+                                            </Checkbox>
+                                            {form.forwardPks ? <RelasiNaskahPicker type="pks" partnerName={form.partnerName} candidates={relationCandidates} value={form.pksIds} onChange={(pksIds) => set({ pksIds })} /> : null}
+                                        </div>
+                                        <div className={type === 'ia' ? 'hidden' : ''}>
+                                            <Checkbox checked={form.forwardIa} onChange={(forwardIa) => set({ forwardIa, iaIds: forwardIa ? form.iaIds : [] })}>
+                                                Diteruskan dengan IA
+                                            </Checkbox>
+                                            {form.forwardIa ? <RelasiNaskahPicker type="ia" partnerName={form.partnerName} candidates={relationCandidates} value={form.iaIds} onChange={(iaIds) => set({ iaIds })} /> : null}
+                                        </div>
+                                    </div>
+                                </div>
+                            </GroupField>
+                        </div>
+                    </Card>
+
+                    <aside className="flex flex-col gap-4">
+                        <Card title={`Berkas ${meta.code}`}>
+                            <div className="flex flex-col gap-4">
+                                <FileDropzone
+                                    label="Berkas PDF"
+                                    required
+                                    accept="application/pdf,.pdf"
+                                    extensions={['pdf']}
+                                    maxMb={25}
+                                    badge="PDF"
+                                    emptyTitle="Tarik PDF ke sini"
+                                    tone={isDraft ? 'warning' : 'muted'}
+                                    value={form.pdf}
+                                    onChange={(pdf) => set({ pdf })}
+                                />
+                                <FileDropzone
+                                    label="Berkas Excel (opsional)"
+                                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                    extensions={['xlsx']}
+                                    maxMb={10}
+                                    badge="XLSX"
+                                    emptyTitle="Tarik Excel ke sini"
+                                    value={form.excel}
+                                    onChange={(excel) => set({ excel })}
+                                />
+                            </div>
+                        </Card>
+                        <CompletenessCard percent={status.percent} checks={status.checks} note={status.note} />
+                    </aside>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between gap-3">
+                    <div>
+                        {isDraft ? (
+                            <button type="button" onClick={removeDraft} className="inline-flex h-[34px] items-center gap-2 rounded-[7px] border border-border bg-surface px-3.5 text-[12px] font-bold text-danger-text hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-link">
+                                <Icon name="trash" size={12} /> Hapus draf
+                            </button>
+                        ) : null}
+                    </div>
+                    <div className="flex gap-2">
+                        <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                            Batal
+                        </a>
+                        <button type="button" onClick={() => submit(true)} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                            Simpan sebagai draf
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={!status.canSave}
+                            title={status.canSave ? undefined : status.note}
+                            className="h-[34px] rounded-[7px] border border-primary bg-primary px-5 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-(--modul-b-disabled-fg) disabled:hover:brightness-100"
+                        >
+                            Simpan
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    );
+}

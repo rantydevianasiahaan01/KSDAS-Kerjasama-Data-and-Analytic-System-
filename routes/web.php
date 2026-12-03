@@ -33,6 +33,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     Route::get('/dev/tokens', [PreviewController::class, 'tokens'])->name('preview.tokens');
     Route::get('/login', [PreviewController::class, 'login'])->name('preview.login');
 
+    require __DIR__.'/modul-b.php'; // Modul B: harus sebelum route placeholder.
+
     Route::prefix('admin')->name('preview.admin.')->group(function () {
         Route::get('/dashboard', [PreviewController::class, 'adminDashboard'])->name('dashboard');
         Route::get('/hak-akses', [PreviewController::class, 'hakAkses'])->name('hak-akses');

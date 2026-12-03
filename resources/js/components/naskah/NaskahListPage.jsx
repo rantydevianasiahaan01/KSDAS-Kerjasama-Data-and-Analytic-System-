@@ -1,0 +1,345 @@
+import { useEffect, useMemo, useState } from 'react';
+import Icon from '../icons/Icon';
+import { useToast } from '../ui/Toast';
+import ActiveFilterBar, { describeFilters } from './ActiveFilterBar';
+import FilterPanel from './FilterPanel';
+import NaskahActionsMenu from './NaskahActionsMenu';
+import SaveToast from './SaveToast';
+import StatusChipTabs from './StatusChipTabs';
+import { clearFlash, deleteItem, loadItems, peekFlash } from './naskah-store';
+import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from './naskah-utils';
+
+/**
+ * Aksi menu ⋮ per status (Figma 2001:275 Draft, 2001:570 Akan berakhir, 2001:866 Nonaktif,
+ * 2001:5115 Aktif). Aturan ini perilaku UI simulasi; aturan bisnisnya belum diketahui (TASK § 4).
+ */
+function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft }) {
+    const detail = { key: 'detail', label: 'Lihat detail', icon: 'eye', onSelect: onDetail };
+    if (status === 'draft') {
+        return [
+            detail,
+            { key: 'draft', label: 'Lanjutkan draf', description: 'Semua kolom boleh diubah', icon: 'edit', onSelect: onContinueDraft },
+            { key: 'delete', label: 'Hapus', description: 'Hapus permanen, belum punya turunan', icon: 'trash', tone: 'danger', dividerBefore: true, onSelect: onDelete },
+        ];
+    }
+    const extend = { key: 'extend', label: 'Perpanjang', description: 'Buat naskah baru, tersambung ke riwayat', icon: 'n:refresh', onSelect: () => onNotYet('Perpanjang') };
+    if (status === 'nonaktif') {
+        return [
+            { ...detail, description: 'Hanya lihat, tidak bisa diedit' },
+            extend,
+            { key: 'delete', label: 'Hapus', description: 'Tidak bisa: riwayat kerja sama yang sudah berakhir tetap disimpan', icon: 'trash', disabled: true, dividerBefore: true },
+        ];
+    }
+    return [
+        detail,
+        { key: 'edit', label: 'Edit (koreksi data)', description: 'Salah ketik mitra, penandatangan, Fakultas/Prodi', icon: 'edit', onSelect: () => onNotYet('Edit (koreksi data)') },
+        { key: 'addendum', label: 'Adendum', description: 'Ubah isi atau tanggal naskah', icon: 'n:filePlus', onSelect: () => onNotYet('Adendum') },
+        ...(status === 'akan-berakhir' ? [extend] : []),
+        { key: 'delete', label: 'Hapus', description: 'Tidak bisa: naskah masih berlaku', icon: 'trash', disabled: true, dividerBefore: true },
+    ];
+}
+
+function derivativeLabel(item) {
+    const parts = [];
+    if (item.derivatives.pks) parts.push(`${item.derivatives.pks} PKS`);
+    if (item.derivatives.ia) parts.push(`${item.derivatives.ia} IA`);
+    return parts;
+}
+
+/** Label tambahan hasil impor (Figma 2001:4244). */
+const FLAG_META = {
+    'perlu-pdf': { label: 'Perlu PDF', tone: 'bg-warning-soft text-warning' },
+    'belum-lengkap': { label: 'Belum lengkap', tone: 'bg-badge-inactive-bg text-danger' },
+};
+
+const COLUMNS = [
+    { key: 'id', label: 'ID', width: '7.7%' },
+    { key: 'type', label: 'Jenis', width: '6.1%' },
+    { key: 'title', label: 'Judul & mitra', width: '45.9%' },
+    { key: 'derivatives', label: 'Turunan', width: '10.1%' }, // PKS/IA: "Induk" (lihat columnsFor)
+    { key: 'validity', label: 'Berlaku', width: '13.8%' },
+    { key: 'status', label: 'Status', width: '11.9%' },
+    { key: 'actions', label: 'Aksi', width: '4.5%', align: 'right' },
+];
+
+/** Kolom per jenis: MoU menampilkan Turunan, PKS/IA menampilkan Induk (Figma 2001:4576). */
+const columnsFor = (type) => COLUMNS.map((column) => (column.key === 'derivatives' && type !== 'mou' ? { ...column, label: 'Induk' } : column));
+
+/** Tombol sekunder/utama toolbar (Figma: tinggi 34, radius 7, Inter Bold 12). */
+function ToolbarButton({ primary, children, onClick }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={`h-[34px] rounded-[7px] border px-4 text-[12px] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${
+                primary ? 'border-primary bg-primary text-on-primary hover:brightness-110' : 'border-border bg-surface text-menu-fg hover:bg-surface-muted'
+            }`}
+        >
+            {children}
+        </button>
+    );
+}
+
+/**
+ * Daftar naskah Admin (Figma 2001:6/2001:44 dan state-nya). Saat ini dipakai untuk MoU;
+ * dirancang agar PKS/IA cukup memakai `type` lain (TASK § 7 Langkah 3.6–3.7).
+ */
+export default function NaskahListPage({ type, items: initialItems, asOf, options, detailBase }) {
+    const toast = useToast();
+    const meta = TYPE_META[type];
+    const [filterAnchor, setFilterAnchor] = useState(null);
+    // Data mock + perubahan sesi dari form Catat/Lanjutkan Draf (simulasi, naskah-store).
+    const [items, setItems] = useState(() => loadItems(type, initialItems));
+    // Toast hasil simpan: dibaca saat render, dihapus dari sessionStorage di effect (aman untuk StrictMode).
+    const [flash, setFlash] = useState(() => peekFlash());
+    useEffect(() => clearFlash(), []);
+    const highlightIds = flash ? (flash.ids ?? (flash.kind !== 'deleted' ? [flash.id] : [])) : [];
+    const highlightDraft = flash?.kind === 'draft';
+    const [query, setQuery] = useState('');
+    const [tab, setTab] = useState('semua');
+    const [filters, setFilters] = useState(EMPTY_FILTERS);
+    const [filterOpen, setFilterOpen] = useState(false);
+    const [activeRow, setActiveRow] = useState(null);
+
+    const filterCount = countFilters(filters);
+    const filterGroups = describeFilters(filters, options, type);
+    const columns = columnsFor(type);
+
+    const counts = useMemo(() => {
+        const result = {};
+        for (const item of items) {
+            const status = statusOf(item, asOf);
+            result[status] = (result[status] ?? 0) + 1;
+        }
+        return result;
+    }, [items, asOf]);
+
+    const years = useMemo(() => {
+        if (!items.length) return [];
+        const starts = items.map((item) => yearOf(item.startDate)).filter(Boolean);
+        const ends = items.map((item) => yearOf(item.endDate) ?? yearOf(item.startDate)).filter(Boolean);
+        if (!starts.length || !ends.length) return [];
+        const min = Math.min(...starts);
+        const max = Math.max(...ends);
+        return Array.from({ length: max - min + 1 }, (_, index) => min + index);
+    }, [items]);
+
+    const rows = useMemo(
+        () =>
+            items.filter((item) => {
+                if (!matchesQuery(item, query)) return false;
+                if (filterCount) return matchesFilters(item, filters, asOf);
+                return tab === 'semua' || statusOf(item, asOf) === tab;
+            }),
+        [items, query, tab, filters, filterCount, asOf],
+    );
+
+    const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
+    const handlers = (item) => ({
+        onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
+        onNotYet: (what) => notYet(`${what} ${item.id}`),
+        onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
+        onDelete: () => {
+            deleteItem(type, item.id);
+            setItems((list) => list.filter((row) => row.id !== item.id));
+            toast.show(`${item.id} dihapus (simulasi, data mock).`);
+        },
+    });
+
+    const applyFilters = (next) => {
+        setFilters(next);
+        setTab('semua');
+        setFilterOpen(false);
+    };
+
+    return (
+        <div className="font-inter">
+            <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
+            <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar semua naskah {meta.code}. Data contoh dari Data Kerja Sama AMI TA 25/26 (rev IV).</p>
+
+            <div className="mt-[19px] flex gap-2.5">
+                <label className="relative block h-[38px] flex-1">
+                    <span className="sr-only">Cari {meta.code}</span>
+                    <Icon name="search" size={13} className="pointer-events-none absolute top-1/2 left-[13px] -translate-y-1/2 text-fg-subtle" />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder={`Cari nomor, judul, atau mitra ${meta.code}`}
+                        className="h-full w-full rounded-[7px] border border-border bg-surface pr-3 pl-[35px] text-[12.5px] text-menu-fg placeholder:text-fg-subtle focus:border-link focus:ring-2 focus:ring-link/30 focus:outline-none"
+                    />
+                </label>
+                <button
+                    ref={setFilterAnchor}
+                    type="button"
+                    aria-label={`Filter ${meta.code}${filterCount ? ` (${filterCount} aktif)` : ''}`}
+                    aria-haspopup="dialog"
+                    aria-expanded={filterOpen}
+                    onClick={() => setFilterOpen(true)}
+                    className={`relative inline-flex size-[38px] items-center justify-center rounded-[7px] border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${
+                        filterCount || filterOpen ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-fg hover:bg-surface-muted'
+                    }`}
+                >
+                    <Icon name="filter" size={14} />
+                    {filterCount ? (
+                        <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] leading-none font-bold text-on-primary">{filterCount}</span>
+                    ) : null}
+                </button>
+            </div>
+
+            <div className="mt-3.5 flex justify-end gap-2.5">
+                <ToolbarButton onClick={() => notYet('Ekspor Excel')}>Ekspor Excel</ToolbarButton>
+                <ToolbarButton onClick={() => window.location.assign(`${detailBase}/impor`)}>Impor Excel</ToolbarButton>
+                <ToolbarButton primary onClick={() => window.location.assign(`${detailBase}/catat`)}>
+                    + Catat {meta.code}
+                </ToolbarButton>
+            </div>
+
+            {filterCount ? (
+                <div className="mt-3.5">
+                    <ActiveFilterBar groups={filterGroups} onRemove={(clear) => setFilters((current) => ({ ...current, ...clear }))} onClearAll={() => setFilters(EMPTY_FILTERS)} />
+                </div>
+            ) : null}
+
+            <section aria-labelledby="judul-daftar" className="mt-4 rounded-control border border-border bg-surface px-[19px] pt-[17px] pb-[11px]">
+                {!filterCount ? (
+                    <div className="mb-[13px]">
+                        <StatusChipTabs statuses={STATUS_ORDER} counts={counts} total={items.length} value={tab} onChange={setTab} />
+                    </div>
+                ) : null}
+                <div className="flex items-baseline justify-between">
+                    <h2 id="judul-daftar" className="text-[14px] font-bold text-fg">
+                        Daftar {meta.code}
+                    </h2>
+                    <p className="text-[11px] text-fg-subtle" aria-live="polite">
+                        Menampilkan {filterCount ? `${rows.length} dari ${items.length}` : rows.length} {meta.code}
+                    </p>
+                </div>
+
+                <table className="mt-2 w-full table-fixed border-collapse">
+                    <caption className="sr-only">Daftar {meta.code}</caption>
+                    <colgroup>
+                        {columns.map((column) => (
+                            <col key={column.key} style={{ width: column.width }} />
+                        ))}
+                    </colgroup>
+                    <thead>
+                        <tr className="h-[30px] border-b border-divider">
+                            {columns.map((column) => (
+                                <th key={column.key} scope="col" className={`px-2 text-[11px] font-normal text-fg-subtle ${column.align === 'right' ? 'text-right' : 'text-left'}`}>
+                                    {column.label}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.length ? (
+                            rows.map((item) => {
+                                const status = statusOf(item, asOf);
+                                const derivatives = derivativeLabel(item);
+                                const left = daysLeft(item, asOf);
+                                return (
+                                    <tr
+                                        key={item.id}
+                                        className={`h-[52px] border-b border-divider last:border-b-0 ${
+                                            activeRow === item.id
+                                                ? 'bg-(--modul-b-row-active)'
+                                                : highlightIds.includes(item.id)
+                                                  ? highlightDraft
+                                                      ? 'bg-(--modul-b-row-draft-bg) shadow-[inset_3px_0_0_var(--modul-b-row-draft-bar)]'
+                                                      : 'bg-(--modul-b-row-new-bg) shadow-[inset_3px_0_0_var(--modul-b-row-new-bar)]'
+                                                  : ''
+                                        }`}
+                                    >
+                                        <td className="px-2 text-[12px] font-bold text-menu-fg">{item.id}</td>
+                                        <td className="px-2">
+                                            <span className="inline-flex h-4 items-center rounded-full bg-flow-pill-bg px-2 text-[10px] font-bold text-flow-pill-fg">{meta.code}</span>
+                                        </td>
+                                        <td className="px-2">
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="truncate text-[12.5px] font-bold text-fg" title={item.title}>
+                                                    {item.title || '(Judul belum diisi)'}
+                                                </span>
+                                                {highlightIds.includes(item.id) ? <span className="shrink-0 rounded-full bg-badge-active-bg px-1.5 text-[10px] font-bold text-fg-subtle">Baru</span> : null}
+                                                {(item.flags ?? []).map((flag) => (
+                                                    <span key={flag} className={`shrink-0 rounded-full px-1.5 text-[10px] font-bold ${FLAG_META[flag]?.tone ?? ''}`}>
+                                                        {FLAG_META[flag]?.label ?? flag}
+                                                    </span>
+                                                ))}
+                                            </span>
+                                            <span className="mt-0.5 block truncate text-[11.5px] text-fg-subtle" title={item.partner.name}>
+                                                {item.partner.name}
+                                            </span>
+                                        </td>
+                                        <td className="px-2">
+                                            {type !== 'mou' ? (
+                                                <span className={`text-[11.5px] ${item.parentId ? 'font-bold text-menu-fg' : 'text-fg-subtle'}`}>{parentText(item)}</span>
+                                            ) : derivatives.length ? (
+                                                <span className="flex flex-wrap gap-1">
+                                                    {derivatives.map((text) => (
+                                                        <span key={text} className="inline-flex h-[19px] items-center rounded-full border border-(--modul-b-chip-border) bg-(--modul-b-chip-bg) px-2 text-[11.5px] font-bold text-(--modul-b-chip-fg)">
+                                                            {text}
+                                                        </span>
+                                                    ))}
+                                                </span>
+                                            ) : (
+                                                <span className="text-[11.5px] text-fg-subtle">Belum ada</span>
+                                            )}
+                                        </td>
+                                        <td className="px-2">
+                                            <span className="block text-[12px] font-bold text-menu-fg">{endLabel(item)}</span>
+                                            {!item.startDate ? (
+                                                <span className="mt-0.5 block text-[11.5px] text-danger">Tanggal belum diisi</span>
+                                            ) : status === 'akan-berakhir' ? (
+                                                <span className="mt-0.5 block text-[11.5px] font-bold text-warning">sisa {left} hari</span>
+                                            ) : (
+                                                <span className="mt-0.5 block text-[11.5px] text-fg-subtle">mulai {formatShortDate(item.startDate)}</span>
+                                            )}
+                                        </td>
+                                        <td className="px-2">
+                                            <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
+                                        </td>
+                                        <td className="px-2 text-right">
+                                            <NaskahActionsMenu label={`Aksi untuk ${item.id}`} actions={actionsFor(status, handlers(item))} onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
+                                        </td>
+                                    </tr>
+                                );
+                            })
+                        ) : (
+                            <tr>
+                                <td colSpan={columns.length} className="px-4 py-10 text-center text-[12.5px] text-fg-subtle">
+                                    Tidak ada {meta.code} yang cocok dengan pencarian atau filter.
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </section>
+
+            <SaveToast
+                flash={flash}
+                code={meta.code}
+                detailHref={flash ? `${detailBase}/${encodeURIComponent(flash.id)}` : '#'}
+                draftHref={flash ? `${detailBase}/${encodeURIComponent(flash.id)}/lanjutkan-draf` : '#'}
+                onClose={() => setFlash(null)}
+                onAction={(action) => notYet(action)}
+            />
+
+            {filterOpen ? (
+                <FilterPanel
+                    open
+                    anchor={filterAnchor}
+                    applied={filters}
+                    onApply={applyFilters}
+                    onClose={() => setFilterOpen(false)}
+                    typeCode={meta.code}
+                    institutionNote={`${meta.code} tingkat institusi ikut tampil`}
+                    years={years}
+                    options={options}
+                    showDerivatives
+                    type={type}
+                />
+            ) : null}
+        </div>
+    );
+}
