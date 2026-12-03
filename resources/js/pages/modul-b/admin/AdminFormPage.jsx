@@ -4,13 +4,12 @@ import NaskahForm from '../../../components/naskah/NaskahForm';
 import { loadDetails, loadItems } from '../../../components/naskah/naskah-store';
 
 /**
- * Modul B — Catat dan Lanjutkan Draf naskah (/admin/{mou,pks}/catat, /admin/{mou,pks}/{id}/lanjutkan-draf).
- * Figma: 2001:1829, 2001:2002 (Catat); 2001:2229, 2001:2419 (Lanjutkan Draf).
- * `id` dari Livewire: kosong = Catat baru. Props lain dari resources/js/mocks/modul-b/{mou,pks}-form.js (Fase 1).
+ * Modul B — Catat dan Lanjutkan Draf naskah (/admin/{mou,pks,ia}/catat & /lanjutkan-draf).
+ * Ketika `useApi` aktif (Fase 2), data dan simpan/hapus terhubung ke REST API Modul B.
  */
-export default function AdminFormPage({ type, layout, id, items, details, options, relationCandidates, draftInfo }) {
-    const allItems = loadItems(type, items);
-    const allDetails = loadDetails(type, details);
+export default function AdminFormPage({ type, layout, id, items, details, options, relationCandidates, draftInfo, useApi = false }) {
+    const allItems = useApi ? items : loadItems(type, items);
+    const allDetails = useApi ? details : loadDetails(type, details);
     const item = id ? (allItems.find((row) => row.id === id) ?? null) : null;
     const listHref = `/admin/${type}`;
 
@@ -31,11 +30,12 @@ export default function AdminFormPage({ type, layout, id, items, details, option
                 type={type}
                 item={item}
                 detail={item ? (allDetails[item.id] ?? null) : null}
-                draftInfo={item ? (draftInfo[item.id] ?? null) : null}
+                draftInfo={item ? (draftInfo?.[item.id] ?? null) : null}
                 allItems={allItems}
                 options={options}
                 relationCandidates={relationCandidates}
                 listHref={listHref}
+                useApi={useApi}
             />
         );
     }
