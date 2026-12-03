@@ -30,7 +30,7 @@ export default function FileDropzone({ label, required, accept, extensions, maxM
             return;
         }
         setError('');
-        onChange({ name: file.name, sizeBytes: file.size, uploadedAt: new Date().toISOString() });
+        onChange({ name: file.name, sizeBytes: file.size, uploadedAt: new Date().toISOString(), file });
     };
 
     return (
