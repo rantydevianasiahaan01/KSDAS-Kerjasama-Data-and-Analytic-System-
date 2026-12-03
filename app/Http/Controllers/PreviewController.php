@@ -9,10 +9,12 @@ use App\Livewire\Ksdas\Admin\RiwayatLivewire;
 use App\Livewire\Ksdas\LoginLivewire;
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
+use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
 use App\Livewire\Ksdas\PlaceholderLivewire;
 use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
 use App\Livewire\Ksdas\User\DashboardLivewire as UserDashboardLivewire;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Fase 1: route preview halaman React (tanpa auth dan tanpa database).
@@ -78,6 +80,24 @@ class PreviewController extends Controller
         $title = 'Bukti Manfaat';
 
         return $this->reactPage($title, BenefitEvidenceLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+    }
+
+    /**
+     * Pratinjau komentar ketidaksesuaian (Modul C, US-5.4). Naskah & pengguna dari ?naskah=&sebagai=
+     * sampai panel dipasang di Detail Naskah dan login SSO dipakai.
+     */
+    public function naskahComments(Request $request)
+    {
+        $title = 'Komentar Ketidaksesuaian';
+        $naskah = $request->integer('naskah');
+        $sebagai = $request->query('sebagai');
+
+        return $this->reactPage($title, NaskahCommentLivewire::getComponentName(), [
+            'role' => $request->route('role'),
+            'title' => $title,
+            'naskahId' => $naskah > 0 ? $naskah : null,
+            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+        ]);
     }
 
     public function placeholder(Request $request)

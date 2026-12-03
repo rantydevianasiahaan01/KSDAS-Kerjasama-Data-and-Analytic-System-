@@ -38,6 +38,10 @@ export const pages = {
         page: () => import('../pages/modul-c/BenefitEvidencePage.jsx'),
         mock: () => import('../mocks/modul-c/benefit-evidence.js'),
     },
+    'modul-c/naskah-comments': {
+        page: () => import('../pages/modul-c/NaskahCommentsPage.jsx'),
+        mock: () => import('../mocks/modul-c/naskah-comments.js'),
+    },
     placeholder: {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),
