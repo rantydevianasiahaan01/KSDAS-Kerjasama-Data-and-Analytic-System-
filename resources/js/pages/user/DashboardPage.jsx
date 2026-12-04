@@ -12,7 +12,7 @@ const quickAccess = [
 ];
 
 /** Beranda User (frame #14). I-13: memakai AppLayout yang sama dengan admin. */
-export default function DashboardPage({ layout, stats, reminders, remindersUpdatedAt, partnerRegions }) {
+export default function DashboardPage({ layout, stats, reminders, remindersUpdatedAt, partnerMap }) {
     return (
         <AppLayout role="user" user={layout.user} notifications={layout.notifications}>
             <div className="pt-20">
@@ -31,7 +31,7 @@ export default function DashboardPage({ layout, stats, reminders, remindersUpdat
                         <ReminderList title="Perlu Perhatian" items={reminders} updatedAt={remindersUpdatedAt} action={{ label: 'Lihat semua →', href: '/mou' }} className="min-h-[335px]" />
                         <QuickAccess items={quickAccess} />
                     </div>
-                    <PartnerDistribution regions={partnerRegions} />
+                    <PartnerDistribution mapData={partnerMap} />
                 </div>
             </div>
         </AppLayout>

@@ -7,7 +7,7 @@ import StatCard from '../../components/dashboard/StatCard';
 import AppLayout from '../../components/layout/AppLayout';
 
 /** Beranda Admin (frame #2 & #3). */
-export default function DashboardPage({ layout, stats, reminders, remindersUpdatedAt, documentFlow, partnerRegions, spmi }) {
+export default function DashboardPage({ layout, stats, reminders, remindersUpdatedAt, documentFlow, partnerMap, spmi }) {
     return (
         <AppLayout role="admin" user={layout.user} notifications={layout.notifications}>
             <div className="pt-20">
@@ -28,7 +28,7 @@ export default function DashboardPage({ layout, stats, reminders, remindersUpdat
                         <ReminderList title="Informasi Pengingat" items={reminders} updatedAt={remindersUpdatedAt} className="min-h-[342px]" />
                         <DocumentFlow steps={documentFlow} />
                     </div>
-                    <PartnerDistribution regions={partnerRegions} />
+                    <PartnerDistribution mapData={partnerMap} />
                 </div>
 
                 <div className="mt-[17px]">

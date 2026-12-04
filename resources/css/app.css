@@ -331,3 +331,23 @@
         @apply bg-bg font-sans text-fg antialiased;
     }
 }
+
+.partner-map-marker {
+    border: 0;
+    background: transparent;
+}
+
+.partner-map-marker__count {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid var(--ksdas-success);
+    border-radius: 9999px;
+    background: var(--ksdas-surface);
+    color: var(--ksdas-fg);
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
