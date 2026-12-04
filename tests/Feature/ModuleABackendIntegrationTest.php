@@ -25,19 +25,22 @@ class ModuleABackendIntegrationTest extends TestCase
     {
         parent::setUp();
 
-        if (! Schema::hasTable('m_hak_akses')) {
-            Schema::create('m_hak_akses', function (Blueprint $table) {
-                $table->uuid('id')->primary();
-                $table->uuid('user_id')->unique();
-                $table->text('akses');
-                $table->timestamps();
-            });
-        }
-
         config([
             'sdi.api_users_url' => 'https://users.test/api/v1',
             'sdi.api_kurikulum_url' => 'https://kurikulum.test/api',
         ]);
+    }
+
+    public function test_m_hak_akses_table_is_available_after_fresh_migrations(): void
+    {
+        $this->assertTrue(Schema::hasTable('m_hak_akses'));
+        $this->assertTrue(Schema::hasColumns('m_hak_akses', [
+            'id',
+            'user_id',
+            'akses',
+            'created_at',
+            'updated_at',
+        ]));
     }
 
     public function test_admin_can_sync_faculties_and_programs_from_kurikulum_api(): void
