@@ -291,7 +291,7 @@ CREATE TABLE IF NOT EXISTS ami_indicators (
     sort_order      INT           DEFAULT 0,
     target_value    NUMERIC(12,2) NULL,                      -- [v2]
     target_operator VARCHAR(2)    NOT NULL DEFAULT '>=',     -- [v2]
-    CONSTRAINT chk_ami_target_operator CHECK (target_operator IN ('>=','<='))
+    CONSTRAINT chk_ami_target_operator CHECK (target_operator IN ('>=','<=','>','<'))   -- [SRS 3.2.16] > dan < untuk IND-5
 );
 
 INSERT INTO ami_indicators (code, name, description, formula_note, unit, target_value, target_operator, sort_order) VALUES
@@ -309,7 +309,7 @@ INSERT INTO ami_indicators (code, name, description, formula_note, unit, target_
         'mitra unik (nama_normalisasi) dengan naskah.is_pembelajaran_luar_kampus / seluruh mitra unik x 100', 'persen', 17, '>=', 4),
     ('IND-5', 'Tren kerja sama aktif',
         'Pertumbuhan jumlah kerja sama aktif dibanding TS sebelumnya.',
-        '(jumlah TS - jumlah TS-1) / jumlah TS-1 x 100', 'persen', 0, '>=', 5),
+        '(jumlah TS - jumlah TS-1) / jumlah TS-1 x 100', 'persen', 0, '>', 5),   -- [SRS 3.2.16] target > 0%
     ('IND-6', 'Persentase MoU ditindaklanjuti',
         'Persentase MoU yang memiliki turunan PKS/IA.',
         'MoU yang menjadi naskah.parent_id dari PKS/IA / seluruh MoU x 100', 'persen', 45, '>=', 6)

@@ -179,7 +179,12 @@ class AmiService
         }
 
         $dataRows = array_slice($table, 1, null, true);
-        $dataRows = array_filter($dataRows, fn ($row) => collect($row)->contains(fn ($cell) => trim((string) $cell) !== ''));
+        // Baris kosong dan keterangan "Tidak ada data" dari file ekspor kosong diabaikan.
+        $dataRows = array_filter($dataRows, function ($row) {
+            $filled = array_values(array_filter(array_map(fn ($cell) => trim((string) $cell), $row), fn ($cell) => $cell !== ''));
+
+            return $filled !== [] && $filled !== [ModulCExcelBuilder::NO_DATA];
+        });
         if (count($dataRows) > self::MAX_IMPORT_ROWS) {
             $result['fileErrors'][] = 'Maksimal '.self::MAX_IMPORT_ROWS.' baris per file.';
 
@@ -299,9 +304,14 @@ class AmiService
             return false;
         }
 
-        return $indicator->target_operator === '<='
-            ? $value <= (float) $indicator->target_value
-            : $value >= (float) $indicator->target_value;
+        $target = (float) $indicator->target_value;
+
+        return match ($indicator->target_operator) {
+            '>' => $value > $target,
+            '<' => $value < $target,
+            '<=' => $value <= $target,
+            default => $value >= $target,
+        };
     }
 
     private function existingQuery(bool $isInstitusi, ?string $prodiId, int $academicYearId)

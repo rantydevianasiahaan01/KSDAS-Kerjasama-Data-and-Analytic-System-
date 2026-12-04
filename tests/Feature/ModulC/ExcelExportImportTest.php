@@ -187,6 +187,43 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([0.0, false], [$values['IND-6']['value'], $values['IND-6']['tercapai']]);  // tanpa MoU
     }
 
+    /** SRS 3.2.16: target tren (IND-5) adalah > 0%, jadi tren 0% belum tercapai. */
+    public function test_tren_nol_persen_belum_tercapai(): void
+    {
+        $raw = ['kerjasama_internasional' => 0, 'kerjasama_nasional' => 0, 'kerjasama_lokal' => 0, 'mitra_mbkm' => 0, 'total_mitra' => 0,
+            'mou_ditindaklanjuti' => 0, 'total_mou' => 0];
+        $service = app(AmiService::class);
+
+        $flat = $service->calculate([...$raw, 'kerjasama_ts' => 10, 'kerjasama_ts_lalu' => 10]);
+        $this->assertSame([0.0, false], [$flat['IND-5']['value'], $flat['IND-5']['tercapai']]);
+
+        $none = $service->calculate([...$raw, 'kerjasama_ts' => 0, 'kerjasama_ts_lalu' => 0]);
+        $this->assertSame([0.0, false], [$none['IND-5']['value'], $none['IND-5']['tercapai']]);
+
+        $up = $service->calculate([...$raw, 'kerjasama_ts' => 11, 'kerjasama_ts_lalu' => 10]);
+        $this->assertSame([10.0, true], [$up['IND-5']['value'], $up['IND-5']['tercapai']]);
+
+        $this->assertSame('>', DB::table('ami_indicators')->where('code', 'IND-5')->value('target_operator'));
+    }
+
+    /** SRS 3.2.10: berkas ekspor tanpa data tetap berisi judul kolom dan keterangan "Tidak ada data". */
+    public function test_ekspor_tanpa_hasil_berisi_keterangan_tidak_ada_data(): void
+    {
+        $naskah = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?jenis=CA')), 'Daftar Naskah');
+        $this->assertSame('Judul', $naskah[0][3]);
+        $this->assertSame('Tidak ada data', $naskah[1][0]);
+        $this->assertSame(0, DB::table('export_logs')->value('row_count'));
+
+        $exported = $this->workbook($this->get('/modul-c/ekspor/ami'));
+        $this->assertSame('Tidak ada data', $this->rows($exported, 'Data AMI')[1][0]);
+
+        // Berkas ekspor kosong tetap bisa diunggah ulang: keterangannya tidak dianggap baris data.
+        $path = tempnam(sys_get_temp_dir(), 'ami').'.xlsx';
+        (new Xlsx($exported))->save($path);
+        $this->importer()->set('berkas', UploadedFile::fake()->createWithContent('data-ami.xlsx', file_get_contents($path)))->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['fileErrors'] === ['File tidak berisi data.']);
+    }
+
     public function test_periksa_menampilkan_pratinjau_tanpa_menyimpan(): void
     {
         $this->importer()

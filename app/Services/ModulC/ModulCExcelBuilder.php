@@ -13,6 +13,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  */
 class ModulCExcelBuilder
 {
+    public const NO_DATA = 'Tidak ada data';
+
     /**
      * Ekspor halaman Analisis: sheet "Ringkasan" + sheet "Daftar Naskah".
      *
@@ -67,6 +69,9 @@ class ModulCExcelBuilder
             ];
         }
         $this->table($list, $header, $data);
+        if ($data === []) {
+            $this->noDataRow($list, count($header));
+        }
 
         $spreadsheet->setActiveSheetIndex(0);
 
@@ -104,6 +109,9 @@ class ModulCExcelBuilder
             $data[] = $line;
         }
         $this->table($sheet, $header, $data);
+        if ($data === []) {
+            $this->noDataRow($sheet, count($header));
+        }
         $this->indicatorSheet($spreadsheet, $indicators);
         $spreadsheet->setActiveSheetIndex(0);
 
@@ -175,6 +183,17 @@ class ModulCExcelBuilder
         $sheet->getStyle("A1:{$last}1")->getFont()->setBold(true);
         $sheet->freezePane('A2');
         $this->autoSize($sheet, count($header));
+    }
+
+    /**
+     * SRS 3.2.10: berkas ekspor tanpa data tetap berisi judul kolom dan keterangan "Tidak ada data".
+     */
+    private function noDataRow(Worksheet $sheet, int $columns): void
+    {
+        $last = Coordinate::stringFromColumnIndex($columns);
+        $sheet->setCellValueExplicit('A2', self::NO_DATA, DataType::TYPE_STRING);
+        $sheet->mergeCells("A2:{$last}2");
+        $sheet->getStyle('A2')->getFont()->setItalic(true);
     }
 
     /**
