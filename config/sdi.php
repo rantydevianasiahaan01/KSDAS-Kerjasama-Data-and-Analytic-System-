@@ -4,6 +4,8 @@ return [
     // API
     'api_users_url' => env('API_USERS_URL', ''),
     'api_kurikulum_url' => env('API_KURIKULUM_URL', ''),
+    'osm_tile_url' => env('OSM_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+    'osm_attribution' => env('OSM_ATTRIBUTION', '&copy; OpenStreetMap contributors'),
     // SSO
     'sso_client_id' => env('SSO_CLIENT_ID', ''),
     'sso_client_secret' => env('SSO_CLIENT_SECRET', ''),
