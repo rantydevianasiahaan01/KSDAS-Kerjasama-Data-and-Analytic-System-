@@ -5,12 +5,13 @@ import { formatRelative, initialOf } from '../../lib/format';
 import { useClock } from '../../hooks/useClock';
 
 /** Panel notifikasi (frame #3). Item unread berlatar `surface-muted` dan centang hijau. */
-export function NotificationPanel({ notifications, onRead }) {
+export function NotificationPanel({ notifications, onRead, readError }) {
     const now = useClock(60_000);
 
     return (
         <div className="flex max-h-[371px] w-[377px] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
             <h2 className="flex h-[34px] shrink-0 items-center border-b-2 border-border px-[13px] text-[15px] leading-none font-bold text-fg-ink">Notification</h2>
+            {readError ? <p role="alert" className="border-b border-border px-3 py-2 text-xs text-danger">{readError}</p> : null}
             {notifications.length ? (
                 <ul className="min-h-0 overflow-y-auto">
                     {notifications.map((item) => (
@@ -46,9 +47,10 @@ export function NotificationPanel({ notifications, onRead }) {
     );
 }
 
-export default function NotificationBell({ notifications: initial }) {
+export default function NotificationBell({ notifications: initial = [] }) {
     const [notifications, setNotifications] = useState(initial);
     const [open, setOpen] = useState(false);
+    const [readError, setReadError] = useState('');
     const { refs: { setReference, setFloating }, floatingStyles, context } = useFloating({
         open,
         onOpenChange: setOpen,
@@ -60,7 +62,34 @@ export default function NotificationBell({ notifications: initial }) {
     const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'dialog' })]);
 
     const unread = notifications.filter((item) => !item.read).length;
-    const markRead = (id) => setNotifications((list) => list.map((item) => (item.id === id ? { ...item, read: true } : item)));
+    const markRead = async (id) => {
+        const notification = notifications.find((item) => item.id === id);
+        if (!notification || notification.read) {
+            return;
+        }
+
+        try {
+            if (notification.persisted) {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const response = await fetch(`/module-a/notifications/${encodeURIComponent(id)}/read`, {
+                    method: 'PATCH',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken ?? '',
+                    },
+                });
+                if (!response.ok) {
+                    throw new Error(`Notification update failed with status ${response.status}`);
+                }
+            }
+            setNotifications((list) => list.map((item) => (item.id === id ? { ...item, read: true } : item)));
+            setReadError('');
+        } catch {
+            setReadError('Gagal menyimpan status notifikasi. Silakan coba lagi.');
+        }
+    };
 
     return (
         <>
@@ -78,7 +107,7 @@ export default function NotificationBell({ notifications: initial }) {
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>
                     <div ref={setFloating} style={floatingStyles} className="z-50" aria-label="Notifikasi" {...getFloatingProps()}>
-                        <NotificationPanel notifications={notifications} onRead={markRead} />
+                        <NotificationPanel notifications={notifications} onRead={markRead} readError={readError} />
                     </div>
                 </FloatingFocusManager>
             ) : null}

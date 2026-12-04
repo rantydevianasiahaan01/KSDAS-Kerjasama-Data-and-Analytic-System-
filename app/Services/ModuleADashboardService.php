@@ -188,11 +188,14 @@ class ModuleADashboardService
             ->map(fn ($item) => [
                 'id' => $item->id,
                 'actor' => ['id' => $userId, 'name' => 'Sistem'],
-                'action' => $item->type,
+                'action' => $item->type === 'agreement_expiring'
+                    ? 'memberi pengingat untuk'
+                    : $item->type,
                 'target' => $item->title,
                 'excerpt' => $item->message,
                 'createdAt' => $item->created_at,
                 'read' => (bool) $item->is_read,
+                'persisted' => true,
             ])
             ->all();
     }

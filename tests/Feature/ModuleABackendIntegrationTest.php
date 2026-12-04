@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\ModuleADashboardService;
 use App\Services\ModuleADirectorySyncService;
+use App\Services\ExpiringAgreementNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Database\Schema\Blueprint;
@@ -205,14 +206,17 @@ class ModuleABackendIntegrationTest extends TestCase
 
             $moduleATables = require database_path('migrations/2026_12_04_000001_create_module_a_tables.php');
             $partnerTables = require database_path('migrations/2026_12_04_000002_create_partner_map_tables.php');
+            $notificationTable = require database_path('migrations/2026_12_04_000003_add_notification_key_to_notifications.php');
             $moduleATables->up();
             $partnerTables->up();
+            $notificationTable->up();
 
             $this->assertSame(1, DB::table('roles')->where('name', 'legacy-role')->count());
             $this->assertFalse(Schema::hasTable('prodi'));
             $this->assertTrue(Schema::hasTable('academic_years'));
             $this->assertTrue(Schema::hasTable('mitra'));
             $this->assertTrue(Schema::hasTable('naskah'));
+            $this->assertTrue(Schema::hasColumn('notifications', 'notification_key'));
         } finally {
             DB::setDefaultConnection($originalConnection);
             DB::purge('legacy_migration_test');
@@ -321,6 +325,108 @@ class ModuleABackendIntegrationTest extends TestCase
         $this->assertSame(1, $props['stats']['expiringAgreements']);
         $this->assertSame(1, count($props['partnerMap']['markers']));
         $this->assertSame([], $props['partnerRegions']);
+    }
+
+    public function test_expiring_agreements_create_one_persistent_notification_per_owner_and_expiry(): void
+    {
+        $userId = self::ADMIN_ID;
+        $this->createLocalUser($userId, 'owner@example.test');
+        $expiryDate = now()->addDays(10)->toDateString();
+
+        DB::table('naskah')->insert([
+            'jenis' => 'MoU',
+            'judul' => 'Kerja Sama Contoh',
+            'tgl_mulai' => now()->subDay()->toDateString(),
+            'tgl_berakhir' => $expiryDate,
+            'status_validasi' => 'valid',
+            'dibuat_oleh' => $userId,
+        ]);
+        DB::table('naskah')->insert([
+            'jenis' => 'MoU',
+            'judul' => 'Sudah Berakhir',
+            'tgl_mulai' => now()->subYear()->toDateString(),
+            'tgl_berakhir' => now()->subDay()->toDateString(),
+            'status_validasi' => 'valid',
+            'dibuat_oleh' => $userId,
+        ]);
+
+        $service = app(ExpiringAgreementNotificationService::class);
+
+        $this->assertSame(1, $service->createUpcomingAgreementNotifications());
+        $this->assertSame(0, $service->createUpcomingAgreementNotifications());
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $userId,
+            'type' => 'agreement_expiring',
+            'title' => 'Perjanjian akan segera berakhir',
+            'message' => 'MoU Kerja Sama Contoh berakhir pada '.$expiryDate.'.',
+            'is_read' => false,
+        ]);
+
+        $props = app(ModuleADashboardService::class)->props($userId, 'Owner', 'user', false);
+        $this->assertTrue($props['layout']['notifications'][0]['persisted']);
+    }
+
+    public function test_notification_read_status_is_persisted_and_scoped_to_the_owner(): void
+    {
+        $userId = self::ADMIN_ID;
+        $otherUserId = (string) Str::uuid();
+        $this->createLocalUser($userId, 'owner@example.test');
+        $this->createLocalUser($otherUserId, 'other@example.test');
+        $ownedNotificationId = (string) Str::uuid();
+        $otherNotificationId = (string) Str::uuid();
+
+        DB::table('notifications')->insert([
+            [
+                'id' => $ownedNotificationId,
+                'user_id' => $userId,
+                'type' => 'test',
+                'title' => 'Notifikasi milik pengguna',
+                'message' => 'Isi',
+                'is_read' => false,
+                'created_at' => now(),
+            ],
+            [
+                'id' => $otherNotificationId,
+                'user_id' => $otherUserId,
+                'type' => 'test',
+                'title' => 'Notifikasi pengguna lain',
+                'message' => 'Isi',
+                'is_read' => false,
+                'created_at' => now(),
+            ],
+        ]);
+        $this->fakeCurrentUser(['Admin']);
+
+        $this->withSession(['auth_token' => 'test-token'])
+            ->patchJson("/module-a/notifications/{$ownedNotificationId}/read")
+            ->assertOk()
+            ->assertJsonPath('data.is_read', true);
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $ownedNotificationId,
+            'user_id' => $userId,
+            'is_read' => true,
+        ]);
+
+        $this->withSession(['auth_token' => 'test-token'])
+            ->patchJson("/module-a/notifications/{$otherNotificationId}/read")
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $otherNotificationId,
+            'user_id' => $otherUserId,
+            'is_read' => false,
+        ]);
+    }
+
+    private function createLocalUser(string $id, string $email): void
+    {
+        DB::table('users')->insert([
+            'id' => $id,
+            'email' => $email,
+            'password_hash' => 'not-used-by-external-auth',
+            'is_active' => true,
+        ]);
     }
 
     private function fakeCurrentUser(array $roles): void

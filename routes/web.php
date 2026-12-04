@@ -4,6 +4,7 @@ use App\Http\Controllers\AppController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GateController;
 use App\Http\Controllers\KsdasController;
+use App\Http\Controllers\ModuleANotificationController;
 use App\Http\Controllers\PreviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,9 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     Route::get('/dev/tokens', [PreviewController::class, 'tokens'])->name('preview.tokens');
 
     Route::group(['middleware' => 'check.auth'], function () {
+        Route::patch('/module-a/notifications/{notificationId}/read', [ModuleANotificationController::class, 'markRead'])
+            ->name('module-a.notifications.read');
+
         Route::group(['prefix' => 'app'], function () {
             Route::get('/beranda', [AppController::class, 'umumBeranda'])->name('app.beranda');
             Route::get('/hak-akses', [AppController::class, 'hakAkses'])->name('app.hak-akses');
