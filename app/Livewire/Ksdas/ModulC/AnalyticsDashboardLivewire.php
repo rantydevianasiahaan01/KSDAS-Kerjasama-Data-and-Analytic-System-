@@ -5,10 +5,10 @@ namespace App\Livewire\Ksdas\ModulC;
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Services\ModulC\DashboardAnalyticsService;
 use App\Services\ModulC\NaskahAnalyticsService;
+use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
@@ -135,14 +135,16 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         $years = array_map(fn ($document) => (int) substr($document['startDate'], 0, 4), $documents);
         $label = fn (array $labels) => array_map(fn ($id, $text) => ['id' => $id, 'label' => $text], array_keys($labels), $labels);
 
+        $allowed = $this->allowed();
+
         return [
-            'programs' => DB::table('prodi')->where('is_active', true)->orderBy('name')->get(['id', 'kode', 'name'])->all(),
+            'programs' => app(NaskahAnalyticsService::class)->programs($allowed),
             'types' => NaskahAnalyticsService::TYPES,
             'years' => $years === [] ? [] : range(max($years), min($years)),
             'statuses' => $label(NaskahAnalyticsService::STATUSES),
             'scopes' => $label(NaskahAnalyticsService::SCOPES),
             'categories' => $label(DashboardAnalyticsService::CATEGORIES),
-            'lockedProgramIds' => ($own = $this->ownProdi()) !== null ? [$own] : [],
+            'lockedProgramIds' => $allowed ?? [],
         ];
     }
 
@@ -162,39 +164,22 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
      */
     private function restrict(array $filter): array
     {
-        if ($own = $this->ownProdi()) {
-            $filter['programIds'] = [$own];
-        }
+        $filter['programIds'] = $this->allowed() ?? $filter['programIds'];
 
         return $filter;
-    }
-
-    private function ownProdi(): ?string
-    {
-        $user = $this->actingUser();
-
-        return $user !== null && $user->role === 'kaprodi' ? $user->prodi_id : null;
     }
 
     /** Kaprodi yang belum terhubung ke prodi tidak boleh melihat data semua prodi. */
     private function accessError(): ?string
     {
-        $user = $this->actingUser();
-
-        return $user !== null && $user->role === 'kaprodi' && $user->prodi_id === null
-            ? 'Akun kaprodi belum terhubung ke prodi.'
-            : null;
+        return $this->allowed() === [] ? ProdiScope::NO_PRODI_MESSAGE : null;
     }
 
-    private function actingUser(): ?object
+    /**
+     * @return list<string>|null lihat ProdiScope
+     */
+    private function allowed(): ?array
     {
-        if (! is_string($this->actingUserId) || ! Str::isUuid($this->actingUserId)) {
-            return null;
-        }
-
-        return DB::table('users as u')
-            ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
-            ->where('u.id', $this->actingUserId)
-            ->first(['r.name as role', 'u.prodi_id']);
+        return app(ProdiScope::class)->allowedProgramIds($this->actingUserId);
     }
 }

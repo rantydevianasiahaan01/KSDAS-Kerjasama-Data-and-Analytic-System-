@@ -61,13 +61,24 @@ class NaskahCommentService
     }
 
     /**
-     * Komentar satu naskah, terlama di atas (seperti percakapan).
+     * Komentar satu naskah yang boleh dilihat pengguna, terlama di atas.
      *
      * @return list<array<string, mixed>>
      */
     public function list(int $naskahId, ?string $viewerId, bool $viewerIsAdmin): array
     {
-        $comments = CommentModel::where('naskah_id', $naskahId)->orderBy('created_at')->orderBy('id')->get();
+        // Admin melihat semua komentar; pengguna lain hanya komentarnya sendiri
+        // (desain "Komentar yang Anda kirim"). Disaring di sini agar komentar
+        // orang lain tidak ikut terkirim ke browser.
+        if (! $viewerIsAdmin && $viewerId === null) {
+            return [];
+        }
+
+        $comments = CommentModel::where('naskah_id', $naskahId)
+            ->when(! $viewerIsAdmin, fn ($query) => $query->where('user_id', $viewerId))
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
         $authors = $this->authors($comments->pluck('user_id')->filter()->unique()->values()->all());
 
         return $comments

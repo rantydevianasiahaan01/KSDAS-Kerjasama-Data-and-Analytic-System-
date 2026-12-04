@@ -256,9 +256,11 @@ class NaskahCommentTest extends TestCase
         $this->assertSame('dosen@uji.test', $dosen['viewer']['email']);
         $this->assertEqualsCanonicalizing(['dosen@uji.test', 'kaprodi@uji.test'], array_column($dosen['commenters'], 'email'));
 
-        $kaprodi = $props($this->as($this->kaprodi));
-        $this->assertFalse($kaprodi['comments'][0]['canEdit']);
-        $this->assertFalse($kaprodi['comments'][0]['canDelete']);
+        // Komentar orang lain tidak dikirim ke browser sama sekali.
+        $kaprodiPage = $this->as($this->kaprodi);
+        $this->assertSame([], $props($kaprodiPage)['comments']);
+        $this->assertStringNotContainsString('Komentar milik dosen', $kaprodiPage->html());
+        $this->assertSame([], $props($this->as(null))['comments']);
 
         $admin = $props($this->admin());
         $this->assertFalse($admin['canComment']);

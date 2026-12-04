@@ -77,6 +77,23 @@ class NaskahAnalyticsService
     }
 
     /**
+     * Daftar prodi aktif untuk filter (urut nama). `$only` membatasi ke prodi tertentu (lihat ProdiScope).
+     *
+     * @param  list<string>|null  $only
+     * @return list<array{id: string, kode: ?string, name: string}>
+     */
+    public function programs(?array $only = null): array
+    {
+        return DB::table('prodi')
+            ->where('is_active', true)
+            ->when($only !== null, fn ($query) => $query->whereIn('id', $only))
+            ->orderBy('name')
+            ->get(['id', 'kode', 'name'])
+            ->map(fn ($row) => ['id' => $row->id, 'kode' => $row->kode, 'name' => $row->name])
+            ->all();
+    }
+
+    /**
      * Naskah yang lolos filter. Naskah lintas prodi masuk bila salah satu prodinya terpilih.
      *
      * @param  list<array<string, mixed>>  $documents

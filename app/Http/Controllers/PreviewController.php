@@ -72,8 +72,14 @@ class PreviewController extends Controller
     public function analysis(Request $request)
     {
         $title = 'Analisis';
+        // Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan kaprodi sampai SSO dipakai.
+        $sebagai = $request->query('sebagai');
 
-        return $this->reactPage($title, AnalysisLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+        return $this->reactPage($title, AnalysisLivewire::getComponentName(), [
+            'role' => $request->route('role'),
+            'title' => $title,
+            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+        ]);
     }
 
     public function benefitEvidence(Request $request)

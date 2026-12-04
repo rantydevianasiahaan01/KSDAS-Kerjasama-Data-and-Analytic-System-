@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\ModulC\AmiService;
 use App\Services\ModulC\ModulCExcelBuilder;
 use App\Services\ModulC\NaskahAnalyticsService;
+use App\Services\ModulC\ProdiScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -130,15 +131,16 @@ class ModulCExportController extends Controller
         return $actor;
     }
 
-    /** Kaprodi hanya boleh mengunduh data prodinya sendiri. */
+    /** Kaprodi hanya boleh mengunduh data prodinya sendiri (aturan bersama di ProdiScope). */
     private function restrictedProdi(?object $actor): ?string
     {
-        if ($actor?->role !== 'kaprodi') {
+        $allowed = app(ProdiScope::class)->allowedProgramIds($actor?->id);
+        if ($allowed === null) {
             return null;
         }
-        abort_if($actor->prodi_id === null, 403, 'Akun kaprodi belum terhubung ke prodi.');
+        abort_if($allowed === [], 403, ProdiScope::NO_PRODI_MESSAGE);
 
-        return $actor->prodi_id;
+        return $allowed[0];
     }
 
     /**

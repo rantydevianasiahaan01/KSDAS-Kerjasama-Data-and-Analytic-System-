@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature\ModulC;
+
+use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Halaman Analisis (US-1.1, S4-05): data dari database dan pembatasan kaprodi.
+ */
+class AnalysisPageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $if;
+
+    private string $si;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $faculty = (string) Str::uuid();
+        DB::table('faculties')->insert(['id' => $faculty, 'name' => 'FITE']);
+        $this->if = $this->prodi('S1-IF', 'S1 Informatika', $faculty);
+        $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
+        DB::table('prodi')->insert(['id' => (string) Str::uuid(), 'faculty_id' => $faculty, 'name' => 'Prodi Nonaktif', 'is_active' => false]);
+
+        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
+        $this->naskah('MoU', 'MoU bersama', $mitra, [$this->if, $this->si]);
+        $this->naskah('PKS', 'PKS khusus SI', $mitra, [$this->si]);
+    }
+
+    private function prodi(string $kode, string $name, string $faculty): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('prodi')->insert(['id' => $id, 'faculty_id' => $faculty, 'name' => $name, 'kode' => $kode]);
+
+        return $id;
+    }
+
+    private function naskah(string $jenis, string $judul, int $mitra, array $prodi): void
+    {
+        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
+        foreach ($prodi as $prodiId) {
+            DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
+        }
+    }
+
+    private function kaprodi(?string $prodiId): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('users')->insert(['id' => $id, 'email' => "kaprodi-{$id}@uji.test", 'password_hash' => 'x',
+            'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $prodiId]);
+
+        return $id;
+    }
+
+    private function props(string $url): array
+    {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        return json_decode(html_entity_decode(Str::betweenFirst($html, 'data-props="', '"')), true);
+    }
+
+    public function test_admin_menerima_semua_prodi_aktif_dan_naskah(): void
+    {
+        $props = $this->props('/admin/analisis');
+
+        $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($props['programs'], 'name'));
+        $this->assertSame(['MoU bersama', 'PKS khusus SI'], array_column($props['documents'], 'title'));
+        $this->assertSame([], $props['defaultProgramIds']);
+        $this->assertNull($props['message']);
+        $this->assertSame('/modul-c/ekspor/naskah', $props['exportUrl']);
+    }
+
+    public function test_kaprodi_hanya_menerima_prodi_dan_naskah_prodinya(): void
+    {
+        $html = $this->get('/analisis?sebagai='.$this->kaprodi($this->if))->assertOk()->getContent();
+        $props = json_decode(html_entity_decode(Str::betweenFirst($html, 'data-props="', '"')), true);
+
+        $this->assertSame([$this->if], array_column($props['programs'], 'id'));
+        $this->assertSame([$this->if], $props['defaultProgramIds']);
+        $this->assertSame(['MoU bersama'], array_column($props['documents'], 'title'));
+        // Naskah prodi lain tidak ikut terkirim ke browser.
+        $this->assertStringNotContainsString('PKS khusus SI', $html);
+    }
+
+    public function test_kaprodi_tanpa_prodi_tidak_menerima_data(): void
+    {
+        $props = $this->props('/analisis?sebagai='.$this->kaprodi(null));
+
+        $this->assertSame([], $props['programs']);
+        $this->assertSame([], $props['documents']);
+        $this->assertSame('Akun kaprodi belum terhubung ke prodi.', $props['message']);
+    }
+
+    public function test_parameter_sebagai_yang_tidak_valid_diabaikan_dan_identitas_terkunci(): void
+    {
+        $this->assertCount(2, $this->props('/admin/analisis?sebagai=bukan-uuid')['documents']);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        Livewire::test(AnalysisLivewire::class, ['role' => 'user', 'title' => 'Analisis', 'actingUserId' => $this->kaprodi($this->if)])
+            ->set('actingUserId', null);
+    }
+}
