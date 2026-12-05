@@ -1,31 +1,54 @@
-import { LOGOUT_HREF, navigation } from '../../config/navigation';
+import { useEffect, useState } from 'react';
+import { HOME_HREF, LOGOUT_HREF, navigation } from '../../config/navigation';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ToastProvider } from '../ui/Toast';
 import Header from './Header';
 import Sidebar from './Sidebar';
 
 /**
  * Kerangka halaman setelah login: Sidebar + Header + konten.
- * Lebar minimum 1280px (TASK § 6.4); konten maks. 1440px, rata kiri.
+ * Kolom konten `flex-1` tanpa batas lebar, sehingga saat sidebar diciutkan (hamburger)
+ * konten langsung melebar mengisi ruang — tidak ada area kosong di kiri/kanan.
+ * `title` mengisi breadcrumb "Beranda / {title}".
  */
-export default function AppLayout({ role, user, notifications, mainRef, children }) {
+export default function AppLayout({ role, user, notifications, title, mainRef, children }) {
     const [collapsed, setCollapsed] = useLocalStorage('ksdas-sidebar-collapsed', false);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const desktop = useMediaQuery('(min-width: 1024px)');
+    // Laci hanya berlaku di layar < lg; saat jendela dilebarkan otomatis dianggap tertutup.
+    const mobileOpen = drawerOpen && !desktop;
     const currentPath = window.location.pathname;
+
+    useEffect(() => {
+        if (!mobileOpen) return undefined;
+        const onKey = (event) => event.key === 'Escape' && setDrawerOpen(false);
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [mobileOpen]);
+
+    const toggleSidebar = () => (desktop ? setCollapsed((value) => !value) : setDrawerOpen(!mobileOpen));
 
     return (
         <ToastProvider>
             <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-control-sm focus:bg-surface focus:px-4 focus:py-2 focus:text-fg">
                 Lewati ke konten
             </a>
-            <div className="flex min-h-screen min-w-[1280px] bg-bg">
-                <Sidebar groups={navigation[role]} currentPath={currentPath} collapsed={collapsed} logoutHref={LOGOUT_HREF} />
-                <div className="min-w-0 flex-1 px-6 desktop:px-8 wide:px-10">
-                    <div className="max-w-[1440px]">
-                        <Header user={user} notifications={notifications} sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed((value) => !value)} logoutHref={LOGOUT_HREF} />
-                        <main id="konten" ref={mainRef} className="pb-10">
-                            {children}
-                        </main>
-                    </div>
+            <div className="flex min-h-screen bg-bg">
+                <Sidebar groups={navigation[role]} currentPath={currentPath} collapsed={collapsed} mobileOpen={mobileOpen} onCloseMobile={() => setDrawerOpen(false)} logoutHref={LOGOUT_HREF} />
+                <div className="min-w-0 flex-1 px-4 sm:px-6 xl:px-8">
+                    <Header
+                        user={user}
+                        notifications={notifications}
+                        homeHref={HOME_HREF[role]}
+                        title={title}
+                        sidebarOpen={desktop ? !collapsed : mobileOpen}
+                        onToggleSidebar={toggleSidebar}
+                        logoutHref={LOGOUT_HREF}
+                    />
+                    <main id="konten" ref={mainRef} className="pb-10">
+                        {children}
+                    </main>
                 </div>
             </div>
         </ToastProvider>

@@ -121,6 +121,36 @@
                 <span wire:loading.remove wire:target="submit">Masuk</span>
                 <span wire:loading wire:target="submit">Memproses...</span>
             </button>
+
+            @if (!empty($demoAccounts))
+                {{-- Login dummy: hanya tampil bila config ksdas.demo_login aktif (APP_ENV=local). --}}
+                <section aria-labelledby="judul-demo" class="flex flex-col gap-3 rounded-control border border-dashed border-border-input bg-bg/60 px-4 py-3.5">
+                    <div>
+                        <h2 id="judul-demo" class="font-inter text-[13px] font-semibold text-fg">Akun Demo (data dummy)</h2>
+                        <p class="mt-1 font-inter text-[12px] leading-[18px] text-fg-muted">
+                            Ketik kredensial di atas atau klik tombol di bawah untuk masuk tanpa SSO.
+                        </p>
+                    </div>
+                    <ul class="flex flex-col gap-2">
+                        @foreach ($demoAccounts as $account)
+                            <li class="flex items-center justify-between gap-3">
+                                <span class="font-inter text-[12px] text-fg-body">
+                                    <strong class="text-fg">{{ $account['label'] }}</strong> &middot;
+                                    <code>{{ $account['username'] }}</code> / <code>{{ $account['password'] }}</code>
+                                </span>
+                                <button
+                                    type="button"
+                                    wire:click="demoLogin('{{ $account['username'] }}')"
+                                    wire:loading.attr="disabled"
+                                    class="inline-flex h-8 items-center rounded-control-sm border border-primary-border px-3 font-inter text-[12px] font-semibold text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link disabled:opacity-60"
+                                >
+                                    Masuk sebagai {{ $account['label'] }}
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         </form>
     </main>
 </div>

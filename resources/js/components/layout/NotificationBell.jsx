@@ -101,8 +101,12 @@ export default function NotificationBell({ notifications: initial = [] }) {
                 {...getReferenceProps()}
             >
                 <Icon name="bell" size={21} />
-                {/* I-15: angka 4px di Figma tidak terbaca; cukup titik, jumlah dibacakan lewat aria-label. */}
-                {unread ? <span aria-hidden="true" className="absolute top-[5px] right-[6px] size-[7px] rounded-full bg-notify" /> : null}
+                {/* admin.pdf: badge merah berangka; jumlah juga dibacakan lewat aria-label. */}
+                {unread ? (
+                    <span aria-hidden="true" className="absolute top-0.5 right-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-notify px-1 text-[9.5px] leading-none font-bold text-on-primary ring-2 ring-bg">
+                        {unread > 9 ? '9+' : unread}
+                    </span>
+                ) : null}
             </button>
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>

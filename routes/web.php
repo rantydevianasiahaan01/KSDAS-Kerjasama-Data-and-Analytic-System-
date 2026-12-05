@@ -53,17 +53,20 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         });
 
         // Halaman setelah login: frontend React dibungkus Livewire dengan backend Laravel.
+        // Admin di /admin/* (resources/js/pages/admin), user di /* (resources/js/pages/user).
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
             Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
             Route::get('/riwayat', [KsdasController::class, 'riwayat'])->name('riwayat');
             Route::get('/struktur-organisasi', [KsdasController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');
+            Route::get('/panduan-sop', [KsdasController::class, 'panduanSop'])->defaults('role', 'admin')->name('panduan-sop');
             Route::get('/{slug}', [KsdasController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis')->defaults('role', 'admin')->name('placeholder');
         });
 
         Route::name('user.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'userDashboard'])->name('dashboard');
             Route::get('/struktur-organisasi', [KsdasController::class, 'strukturOrganisasi'])->defaults('role', 'user')->name('struktur-organisasi');
+            Route::get('/panduan-sop', [KsdasController::class, 'panduanSop'])->defaults('role', 'user')->name('panduan-sop');
             Route::get('/{slug}', [KsdasController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis|spmi-ami|petunjuk')->defaults('role', 'user')->name('placeholder');
         });
     });

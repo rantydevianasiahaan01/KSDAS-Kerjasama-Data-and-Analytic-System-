@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helper\ApiHelper;
+use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Livewire\Auth\LoginLivewire;
 use App\Livewire\Auth\LoginQrCodeLivewire;
@@ -68,6 +69,8 @@ class AuthController extends Controller
 
     public function logout()
     {
+        DemoAuthHelper::logout();
+
         $authToken = ToolsHelper::getAuthToken();
         if($authToken) {
             UserApi::postLogout($authToken);

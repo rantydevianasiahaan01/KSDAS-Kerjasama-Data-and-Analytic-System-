@@ -1,33 +1,63 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import UiIcon from '../../components/icons/UiIcon';
 import AppLayout from '../../components/layout/AppLayout';
-import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
-import DataTable from '../../components/ui/DataTable';
 import DropdownMenu from '../../components/ui/DropdownMenu';
-import Modal from '../../components/ui/Modal';
+import Pagination from '../../components/ui/Pagination';
 import RowActionsMenu from '../../components/ui/RowActionsMenu';
-import SearchInput from '../../components/ui/SearchInput';
-import SelectField from '../../components/ui/SelectField';
 import { useToast } from '../../components/ui/Toast';
+import { matchesRole } from '../../features/hak-akses/access-rules';
+import AksesDialog from '../../features/hak-akses/AksesDialog';
+import { appendAudit, loadState, saveState } from '../../lib/demo-store';
 
-const roleLabels = { admin: 'Admin', pejabat: 'Pejabat', dekan: 'Dekan', kaprodi: 'Kaprodi' };
-const emptyForm = { name: '', position: '', unit: '', access: '' };
+const PAGE_SIZE = 7;
+const STORAGE_KEY = 'hak-akses';
+const STORAGE_VERSION = 1;
+
 const filterTrigger =
-    'flex h-[44px] w-[165px] items-center rounded-control border-[1.5px] border-border-input bg-surface px-3 text-left font-inter text-[14px] leading-none text-fg-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link';
+    'flex h-10 w-full items-center gap-2 rounded-control-sm border border-border-input bg-surface px-3 text-left text-[12.5px] text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-link';
 
-function matchesRole(account, role) {
-    if (role === 'all') return true;
-    return role.includes(':') ? `${account.role}:${account.scope}` === role : account.role === role;
+function FilterLabel({ label, active }) {
+    return (
+        <>
+            <span className={`min-w-0 flex-1 truncate ${active ? 'font-bold' : ''}`}>{label}</span>
+            <UiIcon name="chevronDown" size={15} className="text-fg-subtle" />
+        </>
+    );
 }
 
-function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions, formOptions, mainRef }) {
+function AccessBadge({ akses }) {
+    return akses === 'admin' ? (
+        <span className="mt-1 inline-flex rounded-[5px] bg-surface-selected px-2 py-0.5 text-[10px] font-bold text-fg">Admin</span>
+    ) : (
+        <span className="mt-1 inline-flex rounded-[5px] bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-fg-subtle">User</span>
+    );
+}
+
+function StatusBadge({ status }) {
+    return status === 'active' ? (
+        <span className="inline-flex h-6 items-center rounded-full bg-badge-active-bg px-3 text-[11px] font-bold text-badge-active-fg">Aktif</span>
+    ) : (
+        <span className="inline-flex h-6 items-center rounded-full border border-border-input bg-surface-muted px-3 text-[11px] font-bold text-fg-subtle">Tidak Aktif</span>
+    );
+}
+
+function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions, directory, actor }) {
     const toast = useToast();
-    const [accounts, setAccounts] = useState(initialAccounts);
+    const [accounts, setAccounts] = useState(() => loadState(STORAGE_KEY, STORAGE_VERSION, initialAccounts));
     const [role, setRole] = useState('all');
     const [status, setStatus] = useState('all');
     const [query, setQuery] = useState('');
-    const [modal, setModal] = useState(null); // { mode: 'create' | 'edit', id?, form }
-    const backAnchorRef = useRef(null);
+    const [page, setPage] = useState(1);
+    const [dialog, setDialog] = useState(null); // { account?: AccessAccount }
+
+    const commitAccounts = (updater) =>
+        setAccounts((current) => {
+            const next = updater(current);
+            saveState(STORAGE_KEY, STORAGE_VERSION, next);
+            return next;
+        });
+    const audit = (event, resource) => appendAudit({ actor, event, resource });
 
     const rows = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -35,133 +65,163 @@ function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions
             (account) =>
                 matchesRole(account, role) &&
                 (status === 'all' || account.status === status) &&
-                (!q || account.name.toLowerCase().includes(q) || account.username.toLowerCase().includes(q)),
+                (!q || [account.name, account.email, account.jabatan, account.cakupan].some((value) => value.toLowerCase().includes(q))),
         );
     }, [accounts, role, status, query]);
 
-    const openEdit = (account) =>
-        // I-18: aksi "Ubah" belum didesain; memakai modal yang sama, terisi data baris.
-        setModal({ mode: 'edit', id: account.id, form: { name: account.name, position: account.position, unit: account.unit, access: roleLabels[account.role] } });
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const currentPage = Math.min(page, pageCount);
+    const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+    const resetPage = (setter) => (value) => {
+        setter(value);
+        setPage(1);
+    };
+
+    const save = (data) => {
+        if (dialog.account) {
+            commitAccounts((list) => list.map((item) => (item.id === dialog.account.id ? { ...item, ...data } : item)));
+            audit('UPDATE_ACCESS', `Ubah akses ${data.name} → ${data.jabatan} (${data.akses === 'admin' ? 'Admin' : 'User'})`);
+            toast.show(`Hak akses ${data.name} diperbarui.`);
+        } else {
+            commitAccounts((list) => [{ id: Math.max(0, ...list.map((item) => item.id)) + 1, ...data, status: 'active' }, ...list]);
+            audit('GRANT_ACCESS', `Beri akses ${data.akses === 'admin' ? 'Admin' : 'User'} ke ${data.name} (${data.cakupan})`);
+            toast.show(`Akses untuk ${data.name} ditambahkan.`);
+            setPage(1);
+        }
+        setDialog(null);
+    };
+
+    const toggleStatus = (account) => {
+        const next = account.status === 'active' ? 'inactive' : 'active';
+        commitAccounts((list) => list.map((item) => (item.id === account.id ? { ...item, status: next } : item)));
+        audit(next === 'active' ? 'ACTIVATE_ACCESS' : 'DEACTIVATE_ACCESS', `${next === 'active' ? 'Aktifkan' : 'Nonaktifkan'} akses ${account.name}`);
+        toast.show(`Akses ${account.name} ${next === 'active' ? 'diaktifkan' : 'dinonaktifkan'}.`);
+    };
 
     const remove = (account) => {
-        setAccounts((list) => list.filter((item) => item.id !== account.id));
-        toast.show(`Akun ${account.name} dihapus (simulasi).`);
+        if (!window.confirm(`Hapus hak akses ${account.name}?`)) return;
+        commitAccounts((list) => list.filter((item) => item.id !== account.id));
+        audit('REVOKE_ACCESS', `Cabut akses ${account.name} (${account.jabatan})`);
+        toast.show(`Hak akses ${account.name} dihapus.`);
     };
-
-    const save = (event) => {
-        event.preventDefault();
-        const { form } = modal;
-        const roleKey = Object.keys(roleLabels).find((key) => roleLabels[key] === form.access) ?? 'admin';
-        if (modal.mode === 'edit') {
-            setAccounts((list) => list.map((item) => (item.id === modal.id ? { ...item, name: form.name, position: form.position, unit: form.unit, role: roleKey } : item)));
-            toast.show(`Hak akses ${form.name} diperbarui (simulasi).`);
-        } else {
-            const id = Math.max(0, ...accounts.map((item) => item.id)) + 1;
-            const username = form.name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/(^\.|\.$)/g, '');
-            setAccounts((list) => [...list, { id, name: form.name, username, position: form.position, unit: form.unit, role: roleKey, scope: null, status: 'active' }]);
-            toast.show(`Hak akses untuk ${form.name} ditambahkan (simulasi).`);
-        }
-        console.info('[ksdas] simpan hak akses (mock)', modal.mode, form);
-        setModal(null);
-    };
-
-    const setField = (key) => (value) => setModal((current) => ({ ...current, form: { ...current.form, [key]: value } }));
-
-    const columns = [
-        { key: 'name', header: 'Nama', width: '23.2%', truncate: true },
-        { key: 'position', header: 'Jabatan', width: '18.3%', truncate: true },
-        { key: 'unit', header: 'Fakultas/Prodi', width: '24%', truncate: true },
-        { key: 'role', header: 'Akses', width: '12.5%', align: 'center', render: (row) => roleLabels[row.role] },
-        {
-            key: 'status',
-            header: 'Status',
-            width: '11%',
-            align: 'center',
-            render: (row) => (row.status === 'active' ? <Badge tone="active">Aktif</Badge> : <Badge tone="inactive">Tidak Aktif</Badge>),
-        },
-        {
-            key: 'actions',
-            header: 'Aksi',
-            width: '11%',
-            align: 'center',
-            render: (row) => (
-                <RowActionsMenu
-                    label={`Aksi untuk ${row.name}`}
-                    actions={[
-                        { key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => openEdit(row) },
-                        { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => remove(row) },
-                    ]}
-                />
-            ),
-        },
-    ];
 
     return (
         <>
-            <div className="mt-[18px] flex h-9 items-center gap-[14px]">
-                {modal ? <span ref={backAnchorRef} aria-hidden="true" className="size-9 shrink-0" /> : null}
-                <h1 className="text-[32px] leading-[28px] font-bold text-fg">Hak Akses</h1>
+            <div className="mt-2">
+                <h1 className="text-[24px] leading-8 font-extrabold text-fg">Hak Akses</h1>
+                <p className="mt-0.5 text-[12.5px] text-fg-subtle">Kelola pemberian akses pengguna SDI, peran, dan cakupan data.</p>
             </div>
 
-            <div className="mt-[33px] flex items-center justify-between gap-6">
-                <div className="flex gap-2.5">
-                    <DropdownMenu label="Filter peran" options={roleOptions} value={role} onChange={setRole} triggerClassName={filterTrigger} />
-                    <DropdownMenu label="Filter status" options={statusOptions} value={status} onChange={setStatus} triggerClassName={filterTrigger} />
-                </div>
-                <div className="flex items-center gap-3.5">
-                    <SearchInput value={query} onChange={setQuery} placeholder="Cari username atau nama" />
-                    <Button onClick={() => setModal({ mode: 'create', form: emptyForm })}>+ Tambah akun</Button>
-                </div>
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_190px_170px_auto]">
+                <label className="relative block sm:col-span-2 lg:col-span-1">
+                    <span className="sr-only">Cari pengguna</span>
+                    <UiIcon name="search" size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle" />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(event) => resetPage(setQuery)(event.target.value)}
+                        placeholder="Cari nama, email SDI, atau jabatan..."
+                        className="h-10 w-full rounded-control-sm border border-border-input bg-surface pr-3 pl-9 text-[12.5px] text-fg-ink placeholder:text-fg-subtle focus:border-primary focus:ring-2 focus:ring-link/25 focus:outline-none"
+                    />
+                </label>
+                <DropdownMenu
+                    label="Filter peran"
+                    options={roleOptions}
+                    value={role}
+                    onChange={resetPage(setRole)}
+                    triggerClassName={filterTrigger}
+                    renderTrigger={(selected) => <FilterLabel label={selected?.option.label ?? 'Semua Peran'} active={role !== 'all'} />}
+                />
+                <DropdownMenu
+                    label="Filter status"
+                    options={statusOptions}
+                    value={status}
+                    onChange={resetPage(setStatus)}
+                    triggerClassName={filterTrigger}
+                    renderTrigger={(selected) => <FilterLabel label={selected?.option.label ?? 'Semua Status'} active={status !== 'all'} />}
+                />
+                <Button size="sm" onClick={() => setDialog({})}>
+                    <UiIcon name="plus" size={15} /> Tambah Akses
+                </Button>
             </div>
 
-            <DataTable
-                className="mt-[26px] border-[1.5px] border-border-input"
-                caption="Daftar akun hak akses"
-                columns={columns}
-                rows={rows}
-                headerClassName="h-[50px] px-4 text-[15px] leading-none font-bold text-fg-ink"
-                cellClassName="px-4 text-[13px] leading-none text-fg-ink"
-                emptyMessage="Tidak ada akun yang cocok dengan filter."
-            />
+            <section aria-label="Daftar hak akses" className="mt-4 overflow-hidden rounded-card border border-border-soft bg-surface">
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[760px] border-collapse text-left">
+                        <caption className="sr-only">Daftar pengguna beserta peran, cakupan data, dan status akses</caption>
+                        <thead>
+                            <tr className="border-b border-divider text-[11.5px] font-bold text-fg-subtle">
+                                <th scope="col" className="w-[32%] px-5 py-3.5">
+                                    Pengguna (SDI)
+                                </th>
+                                <th scope="col" className="w-[22%] px-4 py-3.5">
+                                    Peran &amp; Akses
+                                </th>
+                                <th scope="col" className="w-[22%] px-4 py-3.5 text-center">
+                                    Cakupan Data
+                                </th>
+                                <th scope="col" className="w-[14%] px-4 py-3.5 text-center">
+                                    Status
+                                </th>
+                                <th scope="col" className="w-[10%] px-4 py-3.5 text-center">
+                                    Aksi
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {pageRows.map((account) => (
+                                <tr key={account.id} className="border-b border-divider last:border-b-0 hover:bg-bg/50">
+                                    <td className="px-5 py-3.5">
+                                        <span className="block text-[13px] font-bold text-fg">{account.name}</span>
+                                        <span className="block text-[11px] text-fg-subtle">{account.email}</span>
+                                    </td>
+                                    <td className="px-4 py-3.5">
+                                        <span className="block text-[12.5px] text-fg-body">{account.jabatan}</span>
+                                        <AccessBadge akses={account.akses} />
+                                    </td>
+                                    <td className="px-4 py-3.5 text-center text-[12.5px] text-fg-body">{account.cakupan}</td>
+                                    <td className="px-4 py-3.5 text-center">
+                                        <StatusBadge status={account.status} />
+                                    </td>
+                                    <td className="px-4 py-3.5 text-center">
+                                        <RowActionsMenu
+                                            label={`Aksi untuk ${account.name}`}
+                                            actions={[
+                                                { key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => setDialog({ account }) },
+                                                account.status === 'active'
+                                                    ? { key: 'status', label: 'Nonaktifkan', icon: 'close', onSelect: () => toggleStatus(account) }
+                                                    : { key: 'status', label: 'Aktifkan', icon: 'checkCircle', onSelect: () => toggleStatus(account) },
+                                                { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => remove(account) },
+                                            ]}
+                                        />
+                                    </td>
+                                </tr>
+                            ))}
+                            {pageRows.length === 0 ? (
+                                <tr>
+                                    <td colSpan={5} className="px-5 py-12 text-center text-[12.5px] text-fg-subtle">
+                                        Tidak ada pengguna yang cocok dengan filter.
+                                    </td>
+                                </tr>
+                            ) : null}
+                        </tbody>
+                    </table>
+                </div>
+                <div className="border-t border-divider">
+                    <Pagination page={currentPage} pageSize={PAGE_SIZE} total={rows.length} onPageChange={setPage} noun="pengguna" />
+                </div>
+            </section>
 
-            <Modal
-                open={Boolean(modal)}
-                onClose={() => setModal(null)}
-                title={modal?.mode === 'edit' ? 'Ubah Hak Akses' : 'Tambahkan Hak Akses'}
-                boundsRef={mainRef}
-                backAnchorRef={backAnchorRef}
-                footer={
-                    // I-14: tombol Batal/Simpan tidak ada di Figma; ditambahkan agar form bisa dikirim.
-                    <>
-                        <Button variant="ghost" onClick={() => setModal(null)}>
-                            Batal
-                        </Button>
-                        <Button type="submit" form="form-hak-akses">
-                            Simpan
-                        </Button>
-                    </>
-                }
-            >
-                {modal ? (
-                    <form id="form-hak-akses" onSubmit={save} className="flex flex-col gap-[15px]">
-                        <SelectField label="Nama" required value={modal.form.name} onChange={setField('name')} options={[...new Set([modal.form.name, ...formOptions.people].filter(Boolean))]} />
-                        <SelectField label="Jabatan" required value={modal.form.position} onChange={setField('position')} options={[...new Set([modal.form.position, ...formOptions.positions].filter(Boolean))]} />
-                        <SelectField label="Fakultas/Prodi" required value={modal.form.unit} onChange={setField('unit')} options={[...new Set([modal.form.unit, ...formOptions.units].filter(Boolean))]} />
-                        <SelectField label="Akses" required value={modal.form.access} onChange={setField('access')} options={formOptions.accessLevels} />
-                    </form>
-                ) : null}
-            </Modal>
+            {dialog ? <AksesDialog account={dialog.account} directory={directory} accounts={accounts} onClose={() => setDialog(null)} onSave={save} /> : null}
         </>
     );
 }
 
-/** Hak Akses (frame #4–#11). */
+/** Hak Akses — khusus admin (/admin/hak-akses). */
 export default function HakAksesPage({ layout, ...props }) {
-    const mainRef = useRef(null);
-
     return (
-        <AppLayout role="admin" user={layout.user} notifications={layout.notifications} mainRef={mainRef}>
-            <HakAksesContent {...props} mainRef={mainRef} />
+        <AppLayout role="admin" user={layout.user} notifications={layout.notifications} title="Hak Akses">
+            <HakAksesContent {...props} actor={layout.user} />
         </AppLayout>
     );
 }

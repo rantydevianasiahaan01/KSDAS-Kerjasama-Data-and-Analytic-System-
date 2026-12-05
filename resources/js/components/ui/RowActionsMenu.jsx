@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import Icon from '../icons/Icon';
 
+const toneClass = { danger: 'text-danger-text', success: 'text-success' };
+
 /**
  * Tombol ⋮ + popover aksi baris (frame #5, "Ubah" / "Hapus").
- * `actions`: [{ key, label, icon, tone?: 'danger', onSelect }]
+ * `actions`: [{ key, label, icon, tone?: 'danger' | 'success', onSelect }]
  */
 export default function RowActionsMenu({ label, actions }) {
     const [open, setOpen] = useState(false);
@@ -42,7 +44,7 @@ export default function RowActionsMenu({ label, actions }) {
                                     setOpen(false);
                                     action.onSelect();
                                 }}
-                                className={`flex h-8 items-center gap-2.5 rounded-[6px] px-3 text-left text-[13px] leading-none font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted ${action.tone === 'danger' ? 'text-danger-text' : 'text-menu-fg'}`}
+                                className={`flex h-8 items-center gap-2.5 rounded-[6px] px-3 text-left text-[13px] leading-none font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted ${toneClass[action.tone] ?? 'text-menu-fg'}`}
                             >
                                 {action.icon ? <Icon name={action.icon} size={14} /> : null}
                                 {action.label}

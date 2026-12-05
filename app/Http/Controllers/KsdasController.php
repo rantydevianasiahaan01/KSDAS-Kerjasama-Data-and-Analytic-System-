@@ -6,6 +6,7 @@ use App\Helper\ToolsHelper;
 use App\Livewire\Ksdas\Admin\DashboardLivewire as AdminDashboardLivewire;
 use App\Livewire\Ksdas\Admin\HakAksesLivewire;
 use App\Livewire\Ksdas\Admin\RiwayatLivewire;
+use App\Livewire\Ksdas\PanduanSopLivewire;
 use App\Livewire\Ksdas\PlaceholderLivewire;
 use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
 use App\Livewire\Ksdas\User\DashboardLivewire as UserDashboardLivewire;
@@ -66,9 +67,24 @@ class KsdasController extends Controller
             return $redirect;
         }
 
-        $title = 'Struktur Organisasi & Dokumen';
+        $title = 'Struktur Organisasi';
 
         return $this->reactPage($title, StrukturOrganisasiLivewire::getComponentName(), [
+            'role' => $role,
+            'title' => $title,
+        ]);
+    }
+
+    public function panduanSop(Request $request)
+    {
+        $role = (string) $request->route('role');
+        if ($role === 'admin' && ($redirect = $this->redirectIfNotAdmin($request))) {
+            return $redirect;
+        }
+
+        $title = 'Panduan & SOP';
+
+        return $this->reactPage($title, PanduanSopLivewire::getComponentName(), [
             'role' => $role,
             'title' => $title,
         ]);

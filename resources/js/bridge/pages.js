@@ -1,6 +1,7 @@
 /**
  * Registri halaman React. Kunci = nilai ReactPageLivewire::reactPage().
- * `mock` hanya untuk Fase 1; hapus setelah Livewire mengirim data asli.
+ * Halaman admin di pages/admin (route /admin/*), user di pages/user (route /*),
+ * halaman bersama di pages/shared. `mock` = data dummy Fase 1; props dari Livewire menimpanya.
  */
 export const pages = {
     'dev/tokens': {
@@ -10,9 +11,19 @@ export const pages = {
     'auth/login': {
         page: () => import('../pages/auth/LoginPage.jsx'),
     },
+
+    // Admin
     'admin/dashboard': {
         page: () => import('../pages/admin/DashboardPage.jsx'),
         mock: () => import('../mocks/dashboard-admin.js'),
+    },
+    'admin/struktur-organisasi': {
+        page: () => import('../pages/admin/StrukturOrganisasiPage.jsx'),
+        mock: () => import('../mocks/org-structure.js'),
+    },
+    'admin/panduan-sop': {
+        page: () => import('../pages/admin/PanduanSopPage.jsx'),
+        mock: () => import('../mocks/panduan-sop.js'),
     },
     'admin/hak-akses': {
         page: () => import('../pages/admin/HakAksesPage.jsx'),
@@ -22,16 +33,24 @@ export const pages = {
         page: () => import('../pages/admin/RiwayatPage.jsx'),
         mock: () => import('../mocks/audit-log.js'),
     },
-    'struktur-organisasi': {
-        page: () => import('../pages/StrukturOrganisasiPage.jsx'),
-        mock: () => import('../mocks/org-structure.js'),
-    },
+
+    // User
     'user/dashboard': {
         page: () => import('../pages/user/DashboardPage.jsx'),
         mock: () => import('../mocks/dashboard-user.js'),
     },
+    'user/struktur-organisasi': {
+        page: () => import('../pages/user/StrukturOrganisasiPage.jsx'),
+        mock: () => import('../mocks/org-structure.js'),
+    },
+    'user/panduan-sop': {
+        page: () => import('../pages/user/PanduanSopPage.jsx'),
+        mock: () => import('../mocks/panduan-sop.js'),
+    },
+
+    // Bersama: menu yang masih dalam pengembangan (MoU, PKS, IA, Analisis, SPMI & AMI)
     placeholder: {
-        page: () => import('../pages/PlaceholderPage.jsx'),
+        page: () => import('../pages/shared/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),
     },
 };

@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Helper\ConstHelper;
+use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Api\UserApi;
@@ -37,6 +38,7 @@ class LoginLivewire extends Component
 
         $data = [
             'urlLoginSSO' => $urlLoginSSO,
+            'demoAccounts' => DemoAuthHelper::accounts(),
         ];
 
         return view('features.auth.login-livewire', $data);
@@ -67,10 +69,26 @@ class LoginLivewire extends Component
     public $username;
     public $password;
 
+    /** Login dummy satu klik (hanya bila config ksdas.demo_login aktif). */
+    public function demoLogin(string $account)
+    {
+        if (! DemoAuthHelper::login($account)) {
+            $this->addError('username', 'Login demo tidak tersedia.');
+            return;
+        }
+
+        return redirect()->route('app.beranda');
+    }
+
     public function submit()
     {
         // Reset error bag sebelum validasi
         $this->resetErrorBag();
+
+        // Kredensial dummy (config/ksdas.php) diperiksa lebih dulu, tanpa memanggil SSO.
+        if (DemoAuthHelper::attempt($this->username, $this->password)) {
+            return redirect()->route('app.beranda');
+        }
 
         // Validasi input
         $this->validate([

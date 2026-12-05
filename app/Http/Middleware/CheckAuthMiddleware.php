@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Http\Api\UserApi;
 use App\Models\HakAksesModel;
@@ -18,6 +19,12 @@ class CheckAuthMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Login dummy (hanya bila config ksdas.demo_login aktif).
+        if ($demoUser = DemoAuthHelper::user()) {
+            $request->attributes->set('auth', $demoUser);
+            return $next($request);
+        }
+
         $authToken = ToolsHelper::getAuthToken();
         if (empty($authToken)) {
             // Redirect to login page if auth token is not set
