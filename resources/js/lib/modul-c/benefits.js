@@ -93,3 +93,52 @@ export function formatFileSize(bytes) {
     const format = (value) => value.toLocaleString('id-ID', { maximumFractionDigits: 1 });
     return bytes >= 1024 * 1024 ? `${format(bytes / (1024 * 1024))} MB` : `${format(Math.max(1, Math.round(bytes / 1024)))} KB`;
 }
+
+/**
+ * Jenis bukti yang ada di BE (evidence_files.jenis_bukti): PDF laporan tindak lanjut & tautan bukti pendukung.
+ * ASUMSI: jenis lain di desain (Dokumentasi foto, Daftar hadir, Surat tugas, Berita acara, …) belum ada di BE.
+ */
+export const EVIDENCE_KINDS = [
+    { id: 'LAPORAN', label: 'Laporan tindak lanjut' },
+    { id: 'TAUTAN', label: 'Tautan eksternal' },
+];
+
+export const evidenceKindLabel = (id) => EVIDENCE_KINDS.find((kind) => kind.id === id)?.label ?? id;
+
+/**
+ * Daftar berkas tab "Bukti Dukung" (Figma 105:3848 / 154:2017) dari entri manfaat: tiap entri punya paling banyak
+ * satu PDF laporan dan satu tautan. Urut tanggal manfaat terbaru. `entry` = manfaat yang ditautkan.
+ */
+export function evidenceFiles(entries) {
+    return sortByNewest(entries).flatMap((entry) => [
+        ...(entry.report ? [{ key: `${entry.id}:laporan`, kind: 'LAPORAN', name: entry.report.name, size: entry.report.size, url: entry.report.url, entry }] : []),
+        ...(isHttpLink(entry.link) ? [{ key: `${entry.id}:tautan`, kind: 'TAUTAN', name: entry.link, size: null, url: entry.link, entry }] : []),
+    ]);
+}
+
+/** Saring berkas: `search` dicocokkan ke nama berkas & uraian manfaat (tanpa beda huruf besar/kecil), `kind` = ALL atau id jenis. */
+export function filterEvidence(files, { search = '', kind = 'ALL' }) {
+    const words = search.trim().toLowerCase();
+
+    return files.filter((file) => (kind === 'ALL' || file.kind === kind) && (!words || `${file.name} ${file.entry.description}`.toLowerCase().includes(words)));
+}
+
+/**
+ * Validasi modal Unggah Bukti Dukung. Harus memilih manfaat, lalu ada perubahan: PDF baru dipilih atau tautan diubah.
+ * Nama kolom error: entry, report (sama dengan BE), link.
+ */
+export function validateEvidenceUpload({ entry, file, link, maxKb = DEFAULT_MAX_REPORT_KB }) {
+    const errors = {};
+    const nextLink = link.trim();
+    if (!entry) {
+        errors.entry = 'Pilih manfaat nyata yang ditautkan.';
+        return errors;
+    }
+    if (file) {
+        const fileError = validateReportFile(file, maxKb);
+        if (fileError) errors.report = fileError;
+    }
+    if (nextLink && !isHttpLink(nextLink)) errors.link = 'Link harus diawali http:// atau https://.';
+    if (!file && nextLink === (entry.link ?? '')) errors.report = 'Pilih berkas PDF atau isi tautan eksternal.';
+    return errors;
+}

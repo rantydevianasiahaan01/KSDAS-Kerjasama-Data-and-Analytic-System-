@@ -1,15 +1,33 @@
 import { useRef, useState } from 'react';
-import { benefitLabel, documentCode, evidenceCount, formatShortDate, sortByNewest, summarizeBenefits } from '../../lib/modul-c/benefits';
+import {
+    DEFAULT_MAX_REPORT_KB,
+    EVIDENCE_KINDS,
+    benefitLabel,
+    documentCode,
+    evidenceCount,
+    evidenceFiles,
+    evidenceKindLabel,
+    filterEvidence,
+    formatFileSize,
+    formatShortDate,
+    sortByNewest,
+    summarizeBenefits,
+} from '../../lib/modul-c/benefits';
 import Button from '../ui/Button';
 import DropdownMenu from '../ui/DropdownMenu';
 import Modal from '../ui/Modal';
 import ProgressBar from '../ui/ProgressBar';
 import RowActionsMenu from '../ui/RowActionsMenu';
+import SearchInput from '../ui/SearchInput';
 import { useToast } from '../ui/Toast';
 import AssetIcon from './AssetIcon';
 import BenefitFormModal from './BenefitFormModal';
+import EvidenceUploadModal from './EvidenceUploadModal';
+import actionDownloadIcon from './icons/action-download.svg';
+import actionEyeIcon from './icons/action-eye.svg';
 import alertIcon from './icons/alert.svg';
 import backIaIcon from './icons/back-ia.svg';
+import chevronSmallIcon from './icons/chevron-down-small.svg';
 import chevronWhiteIcon from './icons/chevron-down-white.svg';
 import eyeIcon from './icons/eye.svg';
 import giftIcon from './icons/gift.svg';
@@ -19,27 +37,35 @@ import clipIcon from './icons/stat-clip.svg';
 import shieldIcon from './icons/stat-shield.svg';
 import usersIcon from './icons/stat-users.svg';
 
-/** Ikon Figma KSDAS (frame 154:1718, 105:3734, 154:3468), dipakai apa adanya. */
+/** Ikon Figma KSDAS (frame 154:1718, 154:2016, 105:3734, 154:3468), dipakai apa adanya. */
 const ICONS = {
     back: { src: backIaIcon, box: 22, width: 22, height: 22 },
     eye: { src: eyeIcon, box: 12, width: 12, height: 12 },
     info: { src: infoNavyIcon, box: 16, width: 16, height: 16 },
     chevron: { src: chevronWhiteIcon, box: 14, width: 14, height: 14 },
+    chevronSmall: { src: chevronSmallIcon, box: 14, width: 14, height: 14 },
     alert: { src: alertIcon, box: 18, width: 18, height: 18 },
     gift: { src: giftIcon, box: 24, width: 24, height: 24 },
     calendar: { src: calendarIcon, box: 18, width: 18, height: 18 },
     users: { src: usersIcon, box: 18, width: 18, height: 18 },
     clip: { src: clipIcon, box: 18, width: 18, height: 18 },
     shield: { src: shieldIcon, box: 18, width: 18, height: 18 },
+    view: { src: actionEyeIcon, box: 14, width: 14, height: 14 },
+    download: { src: actionDownloadIcon, box: 14, width: 14, height: 14 },
 };
 
 const unavailable = async () => ({ ok: false, message: 'Aksi belum tersedia.' });
 const WAITING_BE = 'Menunggu BE: data ini belum tersedia.';
+const ALL_KINDS = 'ALL';
+
+/** Isian entri yang tidak diubah saat hanya buktinya yang diganti (BE `ubah` meminta semua kolom). */
+const entryFields = (entry) => ({ date: entry.date, type: entry.type, description: entry.description });
 
 /** Judul halaman (Figma 154:1770 / 105:3735): kembali, jejak, judul, naskah; kanan = Mode lihat atau tombol admin. */
-function PageTitle({ document, canEdit, canRecord, onRecord }) {
-    const recordOptions = [{ value: 'manfaat', label: 'Catat manfaat nyata' }];
-    // ASUMSI: pilihan "Catat kegiatan" disembunyikan (BE belum punya data kegiatan). "Unggah bukti dukung" menyusul di Sesi B.
+function PageTitle({ document, canEdit, canRecord, canUpload, onRecord }) {
+    const recordOptions = [{ value: 'manfaat', label: 'Catat manfaat nyata' }, ...(canUpload ? [{ value: 'bukti', label: 'Unggah bukti dukung' }] : [])];
+    // ASUMSI: pilihan "Catat kegiatan" disembunyikan (BE belum punya data kegiatan). "Unggah bukti dukung" hanya muncul
+    // bila sudah ada manfaat yang bisa diberi bukti (bukti wajib tertaut ke manfaat).
 
     return (
         <div className="flex items-start gap-2.5">
@@ -78,7 +104,7 @@ function PageTitle({ document, canEdit, canRecord, onRecord }) {
                                 label="Catat"
                                 options={recordOptions}
                                 value={null}
-                                onChange={(value) => value === 'manfaat' && onRecord()}
+                                onChange={onRecord}
                                 triggerClassName="inline-flex h-[41px] items-center gap-2 rounded-control-sm border border-primary-border bg-primary pr-3.5 pl-4 text-[12px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
                                 renderTrigger={() => (
                                     <>
@@ -196,8 +222,8 @@ function Tabs({ tabs, active, onChange }) {
     );
 }
 
-/** Peringatan kelengkapan (Figma 105:3826). */
-function EvidenceWarning({ missing }) {
+/** Peringatan kelengkapan (Figma 105:3826). `onComplete` = buka modal unggah untuk manfaat pertama yang belum berbukti. */
+function EvidenceWarning({ missing, onComplete = null }) {
     return (
         <div role="status" className="mb-4 flex items-center gap-2.5 rounded-control border border-warning-icon-bg bg-warning-soft px-3.5 py-3 text-warning-icon">
             <AssetIcon icon={ICONS.alert} />
@@ -206,7 +232,11 @@ function EvidenceWarning({ missing }) {
                 {/* ASUMSI: bagian "… dan n kegiatan" dihilangkan, BE belum punya data kegiatan. */}
                 <p className="text-[11.5px]">{missing} manfaat nyata belum memiliki bukti dukung. Lengkapi sebelum paket bukti diekspor.</p>
             </div>
-            {/* Tombol "Lengkapi sekarang" menyusul di Sesi B bersama tab Bukti Dukung & modal Unggah Bukti Dukung. */}
+            {onComplete ? (
+                <Button variant="ghost" onClick={onComplete} className="shrink-0">
+                    Lengkapi sekarang
+                </Button>
+            ) : null}
         </div>
     );
 }
@@ -233,7 +263,7 @@ function EmptyState({ canRecord }) {
  * Tabel Manfaat Nyata. ASUMSI: desain tab Manfaat Nyata belum ada; gaya tabel mengikuti tabel kegiatan (Figma 154:1824)
  * dengan kolom disesuaikan ke data BE: Tanggal, Kategori, Uraian manfaat, Bukti (+ Aksi untuk admin).
  */
-function BenefitTable({ entries, canEdit, onEdit, onDelete }) {
+function BenefitTable({ entries, canEdit, canUpload, onEdit, onDelete, onShowEvidence, onUpload }) {
     const headClass = 'px-3 py-2.5 text-left text-[12px] leading-normal font-normal text-fg-subtle';
 
     return (
@@ -283,7 +313,21 @@ function BenefitTable({ entries, canEdit, onEdit, onDelete }) {
                                 {/* S5-04: entri lama di naskah non-IA terkunci (keterangan hanya relevan untuk admin). */}
                                 {canEdit && locked ? <p className="text-[11.5px] text-fg-subtle">Terkunci: naskah bukan IA, hanya dapat dihapus</p> : null}
                             </td>
-                            <td className={`px-3 py-3.5 text-[12.5px] ${files > 0 ? 'text-fg-label' : 'font-medium text-danger'}`}>{files > 0 ? `${files} berkas` : 'Perlu bukti'}</td>
+                            <td className="px-3 py-3.5 text-[12.5px]">
+                                {/* ASUMSI (drill-down asesor, AC US-2.15): "n berkas" membuka tab Bukti Dukung tersaring ke manfaat ini;
+                                    "Perlu bukti" (admin) langsung membuka modal unggah. Desain hanya menampilkan teks. */}
+                                {files > 0 ? (
+                                    <button type="button" onClick={() => onShowEvidence(entry)} className="text-fg-label underline-offset-2 hover:text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                        {files} berkas
+                                    </button>
+                                ) : canUpload && !locked ? (
+                                    <button type="button" onClick={() => onUpload(entry)} className="font-medium text-danger underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                        Perlu bukti
+                                    </button>
+                                ) : (
+                                    <span className="font-medium text-danger">Perlu bukti</span>
+                                )}
+                            </td>
                             {canEdit ? (
                                 <td className="px-3 py-3.5 text-center">
                                     <RowActionsMenu
@@ -303,8 +347,121 @@ function BenefitTable({ entries, canEdit, onEdit, onDelete }) {
     );
 }
 
-/** Konfirmasi hapus (ui/Modal). */
-function DeleteDialog({ entry, onConfirm, onClose, boundsRef }) {
+/**
+ * Tabel "Bukti Dukung" (Figma 154:2017, mode lihat; kolom admin dari 105:3848): Berkas, Jenis bukti, Ditautkan ke, Tanggal,
+ * Aksi. ASUMSI: kolom Verifikasi disembunyikan (BE belum punya status verifikasi); "Tanggal" = tanggal manfaat
+ * (BE belum menyimpan tanggal dokumen); PDF hanya "Unduh" karena BE selalu mengirim PDF sebagai unduhan, tautan "Lihat".
+ */
+function EvidenceTable({ files, canEdit, onRemove }) {
+    const headClass = 'px-3 py-2.5 text-left text-[12px] leading-normal font-normal text-fg-subtle';
+    const actionClass = 'inline-flex items-center gap-[5px] text-[12.5px] font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link';
+
+    return (
+        <table className="w-full table-fixed border-collapse leading-normal">
+            <caption className="sr-only">Daftar bukti dukung</caption>
+            <colgroup>
+                <col />
+                <col className="w-[170px]" />
+                <col className="w-[230px]" />
+                <col className="w-[110px]" />
+                <col className="w-[110px]" />
+                {canEdit ? <col className="w-[56px]" /> : null}
+            </colgroup>
+            <thead>
+                <tr className="border-b border-border-soft">
+                    {['Berkas', 'Jenis bukti', 'Ditautkan ke', 'Tanggal', 'Aksi'].map((header) => (
+                        <th key={header} scope="col" className={headClass}>
+                            {header}
+                        </th>
+                    ))}
+                    {canEdit ? (
+                        <th scope="col" className={headClass}>
+                            <span className="sr-only">Menu</span>
+                        </th>
+                    ) : null}
+                </tr>
+            </thead>
+            <tbody>
+                {files.map((file) => (
+                    <tr key={file.key} className="border-b border-border-soft align-middle">
+                        <td className="px-3 py-3.5">
+                            <p className="truncate text-[12.5px] font-semibold text-fg" title={file.name}>
+                                {file.name}
+                            </p>
+                            <p className="text-[11.5px] text-fg-subtle">{file.kind === 'LAPORAN' ? formatFileSize(file.size) || 'PDF' : 'tautan eksternal'}</p>
+                        </td>
+                        <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{evidenceKindLabel(file.kind)}</td>
+                        <td className="px-3 py-3.5">
+                            <p className="truncate text-[12.5px] text-fg-label" title={file.entry.description}>
+                                Manfaat · {file.entry.description}
+                            </p>
+                        </td>
+                        <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{file.entry.date ? formatShortDate(file.entry.date) : '-'}</td>
+                        <td className="px-3 py-3.5">
+                            {file.kind === 'TAUTAN' ? (
+                                <a href={file.url} target="_blank" rel="noopener noreferrer" className={actionClass}>
+                                    <AssetIcon icon={ICONS.view} />
+                                    Lihat
+                                </a>
+                            ) : (
+                                <a href={file.url} download={file.name} className={actionClass}>
+                                    <AssetIcon icon={ICONS.download} />
+                                    Unduh
+                                </a>
+                            )}
+                        </td>
+                        {canEdit ? (
+                            <td className="px-3 py-3.5 text-center">
+                                {/* Entri lama di naskah non-IA tidak bisa diubah BE (S5-04), jadi buktinya juga tidak bisa dilepas satu per satu. */}
+                                {file.entry.editable === false ? null : (
+                                    <RowActionsMenu label={`Aksi untuk berkas ${file.name}`} actions={[{ key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onRemove(file) }]} />
+                                )}
+                            </td>
+                        ) : null}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
+
+/** Baris cari & saring tab Bukti Dukung (Figma 105:3834). */
+function EvidenceToolbar({ search, onSearch, kind, onKind, canEdit }) {
+    const selectClass = 'flex h-9 w-[170px] shrink-0 items-center gap-2 rounded-control-sm border border-border bg-surface px-3 text-left text-[12px] text-fg-subtle';
+    const kindOptions = [{ value: ALL_KINDS, label: 'Semua jenis bukti' }, ...EVIDENCE_KINDS.map((item) => ({ value: item.id, label: item.label }))];
+
+    return (
+        <div className="mb-4 flex items-center gap-2.5">
+            {/* ASUMSI: teks cari tanpa "nomor dokumen" (belum ada di BE); ui/SearchInput lebarnya tetap 259 px. */}
+            <SearchInput value={search} onChange={onSearch} placeholder="Cari nama berkas atau manfaat" label="Cari bukti dukung" />
+            <DropdownMenu
+                label="Jenis bukti"
+                options={kindOptions}
+                value={kind}
+                onChange={onKind}
+                triggerClassName={`${selectClass} hover:border-border-input focus-visible:outline-2 focus-visible:outline-link`}
+                renderTrigger={(selected) => (
+                    <>
+                        <span className="min-w-0 flex-1 truncate">{selected?.option.label ?? 'Semua jenis bukti'}</span>
+                        <AssetIcon icon={ICONS.chevronSmall} />
+                    </>
+                )}
+            />
+            {canEdit ? (
+                // ASUMSI: saringan verifikasi nonaktif, BE belum punya status verifikasi berkas.
+                <span title="Menunggu BE: status verifikasi belum tersedia." className="inline-flex">
+                    <button type="button" disabled aria-label="Verifikasi: Semua verifikasi" className={`${selectClass} cursor-not-allowed opacity-60`}>
+                        <span className="min-w-0 flex-1 truncate">Semua verifikasi</span>
+                        <AssetIcon icon={ICONS.chevronSmall} />
+                    </button>
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
+/** Konfirmasi hapus (ui/Modal), untuk manfaat maupun satu berkas bukti. */
+function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
     const [deleting, setDeleting] = useState(false);
     const confirm = async () => {
         setDeleting(true);
@@ -318,7 +475,7 @@ function DeleteDialog({ entry, onConfirm, onClose, boundsRef }) {
             onClose={onClose}
             boundsRef={boundsRef}
             width={480}
-            title="Hapus manfaat nyata"
+            title={title}
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose} disabled={deleting}>
@@ -330,18 +487,16 @@ function DeleteDialog({ entry, onConfirm, onClose, boundsRef }) {
                 </>
             }
         >
-            <p className="font-inter text-[13px] leading-5 text-fg">
-                Hapus manfaat “{entry.description}”?
-                {evidenceCount(entry) > 0 ? ' Bukti dukungnya (tautan dan PDF laporan) ikut terhapus.' : ''}
-            </p>
+            <p className="font-inter text-[13px] leading-5 text-fg">{message}</p>
         </Modal>
     );
 }
 
+
 /**
  * UI-C04 RealBenefitEvidencePanel (US-2.15): halaman "Manfaat Nyata & Bukti Asesor" satu naskah (Figma KSDAS 105:3720,
- * 154:1718, 154:3362). Data masuk lewat props; simpan/ubah/hapus lewat callback (halaman yang memanggil BE).
- * Sesi A: judul, info naskah, ringkasan, tab Manfaat Nyata + modal Catat. Tab Bukti Dukung & modal Unggah menyusul (Sesi B).
+ * 154:1718, 154:1911, 154:3362; modal 105:1822 & 105:5189). Data masuk lewat props; simpan/ubah/hapus/unggah lewat
+ * callback (halaman yang memanggil BE). Tab Manfaat Nyata = daftar manfaat; tab Bukti Dukung = PDF laporan & tautan.
  *
  * Props:
  * - document: { id, type, title, partner, canAddEvidence?, canUploadReport? } | null
@@ -349,9 +504,11 @@ function DeleteDialog({ entry, onConfirm, onClose, boundsRef }) {
  *     editable?: boolean, report: { id, name, size, url }|null }[] = []
  * - canEdit: boolean = false            false = mode lihat (asesor/auditor/non-admin)
  * - canAddEvidence: boolean = true      S5-04: false untuk naskah non-IA (tidak bisa mencatat, entri lama hanya dihapus)
- * - canUploadReport: boolean, maxReportKb: number   dipakai modal Unggah Bukti Dukung (Sesi B); saat ini belum dibaca
- * - onAdd(data, file) / onUpdate(id, data, file, removeReport) / onDelete(id)
+ * - canUploadReport: boolean = true     false = modal unggah hanya menerima tautan
+ * - maxReportKb: number = 10240         batas ukuran PDF dari BE
+ * - onAdd(data, file) / onUpdate(id, data, file, removeReport, { onProgress }) / onDelete(id)
  *     → Promise<{ ok: boolean, entry?, message?, errors?: { field: pesan } }>
+ *     `file` = PDF laporan (null = tidak diganti), `removeReport` = hapus PDF lama, `onProgress(persen)` saat mengunggah.
  *
  * Contoh: <RealBenefitEvidencePanel document={doc} entries={entries} canEdit canAddEvidence onAdd={add} onUpdate={update} onDelete={remove} />
  */
@@ -360,6 +517,8 @@ export default function RealBenefitEvidencePanel({
     entries = [],
     canEdit = false,
     canAddEvidence = true,
+    canUploadReport = true,
+    maxReportKb = DEFAULT_MAX_REPORT_KB,
     onAdd = unavailable,
     onUpdate = unavailable,
     onDelete = unavailable,
@@ -369,17 +528,27 @@ export default function RealBenefitEvidencePanel({
     const [activeTab, setActiveTab] = useState('manfaat');
     // null = modal tertutup; { entry: null } = catat baru; { entry } = ubah.
     const [editing, setEditing] = useState(null);
+    // null = modal unggah tertutup; { entryId } = manfaat yang langsung terpilih (boleh null).
+    const [uploading, setUploading] = useState(null);
+    // null = tidak ada konfirmasi; { kind: 'entry', entry } atau { kind: 'file', file }.
     const [deleting, setDeleting] = useState(null);
+    const [search, setSearch] = useState('');
+    const [kind, setKind] = useState(ALL_KINDS);
     const canRecord = canEdit && canAddEvidence;
+    // Bukti wajib tertaut ke manfaat yang masih bisa diubah (entri lama di naskah non-IA terkunci, S5-04).
+    const uploadTargets = canRecord ? sortByNewest(entries).filter((entry) => entry.editable !== false) : [];
+    const firstMissing = uploadTargets.find((entry) => evidenceCount(entry) === 0) ?? null;
     const stats = summarizeBenefits(entries);
     const missing = stats.total - stats.withEvidence;
+    const allFiles = evidenceFiles(entries);
+    const shownFiles = filterEvidence(allFiles, { search, kind });
 
     const notify = (result, success) => {
         toast.show(result?.ok ? success : (result?.message ?? 'Gagal menyimpan. Coba lagi.'));
         return Boolean(result?.ok);
     };
 
-    // Tautan & PDF tidak diubah lewat modal ini: tautan lama dikirim ulang (BE menghapus tautan bila dikirim kosong),
+    // Tautan & PDF tidak diubah lewat modal Catat: tautan lama dikirim ulang (BE menghapus tautan bila dikirim kosong),
     // file = null & removeReport = false agar PDF tetap.
     const save = async (data) => {
         const entry = editing?.entry;
@@ -388,23 +557,59 @@ export default function RealBenefitEvidencePanel({
         return result;
     };
 
-    const remove = async () => {
-        const ok = notify(await onDelete(deleting.id), 'Manfaat nyata dihapus.');
+    // Unggah bukti = ubah entri dengan isian lama + PDF baru (menggantikan PDF lama) dan/atau tautan baru.
+    const upload = async ({ entry, file, link }, onProgress) => {
+        const result = await onUpdate(entry.id, { ...entryFields(entry), link: link || null }, file ?? null, false, { onProgress });
+        if (notify(result, 'Bukti dukung disimpan.')) setUploading(null);
+        return result;
+    };
+
+    const confirmDelete = async () => {
+        let result;
+        if (deleting.kind === 'entry') {
+            result = await onDelete(deleting.entry.id);
+        } else {
+            const { entry, kind: fileKind } = deleting.file;
+            result =
+                fileKind === 'LAPORAN'
+                    ? await onUpdate(entry.id, { ...entryFields(entry), link: entry.link ?? null }, null, true)
+                    : await onUpdate(entry.id, { ...entryFields(entry), link: null }, null, false);
+        }
+        const ok = notify(result, deleting.kind === 'entry' ? 'Manfaat nyata dihapus.' : 'Bukti dukung dihapus.');
         if (ok) setDeleting(null);
         return ok;
+    };
+
+    const openUpload = (entryId = null) => setUploading({ entryId });
+    const showEvidenceOf = (entry) => {
+        setSearch(entry.description);
+        setKind(ALL_KINDS);
+        setActiveTab('bukti');
     };
 
     const tabs = [
         // ASUMSI: tab "Kegiatan & Kunjungan" dan "Telusur Asesor" nonaktif, BE belum punya datanya.
         { id: 'kegiatan', label: 'Kegiatan & Kunjungan', disabled: true, reason: WAITING_BE },
         { id: 'manfaat', label: 'Manfaat Nyata', count: entries.length },
-        { id: 'bukti', label: 'Bukti Dukung', count: stats.files, disabled: true, reason: 'Tab Bukti Dukung menyusul (Sesi B).' },
+        { id: 'bukti', label: 'Bukti Dukung', count: stats.files },
         { id: 'telusur', label: 'Telusur Asesor', disabled: true, reason: WAITING_BE },
     ];
+    const deleteMessage =
+        deleting?.kind === 'entry'
+            ? `Hapus manfaat “${deleting.entry.description}”?${evidenceCount(deleting.entry) > 0 ? ' Bukti dukungnya (tautan dan PDF laporan) ikut terhapus.' : ''}`
+            : deleting
+              ? `Hapus ${evidenceKindLabel(deleting.file.kind).toLowerCase()} “${deleting.file.name}” dari manfaat “${deleting.file.entry.description}”?`
+              : '';
 
     return (
         <div ref={boundsRef} className="flex flex-col gap-[18px] font-inter">
-            <PageTitle document={document} canEdit={canEdit} canRecord={canRecord} onRecord={() => setEditing({ entry: null })} />
+            <PageTitle
+                document={document}
+                canEdit={canEdit}
+                canRecord={canRecord}
+                canUpload={uploadTargets.length > 0}
+                onRecord={(value) => (value === 'bukti' ? openUpload(firstMissing?.id ?? null) : setEditing({ entry: null }))}
+            />
             {document ? <DocumentInfo document={document} /> : null}
             {!canEdit ? <Banner>Anda melihat dalam mode baca. Penambahan dan perubahan kegiatan, manfaat, atau bukti dilakukan oleh Admin Biro Kerja Sama.</Banner> : null}
             {canEdit && !canAddEvidence ? <Banner>Bukti kegiatan hanya dapat ditempatkan pada naskah IA. Entri lama di naskah ini hanya dapat dihapus.</Banner> : null}
@@ -416,14 +621,62 @@ export default function RealBenefitEvidencePanel({
                     <EmptyState canRecord={canRecord} />
                 ) : (
                     <>
-                        {canEdit && missing > 0 ? <EvidenceWarning missing={missing} /> : null}
-                        <BenefitTable entries={sortByNewest(entries)} canEdit={canEdit} onEdit={(entry) => setEditing({ entry })} onDelete={setDeleting} />
+                        {canEdit && missing > 0 ? <EvidenceWarning missing={missing} onComplete={firstMissing ? () => openUpload(firstMissing.id) : null} /> : null}
+                        {activeTab === 'manfaat' ? (
+                            <BenefitTable
+                                entries={sortByNewest(entries)}
+                                canEdit={canEdit}
+                                canUpload={canRecord}
+                                onEdit={(entry) => setEditing({ entry })}
+                                onDelete={(entry) => setDeleting({ kind: 'entry', entry })}
+                                onShowEvidence={showEvidenceOf}
+                                onUpload={(entry) => openUpload(entry.id)}
+                            />
+                        ) : (
+                            <>
+                                {/* ASUMSI: desain mode lihat (154:2016) tanpa baris cari; tetap ditampilkan agar saringan dari
+                                    "n berkas" (drill-down asesor) terlihat dan bisa dihapus. Saringan verifikasi hanya untuk admin. */}
+                                <EvidenceToolbar search={search} onSearch={setSearch} kind={kind} onKind={setKind} canEdit={canEdit} />
+                                {shownFiles.length > 0 ? (
+                                    <EvidenceTable files={shownFiles} canEdit={canEdit} onRemove={(file) => setDeleting({ kind: 'file', file })} />
+                                ) : (
+                                    // ASUMSI: teks keadaan kosong tab Bukti Dukung tidak ada di desain.
+                                    <p className="py-10 text-center text-[12.5px] leading-normal text-fg-subtle">
+                                        {allFiles.length === 0 ? 'Belum ada bukti dukung yang diunggah.' : 'Tidak ada berkas yang cocok dengan pencarian.'}
+                                    </p>
+                                )}
+                                <p className="mt-3 text-[11px] leading-normal text-fg-subtle">
+                                    Menampilkan {shownFiles.length} dari {allFiles.length} berkas
+                                </p>
+                            </>
+                        )}
                     </>
                 )}
             </section>
 
             {editing ? <BenefitFormModal key={editing.entry?.id ?? 'baru'} entry={editing.entry} document={document} onSubmit={save} onClose={() => setEditing(null)} boundsRef={boundsRef} /> : null}
-            {deleting ? <DeleteDialog entry={deleting} onConfirm={remove} onClose={() => setDeleting(null)} boundsRef={boundsRef} /> : null}
+            {uploading ? (
+                <EvidenceUploadModal
+                    key={uploading.entryId ?? 'pilih'}
+                    entries={uploadTargets}
+                    initialEntryId={uploading.entryId}
+                    document={document}
+                    canUploadReport={canUploadReport}
+                    maxReportKb={maxReportKb}
+                    onSubmit={upload}
+                    onClose={() => setUploading(null)}
+                    boundsRef={boundsRef}
+                />
+            ) : null}
+            {deleting ? (
+                <DeleteDialog
+                    title={deleting.kind === 'entry' ? 'Hapus manfaat nyata' : 'Hapus bukti dukung'}
+                    message={deleteMessage}
+                    onConfirm={confirmDelete}
+                    onClose={() => setDeleting(null)}
+                    boundsRef={boundsRef}
+                />
+            ) : null}
         </div>
     );
 }

@@ -7,10 +7,19 @@ import SelectField from '../../components/ui/SelectField';
 const documentLabel = (document) => `${document.type} · ${document.title} · ${document.partner}`;
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
 
-/** Unggah PDF ke properti Livewire `laporanPdf` (WithFileUploads); file lalu diproses saat simpan/ubah. */
-function uploadReport(wire, file) {
+/**
+ * Unggah PDF ke properti Livewire `laporanPdf` (WithFileUploads); file lalu diproses saat simpan/ubah.
+ * `onProgress(persen)` menerima progres unggah dari Livewire (event.detail.progress, 0–100).
+ */
+function uploadReport(wire, file, onProgress) {
     return new Promise((resolve, reject) => {
-        wire.upload('laporanPdf', file, () => resolve(), () => reject(new Error('Unggah PDF gagal. Pastikan file PDF maksimal 10 MB.')));
+        wire.upload(
+            'laporanPdf',
+            file,
+            () => resolve(),
+            () => reject(new Error('Unggah PDF gagal. Pastikan file PDF maksimal 10 MB.')),
+            (event) => onProgress?.(event.detail?.progress ?? 0),
+        );
     });
 }
 
@@ -27,13 +36,13 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
     const [selected, setSelected] = useState(documents[0] ?? null);
 
     /** Panggil method Livewire; error jaringan/unggah dikembalikan sebagai { ok: false, message }. */
-    const call = async (method, args, file) => {
+    const call = async (method, args, file, onProgress) => {
         const wire = getWire();
         if (!wire) return offline;
         try {
             if (file !== undefined) {
                 // Kosongkan PDF sementara dari percobaan gagal sebelumnya agar tidak ikut tersimpan.
-                if (file) await uploadReport(wire, file);
+                if (file) await uploadReport(wire, file, onProgress);
                 else await wire.set('laporanPdf', null);
             }
             return await wire.call(method, ...args);
@@ -48,8 +57,8 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
         return result;
     };
 
-    const update = async (id, data, file, removeReport) => {
-        const result = await call('ubah', [id, { ...data, removeReport }], file);
+    const update = async (id, data, file, removeReport, { onProgress } = {}) => {
+        const result = await call('ubah', [id, { ...data, removeReport }], file, onProgress);
         if (result.ok) setEntries((current) => current.map((entry) => (entry.id === id ? result.entry : entry)));
         return result;
     };
