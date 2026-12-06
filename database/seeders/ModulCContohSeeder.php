@@ -92,7 +92,7 @@ class ModulCContohSeeder extends Seeder
     /** Menghubungkan naskah contoh ke prodi (dilewati bila sudah terhubung). */
     private function seedNaskahProdi(): void
     {
-        $links = ['Naskah contoh MoU' => ['S1-IF', 'S1-SI'], 'Naskah contoh PKS' => ['S1-IF'], 'Naskah contoh IA (tanpa entri)' => ['D3-TI']];
+        $links = ['Naskah contoh MoU' => ['S1-IF', 'S1-SI'], 'Naskah contoh PKS' => ['S1-IF'], 'Naskah contoh IA (tanpa entri)' => ['D3-TI'], 'Naskah contoh IA Mitra A' => ['S1-IF']];
         foreach ($links as $judul => $kodes) {
             $naskahId = DB::table('naskah')->where('judul', $judul)->value('naskah_id');
             if (! $naskahId || DB::table('naskah_prodi')->where('naskah_id', $naskahId)->exists()) {
@@ -119,14 +119,16 @@ class ModulCContohSeeder extends Seeder
             $mou = $this->naskah('MoU', 'Naskah contoh MoU', $mitraA, '2025-01-15');
             $pks = $this->naskah('PKS', 'Naskah contoh PKS', $mitraA, '2025-03-01', $mou);
             $this->naskah('IA', 'Naskah contoh IA (tanpa entri)', $mitraB, '2025-06-10');
+            // S5-04: bukti kegiatan ditempatkan di naskah IA (turunan MoU Mitra A).
+            $ia = $this->naskah('IA', 'Naskah contoh IA Mitra A', $mitraA, '2025-04-01', $mou);
 
-            $magang = $this->benefit($pks, 'MAGANG', '2026-03-10', 'Contoh: lima mahasiswa mengikuti magang selama satu semester di Mitra Contoh A.');
+            $magang = $this->benefit($ia, 'MAGANG', '2026-03-10', 'Contoh: lima mahasiswa mengikuti magang selama satu semester di Mitra Contoh A.');
             $this->link($magang, 'https://example.com/bukti-magang.pdf');
 
-            $kunjungan = $this->benefit($pks, 'KUNJUNGAN', '2026-05-22', 'Contoh: kunjungan industri mahasiswa dan dosen ke Mitra Contoh A.');
+            $kunjungan = $this->benefit($ia, 'KUNJUNGAN', '2026-05-22', 'Contoh: kunjungan industri mahasiswa dan dosen ke Mitra Contoh A.');
             $this->link($kunjungan, 'https://example.com/bukti-kunjungan.pdf');
 
-            $this->benefit($pks, 'FASILITAS', '2026-09-02', 'Contoh: peminjaman perangkat laboratorium dari Mitra Contoh A.');
+            $this->benefit($ia, 'FASILITAS', '2026-09-02', 'Contoh: peminjaman perangkat laboratorium dari Mitra Contoh A.');
         });
 
         $this->command->info('Naskah & manfaat contoh ditambahkan.');

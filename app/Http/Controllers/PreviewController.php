@@ -72,13 +72,17 @@ class PreviewController extends Controller
     public function analysis(Request $request)
     {
         $title = 'Analisis';
-        // Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan kaprodi sampai SSO dipakai.
+        // Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
         $sebagai = $request->query('sebagai');
+        // Drill-down dari "Lihat Detail" Beranda (S5-01): ?prodi[]=<uuid>. Nilai yang bukan UUID dibuang.
+        $prodi = $request->query('prodi');
+        $prodi = is_array($prodi) ? array_values(array_filter($prodi, fn ($id) => is_string($id) && Str::isUuid($id))) : [];
 
         return $this->reactPage($title, AnalysisLivewire::getComponentName(), [
             'role' => $request->route('role'),
             'title' => $title,
             'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+            'requestedProgramIds' => array_slice(array_unique($prodi), 0, 50),
         ]);
     }
 

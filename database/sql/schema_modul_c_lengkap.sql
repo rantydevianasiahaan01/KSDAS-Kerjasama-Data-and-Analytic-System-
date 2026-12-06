@@ -9,7 +9,8 @@
 -- !! FILE INI UNTUK DIBACA / DIBANDINGKAN, BUKAN UNTUK DIJALANKAN !!
 --   Database dibuat lewat:  php artisan migrate
 --   (migration 2026_12_02_000001 = master, 2026_12_02_000002 = Modul C v2,
---    2026_12_02_000003 = status komentar S4-03, 2026_12_02_000004 = provinsi mitra S4-05).
+--    2026_12_02_000003 = status komentar S4-03, 2026_12_02_000004 = provinsi mitra S4-05,
+--    2026_12_04_000001 = target IND-5 > 0%, 2026_12_06_000001 = sumber hasil AMI S5-02).
 --   Menjalankan file ini di atas master akan dilewati diam-diam karena
 --   memakai CREATE TABLE IF NOT EXISTS. Di database KOSONG file ini bisa
 --   dijalankan sendiri dan menghasilkan struktur yang sama.
@@ -18,6 +19,7 @@
 --   [v2]     kolom/aturan tambahan Modul C (belum ada di master)
 --   [S4-03]  kolom komentar ketidaksesuaian (migration 2026_12_02_000003)
 --   [S4-05]  lokasi mitra untuk peta dasbor (migration 2026_12_02_000004)
+--   [S5-02]  asal angka capaian AMI (migration 2026_12_06_000001)
 --   tanpa label = sama persis dengan master
 --
 -- PEMETAAN VERSI 1 -> VERSI LENGKAP
@@ -328,7 +330,9 @@ CREATE TABLE IF NOT EXISTS ami_results (
     calculated_by    UUID          NULL REFERENCES users(id) ON DELETE SET NULL,
     lingkup_data     VARCHAR(20)   NOT NULL DEFAULT 'PRODI', -- [v2] PRODI/INSTITUSI
     is_tercapai      BOOLEAN       NOT NULL DEFAULT FALSE,   -- [v2]
+    sumber           VARCHAR(20)   NOT NULL DEFAULT 'IMPOR', -- [S5-02] IMPOR (Excel) / KALKULASI (otomatis)
     CONSTRAINT chk_ami_lingkup CHECK (lingkup_data IN ('PRODI','INSTITUSI')),
+    CONSTRAINT chk_ami_sumber CHECK (sumber IN ('IMPOR','KALKULASI')),   -- [S5-02]
     CONSTRAINT chk_ami_lingkup_prodi CHECK (
         (lingkup_data = 'INSTITUSI' AND prodi_id IS NULL) OR
         (lingkup_data = 'PRODI'     AND prodi_id IS NOT NULL)),

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ModulC;
 
 use App\Http\Controllers\Controller;
 use App\Services\ModulC\AmiService;
+use App\Services\ModulC\DiktiReportGenerator;
 use App\Services\ModulC\ModulCExcelBuilder;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
@@ -22,6 +23,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025
  *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
  *   GET /modul-c/ami/template
+ *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
  *
  * Parameter kosong atau "Semua" = tanpa filter. Fase 1 (preview) memakai
  * ?sebagai=<uuid user contoh> sebagai identitas: kaprodi otomatis dibatasi
@@ -46,9 +48,7 @@ class ModulCExportController extends Controller
             'type' => ($input['jenis'] ?? self::ALL) === self::ALL ? null : $input['jenis'],
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
-        if ($ownProdi = $this->restrictedProdi($actor)) {
-            $filter['programIds'] = [$ownProdi];
-        }
+        $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed($actor));
 
         $now = now();
         $documents = $analytics->documents();
@@ -81,13 +81,52 @@ class ModulCExportController extends Controller
         ]);
         $actor = $this->actor($request);
 
-        $prodiId = $this->restrictedProdi($actor) ?? ($input['prodi'] ?? null);
+        $allowed = $this->allowed($actor);
+        $requested = isset($input['prodi']) ? [$input['prodi']] : [];
+        // Tanpa batas & tanpa pilihan = semua baris, termasuk INSTITUSI.
+        $prodiIds = $allowed === null && $requested === [] ? null : app(ProdiScope::class)->narrow($requested, $allowed);
         $academicYearId = isset($input['tahun_akademik']) ? (int) $input['tahun_akademik'] : null;
-        $rows = $ami->exportRows($academicYearId, $prodiId);
+        $rows = $ami->exportRows($academicYearId, $prodiIds);
 
-        $this->log($actor, 'EXCEL_AMI', ['academicYearId' => $academicYearId, 'prodiId' => $prodiId], count($rows));
+        $this->log($actor, 'EXCEL_AMI', ['academicYearId' => $academicYearId, 'prodiIds' => $prodiIds], count($rows));
 
         return $this->download($builder->ami($rows, $ami->indicators()), 'data-ami-'.now()->format('Ymd-His').'.xlsx');
+    }
+
+    /**
+     * Laporan format akreditasi Dikti per prodi (S5-05): diunduh, diarsipkan di
+     * accreditation_reports, dan dicatat di export_logs (LAPORAN_DIKTI).
+     *
+     *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>
+     */
+    public function laporanDikti(Request $request, DiktiReportGenerator $generator, ModulCExcelBuilder $builder): StreamedResponse
+    {
+        $input = $this->validated($request, [
+            'prodi' => ['required', 'uuid', Rule::exists('prodi', 'id')],
+            'tahun_akademik' => ['required', 'integer', Rule::exists('academic_years', 'id')],
+        ], [
+            'prodi.required' => 'Pilih program studi.',
+            'tahun_akademik.required' => 'Pilih tahun akademik.',
+        ]);
+        $actor = $this->actor($request);
+
+        $allowed = $this->allowed($actor);
+        abort_if($allowed !== null && ! in_array($input['prodi'], $allowed, true), 403, 'Anda tidak memiliki akses ke prodi ini.');
+
+        $report = $generator->build($input['prodi'], (int) $input['tahun_akademik']);
+        $archiveId = $generator->archive($report, $actor?->id);
+        $rowCount = array_sum(array_map(fn ($section) => count($section['rows']), $report['sections']));
+        $this->log($actor, 'LAPORAN_DIKTI', [
+            'prodiId' => $input['prodi'],
+            'academicYearId' => (int) $input['tahun_akademik'],
+            'isComplete' => $report['isComplete'],
+            'missing' => count($report['missingFields']),
+            'reportId' => $archiveId,
+        ], $rowCount);
+
+        $name = Str::slug(($report['prodi']['kode'] ?: $report['prodi']['name']).' '.$report['academicYear']['name']);
+
+        return $this->download($builder->dikti($report), "laporan-dikti-{$name}.xlsx");
     }
 
     public function amiTemplate(AmiService $ami, ModulCExcelBuilder $builder): StreamedResponse
@@ -102,9 +141,9 @@ class ModulCExportController extends Controller
      * @param  array<string, mixed>  $rules
      * @return array<string, mixed>
      */
-    private function validated(Request $request, array $rules): array
+    private function validated(Request $request, array $rules, array $messages = []): array
     {
-        $validator = Validator::make($request->query(), [...$rules, 'sebagai' => ['nullable', 'uuid']]);
+        $validator = Validator::make($request->query(), [...$rules, 'sebagai' => ['nullable', 'uuid']], $messages);
         abort_if($validator->fails(), 422, $validator->errors()->first());
 
         return $validator->validated();
@@ -131,16 +170,19 @@ class ModulCExportController extends Controller
         return $actor;
     }
 
-    /** Kaprodi hanya boleh mengunduh data prodinya sendiri (aturan bersama di ProdiScope). */
-    private function restrictedProdi(?object $actor): ?string
+    /**
+     * Batas prodi per peran (ProdiScope): dekan = fakultasnya, kaprodi/dosen = prodinya.
+     * Pengguna yang belum terhubung ke prodi/fakultas ditolak.
+     *
+     * @return list<string>|null
+     */
+    private function allowed(?object $actor): ?array
     {
-        $allowed = app(ProdiScope::class)->allowedProgramIds($actor?->id);
-        if ($allowed === null) {
-            return null;
-        }
-        abort_if($allowed === [], 403, ProdiScope::NO_PRODI_MESSAGE);
+        $scope = app(ProdiScope::class);
+        $allowed = $scope->allowedProgramIds($actor?->id);
+        abort_if($allowed === [], 403, (string) $scope->message($actor?->id));
 
-        return $allowed[0];
+        return $allowed;
     }
 
     /**

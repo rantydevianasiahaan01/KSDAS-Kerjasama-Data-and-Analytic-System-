@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class BenefitEvidenceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private int $pks;
+    private int $ia;
 
     private int $mou;
 
@@ -32,7 +33,7 @@ class BenefitEvidenceTest extends TestCase
 
         $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji', 'skala_wilayah' => 'NASIONAL'], 'mitra_id');
         $this->mou = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => 'MoU uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
-        $this->pks = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
+        $this->ia = DB::table('naskah')->insertGetId(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
     }
 
     private function admin()
@@ -43,7 +44,7 @@ class BenefitEvidenceTest extends TestCase
     private function input(array $override = []): array
     {
         return [
-            'documentId' => $this->pks,
+            'documentId' => $this->ia,
             'date' => '2026-03-10',
             'type' => 'MAGANG',
             'description' => '  Lima mahasiswa magang.  ',
@@ -74,7 +75,7 @@ class BenefitEvidenceTest extends TestCase
         $this->admin()
             ->call('simpan', $this->input())
             ->assertReturned(fn ($result) => $result['ok'] === true
-                && $result['entry']['documentId'] === $this->pks
+                && $result['entry']['documentId'] === $this->ia
                 && $result['entry']['date'] === '2026-03-10'
                 && $result['entry']['type'] === 'MAGANG'
                 && $result['entry']['description'] === 'Lima mahasiswa magang.'
@@ -82,7 +83,7 @@ class BenefitEvidenceTest extends TestCase
                 && $result['entry']['report'] === null);
 
         $benefit = BenefitModel::sole();
-        $this->assertSame($this->pks, $benefit->naskah_id);
+        $this->assertSame($this->ia, $benefit->naskah_id);
         $this->assertSame(1, EvidenceFileModel::where('benefit_id', $benefit->id)->where('is_tautan', true)->count());
     }
 
@@ -127,7 +128,7 @@ class BenefitEvidenceTest extends TestCase
         Livewire::test(BenefitEvidenceLivewire::class, ['role' => 'user', 'title' => 'Bukti Manfaat'])->set('role', 'admin');
     }
 
-    public function test_pdf_laporan_disimpan_untuk_naskah_pks_dan_bisa_diunduh(): void
+    public function test_pdf_laporan_disimpan_untuk_naskah_ia_dan_bisa_diunduh(): void
     {
         $entry = $this->createEntry(pdf: $this->pdf('Laporan Tindak Lanjut.pdf'));
 
@@ -143,16 +144,38 @@ class BenefitEvidenceTest extends TestCase
             ->assertDownload('Laporan Tindak Lanjut.pdf');
     }
 
-    public function test_pdf_ditolak_untuk_naskah_selain_pks_ia(): void
+    public function test_bukti_dan_pdf_ditolak_untuk_naskah_selain_ia(): void
     {
         $this->admin()
             ->set('laporanPdf', $this->pdf())
             ->call('simpan', $this->input(['documentId' => $this->mou]))
             ->assertReturned(fn ($result) => $result['ok'] === false
-                && $result['errors'] === ['report' => 'Laporan tindak lanjut hanya untuk naskah PKS atau IA.']);
+                && $result['errors'] === ['documentId' => 'Bukti kegiatan hanya dapat ditempatkan pada naskah IA.']);
+
+        // S5-04: PKS juga tidak lagi menerima bukti kegiatan (sebelumnya boleh).
+        $pks = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => DB::table('mitra')->value('mitra_id'), 'tgl_mulai' => '2025-03-01'], 'naskah_id');
+        $this->admin()->call('simpan', $this->input(['documentId' => $pks]))
+            ->assertReturned(fn ($result) => $result['errors'] === ['documentId' => 'Bukti kegiatan hanya dapat ditempatkan pada naskah IA.']);
 
         $this->assertSame(0, BenefitModel::count());
         $this->assertEmpty(Storage::disk(BenefitEvidenceService::DISK)->allFiles(BenefitEvidenceService::REPORT_DIRECTORY));
+    }
+
+    public function test_entri_lama_di_naskah_non_ia_hanya_bisa_dibaca_atau_dihapus(): void
+    {
+        $legacy = BenefitModel::create(['naskah_id' => $this->mou, 'benefit_type' => 'MAGANG', 'description' => 'Entri lama', 'tanggal_manfaat' => '2025-05-01']);
+
+        $props = json_decode(html_entity_decode(Str::betweenFirst($this->get('/admin/bukti-manfaat')->getContent(), 'data-props="', '"')), true);
+        $entry = collect($props['entries'])->firstWhere('id', $legacy->id);
+        $this->assertFalse($entry['editable']);
+        $this->assertSame([false, true], [collect($props['documents'])->firstWhere('id', $this->mou)['canAddEvidence'], collect($props['documents'])->firstWhere('id', $this->ia)['canAddEvidence']]);
+
+        $this->admin()->call('ubah', $legacy->id, $this->input(['description' => 'Diubah']))
+            ->assertReturned(fn ($result) => $result['ok'] === false && str_starts_with($result['message'], 'Bukti kegiatan hanya dapat ditempatkan pada naskah IA.'));
+        $this->assertSame('Entri lama', $legacy->refresh()->description);
+
+        $this->admin()->call('hapus', $legacy->id)->assertReturned(['ok' => true]);
+        $this->assertSame(0, BenefitModel::count());
     }
 
     public function test_file_selain_pdf_dan_file_terlalu_besar_ditolak(): void
@@ -241,7 +264,7 @@ class BenefitEvidenceTest extends TestCase
         $this->get('/admin/bukti-manfaat')
             ->assertOk()
             ->assertSee('Entri dari database', false)
-            ->assertSee('PKS uji', false)
+            ->assertSee('IA uji', false)
             ->assertSee('&quot;canEdit&quot;:true', false);
 
         $this->get('/bukti-manfaat')
