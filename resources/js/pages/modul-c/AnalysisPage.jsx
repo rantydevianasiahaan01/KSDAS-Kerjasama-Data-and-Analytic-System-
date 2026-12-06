@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
+import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
 import lockIcon from '../../components/modul-c/icons/lock.svg';
 import MultiProdiContributionTab from '../../components/modul-c/MultiProdiContributionTab';
 import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
@@ -83,6 +84,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
         return openedFromDetailLink() && startIds.length > 0 ? { filter: emptyFilter(startIds), generatedAt: new Date() } : null;
     });
     const [exporting, setExporting] = useState(false);
+    // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh" ({ fileName, rowCount }); null = tidak tampil.
+    const [exported, setExported] = useState(null);
     const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
     const partners = applied ? topPartners(documents, applied.filter) : [];
     const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
@@ -99,10 +102,13 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
     // S4-04: unduh .xlsx sesuai filter yang sedang tampil (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
     const exportExcel = async () => {
         setExporting(true);
+        setExported(null);
         try {
-            const name = await downloadExcel(buildExportUrl(exportUrl, applied.filter));
-            toast.show(`File ${name} diunduh.`);
+            const fileName = await downloadExcel(buildExportUrl(exportUrl, applied.filter));
+            // Jumlah baris file = kartu Total (filter sama dengan BE; dicek sama di 5 skenario S4-04).
+            setExported({ fileName, rowCount: summary.total });
         } catch (error) {
+            // ASUMSI: notifikasi ekspor gagal tidak ada di desain → tetap memakai notifikasi bersama (ui/Toast).
             toast.show(`Ekspor gagal: ${error.message}`);
         } finally {
             setExporting(false);
@@ -149,6 +155,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
             ) : (
                 <WaitingForGenerate />
             )}
+
+            <ExportSuccessToast result={exported} onClose={() => setExported(null)} />
         </div>
     );
 }
