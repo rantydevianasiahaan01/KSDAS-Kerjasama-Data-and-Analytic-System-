@@ -2,6 +2,7 @@
 
 namespace App\Services\ModulC;
 
+use App\Models\BenefitModel;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -171,7 +172,48 @@ class AmiAnalysisService
             ])
             ->all();
 
-        return ['source' => $result->sumber, 'documents' => $documents];
+        return ['source' => $result->sumber, 'documents' => $this->withActivities($documents)];
+    }
+
+    /**
+     * S5-04: tautkan bukti kegiatan (entri manfaat + link/PDF) ke setiap naskah di drawer.
+     * Bukti ditempatkan di naskah IA, jadi naskah induk (mis. MoU) ikut menampilkan bukti
+     * dari IA turunannya.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    private function withActivities(array $documents): array
+    {
+        $ids = array_column($documents, 'id');
+        if ($ids === []) {
+            return $documents;
+        }
+
+        $children = DB::table('naskah')
+            ->whereIn('parent_id', $ids)
+            ->whereIn('jenis', BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES)
+            ->whereRaw("LOWER(COALESCE(status_validasi, '')) <> 'ditolak'")
+            ->get(['naskah_id', 'parent_id', 'judul'])
+            ->keyBy('naskah_id');
+
+        $benefits = app(BenefitEvidenceService::class);
+        $entries = BenefitModel::with('evidenceFiles')
+            ->whereIn('naskah_id', [...$ids, ...$children->keys()->map(fn ($id) => (int) $id)->all()])
+            ->orderByDesc('tanggal_manfaat')
+            ->get()
+            ->groupBy('naskah_id');
+
+        return array_map(function (array $document) use ($children, $entries, $benefits) {
+            $activities = $entries->get($document['id'], collect())
+                ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahTitle' => $document['title']]);
+            foreach ($children->where('parent_id', $document['id']) as $child) {
+                $activities = $activities->concat($entries->get($child->naskah_id, collect())
+                    ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahTitle' => $child->judul]));
+            }
+
+            return [...$document, 'activities' => $activities->sortByDesc('date')->values()->all()];
+        }, $documents);
     }
 
     private function results(string $entity)

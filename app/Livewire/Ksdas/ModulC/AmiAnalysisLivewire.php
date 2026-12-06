@@ -26,6 +26,7 @@ use Throwable;
  * Aksi:
  *   wire().call('muat', entity, academicYearId)        -> { ok, selected, detail, trend }
  *   wire().call('bukti', kodeIndikator, entity, tahunId) -> { ok, indicator, source, documents[] }  (drawer)
+ *     documents[].activities: bukti kegiatan naskah itu + IA turunannya (S5-04), bentuk entri bukti manfaat + naskahTitle
  *
  * Batas per peran (ProdiScope): admin/wr = institusi + semua prodi, dekan = prodi fakultasnya,
  * kaprodi/dosen = prodinya. Entitas di luar batas ditolak.

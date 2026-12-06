@@ -31,6 +31,9 @@ use Throwable;
  *   berhasil : { ok: true, entry }   (hapus: { ok: true })
  *   gagal    : { ok: false, message, errors: { field: pesan } }
  *   field    : documentId, date, type, description, link, report
+ *
+ * S5-04: bukti kegiatan dan PDF hanya boleh di naskah IA (documents[].canAddEvidence).
+ * Entri lama di naskah lain punya editable = false: hanya bisa dibaca atau dihapus.
  */
 class BenefitEvidenceLivewire extends RoleScopedLivewire
 {
@@ -92,11 +95,14 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
             $this->messages(),
         );
         $validator->after(function (ValidatorInstance $validator) use ($input, $service) {
-            if ($validator->errors()->has('documentId') || $this->laporanPdf === null) {
+            if ($validator->errors()->has('documentId')) {
                 return;
             }
-            if (! $service->canHaveReport($service->documentType((int) $input['documentId']))) {
-                $validator->errors()->add('report', 'Laporan tindak lanjut hanya untuk naskah PKS atau IA.');
+            $type = $service->documentType((int) $input['documentId']);
+            if (! $service->canHaveEvidence($type)) {
+                $validator->errors()->add('documentId', BenefitEvidenceService::PLACEMENT_MESSAGE);
+            } elseif ($this->laporanPdf !== null && ! $service->canHaveReport($type)) {
+                $validator->errors()->add('report', BenefitEvidenceService::REPORT_PLACEMENT_MESSAGE);
             }
         });
 
@@ -126,12 +132,16 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
         if (! $benefit) {
             return $this->notFound();
         }
+        // Entri lama di naskah non-IA terkunci: hanya bisa dibaca atau dihapus.
+        if (! $service->canHaveEvidence($service->documentType($benefit->naskah_id))) {
+            return ['ok' => false, 'message' => BenefitEvidenceService::PLACEMENT_MESSAGE.' Entri ini hanya dapat dihapus.', 'errors' => []];
+        }
 
         $input = $this->normalize($data);
         $validator = Validator::make([...$input, 'report' => $this->laporanPdf], $this->rules(), $this->messages());
         $validator->after(function (ValidatorInstance $validator) use ($benefit, $service) {
             if ($this->laporanPdf !== null && ! $service->canHaveReport($service->documentType($benefit->naskah_id))) {
-                $validator->errors()->add('report', 'Laporan tindak lanjut hanya untuk naskah PKS atau IA.');
+                $validator->errors()->add('report', BenefitEvidenceService::REPORT_PLACEMENT_MESSAGE);
             }
         });
 

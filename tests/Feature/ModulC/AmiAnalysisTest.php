@@ -3,6 +3,7 @@
 namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
+use App\Models\BenefitModel;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -172,6 +173,23 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame(['ok' => true, 'source' => 'IMPOR', 'documents' => []], array_diff_key($imported, ['indicator' => 1]));
 
         $this->assertSame(['ok' => false, 'message' => 'Indikator tidak dikenal.'], $this->invoke($page, 'bukti', 'IND-9', 'INSTITUSI', $this->y2526));
+    }
+
+    /** S5-04: bukti kegiatan di naskah IA ikut tampil di drawer, termasuk untuk MoU induknya. */
+    public function test_drawer_bukti_memuat_bukti_kegiatan_dari_ia_turunan(): void
+    {
+        $mouB = (int) DB::table('naskah')->where('judul', 'MoU Univ B')->value('naskah_id');
+        $mitraB = (int) DB::table('naskah')->where('naskah_id', $mouB)->value('mitra_id');
+        $ia = $this->naskah('IA', 'IA Riset Univ B', $mitraB, '2025-10-01', '2026-10-01', [$this->si], $mouB);
+        BenefitModel::create(['naskah_id' => $ia, 'benefit_type' => 'RISET', 'description' => 'Riset bersama', 'tanggal_manfaat' => '2026-01-15'])
+            ->evidenceFiles()->create(['file_name' => 'Tautan', 'file_url' => 'https://example.com/riset.pdf', 'jenis_bukti' => 'BUKTI_PENDUKUNG', 'is_tautan' => true]);
+
+        $documents = collect($this->invoke($this->page(), 'bukti', 'IND-6', 'INSTITUSI', $this->y2526)['documents'])->keyBy('title');
+
+        $this->assertSame([], $documents['MoU PT A']['activities']);
+        $activity = $documents['MoU Univ B']['activities'][0];
+        $this->assertSame(['RISET', 'Riset bersama', 'IA Riset Univ B', 'https://example.com/riset.pdf', true],
+            [$activity['type'], $activity['description'], $activity['naskahTitle'], $activity['link'], $activity['editable']]);
     }
 
     public function test_batas_peran_pada_entitas_dan_bukti(): void

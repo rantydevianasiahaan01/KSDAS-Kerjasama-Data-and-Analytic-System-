@@ -23,15 +23,28 @@ class BenefitEvidenceService
     /** Sama dengan CHECK chk_benefits_type dan resources/js/lib/modul-c/benefits.js. */
     public const TYPES = ['MAGANG', 'FASILITAS', 'KUNJUNGAN', 'KULIAH_TAMU', 'RISET', 'BEASISWA', 'LAINNYA'];
 
-    /** Laporan tindak lanjut hanya untuk naskah turunan pelaksanaan. */
-    public const REPORT_DOCUMENT_TYPES = ['PKS', 'IA'];
+    /**
+     * S5-04: bukti kegiatan (entri manfaat & PDF laporan) hanya ditempatkan di naskah IA,
+     * tempat kegiatan kerja sama dilaksanakan. Entri lama di naskah lain tetap terbaca,
+     * tetapi tidak bisa diubah lagi (hanya dihapus).
+     */
+    public const EVIDENCE_DOCUMENT_TYPES = ['IA'];
+
+    /** PDF laporan tindak lanjut mengikuti aturan yang sama. */
+    public const REPORT_DOCUMENT_TYPES = self::EVIDENCE_DOCUMENT_TYPES;
+
+    public const PLACEMENT_MESSAGE = 'Bukti kegiatan hanya dapat ditempatkan pada naskah IA.';
+
+    public const REPORT_PLACEMENT_MESSAGE = 'Laporan tindak lanjut hanya untuk naskah IA.';
 
     public const DISK = 'local';
 
     public const REPORT_DIRECTORY = 'modul-c/laporan-tindak-lanjut';
 
     /**
-     * @return list<array{id: int, type: string, title: string, partner: string, canUploadReport: bool}>
+     * canAddEvidence/canUploadReport: true hanya untuk naskah IA (S5-04).
+     *
+     * @return list<array{id: int, type: string, title: string, partner: string, canAddEvidence: bool, canUploadReport: bool}>
      */
     public function documents(): array
     {
@@ -45,6 +58,7 @@ class BenefitEvidenceService
                 'type' => $row->jenis,
                 'title' => $row->judul,
                 'partner' => $row->nama ?? '-',
+                'canAddEvidence' => $this->canHaveEvidence($row->jenis),
                 'canUploadReport' => $this->canHaveReport($row->jenis),
             ])
             ->all();
@@ -63,9 +77,17 @@ class BenefitEvidenceService
             ->all();
     }
 
+    /** @var array<int, ?string> */
+    private array $types = [];
+
     public function documentType(int $naskahId): ?string
     {
-        return DB::table('naskah')->where('naskah_id', $naskahId)->value('jenis');
+        return $this->types[$naskahId] ??= DB::table('naskah')->where('naskah_id', $naskahId)->value('jenis');
+    }
+
+    public function canHaveEvidence(?string $documentType): bool
+    {
+        return in_array($documentType, self::EVIDENCE_DOCUMENT_TYPES, true);
     }
 
     public function canHaveReport(?string $documentType): bool
@@ -175,6 +197,8 @@ class BenefitEvidenceService
             'type' => $benefit->benefit_type,
             'description' => $benefit->description,
             'link' => $link?->file_url,
+            // false = entri lama di naskah non-IA: hanya bisa dibaca atau dihapus (S5-04).
+            'editable' => $this->canHaveEvidence($this->documentType($benefit->naskah_id)),
             'report' => $report ? [
                 'id' => $report->id,
                 'name' => $report->file_name,
