@@ -3,6 +3,7 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
+use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,6 +27,11 @@ use Throwable;
  *   simpan  : { ok: true, counts }  atau  { ok: false, message, preview? }
  *
  * Template & ekspor: GET /modul-c/ami/template, GET /modul-c/ekspor/ami.
+ *
+ * Kalkulasi otomatis dari data naskah (S5-02):
+ *   wire().call('hitung', academicYearId)   // null = tahun akademik berjalan
+ *   -> { ok: true, result: { academicYear, entities: [{ lingkup, kode, name, raw, achieved, total, status }], carryovers } }
+ * Juga berjalan terjadwal: php artisan ami:hitung (lihat routes/console.php).
  */
 class AmiImportLivewire extends RoleScopedLivewire
 {
@@ -115,6 +121,29 @@ class AmiImportLivewire extends RoleScopedLivewire
         $this->reset('berkas');
 
         return ['ok' => true];
+    }
+
+    /**
+     * Endpoint kalkulasi otomatis 6 indikator AMI dari data naskah (S5-02). Admin saja.
+     * Tanpa tahun = tahun akademik berjalan. Hasil lama prodi + tahun itu ditimpa (sumber KALKULASI).
+     *
+     * @return array<string, mixed>
+     */
+    #[Renderless]
+    public function hitung(mixed $academicYearId, AmiCalculationService $calculator): array
+    {
+        if (! $this->isAdmin()) {
+            return ['ok' => false, 'message' => 'Hanya admin yang dapat menghitung data AMI.'];
+        }
+
+        if ($academicYearId === null || $academicYearId === '') {
+            $academicYearId = $calculator->currentAcademicYearId();
+        }
+        if (filter_var($academicYearId, FILTER_VALIDATE_INT) === false || ! DB::table('academic_years')->where('id', (int) $academicYearId)->exists()) {
+            return ['ok' => false, 'message' => 'Tahun akademik tidak ditemukan.'];
+        }
+
+        return ['ok' => true, 'result' => $calculator->calculate((int) $academicYearId, null)];
     }
 
     private function isAdmin(): bool

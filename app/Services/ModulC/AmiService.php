@@ -20,6 +20,11 @@ class AmiService
 {
     public const INSTITUSI = 'INSTITUSI';
 
+    /** Nilai kolom ami_results.sumber. */
+    public const SOURCE_IMPORT = 'IMPOR';
+
+    public const SOURCE_CALCULATION = 'KALKULASI';
+
     public const MAX_IMPORT_ROWS = 1000;
 
     /** Kolom identitas file impor/ekspor. */
@@ -367,26 +372,46 @@ class AmiService
 
         DB::transaction(function () use ($inspected, $userId, $indicators) {
             foreach ($inspected['rows'] as $row) {
-                $isInstitusi = $row['kodeProdi'] === self::INSTITUSI;
-                $this->existingQuery($isInstitusi, $row['prodiId'], (int) $row['academicYearId'])->delete();
-
-                foreach ($row['values'] as $code => $result) {
-                    DB::table('ami_results')->insert([
-                        'id' => (string) Str::uuid(),
-                        'lingkup_data' => $isInstitusi ? 'INSTITUSI' : 'PRODI',
-                        'prodi_id' => $row['prodiId'],
-                        'academic_year_id' => $row['academicYearId'],
-                        'indicator_id' => $indicators[$code]->id,
-                        'value' => $result['value'],
-                        'numerator' => $result['numerator'],
-                        'denominator' => $result['denominator'],
-                        'is_tercapai' => $result['tercapai'],
-                        'calculated_at' => now(),
-                        'calculated_by' => $userId,
-                    ]);
-                }
+                $prodiId = $row['kodeProdi'] === self::INSTITUSI ? null : $row['prodiId'];
+                $this->store($prodiId, (int) $row['academicYearId'], $row['values'], self::SOURCE_IMPORT, $userId, $indicators);
             }
         });
+    }
+
+    /**
+     * Menyimpan 6 nilai indikator satu entitas (prodi, atau institusi bila $prodiId null)
+     * pada satu tahun akademik. Data lama entitas + tahun itu ditimpa. Panggil di dalam transaksi.
+     *
+     * @param  array<string, array{value: float, numerator: ?int, denominator: ?int, tercapai: bool}>  $values  hasil calculate()
+     * @param  array<string, list<int>>  $documents  naskah_id yang dihitung per kode indikator (ami_result_documents)
+     */
+    public function store(?string $prodiId, int $academicYearId, array $values, string $source, ?string $userId, ?Collection $indicators = null, array $documents = []): void
+    {
+        $indicators ??= $this->indicators();
+        $this->existingQuery($prodiId === null, $prodiId, $academicYearId)->delete();
+
+        foreach ($values as $code => $result) {
+            $id = (string) Str::uuid();
+            DB::table('ami_results')->insert([
+                'id' => $id,
+                'lingkup_data' => $prodiId === null ? 'INSTITUSI' : 'PRODI',
+                'prodi_id' => $prodiId,
+                'academic_year_id' => $academicYearId,
+                'indicator_id' => $indicators[$code]->id,
+                'value' => $result['value'],
+                'numerator' => $result['numerator'],
+                'denominator' => $result['denominator'],
+                'is_tercapai' => $result['tercapai'],
+                'sumber' => $source,
+                'calculated_at' => now(),
+                'calculated_by' => $userId,
+            ]);
+
+            $naskahIds = array_values(array_unique($documents[$code] ?? []));
+            if ($naskahIds !== []) {
+                DB::table('ami_result_documents')->insert(array_map(fn (int $naskahId) => ['result_id' => $id, 'naskah_id' => $naskahId], $naskahIds));
+            }
+        }
     }
 
     private function meetsTarget(float $value, object $indicator): bool
