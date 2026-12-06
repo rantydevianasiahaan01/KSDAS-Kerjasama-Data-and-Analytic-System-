@@ -5,6 +5,7 @@ namespace App\Services\ModulC;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
@@ -113,6 +114,80 @@ class ModulCExcelBuilder
             $this->noDataRow($sheet, count($header));
         }
         $this->indicatorSheet($spreadsheet, $indicators);
+        $spreadsheet->setActiveSheetIndex(0);
+
+        return $spreadsheet;
+    }
+
+    /**
+     * Laporan akreditasi Dikti (S5-05): sheet "Tabel 1 Kerja Sama" (format LKPS) +
+     * sheet "Kelengkapan Data". Sel "Data belum lengkap" diberi warna kuning.
+     *
+     * @param  array<string, mixed>  $report  hasil DiktiReportGenerator::build()
+     */
+    public function dikti(array $report): Spreadsheet
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet()->setTitle('Tabel 1 Kerja Sama');
+        $columns = ['No', ...array_values(DiktiReportGenerator::COLUMNS)];
+        $keys = array_keys(DiktiReportGenerator::COLUMNS);
+
+        $rows = [
+            ['Laporan Kerja Sama Tridharma — Format Akreditasi (LKPS Tabel 1)'],
+            ['Program Studi', trim(($report['prodi']['kode'] ? $report['prodi']['kode'].' — ' : '').$report['prodi']['name'])],
+            ['Tahun Akademik (TS)', $report['academicYear']['name']],
+            ['Periode', $report['period']['label']],
+            ['Status', $report['isComplete'] ? 'Lengkap' : DiktiReportGenerator::MISSING.' ('.count($report['missingFields']).' isian)'],
+            [],
+        ];
+        $headerRows = [];
+        $missingCells = [];
+        foreach ($report['sections'] as $section) {
+            $rows[] = [$section['title']];
+            $headerRows['title'][] = count($rows);
+            $rows[] = $columns;
+            $headerRows['columns'][] = count($rows);
+            if ($section['rows'] === []) {
+                $rows[] = [self::NO_DATA];
+            }
+            foreach ($section['rows'] as $row) {
+                $line = [$row['no']];
+                foreach ($keys as $index => $key) {
+                    $line[] = $row[$key];
+                    if (in_array($key, $row['missing'], true)) {
+                        $missingCells[] = Coordinate::stringFromColumnIndex($index + 2).(count($rows) + 1);
+                    }
+                }
+                $rows[] = $line;
+            }
+            $rows[] = ['Jumlah per tingkat: '.implode(', ', array_map(fn ($label, $count) => "{$label} {$count}", array_keys($section['byTingkat']), $section['byTingkat']))];
+            $rows[] = [];
+        }
+
+        $this->write($sheet, $rows);
+        $last = Coordinate::stringFromColumnIndex(count($columns));
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        foreach ($headerRows['title'] ?? [] as $row) {
+            $sheet->getStyle("A{$row}")->getFont()->setBold(true);
+        }
+        foreach ($headerRows['columns'] ?? [] as $row) {
+            $sheet->getStyle("A{$row}:{$last}{$row}")->getFont()->setBold(true);
+            $sheet->getStyle("A{$row}:{$last}{$row}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('D8D8D4');
+        }
+        foreach ($missingCells as $cell) {
+            $sheet->getStyle($cell)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FFE600');
+        }
+        $this->autoSize($sheet, count($columns));
+
+        $check = $spreadsheet->createSheet()->setTitle('Kelengkapan Data');
+        $this->table($check, ['Tabel', 'No', 'Naskah', 'Isian Kosong'], array_map(
+            fn ($item) => [$item['section'], $item['no'], $item['naskah'] ?? '-', $item['field']],
+            $report['missingFields'],
+        ));
+        if ($report['missingFields'] === []) {
+            $this->write($check, [[], [$report['isComplete'] ? 'Semua isian lengkap.' : self::NO_DATA]]);
+        }
+
         $spreadsheet->setActiveSheetIndex(0);
 
         return $spreadsheet;
