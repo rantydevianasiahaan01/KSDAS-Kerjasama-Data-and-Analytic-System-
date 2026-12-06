@@ -1,0 +1,208 @@
+<?php
+
+namespace Tests\Feature\ModulC;
+
+use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
+use App\Services\ModulC\AmiCalculationService;
+use App\Services\ModulC\AmiService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * S5-03: data halaman penuh Analisis SPMI & AMI (rumus, 6 indikator & MoU unik,
+ * drawer bukti, tren tahunan) dengan batas per peran.
+ */
+class AmiAnalysisTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $if;
+
+    private string $si;
+
+    private string $mr;
+
+    private int $y2324;
+
+    private int $y2425;
+
+    private int $y2526;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $fite = $this->faculty('FITE');
+        $this->if = $this->prodi('S1-IF', 'S1 Informatika', $fite);
+        $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $fite);
+        $this->mr = $this->prodi('S1-MR', 'S1 Manajemen Rekayasa', $this->faculty('FTI'));
+
+        $this->y2324 = $this->year('2023/2024', '2023-08-01', '2024-07-31');
+        $this->y2425 = $this->year('2024/2025', '2024-08-01', '2025-07-31');
+        $this->y2526 = $this->year('2025/2026', '2025-08-01', '2026-07-31', current: true);
+
+        $a = DB::table('mitra')->insertGetId(['nama' => 'PT A', 'nama_normalisasi' => 'pt a', 'skala_wilayah' => 'NASIONAL'], 'mitra_id');
+        $b = DB::table('mitra')->insertGetId(['nama' => 'Univ B', 'nama_normalisasi' => 'univ b', 'skala_wilayah' => 'INTERNASIONAL'], 'mitra_id');
+        $mouA = $this->naskah('MoU', 'MoU PT A', $a, '2024-09-01', '2027-09-01', [$this->if]);
+        $this->naskah('PKS', 'PKS PT A', $a, '2025-09-01', '2026-09-01', [$this->if], $mouA);
+        $this->naskah('MoU', 'MoU Univ B', $b, '2025-09-01', '2028-09-01', [$this->si]);
+
+        $calculator = app(AmiCalculationService::class);
+        $calculator->calculate($this->y2425);
+        $calculator->calculate($this->y2526);
+
+        // MR 2025/2026 berasal dari impor Excel (tanpa daftar naskah).
+        $ami = app(AmiService::class);
+        DB::transaction(fn () => $ami->store($this->mr, $this->y2526, $ami->calculate(array_fill_keys(array_keys(AmiService::INPUTS), 1)), AmiService::SOURCE_IMPORT, null));
+    }
+
+    private function faculty(string $name): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('faculties')->insert(['id' => $id, 'name' => $name]);
+
+        return $id;
+    }
+
+    private function prodi(string $kode, string $name, string $faculty): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('prodi')->insert(['id' => $id, 'faculty_id' => $faculty, 'name' => $name, 'kode' => $kode]);
+
+        return $id;
+    }
+
+    private function year(string $name, string $start, string $end, bool $current = false): int
+    {
+        return DB::table('academic_years')->insertGetId(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $current]);
+    }
+
+    private function naskah(string $jenis, string $judul, int $mitra, string $mulai, string $berakhir, array $prodi, ?int $parent = null): int
+    {
+        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai,
+            'tgl_berakhir' => $berakhir, 'parent_id' => $parent], 'naskah_id');
+        foreach ($prodi as $prodiId) {
+            DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
+        }
+
+        return $id;
+    }
+
+    private function user(string $role, ?string $prodi = null, ?string $faculty = null): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+            'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodi, 'faculty_id' => $faculty]);
+
+        return $id;
+    }
+
+    private function page(?string $userId = null)
+    {
+        return Livewire::test(AmiAnalysisLivewire::class, ['role' => $userId === null ? 'admin' : 'user', 'title' => 'Analisis SPMI & AMI', 'actingUserId' => $userId]);
+    }
+
+    private function props($component): array
+    {
+        return json_decode(html_entity_decode(Str::betweenFirst($component->html(), 'data-props="', '"')), true);
+    }
+
+    private function invoke($component, string $method, ...$args): array
+    {
+        return $component->call($method, ...$args)->effects['returns'][0];
+    }
+
+    public function test_data_awal_admin_berisi_rumus_bar_chart_dan_tren(): void
+    {
+        $props = $this->props($this->page());
+
+        $this->assertSame(['IND-1', 'IND-2', 'IND-3', 'IND-4', 'IND-5', 'IND-6'], array_column($props['formulas'], 'code'));
+        $this->assertSame('>', $props['formulas'][4]['targetOperator']);
+        $this->assertNotEmpty($props['formulas'][5]['formula']);
+
+        $this->assertSame(['Institusi', 'S1 Informatika', 'S1 Manajemen Rekayasa', 'S1 Sistem Informasi'], array_column($props['entities'], 'label'));
+        $this->assertSame(['entity' => 'INSTITUSI', 'academicYearId' => $this->y2526], $props['selected']);
+
+        $detail = $props['detail'];
+        $this->assertTrue($detail['hasData']);
+        $this->assertSame('KALKULASI', $detail['source']);
+        $this->assertCount(6, $detail['indicators']);
+        // MoU unik institusi 2025/2026: MoU PT A (punya PKS) & MoU Univ B (belum) -> 1 dari 2.
+        $this->assertEquals(['followed' => 1, 'total' => 2, 'notFollowed' => 1, 'percent' => 50], $detail['mou']);
+
+        // Tren: semua tahun; tahun tanpa data bernilai null (tampil "-").
+        $this->assertSame(['2023/2024', '2024/2025', '2025/2026'], array_column(array_column($props['trend'], 'academicYear'), 'name'));
+        $this->assertSame(array_fill_keys(['IND-1', 'IND-2', 'IND-3', 'IND-4', 'IND-5', 'IND-6'], null), $props['trend'][0]['values']);
+        $this->assertNull($props['trend'][0]['achieved']);
+        $this->assertEquals(1, $props['trend'][2]['values']['IND-1']);
+    }
+
+    public function test_muat_entitas_dan_tahun_lain(): void
+    {
+        $result = $this->invoke($this->page(), 'muat', $this->if, $this->y2425);
+
+        $this->assertTrue($result['ok']);
+        $this->assertSame(['entity' => $this->if, 'academicYearId' => $this->y2425], $result['selected']);
+        $this->assertEquals(['followed' => 0, 'total' => 1, 'notFollowed' => 1, 'percent' => 0], $result['detail']['mou']);   // PKS baru 2025
+        $this->assertEquals(1, $result['trend'][1]['values']['IND-2']);
+
+        $empty = $this->invoke($this->page(), 'muat', $this->if, $this->y2324);
+        $this->assertFalse($empty['detail']['hasData']);
+        $this->assertNull($empty['detail']['indicators'][0]['value']);
+        $this->assertNull($empty['detail']['mou']);
+    }
+
+    public function test_drawer_bukti_menampilkan_naskah_yang_dihitung(): void
+    {
+        $page = $this->page();
+
+        $mou = $this->invoke($page, 'bukti', 'IND-6', 'INSTITUSI', $this->y2526);
+        $this->assertSame('KALKULASI', $mou['source']);
+        $this->assertSame('IND-6', $mou['indicator']['code']);
+        $this->assertSame(['MoU PT A', 'MoU Univ B'], array_column($mou['documents'], 'title'));
+        $this->assertSame(['S1 Informatika'], $mou['documents'][0]['programNames']);
+
+        $this->assertSame([], $this->invoke($page, 'bukti', 'IND-4', 'INSTITUSI', $this->y2526)['documents']);
+
+        // Hasil impor Excel tidak punya daftar naskah.
+        $imported = $this->invoke($page, 'bukti', 'IND-1', $this->mr, $this->y2526);
+        $this->assertSame(['ok' => true, 'source' => 'IMPOR', 'documents' => []], array_diff_key($imported, ['indicator' => 1]));
+
+        $this->assertSame(['ok' => false, 'message' => 'Indikator tidak dikenal.'], $this->invoke($page, 'bukti', 'IND-9', 'INSTITUSI', $this->y2526));
+    }
+
+    public function test_batas_peran_pada_entitas_dan_bukti(): void
+    {
+        $kaprodi = $this->user('kaprodi', prodi: $this->if);
+        $props = $this->props($this->page($kaprodi));
+        $this->assertSame([$this->if], array_column($props['entities'], 'id'));
+        $this->assertSame($this->if, $props['selected']['entity']);
+
+        $denied = ['ok' => false, 'message' => 'Anda tidak memiliki akses ke data ini.'];
+        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'muat', $this->si, $this->y2526));
+        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'muat', 'INSTITUSI', $this->y2526));
+        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'bukti', 'IND-6', 'INSTITUSI', $this->y2526));
+
+        $dekan = $this->user('dekan', faculty: DB::table('prodi')->where('id', $this->if)->value('faculty_id'));
+        $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($this->props($this->page($dekan))['entities'], 'label'));
+        $this->assertSame($denied, $this->invoke($this->page($dekan), 'muat', $this->mr, $this->y2526));
+
+        $dosenTanpa = $this->user('dosen');
+        $none = $this->props($this->page($dosenTanpa));
+        $this->assertSame([], $none['entities']);
+        $this->assertNull($none['detail']);
+        $this->assertSame('Akun dosen belum terhubung ke prodi.', $none['message']);
+    }
+
+    public function test_tahun_tidak_valid_ditolak(): void
+    {
+        $expected = ['ok' => false, 'message' => 'Tahun akademik tidak ditemukan.'];
+
+        $this->assertSame($expected, $this->invoke($this->page(), 'muat', 'INSTITUSI', 999999));
+        $this->assertSame($expected, $this->invoke($this->page(), 'muat', 'INSTITUSI', 'abc'));
+        $this->assertSame(['ok' => false, 'message' => 'Anda tidak memiliki akses ke data ini.'], $this->invoke($this->page(), 'muat', ['x'], $this->y2526));
+    }
+}
