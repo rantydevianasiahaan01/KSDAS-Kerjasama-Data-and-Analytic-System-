@@ -25,6 +25,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/login/redirect/{redirectToken}', [AuthController::class, 'loginRedirect'])->name('auth.login.redirect');
         Route::get('/register', [AuthController::class, 'register'])->name('auth.register');
         Route::get('/login', [AuthController::class, 'login'])->name('auth.login');
+        Route::get('/openid/login', [AuthController::class, 'oidcLogin'])->name('auth.openid.login');
+        Route::get('/openid/callback', [AuthController::class, 'oidcCallback'])->name('auth.openid.callback');
         Route::get('/login/qrcode', [AuthController::class, 'loginQRCode'])->name('auth.login.qrcode');
         Route::get('/totp', [AuthController::class, 'totp'])->name('auth.totp');
         Route::get('/logout', [AuthController::class, 'logout'])->name('auth.logout');

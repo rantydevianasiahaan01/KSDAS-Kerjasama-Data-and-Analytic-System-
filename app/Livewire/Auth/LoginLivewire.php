@@ -38,6 +38,7 @@ class LoginLivewire extends Component
 
         $data = [
             'urlLoginSSO' => $urlLoginSSO,
+            'oidcEnabled' => \App\Services\OidcService::configured(),
             'demoAccounts' => DemoAuthHelper::accounts(),
         ];
 
