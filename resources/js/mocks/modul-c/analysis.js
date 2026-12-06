@@ -6,9 +6,25 @@ import { layoutByRole } from '../layout';
  * NaskahAnalyticsService::documents()). Nama & jumlah prodi mengikuti panel filter Figma.
  * @typedef {{ id: string, name: string }} Program  id = UUID prodi
  * @typedef {{ id: number, type: 'LoI'|'MoU'|'MoA'|'PKS'|'CA'|'IA', title: string, partnerId: number, partner: string,
- *   partnerScope: 'nasional'|'lokal'|'internasional', startDate: string, endDate: string|null,
+ *   partnerScope: 'nasional'|'lokal'|'internasional', partnerCategory: string|null, startDate: string, endDate: string|null,
  *   programIds: string[] }} AnalysisDocument
  */
+
+/**
+ * Bidang mitra fiktif per `partnerId` (kode = kategori_mitra di BE). Mitra 9 sengaja kosong agar baris
+ * "Tanpa kategori" di grafik Bidang Mitra ikut teruji.
+ */
+const PARTNER_CATEGORIES = {
+    1: 'PENDIDIKAN',
+    2: 'PENDIDIKAN',
+    3: 'PEMERINTAH',
+    4: 'INDUSTRI',
+    5: 'INDUSTRI',
+    6: 'LEMBAGA',
+    7: 'UMKM',
+    8: 'YAYASAN',
+    9: null,
+};
 
 /** Nama mitra fiktif per `partnerId` (untuk "Mitra Kerja Sama Teratas" & "Naskah Lintas Prodi"). */
 const PARTNER_NAMES = {
@@ -79,7 +95,7 @@ const documents = [
 export default {
     layoutByRole,
     programs,
-    documents: documents.map((document) => ({ ...document, partner: PARTNER_NAMES[document.partnerId] })),
+    documents: documents.map((document) => ({ ...document, partner: PARTNER_NAMES[document.partnerId], partnerCategory: PARTNER_CATEGORIES[document.partnerId] })),
     defaultProgramIds: [],
     lockedProgramIds: [],
     // Data mock tidak ada di database, jadi tombol Export dimatikan (Livewire mengirim alamatnya bila DB siap).

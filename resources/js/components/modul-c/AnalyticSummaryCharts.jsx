@@ -35,7 +35,7 @@ const STATUS_ITEMS = [
 /** Status Draft ada di desain, tetapi belum ada di data BE/SA: tampil di legenda saja, tanpa angka & batang. */
 const DRAFT_REASON = 'Status Draft belum tersedia di data (menunggu BE/SA).';
 
-const EMPTY_SUMMARY = { total: 0, active: 0, expiring: 0, expired: 0, partners: 0, byType: [], byYear: [] };
+const EMPTY_SUMMARY = { total: 0, active: 0, expiring: 0, expired: 0, partners: 0, byType: [], byYear: [], byCategory: [], byScope: [] };
 
 /** Kartu grafik (Figma 106:6747): border #e6e5e2, radius 12, padding 18/20, jarak 16, judul Inter Bold 15. */
 function ChartPanel({ id, title, children }) {
@@ -66,16 +66,17 @@ function SummaryCard({ card, value, caption }) {
 }
 
 /**
- * "Jumlah Naskah per Jenis" (Figma 106:6749): label 180 px, batang 240×10 radius 5 (latar #ecebe8, isi navy),
- * angka 26 px. Lebar isi = nilai ÷ nilai terbesar.
+ * Daftar batang mendatar, gaya "Jumlah Naskah per Jenis" (Figma 106:6749): label 180 px, batang 240×10 radius 5
+ * (latar #ecebe8, isi navy), angka 26 px. Lebar isi = nilai ÷ nilai terbesar. Dipakai juga untuk Bidang & Skop mitra.
+ * `items`: { id, label, value }[]; `id` boleh null (baris "Tanpa kategori"/"Belum diisi").
  */
-function TypeBars({ items }) {
+function BarList({ label, items }) {
     const max = Math.max(...items.map((item) => item.value), 1);
 
     return (
-        <ul aria-label="Naskah per jenis" className="flex flex-col gap-3.5">
+        <ul aria-label={label} className="flex flex-col gap-3.5">
             {items.map((item) => (
-                <li key={item.id} className="flex items-center gap-3">
+                <li key={item.id ?? `kosong-${item.label}`} className="flex items-center gap-3">
                     <span className="w-[180px] min-w-0 shrink truncate text-[12.5px] leading-normal font-medium text-fg-label">{item.label}</span>
                     <div
                         role="progressbar"
@@ -138,10 +139,13 @@ function StatusBar({ summary }) {
  * - totalCaption: string = 'Semua jenis'   keterangan di kartu Total (mis. 'Jenis PKS' saat difilter)
  * - showYearChart: boolean = false        grafik "Naskah per tahun" (desain lama 785:2032). Tidak ada di desain
  *   KSDAS, jadi disembunyikan; kodenya dibiarkan sampai UI/UX memutuskan.
+ * - showPartnerCharts: boolean = false    grafik "Naskah per Bidang Mitra" & "Naskah per Skop Mitra" (revisi klien S3,
+ *   US-1.1) dari `summary.byCategory` / `summary.byScope`. Tidak ada di desain KSDAS (ASUMSI, gaya Modul C), jadi
+ *   bawaannya mati agar pemakai lain tetap mendapat tampilan sesuai desain; halaman Analisis menyalakannya.
  *
- * Contoh: <AnalyticSummaryCharts summary={summarizeDocuments(documents, filter)} totalCaption="Semua jenis" />
+ * Contoh: <AnalyticSummaryCharts summary={summarizeDocuments(documents, filter)} totalCaption="Semua jenis" showPartnerCharts />
  */
-export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCaption = 'Semua jenis', showYearChart = false }) {
+export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCaption = 'Semua jenis', showYearChart = false, showPartnerCharts = false }) {
     return (
         <div className="flex flex-col gap-5 font-inter">
             <section aria-label="Ringkasan naskah" className="flex gap-4">
@@ -152,12 +156,26 @@ export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCa
 
             <div className="flex items-start gap-4">
                 <ChartPanel id="grafik-jenis" title="Jumlah Naskah per Jenis">
-                    <TypeBars items={summary.byType} />
+                    <BarList label="Naskah per jenis" items={summary.byType} />
                 </ChartPanel>
                 <ChartPanel id="grafik-status" title="Status Naskah">
                     <StatusBar summary={summary} />
                 </ChartPanel>
             </div>
+
+            {/* ASUMSI: kedua grafik ini TIDAK ADA di desain Figma KSDAS (revisi klien S3: bar chart bidang/skop).
+                Gaya mengikuti "Jumlah Naskah per Jenis"; hitungan per naskah sama dengan BE (byCategory/byScope).
+                Judul "Skop" = istilah revisi klien untuk skala wilayah mitra; perlu dicek UI/UX & SA. */}
+            {showPartnerCharts ? (
+                <div className="flex items-start gap-4">
+                    <ChartPanel id="grafik-bidang" title="Naskah per Bidang Mitra">
+                        <BarList label="Naskah per bidang mitra" items={summary.byCategory ?? []} />
+                    </ChartPanel>
+                    <ChartPanel id="grafik-skop" title="Naskah per Skop Mitra">
+                        <BarList label="Naskah per skop mitra" items={summary.byScope ?? []} />
+                    </ChartPanel>
+                </div>
+            ) : null}
 
             {showYearChart ? (
                 <ChartPanel id="grafik-tahun" title="Naskah per tahun">

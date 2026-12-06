@@ -12,6 +12,35 @@ const MAIN_TYPES = ['MoU', 'PKS', 'IA'];
 
 const STATUSES = ['active', 'expiring', 'expired'];
 
+/** Bidang (kategori) mitra: kode & label sama persis dengan DashboardAnalyticsService::CATEGORIES di BE. */
+const PARTNER_CATEGORIES = [
+    ['PENDIDIKAN', 'Pendidikan'],
+    ['INDUSTRI', 'Industri'],
+    ['PEMERINTAH', 'Pemerintah'],
+    ['ORGANISASI', 'Organisasi'],
+    ['LEMBAGA', 'Lembaga'],
+    ['YAYASAN', 'Yayasan'],
+    ['UMKM', 'UMKM'],
+];
+
+/** Skop (skala wilayah) mitra: kode & label sama persis dengan NaskahAnalyticsService::SCOPES di BE. */
+const PARTNER_SCOPES = [
+    ['nasional', 'Nasional'],
+    ['lokal', 'Lokal'],
+    ['internasional', 'Internasional'],
+];
+
+/**
+ * Hitung naskah per nilai `key` (sama dengan DashboardAnalyticsService::countBy di BE): semua label tetap tampil walau 0,
+ * lalu baris `emptyLabel` bila ada naskah yang nilainya kosong. Nilai di luar daftar label tidak dihitung (seperti BE).
+ */
+function countByLabel(selected, key, labels, emptyLabel) {
+    const items = labels.map(([id, label]) => ({ id, label, value: selected.filter((document) => document[key] === id).length }));
+    const empty = selected.filter((document) => document[key] === null || document[key] === undefined).length;
+
+    return empty > 0 ? [...items, { id: null, label: emptyLabel, value: empty }] : items;
+}
+
 const startYear = (document) => Number(document.startDate.slice(0, 4));
 
 function yearRange(documents) {
@@ -62,6 +91,8 @@ export function filterDocuments(documents, { programIds, type, year }) {
  * Naskah lintas prodi dihitung satu kali di total gabungan. Rentang tahun memakai seluruh data agar sumbu
  * tetap saat filter berubah.
  * `partners` = jumlah mitra unik (`partnerId`) dari naskah terpilih; naskah tanpa mitra tidak menambah hitungan.
+ * `byCategory` / `byScope` = jumlah NASKAH per bidang mitra (`partnerCategory`) / skop mitra (`partnerScope`), sama dengan
+ * `byCategory` / `byScope` di DashboardAnalyticsService::summary (BE).
  */
 export function summarizeDocuments(documents, filter, now = new Date()) {
     const selected = filterDocuments(documents, filter);
@@ -73,6 +104,8 @@ export function summarizeDocuments(documents, filter, now = new Date()) {
         partners: new Set(selected.map((document) => document.partnerId).filter((id) => id !== null && id !== undefined)).size,
         byType: TYPES.map((id) => ({ id, label: id, value: countBy((document) => document.type, id) })).filter((item) => item.value > 0 || MAIN_TYPES.includes(item.id)),
         byYear: yearRange(documents).map((id) => ({ id, label: String(id), value: countBy(startYear, id) })),
+        byCategory: countByLabel(selected, 'partnerCategory', PARTNER_CATEGORIES, 'Tanpa kategori'),
+        byScope: countByLabel(selected, 'partnerScope', PARTNER_SCOPES, 'Belum diisi'),
     };
 }
 

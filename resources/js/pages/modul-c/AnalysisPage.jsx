@@ -143,7 +143,7 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
                             />
                         }
                     />
-                    <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} />
+                    <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
                     {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri, menunggu arti dari SA) + Mitra Teratas
                         (kanan). Selama Kontribusi belum ada, Mitra Teratas menempati kolom kiri. */}
                     <div className="grid grid-cols-2 items-start gap-4">
