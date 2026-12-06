@@ -46,9 +46,7 @@ class ModulCExportController extends Controller
             'type' => ($input['jenis'] ?? self::ALL) === self::ALL ? null : $input['jenis'],
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
-        if ($ownProdi = $this->restrictedProdi($actor)) {
-            $filter['programIds'] = [$ownProdi];
-        }
+        $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed($actor));
 
         $now = now();
         $documents = $analytics->documents();
@@ -81,11 +79,14 @@ class ModulCExportController extends Controller
         ]);
         $actor = $this->actor($request);
 
-        $prodiId = $this->restrictedProdi($actor) ?? ($input['prodi'] ?? null);
+        $allowed = $this->allowed($actor);
+        $requested = isset($input['prodi']) ? [$input['prodi']] : [];
+        // Tanpa batas & tanpa pilihan = semua baris, termasuk INSTITUSI.
+        $prodiIds = $allowed === null && $requested === [] ? null : app(ProdiScope::class)->narrow($requested, $allowed);
         $academicYearId = isset($input['tahun_akademik']) ? (int) $input['tahun_akademik'] : null;
-        $rows = $ami->exportRows($academicYearId, $prodiId);
+        $rows = $ami->exportRows($academicYearId, $prodiIds);
 
-        $this->log($actor, 'EXCEL_AMI', ['academicYearId' => $academicYearId, 'prodiId' => $prodiId], count($rows));
+        $this->log($actor, 'EXCEL_AMI', ['academicYearId' => $academicYearId, 'prodiIds' => $prodiIds], count($rows));
 
         return $this->download($builder->ami($rows, $ami->indicators()), 'data-ami-'.now()->format('Ymd-His').'.xlsx');
     }
@@ -131,16 +132,19 @@ class ModulCExportController extends Controller
         return $actor;
     }
 
-    /** Kaprodi hanya boleh mengunduh data prodinya sendiri (aturan bersama di ProdiScope). */
-    private function restrictedProdi(?object $actor): ?string
+    /**
+     * Batas prodi per peran (ProdiScope): dekan = fakultasnya, kaprodi/dosen = prodinya.
+     * Pengguna yang belum terhubung ke prodi/fakultas ditolak.
+     *
+     * @return list<string>|null
+     */
+    private function allowed(?object $actor): ?array
     {
-        $allowed = app(ProdiScope::class)->allowedProgramIds($actor?->id);
-        if ($allowed === null) {
-            return null;
-        }
-        abort_if($allowed === [], 403, ProdiScope::NO_PRODI_MESSAGE);
+        $scope = app(ProdiScope::class);
+        $allowed = $scope->allowedProgramIds($actor?->id);
+        abort_if($allowed === [], 403, (string) $scope->message($actor?->id));
 
-        return $allowed[0];
+        return $allowed;
     }
 
     /**

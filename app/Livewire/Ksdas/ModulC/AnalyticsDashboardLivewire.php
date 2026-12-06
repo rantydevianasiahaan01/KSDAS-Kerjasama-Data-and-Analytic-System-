@@ -3,6 +3,8 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
+use App\Services\ModulC\AmiService;
+use App\Services\ModulC\AnalysisLink;
 use App\Services\ModulC\DashboardAnalyticsService;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
@@ -24,8 +26,14 @@ use Throwable;
  * Setiap kali filter/kata kunci berubah, React memanggil:
  *   wire().call('muat', { programIds, type, year, status, scope, category, search })
  * -> { ok: true, filter, dashboard }  atau  { ok: false, message, errors }
+ * dashboard.detailUrl dan dashboard.tabs[].detailUrl = "Lihat Detail" ke halaman Analisis.
  *
- * Kaprodi otomatis dibatasi ke prodinya sendiri (options.lockedProgramIds).
+ * Chart hitungan SPMI/AMI (S5-01, US-3.2): props `ami`; ganti tahun akademik dengan
+ *   wire().call('muatAmi', academicYearId)  -> { ok: true, ami }
+ * ami.detailUrl dan ami.byProdi[].detailUrl mengarah ke halaman Analisis (drill-down prodi).
+ *
+ * Batas per peran (ProdiScope): dekan = prodi di fakultasnya, kaprodi/dosen = prodinya
+ * (options.lockedProgramIds), admin/wr = semua.
  */
 class AnalyticsDashboardLivewire extends RoleScopedLivewire
 {
@@ -55,7 +63,7 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
 
         $documents = app(NaskahAnalyticsService::class)->documents();
         if ($message = $this->accessError()) {
-            return [...$props, 'options' => $this->options($documents), 'filter' => null, 'dashboard' => null, 'message' => $message];
+            return [...$props, 'options' => $this->options($documents), 'filter' => null, 'dashboard' => null, 'ami' => null, 'message' => $message];
         }
         $filter = $this->restrict($this->emptyFilter());
 
@@ -64,8 +72,27 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
             'options' => $this->options($documents),
             'filter' => $filter,
             'dashboard' => $this->build($documents, $filter),
+            'ami' => $this->ami(null),
             'message' => null,
         ];
+    }
+
+    /**
+     * Ganti tahun akademik pada chart AMI.
+     *
+     * @return array<string, mixed>
+     */
+    #[Renderless]
+    public function muatAmi(mixed $academicYearId = null): array
+    {
+        if ($message = $this->accessError()) {
+            return ['ok' => false, 'message' => $message, 'errors' => []];
+        }
+        if ($academicYearId !== null && filter_var($academicYearId, FILTER_VALIDATE_INT) === false) {
+            return ['ok' => false, 'message' => 'Tahun akademik tidak valid.', 'errors' => ['academicYearId' => 'Tahun akademik tidak valid.']];
+        }
+
+        return ['ok' => true, 'ami' => $this->ami($academicYearId !== null ? (int) $academicYearId : null)];
     }
 
     /**
@@ -122,8 +149,34 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
     private function build(array $documents, array $filter): array
     {
         $names = DB::table('prodi')->whereIn('id', $filter['programIds'])->pluck('name', 'id')->all();
+        $dashboard = app(DashboardAnalyticsService::class)->dashboard($documents, $filter, now(), $names);
+        $link = app(AnalysisLink::class);
 
-        return app(DashboardAnalyticsService::class)->dashboard($documents, $filter, now(), $names);
+        $dashboard['detailUrl'] = $link->url($this->role, $filter['programIds'], $this->actingUserId);
+        foreach ($dashboard['tabs'] as $index => $tab) {
+            $dashboard['tabs'][$index]['detailUrl'] = $link->url($this->role, [$tab['programId']], $this->actingUserId);
+        }
+
+        return $dashboard;
+    }
+
+    /**
+     * Chart AMI sesuai batas peran, lengkap dengan alamat drill-down ke Analisis.
+     *
+     * @return array<string, mixed>
+     */
+    private function ami(?int $academicYearId): array
+    {
+        $allowed = $this->allowed();
+        $chart = app(AmiService::class)->chart($allowed, $academicYearId);
+        $link = app(AnalysisLink::class);
+
+        $chart['detailUrl'] = $link->url($this->role, $allowed !== null && count($allowed) === 1 ? $allowed : [], $this->actingUserId);
+        foreach ($chart['byProdi'] as $index => $prodi) {
+            $chart['byProdi'][$index]['detailUrl'] = $link->url($this->role, [$prodi['prodiId']], $this->actingUserId);
+        }
+
+        return $chart;
     }
 
     /**
@@ -144,7 +197,8 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
             'statuses' => $label(NaskahAnalyticsService::STATUSES),
             'scopes' => $label(NaskahAnalyticsService::SCOPES),
             'categories' => $label(DashboardAnalyticsService::CATEGORIES),
-            'lockedProgramIds' => $allowed ?? [],
+            // Hanya satu prodi yang dikunci (kaprodi/dosen); dekan bebas memilih di fakultasnya.
+            'lockedProgramIds' => $allowed !== null && count($allowed) === 1 ? $allowed : [],
         ];
     }
 
@@ -157,22 +211,22 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
     }
 
     /**
-     * Kaprodi hanya melihat prodinya sendiri, apa pun yang dikirim browser.
+     * Pilihan prodi dipersempit ke batas peran, apa pun yang dikirim browser.
      *
      * @param  array<string, mixed>  $filter
      * @return array<string, mixed>
      */
     private function restrict(array $filter): array
     {
-        $filter['programIds'] = $this->allowed() ?? $filter['programIds'];
+        $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed());
 
         return $filter;
     }
 
-    /** Kaprodi yang belum terhubung ke prodi tidak boleh melihat data semua prodi. */
+    /** Pengguna yang belum terhubung ke prodi/fakultas tidak boleh melihat data. */
     private function accessError(): ?string
     {
-        return $this->allowed() === [] ? ProdiScope::NO_PRODI_MESSAGE : null;
+        return app(ProdiScope::class)->message($this->actingUserId);
     }
 
     /**
