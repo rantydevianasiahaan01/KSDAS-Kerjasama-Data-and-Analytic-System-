@@ -3,9 +3,20 @@ import AppLayout from '../../components/layout/AppLayout';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import lockIcon from '../../components/modul-c/icons/lock.svg';
+import MultiProdiContributionTab from '../../components/modul-c/MultiProdiContributionTab';
 import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
+import TopPartnersPanel from '../../components/modul-c/TopPartnersPanel';
 import { useToast } from '../../components/ui/Toast';
-import { ALL, describeProgramSelection, emptyFilter, formatUpdatedAt, summarizeDocuments, typeOptions } from '../../lib/modul-c/analytics';
+import {
+    ALL,
+    crossProgramDocuments,
+    describeProgramSelection,
+    emptyFilter,
+    formatUpdatedAt,
+    summarizeDocuments,
+    topPartners,
+    typeOptions,
+} from '../../lib/modul-c/analytics';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 
 function PageHeader({ title }) {
@@ -61,6 +72,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
     const [applied, setApplied] = useState(null);
     const [exporting, setExporting] = useState(false);
     const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
+    const partners = applied ? topPartners(documents, applied.filter) : [];
+    const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
 
     // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
     // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
@@ -113,6 +126,13 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
                         }
                     />
                     <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} />
+                    {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri, menunggu arti dari SA) + Mitra Teratas
+                        (kanan). Selama Kontribusi belum ada, Mitra Teratas menempati kolom kiri. */}
+                    <div className="grid grid-cols-2 items-start gap-4">
+                        <TopPartnersPanel partners={partners} />
+                    </div>
+                    {/* `key` = waktu Generate, agar "Tampilkan semua" kembali ringkas setiap hasil baru. */}
+                    <MultiProdiContributionTab key={applied.generatedAt.getTime()} items={crossProgram.items} total={crossProgram.total} />
                 </>
             ) : (
                 <WaitingForGenerate />
@@ -123,8 +143,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
 
 /**
  * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 106:3319, hasil 106:6577).
- * Hasil (bar hasil + kartu + grafik) baru tampil setelah Generate. Kontribusi per Prodi, Mitra Teratas, dan
- * Naskah Lintas Prodi menyusul di S4-05 tahap 2b. Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka
+ * Hasil (bar hasil, kartu, grafik, Mitra Teratas, Naskah Lintas Prodi) baru tampil setelah Generate.
+ * "Kontribusi per Program Studi" menyusul setelah artinya dikonfirmasi SA. Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka
  * dari Beranda admin); hak aksesnya menyusul di US-3.5 bersama AmiRoleGuard (UI-C07).
  * Props dari AnalysisLivewire:
  * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).

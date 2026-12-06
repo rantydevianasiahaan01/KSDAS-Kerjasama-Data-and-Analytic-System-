@@ -5,10 +5,23 @@ import { layoutByRole } from '../layout';
  * Bentuk sama dengan props AnalysisLivewire (prodi dari tabel `prodi`, naskah dari
  * NaskahAnalyticsService::documents()). Nama & jumlah prodi mengikuti panel filter Figma.
  * @typedef {{ id: string, name: string }} Program  id = UUID prodi
- * @typedef {{ id: number, type: 'LoI'|'MoU'|'MoA'|'PKS'|'CA'|'IA', title: string, partnerId: number,
+ * @typedef {{ id: number, type: 'LoI'|'MoU'|'MoA'|'PKS'|'CA'|'IA', title: string, partnerId: number, partner: string,
  *   partnerScope: 'nasional'|'lokal'|'internasional', startDate: string, endDate: string|null,
  *   programIds: string[] }} AnalysisDocument
  */
+
+/** Nama mitra fiktif per `partnerId` (untuk "Mitra Kerja Sama Teratas" & "Naskah Lintas Prodi"). */
+const PARTNER_NAMES = {
+    1: 'Mitra Contoh Satu',
+    2: 'Mitra Contoh Dua',
+    3: 'Mitra Contoh Tiga',
+    4: 'Mitra Contoh Empat',
+    5: 'Mitra Contoh Lima',
+    6: 'Mitra Contoh Enam',
+    7: 'Mitra Contoh Tujuh',
+    8: 'Mitra Contoh Delapan',
+    9: 'Mitra Contoh Sembilan',
+};
 
 /** UUID fiktif per prodi (di database UUID dibuat acak). */
 const P = {
@@ -65,7 +78,7 @@ const documents = [
 export default {
     layoutByRole,
     programs,
-    documents,
+    documents: documents.map((document) => ({ ...document, partner: PARTNER_NAMES[document.partnerId] })),
     defaultProgramIds: [],
     // Data mock tidak ada di database, jadi tombol Export dimatikan (Livewire mengirim alamatnya bila DB siap).
     exportUrl: null,

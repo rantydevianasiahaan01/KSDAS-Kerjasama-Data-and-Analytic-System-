@@ -43,20 +43,28 @@ export function documentStatus(document, now = new Date()) {
 }
 
 /**
- * Ringkasan naskah sesuai filter (US-1.1). `programIds` kosong = semua prodi; tahun = tahun mulai berlaku.
- * `documents`: [{ id, type, startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD'|null, programIds: uuid[] }],
- * bentuk NaskahAnalyticsService::documents() di BE (field lain diabaikan). Aturan hitung di BE harus sama.
- * Naskah lintas prodi masuk bila salah satu prodinya terpilih, dan dihitung satu kali
- * di total gabungan. Rentang tahun memakai seluruh data agar sumbu tetap saat filter berubah.
- * `partners` = jumlah mitra unik (`partnerId`) dari naskah terpilih; naskah tanpa mitra tidak menambah hitungan.
+ * Naskah yang lolos filter (sama dengan NaskahAnalyticsService::filter di BE). `programIds` kosong = semua prodi;
+ * tahun = tahun mulai berlaku. Naskah lintas prodi masuk bila salah satu prodinya terpilih (dihitung satu kali).
  */
-export function summarizeDocuments(documents, { programIds, type, year }, now = new Date()) {
-    const selected = documents.filter(
+export function filterDocuments(documents, { programIds, type, year }) {
+    return documents.filter(
         (document) =>
             (programIds.length === 0 || document.programIds.some((id) => programIds.includes(id))) &&
             (type === ALL || document.type === type) &&
             (year === ALL || startYear(document) === Number(year)),
     );
+}
+
+/**
+ * Ringkasan naskah sesuai filter (US-1.1).
+ * `documents`: [{ id, type, startDate: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD'|null, programIds: uuid[] }],
+ * bentuk NaskahAnalyticsService::documents() di BE (field lain diabaikan). Aturan hitung di BE harus sama.
+ * Naskah lintas prodi dihitung satu kali di total gabungan. Rentang tahun memakai seluruh data agar sumbu
+ * tetap saat filter berubah.
+ * `partners` = jumlah mitra unik (`partnerId`) dari naskah terpilih; naskah tanpa mitra tidak menambah hitungan.
+ */
+export function summarizeDocuments(documents, filter, now = new Date()) {
+    const selected = filterDocuments(documents, filter);
     const countBy = (key, id) => selected.filter((document) => key(document) === id).length;
 
     return {
@@ -100,4 +108,64 @@ export function formatUpdatedAt(value) {
     const date = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric' }).format(value);
 
     return `${date} · ${formatTimeWib(value)}`;
+}
+
+/** Inisial mitra (Figma 106:6819): huruf pertama dua kata pertama ("PT Umalo" → "PU"); satu kata = dua huruf pertama. */
+export function partnerInitials(name) {
+    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return '?';
+
+    return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
+}
+
+const hasPartner = (document) => document.partnerId !== null && document.partnerId !== undefined;
+
+/**
+ * "Mitra Kerja Sama Teratas" (Figma 106:6815): mitra dengan naskah terbanyak di hasil filter, maksimal `limit`
+ * (desain 4 baris). Seri diurutkan nama A–Z. Naskah tanpa mitra dilewati. Naskah lintas prodi dihitung satu kali.
+ * Hasil: [{ id, name, initials, count, types: ['MoU', 'PKS'] }], `types` = jenis unik milik mitra itu.
+ */
+export function topPartners(documents, filter, limit = 4) {
+    const byPartner = new Map();
+    for (const document of filterDocuments(documents, filter).filter(hasPartner)) {
+        const entry = byPartner.get(document.partnerId) ?? { id: document.partnerId, name: document.partner ?? '(Nama mitra belum diisi)', count: 0, types: new Set() };
+        entry.count += 1;
+        entry.types.add(document.type);
+        byPartner.set(document.partnerId, entry);
+    }
+
+    return [...byPartner.values()]
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'id'))
+        .slice(0, limit)
+        .map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            initials: partnerInitials(entry.name),
+            count: entry.count,
+            types: [...TYPES.filter((type) => entry.types.has(type)), ...[...entry.types].filter((type) => !TYPES.includes(type))],
+        }));
+}
+
+/**
+ * "Naskah Lintas Prodi" (Figma 106:6850, US-2.12): naskah hasil filter yang terhubung ke ≥ 2 prodi.
+ * `programNames` = semua prodi terkait, karena naskah dihitung ×1 di setiap prodi itu. Diambil dari BE
+ * (`programNames`); data mock tidak punya, jadi dicari di `programs`. Urutan: jumlah prodi terbanyak,
+ * lalu tanggal mulai terbaru. Hasil: { total: jumlah naskah hasil filter, items: [...] }.
+ */
+export function crossProgramDocuments(documents, filter, programs = []) {
+    const names = new Map(programs.map((program) => [program.id, program.name]));
+    const selected = filterDocuments(documents, filter);
+    const items = selected
+        .filter((document) => document.programIds.length >= 2)
+        .map((document) => ({
+            id: document.id,
+            type: document.type,
+            title: document.title ?? '',
+            partner: document.partner ?? null,
+            startDate: document.startDate,
+            programNames: document.programNames ?? document.programIds.map((id) => names.get(id) ?? 'Prodi lain'),
+        }))
+        .sort((a, b) => b.programNames.length - a.programNames.length || b.startDate.localeCompare(a.startDate) || b.id - a.id);
+
+    return { total: selected.length, items };
 }
