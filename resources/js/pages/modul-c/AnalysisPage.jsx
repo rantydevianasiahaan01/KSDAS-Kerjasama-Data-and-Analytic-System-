@@ -2,16 +2,45 @@ import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
+import lockIcon from '../../components/modul-c/icons/lock.svg';
 import ProdiFilterBar from '../../components/modul-c/ProdiFilterBar';
 import { useToast } from '../../components/ui/Toast';
 import { emptyFilter, summarizeDocuments, typeOptions, yearOptions } from '../../lib/modul-c/analytics';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 
 /**
- * Tab halaman Analisis (Figma 785:2032). Tab "SPMI / AMI" belum dipasang: menyusul di US-3.2/3.5 (Sprint 5)
+ * Tab halaman Analisis. Tampilan ini masih desain lama (file Figma "Proyek Besar", frame 785:2032);
+ * desain baru ada di file KSDAS halaman MODUL C (106:3319 sebelum Generate, 121:1456 hasil Generate)
+ * dan dikerjakan di S4-05. Tab "SPMI / AMI" belum dipasang: menyusul di US-3.2/3.5 (Sprint 5)
  * bersama AmiRoleGuard (UI-C07), karena capaian AMI hanya untuk Admin Penuh.
  */
 const TABS = [{ id: 'data-kerja-sama', label: 'Data Kerja Sama' }];
+
+function PageHeader({ title, action = null }) {
+    return (
+        <header className="flex items-center justify-between gap-6">
+            <div>
+                <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
+                <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
+            </div>
+            {action}
+        </header>
+    );
+}
+
+/**
+ * Pemberitahuan akses, mengikuti komponen "Banner" di Figma KSDAS (frame 125:1485, node 125:1529):
+ * ikon gembok 17px, padding 12/16, jarak 10px, sudut 10px, Inter Medium 12,5px.
+ * Warna memakai token terdekat (latar #ecebe8 → progress-track, teks #5f6672 → fg-subtle) agar mode gelap ikut.
+ */
+function AccessNotice({ message }) {
+    return (
+        <p role="status" className="flex items-start gap-2.5 rounded-control bg-progress-track px-4 py-3 font-inter text-[12.5px] leading-normal font-medium text-fg-subtle">
+            <img src={lockIcon} alt="" width={17} height={17} className="shrink-0" />
+            <span className="min-w-0 flex-1">{message}</span>
+        </p>
+    );
+}
 
 function AnalysisContent({ title, programs, documents, defaultProgramIds, exportUrl }) {
     const toast = useToast();
@@ -38,13 +67,10 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
 
     return (
         <div className="mt-[22px] flex flex-col gap-6">
-            <header className="flex items-center justify-between gap-6">
-                <div>
-                    <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
-                    <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
-                </div>
-                <ExportExcelButton onExport={exportExcel} loading={exporting} disabled={exportBlocked !== ''} disabledReason={exportBlocked} />
-            </header>
+            <PageHeader
+                title={title}
+                action={<ExportExcelButton onExport={exportExcel} loading={exporting} disabled={exportBlocked !== ''} disabledReason={exportBlocked} />}
+            />
 
             <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} yearOptions={yearOptions(documents)} value={filter} onChange={setFilter} />
 
@@ -77,16 +103,26 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
 }
 
 /**
- * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user.
- * `defaultProgramIds`: prodi Kaprodi dari sesi login (menyusul dari BE).
- * `exportUrl`: alamat ekspor Excel dari AnalysisLivewire; null saat memakai data mock.
+ * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user. Props dari AnalysisLivewire:
+ * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
+ * - `defaultProgramIds`: prodi yang otomatis tercentang; Kaprodi = prodinya sendiri (ProdiScope di BE).
+ * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
+ * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
+ *   filter, grafik, dan tombol Export disembunyikan.
  */
-export default function AnalysisPage({ layout, layoutByRole, role, title, programs = [], documents = [], defaultProgramIds = [], exportUrl = null }) {
+export default function AnalysisPage({ layout, layoutByRole, role, title, programs = [], documents = [], defaultProgramIds = [], exportUrl = null, message = null }) {
     const frame = layout ?? layoutByRole[role];
 
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
-            <AnalysisContent title={title} programs={programs} documents={documents} defaultProgramIds={defaultProgramIds} exportUrl={exportUrl} />
+            {message ? (
+                <div className="mt-[22px] flex flex-col gap-6">
+                    <PageHeader title={title} />
+                    <AccessNotice message={message} />
+                </div>
+            ) : (
+                <AnalysisContent title={title} programs={programs} documents={documents} defaultProgramIds={defaultProgramIds} exportUrl={exportUrl} />
+            )}
         </AppLayout>
     );
 }
