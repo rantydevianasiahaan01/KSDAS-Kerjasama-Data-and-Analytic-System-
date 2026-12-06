@@ -41,8 +41,11 @@ function entryOptions(entries) {
     });
 }
 
-/** Satu berkas terpilih (Figma 105:5211 / 105:5226): ikon, nama, ukuran atau progres unggah, tombol batal pilih. */
-function SelectedFile({ file, progress, onRemove }) {
+/**
+ * Satu berkas terpilih (Figma 105:5211 / 105:5226): ikon, nama, ukuran atau progres unggah, tombol batal pilih.
+ * Juga dipakai panel impor data AMI (AmiImportExportPanel). Props: file (File), progress (0–100 | null), onRemove.
+ */
+export function SelectedFile({ file, progress, onRemove }) {
     const uploading = progress !== null;
 
     return (

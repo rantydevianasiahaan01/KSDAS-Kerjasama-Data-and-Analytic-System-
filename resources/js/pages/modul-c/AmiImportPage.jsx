@@ -6,10 +6,19 @@ import { downloadExcel } from '../../lib/modul-c/exportExcel';
 
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
 
-/** Unggah file ke properti Livewire `berkas` (WithFileUploads); isinya diperiksa saat `periksa`/`simpan`. */
-function uploadFile(wire, file) {
+/**
+ * Unggah file ke properti Livewire `berkas` (WithFileUploads); isinya diperiksa saat `periksa`/`simpan`.
+ * Argumen ke-5 wire.upload = progres unggah (event.detail.progress, 0–100), sama seperti unggah PDF di S4-02.
+ */
+function uploadFile(wire, file, onProgress) {
     return new Promise((resolve, reject) => {
-        wire.upload('berkas', file, () => resolve(), () => reject(new Error('Unggah file gagal. Pastikan file .xlsx maksimal 5 MB.')));
+        wire.upload(
+            'berkas',
+            file,
+            () => resolve(),
+            () => reject(new Error('Unggah file gagal. Pastikan file .xlsx maksimal 5 MB.')),
+            (event) => onProgress?.(event.detail.progress),
+        );
     });
 }
 
@@ -27,7 +36,7 @@ async function download(url, fallbackName) {
  * BE: AmiImportLivewire (periksa/simpan/batal), GET /modul-c/ami/template, GET /modul-c/ekspor/ami.
  * `templateUrl`/`exportUrl` hanya dikirim bila tabel AMI ada; tanpa itu = data contoh, semua aksi mati.
  */
-export default function AmiImportPage({ layout, layoutByRole, role, title, canImport = false, academicYears = [], templateUrl = null, exportUrl = null, maxFileKb }) {
+export default function AmiImportPage({ layout, layoutByRole, role, canImport = false, academicYears = [], templateUrl = null, exportUrl = null, maxFileKb }) {
     const frame = layout ?? layoutByRole[role];
     const getWire = useWire();
     const live = Boolean(templateUrl && exportUrl);
@@ -46,10 +55,15 @@ export default function AmiImportPage({ layout, layoutByRole, role, title, canIm
 
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
-            <div className="mt-[22px] flex max-w-[1100px] flex-col gap-6">
+            <div className="mt-[22px] flex max-w-[1100px] flex-col gap-5 font-inter">
+                {/* ASUMSI: tidak ada di desain Figma; header bergaya Analisis. Heading memakai nama fitur, bukan prop `title`
+                    dari server ("SPMI & AMI", diatur di file bersama PreviewController). Halaman ini kemungkinan pindah ke halaman
+                    SPMI & AMI (Sprint 5) setelah ada keputusan UI/UX. */}
                 <header>
-                    <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
-                    <p className="mt-1 text-[14px] leading-normal text-fg-muted">Impor dan ekspor data perhitungan SPMI/AMI. Khusus admin.</p>
+                    <h1 className="text-[24px] leading-normal font-bold text-fg">Impor &amp; Ekspor Data AMI</h1>
+                    <p className="mt-1 text-[14px] leading-normal text-fg-muted">
+                        Unduh template, impor data perhitungan SPMI/AMI dari Excel, dan ekspor data yang tersimpan. Khusus admin.
+                    </p>
                 </header>
 
                 <AmiImportExportPanel
@@ -59,7 +73,7 @@ export default function AmiImportPage({ layout, layoutByRole, role, title, canIm
                     unavailableReason={live ? '' : 'Data contoh: tabel AMI belum tersedia di database. Semua aksi dinonaktifkan.'}
                     onDownloadTemplate={() => download(templateUrl, 'template-impor-ami.xlsx')}
                     onExport={(academicYearId) => download(buildAmiExportUrl(exportUrl, academicYearId), 'data-ami.xlsx')}
-                    onInspect={(file) => call('periksa', (wire) => uploadFile(wire, file))}
+                    onInspect={(file, { onProgress } = {}) => call('periksa', (wire) => uploadFile(wire, file, onProgress))}
                     onSave={() => call('simpan')}
                     onCancel={() => call('batal')}
                 />

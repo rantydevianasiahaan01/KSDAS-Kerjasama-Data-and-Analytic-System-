@@ -9,8 +9,10 @@ import closeIcon from './icons/toast-close.svg';
  * Hanya tampilan: halaman yang menyimpan hasil ekspor, lalu menutupnya lewat `onClose`.
  *
  * Props:
- * - result: { fileName: string, rowCount: number } | null = null
- *     nama file yang terunduh (dari server) dan jumlah baris data di file; null = tidak tampil
+ * - result: { fileName: string, rowCount?: number, description?: string } | null = null
+ *     nama file yang terunduh (dari server) dan jumlah baris data di file; null = tidak tampil.
+ *     `description` (opsional) mengganti keterangan "n baris · …", mis. untuk template atau ekspor AMI
+ *     yang jumlah barisnya tidak dikirim BE.
  * - onClose: () => void            dipanggil saat × diklik atau waktu tampil habis
  * - autoHideMs: number = 6000      lama tampil; 0 = tampil sampai × diklik
  *
@@ -50,7 +52,7 @@ export default function ExportSuccessToast({ result = null, onClose = () => {}, 
                             kartu & grafik, sedangkan file berisi tabel naskah, jadi bagian kolom belum bisa dipastikan.
                             Keputusan Panji 07/12: "sesuai filter aktif"; arti "kolom sama" ditanyakan ke SA/UI. */}
                         <p className="text-[12px] text-fg-muted">
-                            {result.rowCount.toLocaleString('id-ID')} baris · sesuai filter aktif. Jejak ekspor tercatat di log sistem.
+                            {result.description ?? `${result.rowCount.toLocaleString('id-ID')} baris · sesuai filter aktif. Jejak ekspor tercatat di log sistem.`}
                         </p>
                     </div>
                     <button

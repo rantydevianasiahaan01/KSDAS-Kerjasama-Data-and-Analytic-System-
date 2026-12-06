@@ -29,12 +29,18 @@ export function buildAmiExportUrl(baseUrl, academicYearId = null) {
     return `${baseUrl}?${params}`;
 }
 
-/** Hasil pemeriksaan per baris. `action` dari BE: 'baru' | 'timpa' | null (null = ada error). */
+/**
+ * Hasil pemeriksaan per baris. `action` dari BE: 'baru' | 'timpa' | null (null = ada error).
+ * `className` = warna pil gaya Modul C (hijau/kuning/merah, sama dengan pil status komentar & naskah).
+ */
 const ROW_RESULTS = {
-    baru: { label: 'Baru', tone: 'valid' },
-    timpa: { label: 'Menimpa data lama', tone: 'warning' },
-    error: { label: 'Error', tone: 'danger' },
+    baru: { key: 'baru', label: 'Baru', className: 'bg-badge-active-bg text-badge-active-fg' },
+    timpa: { key: 'timpa', label: 'Menimpa data lama', className: 'bg-warning-soft text-warning-icon' },
+    error: { key: 'error', label: 'Error', className: 'bg-danger-soft text-danger-text' },
 };
+
+/** Urutan pil ringkasan hasil pemeriksaan. */
+export const RESULT_KINDS = [ROW_RESULTS.baru, ROW_RESULTS.timpa, ROW_RESULTS.error];
 
 export function rowResult(row) {
     return row.errors?.length ? ROW_RESULTS.error : (ROW_RESULTS[row.action] ?? ROW_RESULTS.error);
