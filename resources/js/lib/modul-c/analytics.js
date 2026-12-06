@@ -1,4 +1,4 @@
-import { daysUntil } from '../format';
+import { daysUntil, formatTimeWib } from '../format';
 
 /** Batas "akan berakhir" mengikuti kartu Beranda: ≤ 30 hari. */
 const EXPIRING_DAYS = 30;
@@ -48,6 +48,7 @@ export function documentStatus(document, now = new Date()) {
  * bentuk NaskahAnalyticsService::documents() di BE (field lain diabaikan). Aturan hitung di BE harus sama.
  * Naskah lintas prodi masuk bila salah satu prodinya terpilih, dan dihitung satu kali
  * di total gabungan. Rentang tahun memakai seluruh data agar sumbu tetap saat filter berubah.
+ * `partners` = jumlah mitra unik (`partnerId`) dari naskah terpilih; naskah tanpa mitra tidak menambah hitungan.
  */
 export function summarizeDocuments(documents, { programIds, type, year }, now = new Date()) {
     const selected = documents.filter(
@@ -61,7 +62,42 @@ export function summarizeDocuments(documents, { programIds, type, year }, now = 
     return {
         total: selected.length,
         ...Object.fromEntries(STATUSES.map((id) => [id, countBy((document) => documentStatus(document, now), id)])),
+        partners: new Set(selected.map((document) => document.partnerId).filter((id) => id !== null && id !== undefined)).size,
         byType: TYPES.map((id) => ({ id, label: id, value: countBy((document) => document.type, id) })).filter((item) => item.value > 0 || MAIN_TYPES.includes(item.id)),
         byYear: yearRange(documents).map((id) => ({ id, label: String(id), value: countBy(startYear, id) })),
     };
+}
+
+/** Berapa nama prodi yang ditulis di chip sebelum diringkas menjadi "+N prodi lain". */
+const CHIP_NAMES = 2;
+
+/**
+ * Teks chip "Menampilkan data: …" (Figma KSDAS 106:6687). Desain hanya memberi contoh 1 prodi;
+ * aturan untuk lebih dari 1 prodi ditentukan FE (perlu dikonfirmasi ke UI/UX):
+ * 1–2 prodi = nama lengkap; ≥ 3 = 2 nama + "+N prodi lain"; semua prodi (≥ 2) = "Semua program studi (n)".
+ * `full` = semua nama, untuk tooltip & pembaca layar. Urutan mengikuti `programs`.
+ */
+export function describeProgramSelection(programs, programIds) {
+    const names = programs.filter((program) => programIds.includes(program.id)).map((program) => program.name);
+    const full = names.join(', ');
+
+    // `programIds` kosong = semua prodi sesuai otorisasi (lihat emptyFilter).
+    if (names.length === 0) {
+        return { label: 'Semua program studi', full: 'Semua program studi' };
+    }
+    if (names.length >= 2 && names.length === programs.length) {
+        return { label: `Semua program studi (${names.length})`, full };
+    }
+    if (names.length <= CHIP_NAMES) {
+        return { label: full, full };
+    }
+
+    return { label: `${names.slice(0, CHIP_NAMES).join(', ')} +${names.length - CHIP_NAMES} prodi lain`, full };
+}
+
+/** "2 Des 2026 · 19.51 WIB" (Figma KSDAS 106:6691, teks "Diperbarui …"). */
+export function formatUpdatedAt(value) {
+    const date = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric' }).format(value);
+
+    return `${date} · ${formatTimeWib(value)}`;
 }

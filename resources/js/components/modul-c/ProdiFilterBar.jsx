@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import Button from '../ui/Button';
 import DropdownMenu from '../ui/DropdownMenu';
 import { ALL, emptyFilter } from '../../lib/modul-c/analytics';
+import AssetIcon from './AssetIcon';
 import calendarIcon from './icons/calendar.svg';
 import checkWhiteIcon from './icons/check-white.svg';
 import chevronDownIcon from './icons/chevron-down.svg';
@@ -30,16 +31,6 @@ const ICONS = {
     sparkleSmall: { src: sparkleSmallIcon, box: 14, width: 12.25, height: 11.6667, left: 1.1667, top: 1.1667 },
 };
 
-function AssetIcon({ name }) {
-    const { src, box, width, height, left, top } = ICONS[name];
-
-    return (
-        <span aria-hidden="true" className="relative inline-block shrink-0" style={{ width: box, height: box }}>
-            <img src={src} alt="" width={width} height={height} className="absolute max-w-none" style={{ left, top }} />
-        </span>
-    );
-}
-
 /** Tombol filter 35 px (Figma 106:3346): border #ccccc9, radius 8, ikon 15 kiri + chevron kanan, Inter Medium 12,5. */
 const filterBox =
     'flex h-[35px] shrink-0 items-center gap-[9px] rounded-control-sm border border-border bg-surface pr-[11px] pl-3 text-left text-[12.5px] leading-normal font-medium text-fg-label';
@@ -47,9 +38,9 @@ const filterBox =
 function FilterContent({ icon, text }) {
     return (
         <>
-            <AssetIcon name={icon} />
+            <AssetIcon icon={ICONS[icon]} />
             <span className="min-w-0 flex-1 truncate">{text}</span>
-            <AssetIcon name="chevronDown" />
+            <AssetIcon icon={ICONS.chevronDown} />
         </>
     );
 }
@@ -87,7 +78,7 @@ function Checkbox({ checked, disabled = false, onChange, size, className = '', c
             >
                 {checked ? (
                     <span className="absolute" style={{ left: offset, top: offset }}>
-                        <AssetIcon name="checkWhite" />
+                        <AssetIcon icon={ICONS.checkWhite} />
                     </span>
                 ) : null}
             </span>
@@ -149,7 +140,7 @@ export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], ini
         <section aria-labelledby={titleId} className="flex flex-col gap-3.5 rounded-item border border-border-soft bg-surface px-5 py-[18px] font-inter">
             <div className="flex items-center gap-3">
                 <h2 id={titleId} className="flex items-center gap-2 text-[15px] leading-normal font-bold text-fg">
-                    <AssetIcon name="filterChart" />
+                    <AssetIcon icon={ICONS.filterChart} />
                     Filter Program Studi
                 </h2>
                 <Checkbox checked={allChecked} disabled={lockedAll} onChange={toggleAll} size={18} className="ml-auto gap-[7px]">
@@ -187,7 +178,7 @@ export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], ini
 
             <div className="flex flex-wrap items-center gap-3">
                 <p className="flex items-center gap-1.5 text-[12px] leading-normal text-fg-subtle">
-                    <AssetIcon name="info" />
+                    <AssetIcon icon={ICONS.info} />
                     Saat Kaprodi login, prodi sendiri otomatis tercentang.
                 </p>
                 <span title={canGenerate ? undefined : GENERATE_REASON} className="ml-auto inline-flex">
@@ -198,7 +189,7 @@ export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], ini
                         aria-describedby={canGenerate ? undefined : generateReasonId}
                         className="pr-[22px] pl-5"
                     >
-                        <AssetIcon name="sparkle" />
+                        <AssetIcon icon={ICONS.sparkle} />
                         {loading ? 'Memuat…' : 'Generate'}
                     </Button>
                 </span>
@@ -221,13 +212,13 @@ export function WaitingForGenerate() {
         <section className="flex min-h-[443px] flex-col items-center justify-center gap-3 rounded-item border border-border-soft bg-surface px-10 pt-[60px] pb-16 text-center font-inter">
             <span aria-hidden="true" className="relative size-[72px] shrink-0 rounded-full bg-surface-selected">
                 <span className="absolute top-[19px] left-[19px]">
-                    <AssetIcon name="emptyChart" />
+                    <AssetIcon icon={ICONS.emptyChart} />
                 </span>
             </span>
             <h2 className="text-[17px] leading-normal font-bold text-fg">Belum ada data ditampilkan</h2>
             <p className="w-[420px] max-w-full text-[13px] leading-[19px] text-fg-subtle">Centang program studi di atas, lalu tekan Generate untuk melihat ringkasan dan grafik analitik.</p>
             <span className="inline-flex items-center gap-[7px] rounded-[20px] bg-surface-selected py-[7px] pr-[15px] pl-3.5 text-[12px] leading-normal font-semibold text-fg">
-                <AssetIcon name="sparkleSmall" />
+                <AssetIcon icon={ICONS.sparkleSmall} />
                 Menunggu Generate
             </span>
         </section>

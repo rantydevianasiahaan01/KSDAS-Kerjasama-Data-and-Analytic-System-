@@ -5,25 +5,14 @@ import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import lockIcon from '../../components/modul-c/icons/lock.svg';
 import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
 import { useToast } from '../../components/ui/Toast';
-import { emptyFilter, summarizeDocuments, typeOptions } from '../../lib/modul-c/analytics';
+import { ALL, describeProgramSelection, emptyFilter, formatUpdatedAt, summarizeDocuments, typeOptions } from '../../lib/modul-c/analytics';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 
-/**
- * Tab halaman Analisis. Panel filter sudah desain baru (file KSDAS 106:3319, S4-05 tahap 1); bagian hasil
- * (tab, kartu, grafik) masih desain lama (file "Proyek Besar" 785:2032) dan diganti di S4-05 tahap 2
- * sesuai 121:1456. Tab "SPMI / AMI" belum dipasang: menyusul di US-3.2/3.5 (Sprint 5) bersama
- * AmiRoleGuard (UI-C07), karena capaian AMI hanya untuk Admin Penuh.
- */
-const TABS = [{ id: 'data-kerja-sama', label: 'Data Kerja Sama' }];
-
-function PageHeader({ title, action = null }) {
+function PageHeader({ title }) {
     return (
-        <header className="flex items-center justify-between gap-6">
-            <div>
-                <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
-                <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
-            </div>
-            {action}
+        <header>
+            <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
+            <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
         </header>
     );
 }
@@ -42,33 +31,51 @@ function AccessNotice({ message }) {
     );
 }
 
+/**
+ * Bar hasil (Figma KSDAS 106:6686): chip "Menampilkan data", waktu Generate ("Diperbarui …"), tombol Ekspor.
+ * Chip #e7ecf5 → surface-selected; teks waktu #8a8f99 → fg-subtle. Tombol "Buat Laporan Dikti" menyusul di US-2.14.
+ */
+function ResultBar({ selection, generatedAt, action }) {
+    const shortened = selection.full !== selection.label;
+
+    return (
+        <div className="flex items-center gap-2 font-inter">
+            <p
+                aria-live="polite"
+                title={shortened ? selection.full : undefined}
+                className="flex min-w-0 items-center gap-[7px] rounded-[20px] bg-surface-selected py-1.5 pr-[13px] pl-3 text-[12px] leading-normal font-semibold text-fg"
+            >
+                <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-fg" />
+                <span className="truncate">Menampilkan data: {selection.label}</span>
+                {shortened ? <span className="sr-only">({selection.full})</span> : null}
+            </p>
+            <p className="ml-auto shrink-0 text-[11.5px] leading-normal text-fg-subtle">Diperbarui {formatUpdatedAt(generatedAt)}</p>
+            {action}
+        </div>
+    );
+}
+
 function AnalysisContent({ title, programs, documents, defaultProgramIds, exportUrl }) {
     const toast = useToast();
-    // Filter yang sudah di-Generate; null = belum pernah Generate (tampil keadaan kosong).
+    // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
     const [applied, setApplied] = useState(null);
-    const [activeTab, setActiveTab] = useState(TABS[0].id);
     const [exporting, setExporting] = useState(false);
-    const summary = applied ? summarizeDocuments(documents, applied) : null;
+    const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
 
     // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
     // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
     // + state loading untuk prop `loading`; ProdiFilterBar tidak perlu diubah.
-    const runGenerate = (filter) => setApplied(filter);
+    const runGenerate = (filter) => setApplied({ filter, generatedAt: new Date() });
 
-    // Tanpa exportUrl = data mock (tidak ada di database), jadi isi file tidak akan sama dengan layar.
-    const exportBlocked = !exportUrl
-        ? 'Ekspor Excel butuh data dari database.'
-        : !summary
-          ? 'Tekan Generate terlebih dahulu.'
-          : summary.total === 0
-            ? 'Tidak ada naskah sesuai filter untuk diekspor.'
-            : '';
+    // Tombol Ekspor baru tampil setelah Generate. Tanpa exportUrl = data mock (tidak ada di database),
+    // jadi isi file tidak akan sama dengan layar.
+    const exportBlocked = !exportUrl ? 'Ekspor Excel butuh data dari database.' : summary?.total === 0 ? 'Tidak ada naskah sesuai filter untuk diekspor.' : '';
 
     // S4-04: unduh .xlsx sesuai filter yang sedang tampil (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
     const exportExcel = async () => {
         setExporting(true);
         try {
-            const name = await downloadExcel(buildExportUrl(exportUrl, applied));
+            const name = await downloadExcel(buildExportUrl(exportUrl, applied.filter));
             toast.show(`File ${name} diunduh.`);
         } catch (error) {
             toast.show(`Ekspor gagal: ${error.message}`);
@@ -78,11 +85,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
     };
 
     return (
-        <div className="mt-[22px] flex flex-col gap-6">
-            <PageHeader
-                title={title}
-                action={<ExportExcelButton onExport={exportExcel} loading={exporting} disabled={exportBlocked !== ''} disabledReason={exportBlocked} />}
-            />
+        <div className="mt-[22px] flex flex-col gap-5">
+            <PageHeader title={title} />
 
             <ProdiFilterBar
                 programs={programs}
@@ -92,45 +96,36 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
                 onGenerate={runGenerate}
             />
 
-            {summary ? <AnalysisResults summary={summary} activeTab={activeTab} onTabChange={setActiveTab} /> : <WaitingForGenerate />}
+            {summary ? (
+                <>
+                    <ResultBar
+                        selection={describeProgramSelection(programs, applied.filter.programIds)}
+                        generatedAt={applied.generatedAt}
+                        action={
+                            <ExportExcelButton
+                                appearance="outline"
+                                label="Ekspor Excel"
+                                onExport={exportExcel}
+                                loading={exporting}
+                                disabled={exportBlocked !== ''}
+                                disabledReason={exportBlocked}
+                            />
+                        }
+                    />
+                    <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} />
+                </>
+            ) : (
+                <WaitingForGenerate />
+            )}
         </div>
     );
 }
 
-/** Bagian hasil setelah Generate (masih desain lama; diganti di S4-05 tahap 2). */
-function AnalysisResults({ summary, activeTab, onTabChange }) {
-    return (
-        <>
-            <div role="tablist" aria-label="Kategori analisis" className="flex gap-3.5">
-                {TABS.map((tab) => {
-                    const selected = tab.id === activeTab;
-
-                    return (
-                        <button
-                            key={tab.id}
-                            id={`tab-${tab.id}`}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            aria-controls={`panel-${tab.id}`}
-                            onClick={() => onTabChange(tab.id)}
-                            className={`rounded-full px-5 py-2 text-[16px] leading-normal font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${selected ? 'bg-primary text-on-primary' : 'bg-progress-track text-fg-body hover:bg-surface-muted'}`}
-                        >
-                            {tab.label}
-                        </button>
-                    );
-                })}
-            </div>
-
-            <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
-                <AnalyticSummaryCharts summary={summary} />
-            </div>
-        </>
-    );
-}
-
 /**
- * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user. Hasil baru tampil setelah Generate.
+ * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 106:3319, hasil 106:6577).
+ * Hasil (bar hasil + kartu + grafik) baru tampil setelah Generate. Kontribusi per Prodi, Mitra Teratas, dan
+ * Naskah Lintas Prodi menyusul di S4-05 tahap 2b. Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka
+ * dari Beranda admin); hak aksesnya menyusul di US-3.5 bersama AmiRoleGuard (UI-C07).
  * Props dari AnalysisLivewire:
  * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
  * - `defaultProgramIds`: prodi yang otomatis tercentang & terkunci; Kaprodi = prodinya sendiri (ProdiScope di BE).
@@ -144,7 +139,7 @@ export default function AnalysisPage({ layout, layoutByRole, role, title, progra
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
             {message ? (
-                <div className="mt-[22px] flex flex-col gap-6">
+                <div className="mt-[22px] flex flex-col gap-5">
                     <PageHeader title={title} />
                     <AccessNotice message={message} />
                 </div>
