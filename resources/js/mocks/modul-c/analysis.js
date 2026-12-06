@@ -73,13 +73,15 @@ const documents = [
 
 /**
  * `defaultProgramIds`: prodi yang otomatis tercentang (prodi sendiri saat Kaprodi login, dari sesi login/BE).
- * Kosong = semua prodi sesuai otorisasi. Uji manual Kaprodi: isi sementara `[P.informatika]`, jangan di-commit.
+ * `lockedProgramIds`: prodi yang tidak boleh dilepas (Kaprodi/dosen). Kosong = semua prodi sesuai otorisasi.
+ * Uji manual Kaprodi: isi sementara keduanya `[P.informatika]`, jangan di-commit.
  */
 export default {
     layoutByRole,
     programs,
     documents: documents.map((document) => ({ ...document, partner: PARTNER_NAMES[document.partnerId] })),
     defaultProgramIds: [],
+    lockedProgramIds: [],
     // Data mock tidak ada di database, jadi tombol Export dimatikan (Livewire mengirim alamatnya bila DB siap).
     exportUrl: null,
 };

@@ -66,10 +66,22 @@ function ResultBar({ selection, generatedAt, action }) {
     );
 }
 
-function AnalysisContent({ title, programs, documents, defaultProgramIds, exportUrl }) {
+/**
+ * Halaman dibuka dari "Lihat Detail" di Beranda (S5-01): alamatnya membawa ?prodi[]=… .
+ * Prodi di alamat itu sudah disaring BE (ProdiScope); di sini hanya dicek apakah halaman datang dari tautan tersebut.
+ */
+const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
+
+function AnalysisContent({ title, programs, documents, defaultProgramIds, lockedProgramIds, exportUrl }) {
     const toast = useToast();
     // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
-    const [applied, setApplied] = useState(null);
+    // Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai prodi yang
+    // sama dengan yang tercentang di panel filter (prodi terkunci + prodi dari tautan).
+    const [applied, setApplied] = useState(() => {
+        const startIds = [...new Set([...lockedProgramIds, ...defaultProgramIds])];
+
+        return openedFromDetailLink() && startIds.length > 0 ? { filter: emptyFilter(startIds), generatedAt: new Date() } : null;
+    });
     const [exporting, setExporting] = useState(false);
     const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
     const partners = applied ? topPartners(documents, applied.filter) : [];
@@ -105,7 +117,7 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
                 programs={programs}
                 typeOptions={typeOptions(documents)}
                 initialValue={emptyFilter(defaultProgramIds)}
-                lockedProgramIds={defaultProgramIds}
+                lockedProgramIds={lockedProgramIds}
                 onGenerate={runGenerate}
             />
 
@@ -143,17 +155,30 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
 
 /**
  * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 106:3319, hasil 106:6577).
- * Hasil (bar hasil, kartu, grafik, Mitra Teratas, Naskah Lintas Prodi) baru tampil setelah Generate.
+ * Hasil (bar hasil, kartu, grafik, Mitra Teratas, Naskah Lintas Prodi) tampil setelah Generate, atau langsung bila
+ * halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01).
  * "Kontribusi per Program Studi" menyusul setelah artinya dikonfirmasi SA. Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka
  * dari Beranda admin); hak aksesnya menyusul di US-3.5 bersama AmiRoleGuard (UI-C07).
  * Props dari AnalysisLivewire:
  * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
- * - `defaultProgramIds`: prodi yang otomatis tercentang & terkunci; Kaprodi = prodinya sendiri (ProdiScope di BE).
+ * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
+ * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
  * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
  *   filter, grafik, dan tombol Export disembunyikan.
  */
-export default function AnalysisPage({ layout, layoutByRole, role, title, programs = [], documents = [], defaultProgramIds = [], exportUrl = null, message = null }) {
+export default function AnalysisPage({
+    layout,
+    layoutByRole,
+    role,
+    title,
+    programs = [],
+    documents = [],
+    defaultProgramIds = [],
+    lockedProgramIds = [],
+    exportUrl = null,
+    message = null,
+}) {
     const frame = layout ?? layoutByRole[role];
 
     return (
@@ -164,7 +189,14 @@ export default function AnalysisPage({ layout, layoutByRole, role, title, progra
                     <AccessNotice message={message} />
                 </div>
             ) : (
-                <AnalysisContent title={title} programs={programs} documents={documents} defaultProgramIds={defaultProgramIds} exportUrl={exportUrl} />
+                <AnalysisContent
+                    title={title}
+                    programs={programs}
+                    documents={documents}
+                    defaultProgramIds={defaultProgramIds}
+                    lockedProgramIds={lockedProgramIds}
+                    exportUrl={exportUrl}
+                />
             )}
         </AppLayout>
     );
