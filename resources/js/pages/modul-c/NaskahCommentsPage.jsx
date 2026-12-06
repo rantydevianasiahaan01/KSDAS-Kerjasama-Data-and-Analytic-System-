@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useWire } from '../../bridge/wire';
 import AppLayout from '../../components/layout/AppLayout';
 import DiscrepancyCommentFieldset from '../../components/modul-c/DiscrepancyCommentFieldset';
-import Button from '../../components/ui/Button';
 import SelectField from '../../components/ui/SelectField';
 
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
@@ -17,17 +16,28 @@ function reloadWith(changes) {
 }
 
 /**
- * Pratinjau sementara komentar ketidaksesuaian (US-5.4); nanti panel dipasang di Detail Naskah (Modul B).
- * BE: NaskahCommentLivewire (kirim/ubah/hapus/tandaiDibaca). Naskah & pengguna dipilih lewat ?naskah=&sebagai=
- * sampai login SSO dipakai. `maxLength` hanya dikirim bila database siap dan naskah dipilih; tanpa itu = data contoh.
+ * Pratinjau sementara komentar ketidaksesuaian (US-5.4); di desain, panel ada di halaman daftar naskah user (Modul B).
+ * BE: NaskahCommentLivewire (kirim/ubah/hapus/tandaiDibaca). Naskah dipilih di panel (memuat ulang ?naskah=); pengguna
+ * lewat ?sebagai= sampai login SSO dipakai. `documents` dikirim bila database siap; `maxLength` bila naskah juga dipilih.
  */
-export default function NaskahCommentsPage({ layout, layoutByRole, role, title, documentId = null, comments: initialComments = [], viewer = null, canComment = false, commenters = [], maxLength }) {
+export default function NaskahCommentsPage({
+    layout,
+    layoutByRole,
+    role,
+    title,
+    documents = [],
+    documentId = null,
+    comments: initialComments = [],
+    viewer = null,
+    canComment = false,
+    commenters = [],
+    maxLength,
+}) {
     const frame = layout ?? layoutByRole[role];
     const getWire = useWire();
     const live = maxLength !== undefined;
     const isAdmin = role === 'admin';
     const [comments, setComments] = useState(initialComments);
-    const [naskahInput, setNaskahInput] = useState(documentId ? String(documentId) : '');
 
     const call = async (method, ...args) => {
         const wire = getWire();
@@ -69,51 +79,27 @@ export default function NaskahCommentsPage({ layout, layoutByRole, role, title, 
 
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
-            <h1 className="mt-[22px] text-[32px] leading-[40px] font-bold text-fg">{title}</h1>
-            <p className="mt-1 text-[15px] leading-5 text-fg-muted">
-                {live ? 'Pratinjau sementara. Panel ini nanti dipasang di halaman Detail Naskah.' : 'Data contoh (database belum siap atau naskah belum dipilih). Isi ID naskah lalu tekan Buka.'}
-            </p>
+            <h1 className="sr-only">{title}</h1>
+            {/* ASUMSI: "Berkomentar sebagai" = kontrol pratinjau sampai login SSO dipakai; dihapus sebelum PR ke main. */}
+            {!isAdmin && live ? (
+                <div className="mt-[22px] flex max-w-[640px] flex-col gap-1">
+                    <SelectField
+                        label={`${title} · pratinjau: berkomentar sebagai`}
+                        value={viewer ? commenterLabel(viewer) : NO_USER}
+                        onChange={(label) => reloadWith({ sebagai: commenters.find((user) => commenterLabel(user) === label)?.id })}
+                        options={commenterLabels}
+                    />
+                    {!viewer ? <p className="pl-1 text-[12px] text-fg-muted">Pilih pengguna untuk mengirim komentar.</p> : null}
+                </div>
+            ) : null}
+            {documents.length === 0 ? <p className="mt-[22px] text-[13px] text-fg-muted">Data contoh (database belum siap). Kirim, ubah, dan hapus dinonaktifkan.</p> : null}
 
-            <div className="mt-6 flex max-w-[900px] flex-wrap items-end gap-4">
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        reloadWith({ naskah: naskahInput.trim() });
-                    }}
-                    className="flex items-end gap-2"
-                >
-                    <label className="flex flex-col">
-                        <span className="pl-1 text-[12px] leading-[23px] font-bold text-fg-ink">ID naskah (pratinjau)</span>
-                        <input
-                            type="number"
-                            min="1"
-                            value={naskahInput}
-                            onChange={(event) => setNaskahInput(event.target.value)}
-                            className="h-[34px] w-[140px] rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg-ink focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30"
-                        />
-                    </label>
-                    <Button type="submit" variant="ghost">
-                        Buka
-                    </Button>
-                </form>
-
-                {!isAdmin && live ? (
-                    <div className="w-[340px]">
-                        <SelectField
-                            label="Berkomentar sebagai (pratinjau)"
-                            value={viewer ? commenterLabel(viewer) : NO_USER}
-                            onChange={(label) => reloadWith({ sebagai: commenters.find((user) => commenterLabel(user) === label)?.id })}
-                            options={commenterLabels}
-                        />
-                    </div>
-                ) : null}
-            </div>
-
-            {!isAdmin && live && !viewer ? <p className="mt-3 text-[13px] text-fg-muted">Pilih pengguna di &ldquo;Berkomentar sebagai&rdquo; untuk mengirim komentar.</p> : null}
-
-            <div className="mt-5 max-w-[900px]">
+            <div className="mt-5">
                 <DiscrepancyCommentFieldset
                     key={`${documentId}-${viewer?.id ?? ''}`}
+                    documents={documents}
+                    documentId={documentId}
+                    onSelectDocument={(id) => reloadWith({ naskah: String(id) })}
                     comments={comments}
                     viewerId={viewer?.id ?? null}
                     isAdmin={isAdmin}

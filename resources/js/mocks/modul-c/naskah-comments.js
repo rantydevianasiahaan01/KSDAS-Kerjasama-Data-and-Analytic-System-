@@ -37,4 +37,8 @@ const comments = [
     },
 ];
 
-export default { layoutByRole, documentId: null, viewer, comments, canComment: false, commenters: [] };
+/**
+ * `documents` (pilihan naskah) sengaja kosong dan `documentId` null: mock digabung dengan props Livewire per kunci,
+ * jadi nilai naskah di sini akan "bocor" ke halaman saat database siap tetapi naskah belum dipilih.
+ */
+export default { layoutByRole, documents: [], documentId: null, viewer, comments, canComment: false, commenters: [] };

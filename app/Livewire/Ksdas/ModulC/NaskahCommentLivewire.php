@@ -5,6 +5,7 @@ namespace App\Livewire\Ksdas\ModulC;
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -52,7 +53,15 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     {
         $props = parent::reactProps();
 
-        if (! $this->databaseReady() || $this->naskahId === null) {
+        if (! $this->databaseReady()) {
+            return $props;
+        }
+
+        // FE (Panji, S4-03): daftar naskah untuk pilihan "Naskah" di form komentar (desain Figma KSDAS 105:6913).
+        // Hanya dibaca; aksi & aturan komentar tidak berubah. Ikut dikirim saat naskah belum dipilih.
+        $props['documents'] = $this->documents();
+
+        if ($this->naskahId === null) {
             return $props;
         }
 
@@ -237,6 +246,22 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         } catch (Throwable) {
             return false;
         }
+    }
+
+    /**
+     * Pilihan naskah untuk form komentar: terbaru dulu (tanggal mulai), dengan jenis, judul, dan nama mitra.
+     *
+     * @return list<array{id: int, type: string, title: string, partner: string}>
+     */
+    private function documents(): array
+    {
+        return DB::table('naskah as n')
+            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->orderByDesc('n.tgl_mulai')
+            ->orderByDesc('n.naskah_id')
+            ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
+            ->map(fn ($row) => ['id' => (int) $row->naskah_id, 'type' => $row->jenis, 'title' => $row->judul, 'partner' => $row->nama ?? '-'])
+            ->all();
     }
 
     /**
