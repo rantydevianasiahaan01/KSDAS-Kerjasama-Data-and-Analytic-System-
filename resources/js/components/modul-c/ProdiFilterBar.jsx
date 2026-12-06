@@ -1,209 +1,235 @@
 import { useId, useState } from 'react';
-import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import Icon from '../icons/Icon';
 import Button from '../ui/Button';
 import DropdownMenu from '../ui/DropdownMenu';
 import { ALL, emptyFilter } from '../../lib/modul-c/analytics';
+import calendarIcon from './icons/calendar.svg';
+import checkWhiteIcon from './icons/check-white.svg';
+import chevronDownIcon from './icons/chevron-down.svg';
+import documentIcon from './icons/document.svg';
+import emptyChartIcon from './icons/empty-chart.svg';
+import filterChartIcon from './icons/filter-chart.svg';
+import infoIcon from './icons/info.svg';
+import sparkleSmallIcon from './icons/sparkle-small.svg';
+import sparkleIcon from './icons/sparkle.svg';
+import statusIcon from './icons/status.svg';
 
-const ALL_PROGRAMS = 'Semua (sesuai otorisasi)';
+/**
+ * Ikon dari Figma KSDAS, dipakai apa adanya. `box` = ukuran bingkai ikon di Figma; `left`/`top` = posisi
+ * gambar di dalam bingkai (hasil inset layer Figma), sehingga letaknya sama persis dengan desain.
+ */
+const ICONS = {
+    filterChart: { src: filterChartIcon, box: 18, width: 16.5, height: 13.5, left: 0.75, top: 2.25 },
+    calendar: { src: calendarIcon, box: 15, width: 12.5, height: 13.75, left: 1.25, top: 0.625 },
+    document: { src: documentIcon, box: 15, width: 10, height: 12.5, left: 2.5, top: 1.25 },
+    status: { src: statusIcon, box: 15, width: 12.5, height: 12.5, left: 1.25, top: 1.25 },
+    chevronDown: { src: chevronDownIcon, box: 15, width: 8.75, height: 5, left: 3.125, top: 5 },
+    checkWhite: { src: checkWhiteIcon, box: 13, width: 9.96667, height: 7.25833, left: 1.5167, top: 2.6 },
+    info: { src: infoIcon, box: 15, width: 12.5, height: 12.5, left: 1.25, top: 1.25 },
+    sparkle: { src: sparkleIcon, box: 16, width: 14, height: 13.3333, left: 1.3333, top: 1.3333 },
+    emptyChart: { src: emptyChartIcon, box: 34, width: 31.1667, height: 25.5, left: 1.4167, top: 4.25 },
+    sparkleSmall: { src: sparkleSmallIcon, box: 14, width: 12.25, height: 11.6667, left: 1.1667, top: 1.1667 },
+};
 
-/** Kotak dropdown Figma Analisis: tinggi 54, radius 12, teks 18. */
-const fieldBox =
-    'flex h-[54px] w-full items-center justify-between gap-3 rounded-tile border border-fg-subtle bg-surface pr-4 pl-5 text-left text-[18px] leading-normal text-fg-ink transition hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link';
+function AssetIcon({ name }) {
+    const { src, box, width, height, left, top } = ICONS[name];
 
-const toOptions = (values) => values.map((option) => ({ value: option, label: option }));
-
-function programSummary(programs, programIds) {
-    const names = programs.filter((program) => programIds.includes(program.id)).map((program) => program.name);
-    if (names.length === 0) return { text: ALL_PROGRAMS, names };
-    return { text: names.length === 1 ? names[0] : `${names.length} prodi dipilih`, names };
+    return (
+        <span aria-hidden="true" className="relative inline-block shrink-0" style={{ width: box, height: box }}>
+            <img src={src} alt="" width={width} height={height} className="absolute max-w-none" style={{ left, top }} />
+        </span>
+    );
 }
 
-function FieldValue({ text }) {
+/** Tombol filter 35 px (Figma 106:3346): border #ccccc9, radius 8, ikon 15 kiri + chevron kanan, Inter Medium 12,5. */
+const filterBox =
+    'flex h-[35px] shrink-0 items-center gap-[9px] rounded-control-sm border border-border bg-surface pr-[11px] pl-3 text-left text-[12.5px] leading-normal font-medium text-fg-label';
+
+function FilterContent({ icon, text }) {
     return (
         <>
-            <span className="truncate">{text}</span>
-            <Icon name="dropArrow" size={24} className="text-fg-ink" />
+            <AssetIcon name={icon} />
+            <span className="min-w-0 flex-1 truncate">{text}</span>
+            <AssetIcon name="chevronDown" />
         </>
     );
 }
 
-function Field({ label, children }) {
-    return (
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-[14px] leading-normal font-medium text-fg-body">{label}</span>
-            {children}
-        </div>
-    );
-}
-
-/** Dropdown Fakultas/Prodi: panel chip Program Studi (pola panel Filter MoU). Pilihan baru berlaku saat Terapkan. */
-function ProgramPicker({ programs, selectedIds, onApply }) {
-    const groupId = useId();
-    const [open, setOpen] = useState(false);
-    const [draft, setDraft] = useState(selectedIds);
-
-    const setPanelOpen = (next) => {
-        if (next) setDraft(selectedIds);
-        setOpen(next);
-    };
-
-    const { refs: { setReference, setFloating }, floatingStyles, context } = useFloating({
-        open,
-        onOpenChange: setPanelOpen,
-        placement: 'bottom-end',
-        strategy: 'fixed',
-        middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
-        whileElementsMounted: autoUpdate,
-    });
-    const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'dialog' })]);
-
-    const toggle = (id) => setDraft((current) => (current.includes(id) ? current.filter((programId) => programId !== id) : [...current, id]));
-    const apply = () => {
-        // Urutan mengikuti daftar prodi agar teks chip filter aktif stabil.
-        onApply(programs.filter((program) => draft.includes(program.id)).map((program) => program.id));
-        setOpen(false);
-    };
-
-    const { text } = programSummary(programs, selectedIds);
+/** Filter yang belum bisa dipakai: tampil sesuai desain, tetapi mati dengan alasan (tooltip + pembaca layar). */
+function DisabledFilter({ label, icon, text, reason, widthClass }) {
+    const reasonId = useId();
 
     return (
-        <>
-            <button ref={setReference} type="button" aria-label={`Fakultas/Prodi: ${text}`} className={fieldBox} {...getReferenceProps()}>
-                <FieldValue text={text} />
+        <span title={reason} className="inline-flex">
+            <button type="button" disabled aria-label={`${label}: ${text}`} aria-describedby={reasonId} className={`${filterBox} ${widthClass} cursor-not-allowed opacity-60`}>
+                <FilterContent icon={icon} text={text} />
             </button>
-            {open ? (
-                <FloatingFocusManager context={context} modal={false}>
-                    <div
-                        ref={setFloating}
-                        style={floatingStyles}
-                        aria-label="Pilih program studi"
-                        className="z-50 w-[468px] max-w-[calc(100vw-16px)] rounded-tile border border-border-soft bg-surface font-inter shadow-popover"
-                        {...getFloatingProps()}
-                    >
-                        <h2 className="flex h-[47px] items-center border-b border-divider px-[18px] text-[14px] font-bold text-fg">Fakultas/Prodi</h2>
-                        <div role="group" aria-labelledby={groupId} className="border-b border-divider px-[18px] pt-3 pb-4">
-                            <div className="flex items-center justify-between gap-3">
-                                <span id={groupId} className="text-[12px] font-bold text-fg-label">
-                                    Program Studi
-                                </span>
-                                {draft.length ? <span className="text-[11px] text-fg-subtle">{draft.length} dipilih</span> : null}
-                            </div>
-                            <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                {programs.map((program) => {
-                                    const checked = draft.includes(program.id);
-
-                                    return (
-                                        <label key={program.id} className="cursor-pointer">
-                                            <input type="checkbox" checked={checked} onChange={() => toggle(program.id)} className="peer sr-only" />
-                                            <span className="inline-flex h-[26px] items-center gap-1 rounded-full border border-border bg-bg px-[11px] text-[11.5px] text-fg-body peer-checked:border-primary-border peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-link hover:border-border-strong">
-                                                {checked ? <span aria-hidden="true">✓</span> : null}
-                                                {program.name}
-                                            </span>
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                            <p className="mt-2.5 text-[10.5px] text-fg-subtle">Tanpa pilihan = semua prodi sesuai otorisasi peran Anda.</p>
-                        </div>
-                        <div className="flex items-center justify-between gap-3 px-[18px] py-4">
-                            <button type="button" onClick={() => setDraft([])} className="text-[12px] font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                                Reset filter
-                            </button>
-                            <div className="flex gap-2.5">
-                                <Button variant="ghost" onClick={() => setOpen(false)}>
-                                    Batal
-                                </Button>
-                                <Button onClick={apply}>{draft.length ? `Terapkan (${draft.length})` : 'Terapkan'}</Button>
-                            </div>
-                        </div>
-                    </div>
-                </FloatingFocusManager>
-            ) : null}
-        </>
-    );
-}
-
-/** Baris "Filter aktif:" (pola Figma "MoU Hasil filter"): satu chip per kategori, ✕ menghapus kategori itu. */
-function ActiveFilters({ chips, onClearAll }) {
-    if (chips.length === 0) return null;
-
-    return (
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 font-inter text-[11.5px] leading-normal">
-            <span className="text-fg-subtle">Filter aktif:</span>
-            {chips.map((chip) => (
-                <button
-                    key={chip.key}
-                    type="button"
-                    onClick={chip.onRemove}
-                    aria-label={`Hapus filter ${chip.text}`}
-                    title={chip.text}
-                    className="inline-flex h-[23px] max-w-full items-center gap-1 rounded-2xl border border-border bg-surface px-2.5 font-semibold text-fg-ink hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
-                >
-                    <span className="truncate">{chip.text}</span>
-                    <span aria-hidden="true">✕</span>
-                </button>
-            ))}
-            <button type="button" onClick={onClearAll} className="font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                Hapus semua filter
-            </button>
-        </div>
+            <span id={reasonId} className="sr-only">
+                {reason}
+            </span>
+        </span>
     );
 }
 
 /**
- * UI-C01 ProdiFilterBar (US-1.1). Baris filter Figma Analisis (785:2032): Jenis · Tahun · Fakultas/Prodi,
- * lalu chip "Filter aktif" + "Hapus semua filter". Jenis & Tahun langsung berlaku; prodi berlaku saat Terapkan.
- * Bisa dipasang di Analisis maupun Beranda; data masuk lewat props, perubahan keluar lewat `onChange`.
- *
- * Props:
- * - programs: { id: string, name: string }[] = []   daftar prodi sesuai otorisasi (dari BE)
- * - typeOptions: string[] = ['Semua']                 pilihan Jenis (typeOptions() di lib/modul-c/analytics.js)
- * - yearOptions: string[] = ['Semua']                 pilihan Tahun (yearOptions())
- * - value: { programIds: string[], type: string, year: string }   filter yang sedang berlaku
- * - onChange: (nextValue) => void                     dipanggil saat Jenis/Tahun dipilih, Terapkan, ✕, atau Hapus semua
- *
- * Contoh (Beranda/Analisis):
- *   const [filter, setFilter] = useState(() => emptyFilter(defaultProgramIds));
- *   <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} yearOptions={yearOptions(documents)} value={filter} onChange={setFilter} />
+ * Kotak centang Figma: 19 px (prodi) atau 18 px (Pilih semua), radius 5. Tercentang = latar navy + centang putih;
+ * tidak = border 1,4 px. Input asli disembunyikan (sr-only) agar tetap bisa dipakai keyboard & pembaca layar.
  */
-export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], yearOptions = [ALL], value = emptyFilter(), onChange = () => {} }) {
-    const { names } = programSummary(programs, value.programIds);
-    const chips = [
-        value.type !== ALL && { key: 'type', text: `Jenis: ${value.type}`, onRemove: () => onChange({ ...value, type: ALL }) },
-        value.year !== ALL && { key: 'year', text: `Tahun: ${value.year}`, onRemove: () => onChange({ ...value, year: ALL }) },
-        names.length > 0 && { key: 'prodi', text: `Prodi: ${names.join(', ')}`, onRemove: () => onChange({ ...value, programIds: [] }) },
-    ].filter(Boolean);
+function Checkbox({ checked, disabled = false, onChange, size, className = '', children }) {
+    const offset = (size - ICONS.checkWhite.box) / 2;
 
     return (
-        <div role="group" aria-label="Filter analisis">
-            <div className="flex gap-5">
-                <Field label="Jenis">
-                    <DropdownMenu
-                        label={`Jenis: ${value.type}`}
-                        options={toOptions(typeOptions)}
-                        value={value.type}
-                        onChange={(type) => onChange({ ...value, type })}
-                        triggerClassName={fieldBox}
-                        renderTrigger={() => <FieldValue text={value.type} />}
-                    />
-                </Field>
-                <Field label="Tahun">
-                    <DropdownMenu
-                        label={`Tahun: ${value.year}`}
-                        options={toOptions(yearOptions)}
-                        value={value.year}
-                        onChange={(year) => onChange({ ...value, year })}
-                        triggerClassName={fieldBox}
-                        renderTrigger={() => <FieldValue text={value.year} />}
-                    />
-                </Field>
-                <Field label="Fakultas/Prodi">
-                    <ProgramPicker programs={programs} selectedIds={value.programIds} onApply={(programIds) => onChange({ ...value, programIds })} />
-                </Field>
+        <label className={`flex min-w-0 items-center ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${className}`}>
+            <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} className="peer sr-only" />
+            <span
+                aria-hidden="true"
+                style={{ width: size, height: size }}
+                className={`relative shrink-0 rounded-[5px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-link ${checked ? 'bg-primary' : 'border-[1.4px] border-border-input bg-surface'} ${disabled ? 'opacity-60' : ''}`}
+            >
+                {checked ? (
+                    <span className="absolute" style={{ left: offset, top: offset }}>
+                        <AssetIcon name="checkWhite" />
+                    </span>
+                ) : null}
+            </span>
+            {children}
+        </label>
+    );
+}
+
+/** Daftar ID prodi terpilih dengan urutan mengikuti daftar prodi (agar hasil & teks stabil). */
+const orderedIds = (programs, ids) => programs.filter((program) => ids.includes(program.id)).map((program) => program.id);
+
+const TA_REASON = 'Menunggu BE/SA: arti Tahun Akademik (TA) belum ditetapkan.';
+const STATUS_REASON = 'Menunggu BE/SA: status Draft dan ekspor per status belum tersedia.';
+const GENERATE_REASON = 'Centang minimal satu program studi.';
+
+/**
+ * UI-C01 ProdiFilterBar (US-1.1). Panel "Filter Program Studi" Figma KSDAS (106:3333): checkbox prodi 2 kolom,
+ * "Pilih semua prodi", filter TA · jenis · status, info Kaprodi, dan tombol Generate. Pilihan di panel hanya draf;
+ * hasil baru berubah saat Generate (`onGenerate`). TA & status belum berfungsi (menunggu BE/SA).
+ * Bisa dipasang di Analisis maupun Beranda; data masuk lewat props, filter keluar lewat `onGenerate`.
+ *
+ * Props:
+ * - programs: { id: string, name: string }[] = []    daftar prodi sesuai otorisasi (dari BE)
+ * - typeOptions: string[] = ['Semua']                  pilihan jenis (typeOptions() di lib/modul-c/analytics.js)
+ * - initialValue: { programIds, type, year } = emptyFilter()   isi awal panel (Kaprodi: prodinya sendiri)
+ * - lockedProgramIds: string[] = []                    prodi yang selalu tercentang & tidak bisa dilepas (Kaprodi)
+ * - onGenerate: (filter) => void                       dipanggil saat Generate; filter = { programIds, type, year }
+ * - loading: boolean = false                           data sedang dimuat: tombol "Memuat…" & mati
+ *
+ * Contoh (Analisis/Beranda):
+ *   <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} initialValue={emptyFilter(defaultProgramIds)}
+ *       lockedProgramIds={defaultProgramIds} onGenerate={(filter) => setApplied(filter)} />
+ */
+export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], initialValue = emptyFilter(), lockedProgramIds = [], onGenerate = () => {}, loading = false }) {
+    const titleId = useId();
+    const generateReasonId = useId();
+    const [draft, setDraft] = useState(() => ({ ...initialValue, programIds: [...new Set([...lockedProgramIds, ...initialValue.programIds])] }));
+
+    const allIds = programs.map((program) => program.id);
+    const allChecked = allIds.length > 0 && allIds.every((id) => draft.programIds.includes(id));
+    const lockedAll = allIds.length > 0 && allIds.every((id) => lockedProgramIds.includes(id));
+    const canGenerate = orderedIds(programs, draft.programIds).length > 0;
+    const typeLabel = (type) => (type === ALL ? 'Semua jenis' : type);
+
+    const toggle = (id) => {
+        if (lockedProgramIds.includes(id)) return;
+        setDraft((current) => ({
+            ...current,
+            programIds: current.programIds.includes(id) ? current.programIds.filter((programId) => programId !== id) : [...current.programIds, id],
+        }));
+    };
+    const toggleAll = () => setDraft((current) => ({ ...current, programIds: allChecked ? [...lockedProgramIds] : allIds }));
+    const generate = () => onGenerate({ ...draft, programIds: orderedIds(programs, draft.programIds) });
+
+    // Diisi per kolom seperti desain (kolom kiri dulu, lalu kanan).
+    const rows = Math.max(1, Math.ceil(programs.length / 2));
+
+    return (
+        <section aria-labelledby={titleId} className="flex flex-col gap-3.5 rounded-item border border-border-soft bg-surface px-5 py-[18px] font-inter">
+            <div className="flex items-center gap-3">
+                <h2 id={titleId} className="flex items-center gap-2 text-[15px] leading-normal font-bold text-fg">
+                    <AssetIcon name="filterChart" />
+                    Filter Program Studi
+                </h2>
+                <Checkbox checked={allChecked} disabled={lockedAll} onChange={toggleAll} size={18} className="ml-auto gap-[7px]">
+                    <span className="text-[12.5px] leading-normal font-medium whitespace-nowrap text-fg-label">Pilih semua prodi</span>
+                </Checkbox>
             </div>
 
-            <ActiveFilters chips={chips} onClearAll={() => onChange(emptyFilter())} />
-        </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-[12.5px] leading-normal font-semibold text-fg">Filter:</span>
+                <DisabledFilter label="Tahun akademik" icon="calendar" text="Semua periode" reason={TA_REASON} widthClass="w-[170px]" />
+                <DropdownMenu
+                    label={`Jenis: ${typeLabel(draft.type)}`}
+                    options={typeOptions.map((type) => ({ value: type, label: typeLabel(type) }))}
+                    value={draft.type}
+                    onChange={(type) => setDraft((current) => ({ ...current, type }))}
+                    triggerClassName={`${filterBox} w-[160px] transition hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link`}
+                    renderTrigger={() => <FilterContent icon="document" text={typeLabel(draft.type)} />}
+                />
+                <DisabledFilter label="Status" icon="status" text="Semua status" reason={STATUS_REASON} widthClass="w-[165px]" />
+                <span className="text-[11.5px] leading-normal text-fg-subtle">TA &amp; status menunggu BE/SA</span>
+            </div>
+
+            <div role="group" aria-label="Program studi" className="grid grid-flow-col grid-cols-2 gap-y-3" style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
+                {programs.length === 0 ? <p className="text-[12.5px] text-fg-subtle">Belum ada program studi.</p> : null}
+                {programs.map((program) => {
+                    const checked = draft.programIds.includes(program.id);
+
+                    return (
+                        <Checkbox key={program.id} checked={checked} disabled={lockedProgramIds.includes(program.id)} onChange={() => toggle(program.id)} size={19} className="gap-2.5">
+                            <span className={`min-w-0 flex-1 text-[12.5px] leading-4 ${checked ? 'font-semibold text-fg' : 'font-normal text-fg-label'}`}>{program.name}</span>
+                        </Checkbox>
+                    );
+                })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+                <p className="flex items-center gap-1.5 text-[12px] leading-normal text-fg-subtle">
+                    <AssetIcon name="info" />
+                    Saat Kaprodi login, prodi sendiri otomatis tercentang.
+                </p>
+                <span title={canGenerate ? undefined : GENERATE_REASON} className="ml-auto inline-flex">
+                    <Button
+                        onClick={generate}
+                        disabled={!canGenerate || loading}
+                        aria-busy={loading || undefined}
+                        aria-describedby={canGenerate ? undefined : generateReasonId}
+                        className="pr-[22px] pl-5"
+                    >
+                        <AssetIcon name="sparkle" />
+                        {loading ? 'Memuat…' : 'Generate'}
+                    </Button>
+                </span>
+                {canGenerate ? null : (
+                    <span id={generateReasonId} className="sr-only">
+                        {GENERATE_REASON}
+                    </span>
+                )}
+            </div>
+        </section>
+    );
+}
+
+/**
+ * Keadaan kosong sebelum Generate pertama (Figma KSDAS 106:3416): "Belum ada data ditampilkan" + chip "Menunggu Generate".
+ * Dipasang halaman di bawah ProdiFilterBar sampai pengguna menekan Generate.
+ */
+export function WaitingForGenerate() {
+    return (
+        <section className="flex min-h-[443px] flex-col items-center justify-center gap-3 rounded-item border border-border-soft bg-surface px-10 pt-[60px] pb-16 text-center font-inter">
+            <span aria-hidden="true" className="relative size-[72px] shrink-0 rounded-full bg-surface-selected">
+                <span className="absolute top-[19px] left-[19px]">
+                    <AssetIcon name="emptyChart" />
+                </span>
+            </span>
+            <h2 className="text-[17px] leading-normal font-bold text-fg">Belum ada data ditampilkan</h2>
+            <p className="w-[420px] max-w-full text-[13px] leading-[19px] text-fg-subtle">Centang program studi di atas, lalu tekan Generate untuk melihat ringkasan dan grafik analitik.</p>
+            <span className="inline-flex items-center gap-[7px] rounded-[20px] bg-surface-selected py-[7px] pr-[15px] pl-3.5 text-[12px] leading-normal font-semibold text-fg">
+                <AssetIcon name="sparkleSmall" />
+                Menunggu Generate
+            </span>
+        </section>
     );
 }

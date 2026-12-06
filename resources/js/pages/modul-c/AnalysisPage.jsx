@@ -3,16 +3,16 @@ import AppLayout from '../../components/layout/AppLayout';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import lockIcon from '../../components/modul-c/icons/lock.svg';
-import ProdiFilterBar from '../../components/modul-c/ProdiFilterBar';
+import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
 import { useToast } from '../../components/ui/Toast';
-import { emptyFilter, summarizeDocuments, typeOptions, yearOptions } from '../../lib/modul-c/analytics';
+import { emptyFilter, summarizeDocuments, typeOptions } from '../../lib/modul-c/analytics';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 
 /**
- * Tab halaman Analisis. Tampilan ini masih desain lama (file Figma "Proyek Besar", frame 785:2032);
- * desain baru ada di file KSDAS halaman MODUL C (106:3319 sebelum Generate, 121:1456 hasil Generate)
- * dan dikerjakan di S4-05. Tab "SPMI / AMI" belum dipasang: menyusul di US-3.2/3.5 (Sprint 5)
- * bersama AmiRoleGuard (UI-C07), karena capaian AMI hanya untuk Admin Penuh.
+ * Tab halaman Analisis. Panel filter sudah desain baru (file KSDAS 106:3319, S4-05 tahap 1); bagian hasil
+ * (tab, kartu, grafik) masih desain lama (file "Proyek Besar" 785:2032) dan diganti di S4-05 tahap 2
+ * sesuai 121:1456. Tab "SPMI / AMI" belum dipasang: menyusul di US-3.2/3.5 (Sprint 5) bersama
+ * AmiRoleGuard (UI-C07), karena capaian AMI hanya untuk Admin Penuh.
  */
 const TABS = [{ id: 'data-kerja-sama', label: 'Data Kerja Sama' }];
 
@@ -44,19 +44,31 @@ function AccessNotice({ message }) {
 
 function AnalysisContent({ title, programs, documents, defaultProgramIds, exportUrl }) {
     const toast = useToast();
-    const [filter, setFilter] = useState(() => emptyFilter(defaultProgramIds));
+    // Filter yang sudah di-Generate; null = belum pernah Generate (tampil keadaan kosong).
+    const [applied, setApplied] = useState(null);
     const [activeTab, setActiveTab] = useState(TABS[0].id);
     const [exporting, setExporting] = useState(false);
-    const summary = summarizeDocuments(documents, filter);
+    const summary = applied ? summarizeDocuments(documents, applied) : null;
+
+    // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
+    // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
+    // + state loading untuk prop `loading`; ProdiFilterBar tidak perlu diubah.
+    const runGenerate = (filter) => setApplied(filter);
 
     // Tanpa exportUrl = data mock (tidak ada di database), jadi isi file tidak akan sama dengan layar.
-    const exportBlocked = !exportUrl ? 'Ekspor Excel butuh data dari database.' : summary.total === 0 ? 'Tidak ada naskah sesuai filter untuk diekspor.' : '';
+    const exportBlocked = !exportUrl
+        ? 'Ekspor Excel butuh data dari database.'
+        : !summary
+          ? 'Tekan Generate terlebih dahulu.'
+          : summary.total === 0
+            ? 'Tidak ada naskah sesuai filter untuk diekspor.'
+            : '';
 
-    // S4-04: unduh .xlsx sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
+    // S4-04: unduh .xlsx sesuai filter yang sedang tampil (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
     const exportExcel = async () => {
         setExporting(true);
         try {
-            const name = await downloadExcel(buildExportUrl(exportUrl, filter));
+            const name = await downloadExcel(buildExportUrl(exportUrl, applied));
             toast.show(`File ${name} diunduh.`);
         } catch (error) {
             toast.show(`Ekspor gagal: ${error.message}`);
@@ -72,8 +84,23 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
                 action={<ExportExcelButton onExport={exportExcel} loading={exporting} disabled={exportBlocked !== ''} disabledReason={exportBlocked} />}
             />
 
-            <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} yearOptions={yearOptions(documents)} value={filter} onChange={setFilter} />
+            <ProdiFilterBar
+                programs={programs}
+                typeOptions={typeOptions(documents)}
+                initialValue={emptyFilter(defaultProgramIds)}
+                lockedProgramIds={defaultProgramIds}
+                onGenerate={runGenerate}
+            />
 
+            {summary ? <AnalysisResults summary={summary} activeTab={activeTab} onTabChange={setActiveTab} /> : <WaitingForGenerate />}
+        </div>
+    );
+}
+
+/** Bagian hasil setelah Generate (masih desain lama; diganti di S4-05 tahap 2). */
+function AnalysisResults({ summary, activeTab, onTabChange }) {
+    return (
+        <>
             <div role="tablist" aria-label="Kategori analisis" className="flex gap-3.5">
                 {TABS.map((tab) => {
                     const selected = tab.id === activeTab;
@@ -86,7 +113,7 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
                             role="tab"
                             aria-selected={selected}
                             aria-controls={`panel-${tab.id}`}
-                            onClick={() => setActiveTab(tab.id)}
+                            onClick={() => onTabChange(tab.id)}
                             className={`rounded-full px-5 py-2 text-[16px] leading-normal font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${selected ? 'bg-primary text-on-primary' : 'bg-progress-track text-fg-body hover:bg-surface-muted'}`}
                         >
                             {tab.label}
@@ -98,14 +125,15 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, export
             <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
                 <AnalyticSummaryCharts summary={summary} />
             </div>
-        </div>
+        </>
     );
 }
 
 /**
- * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user. Props dari AnalysisLivewire:
+ * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user. Hasil baru tampil setelah Generate.
+ * Props dari AnalysisLivewire:
  * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
- * - `defaultProgramIds`: prodi yang otomatis tercentang; Kaprodi = prodinya sendiri (ProdiScope di BE).
+ * - `defaultProgramIds`: prodi yang otomatis tercentang & terkunci; Kaprodi = prodinya sendiri (ProdiScope di BE).
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
  * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
  *   filter, grafik, dan tombol Export disembunyikan.
