@@ -1,196 +1,310 @@
-import { useId, useState } from 'react';
-import { formatDate } from '../../lib/format';
-import { BENEFIT_TYPES, DEFAULT_MAX_REPORT_KB, benefitLabel, formatFileSize, isHttpLink, sortByNewest, validateBenefit, validateReportFile } from '../../lib/modul-c/benefits';
-import Panel from '../dashboard/Panel';
-import Icon from '../icons/Icon';
-import Badge from '../ui/Badge';
+import { useRef, useState } from 'react';
+import { benefitLabel, documentCode, evidenceCount, formatShortDate, sortByNewest, summarizeBenefits } from '../../lib/modul-c/benefits';
 import Button from '../ui/Button';
-import SelectField from '../ui/SelectField';
+import DropdownMenu from '../ui/DropdownMenu';
+import Modal from '../ui/Modal';
+import ProgressBar from '../ui/ProgressBar';
+import RowActionsMenu from '../ui/RowActionsMenu';
 import { useToast } from '../ui/Toast';
+import AssetIcon from './AssetIcon';
+import BenefitFormModal from './BenefitFormModal';
+import alertIcon from './icons/alert.svg';
+import backIaIcon from './icons/back-ia.svg';
+import chevronWhiteIcon from './icons/chevron-down-white.svg';
+import eyeIcon from './icons/eye.svg';
+import giftIcon from './icons/gift.svg';
+import infoNavyIcon from './icons/info-navy.svg';
+import calendarIcon from './icons/stat-calendar.svg';
+import clipIcon from './icons/stat-clip.svg';
+import shieldIcon from './icons/stat-shield.svg';
+import usersIcon from './icons/stat-users.svg';
 
-const EMPTY_FORM = { date: '', type: '', description: '', link: '', withReport: false };
-const TYPE_LABELS = BENEFIT_TYPES.map((type) => type.label);
-const inputClass = 'w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg-ink focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30';
+/** Ikon Figma KSDAS (frame 154:1718, 105:3734, 154:3468), dipakai apa adanya. */
+const ICONS = {
+    back: { src: backIaIcon, box: 22, width: 22, height: 22 },
+    eye: { src: eyeIcon, box: 12, width: 12, height: 12 },
+    info: { src: infoNavyIcon, box: 16, width: 16, height: 16 },
+    chevron: { src: chevronWhiteIcon, box: 14, width: 14, height: 14 },
+    alert: { src: alertIcon, box: 18, width: 18, height: 18 },
+    gift: { src: giftIcon, box: 24, width: 24, height: 24 },
+    calendar: { src: calendarIcon, box: 18, width: 18, height: 18 },
+    users: { src: usersIcon, box: 18, width: 18, height: 18 },
+    clip: { src: clipIcon, box: 18, width: 18, height: 18 },
+    shield: { src: shieldIcon, box: 18, width: 18, height: 18 },
+};
+
 const unavailable = async () => ({ ok: false, message: 'Aksi belum tersedia.' });
+const WAITING_BE = 'Menunggu BE: data ini belum tersedia.';
 
-function FieldError({ id, message }) {
-    return message ? (
-        <p id={id} role="alert" className="mt-1 pl-1 text-[12px] leading-4 text-danger-text">
-            {message}
-        </p>
-    ) : null;
-}
-
-/** Field teks bergaya sama dengan SelectField. `as`: 'input' | 'textarea'. */
-function Field({ as: Tag = 'input', label, error, className = 'h-[34px]', ...props }) {
-    const id = useId();
+/** Judul halaman (Figma 154:1770 / 105:3735): kembali, jejak, judul, naskah; kanan = Mode lihat atau tombol admin. */
+function PageTitle({ document, canEdit, canRecord, onRecord }) {
+    const recordOptions = [{ value: 'manfaat', label: 'Catat manfaat nyata' }];
+    // ASUMSI: pilihan "Catat kegiatan" disembunyikan (BE belum punya data kegiatan). "Unggah bukti dukung" menyusul di Sesi B.
 
     return (
-        <div className="flex flex-col">
-            <label htmlFor={id} className="pl-1 text-[12px] leading-[23px] font-bold text-fg-ink">
-                {label}
-            </label>
-            <Tag id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} className={`${inputClass} ${className}`} {...props} />
-            <FieldError id={`${id}-error`} message={error} />
-        </div>
-    );
-}
-
-/** Tautan unduh PDF laporan tindak lanjut (file privat, lewat route BE). */
-function ReportLink({ report }) {
-    return (
-        <a href={report.url} download={report.name} className="font-bold break-all text-link hover:underline">
-            Unduh {report.name}
-            {report.size ? ` (${formatFileSize(report.size)})` : ''}
-        </a>
-    );
-}
-
-const toForm = (entry) => ({
-    date: entry.date ?? '',
-    type: benefitLabel(entry.type),
-    description: entry.description,
-    link: entry.link ?? '',
-    withReport: Boolean(entry.report),
-});
-
-/** Checkbox + pilihan file laporan PDF (khusus naskah PKS/IA). */
-function ReportField({ checked, onCheck, currentReport, file, onFile, maxReportKb, error }) {
-    const id = useId();
-
-    return (
-        <div className="rounded-control-sm border border-border-soft bg-surface px-3 py-2.5">
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold text-fg-ink">
-                <input type="checkbox" checked={checked} onChange={(event) => onCheck(event.target.checked)} className="size-4 accent-primary" />
-                Lampirkan laporan tindak lanjut (PDF)
-            </label>
-            <p className="mt-1 pl-6 text-[12px] leading-4 text-fg-subtle">Khusus naskah PKS/IA. PDF, maksimal {Math.round(maxReportKb / 1024)} MB.</p>
-            {checked ? (
-                <div className="mt-2 pl-6">
-                    {currentReport ? (
-                        <p className="mb-2 text-[12.5px] leading-5 text-fg">
-                            Laporan saat ini: <ReportLink report={currentReport} />. Pilih file baru untuk mengganti.
+        <div className="flex items-start gap-2.5">
+            <div className="flex min-w-0 items-start gap-3.5">
+                {/* ASUMSI: tombol kembali nonaktif sampai halaman Detail Naskah tersedia. */}
+                <button
+                    type="button"
+                    disabled
+                    aria-label="Kembali ke detail naskah"
+                    title="Halaman detail naskah belum tersedia."
+                    className="mt-0.5 shrink-0 cursor-not-allowed rounded-control-sm opacity-60"
+                >
+                    <AssetIcon icon={ICONS.back} />
+                </button>
+                <div className="flex min-w-0 flex-col gap-[3px]">
+                    {document ? (
+                        <p className="text-[12px] leading-normal font-medium whitespace-pre text-fg-subtle">{`${document.type}  ›  ${documentCode(document)}  ›  Manfaat Nyata & Bukti Asesor`}</p>
+                    ) : null}
+                    <h1 className="text-[26px] leading-normal font-bold text-fg">Manfaat Nyata &amp; Bukti Asesor</h1>
+                    {document ? (
+                        <p className="truncate text-[12.5px] leading-normal text-fg-subtle">
+                            {document.title} · {document.partner}
                         </p>
                     ) : null}
-                    <label htmlFor={id} className="sr-only">
-                        File PDF laporan tindak lanjut
-                    </label>
-                    <input
-                        id={id}
-                        type="file"
-                        accept="application/pdf,.pdf"
-                        onChange={(event) => onFile(event.target.files?.[0] ?? null)}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? `${id}-error` : undefined}
-                        className="block text-[12.5px] text-fg-ink file:mr-3 file:rounded-control-sm file:border file:border-border-input file:bg-surface-muted file:px-3 file:py-1.5 file:text-[12px] file:font-semibold file:text-fg"
-                    />
-                    {file ? <p className="mt-1 text-[12px] text-fg-muted">Dipilih: {file.name} ({formatFileSize(file.size)})</p> : null}
                 </div>
-            ) : currentReport ? (
-                <p className="mt-1 pl-6 text-[12px] leading-4 text-danger-text">Laporan {currentReport.name} akan dihapus saat disimpan.</p>
-            ) : null}
-            <FieldError id={`${id}-error`} message={error} />
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-2.5">
+                {canEdit ? (
+                    <>
+                        {/* ASUMSI: "Ekspor paket bukti" nonaktif, BE belum punya ekspor paket bukti. */}
+                        <Button variant="ghost" disabled title="Menunggu BE: ekspor paket bukti belum tersedia.">
+                            Ekspor paket bukti
+                        </Button>
+                        {canRecord ? (
+                            <DropdownMenu
+                                label="Catat"
+                                options={recordOptions}
+                                value={null}
+                                onChange={(value) => value === 'manfaat' && onRecord()}
+                                triggerClassName="inline-flex h-[41px] items-center gap-2 rounded-control-sm border border-primary-border bg-primary pr-3.5 pl-4 text-[12px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+                                renderTrigger={() => (
+                                    <>
+                                        + Catat
+                                        <AssetIcon icon={ICONS.chevron} />
+                                    </>
+                                )}
+                            />
+                        ) : null}
+                    </>
+                ) : (
+                    <span className="inline-flex items-center gap-[5px] rounded-[20px] bg-surface-selected px-2.5 py-1 text-[11.5px] leading-normal font-semibold text-fg">
+                        <AssetIcon icon={ICONS.eye} />
+                        Mode lihat
+                    </span>
+                )}
+            </div>
         </div>
     );
 }
 
-/** Form tambah/ubah. `onSubmit(data, file, removeReport)` mengembalikan hasil BE; error per kolom ditampilkan di sini. */
-function BenefitForm({ entry = null, canUploadReport, maxReportKb, onSubmit, onCancel }) {
-    const [form, setForm] = useState(entry ? toForm(entry) : EMPTY_FORM);
-    const [file, setFile] = useState(null);
-    const [errors, setErrors] = useState({});
-    const [saving, setSaving] = useState(false);
-    const setField = (name) => (value) => setForm((current) => ({ ...current, [name]: value }));
-    const setInput = (name) => (event) => setField(name)(event.target.value);
-    const currentReport = entry?.report ?? null;
-    // Error laporan lama tidak relevan lagi begitu file atau centangnya diganti.
-    const clearReportError = () => setErrors((current) => ({ ...current, report: undefined }));
-    const checkReport = (checked) => {
-        setField('withReport')(checked);
-        clearReportError();
-    };
-    const chooseFile = (next) => {
-        setFile(next);
-        clearReportError();
-    };
-
-    const submit = async (event) => {
-        event.preventDefault();
-        const found = validateBenefit(form);
-        // File wajib dipilih bila checkbox dicentang, kecuali entri sudah punya laporan (tetap dipakai).
-        if (canUploadReport && form.withReport && (file || !currentReport)) {
-            const fileError = validateReportFile(file, maxReportKb);
-            if (fileError) found.report = fileError;
-        }
-        setErrors(found);
-        if (Object.keys(found).length > 0) return;
-
-        setSaving(true);
-        const result = await onSubmit(
-            {
-                date: form.date,
-                type: BENEFIT_TYPES.find((type) => type.label === form.type).id,
-                description: form.description.trim(),
-                link: form.link.trim() || null,
-            },
-            canUploadReport && form.withReport ? file : null,
-            Boolean(currentReport) && !form.withReport,
-        );
-        setSaving(false);
-        if (result && !result.ok) setErrors(result.errors ?? {});
-    };
+/** Kartu info naskah (Figma 154:1783). */
+function DocumentInfo({ document }) {
+    const items = [
+        ['ID', documentCode(document)],
+        ['Jenis', document.type],
+        // ASUMSI: Induk, Berlaku, Status, Penanggung jawab, dan Fakultas/Prodi disembunyikan; BE panel ini hanya mengirim
+        // id, jenis, judul, dan mitra naskah.
+    ];
 
     return (
-        <form onSubmit={submit} noValidate aria-label={entry ? 'Ubah bukti manfaat' : 'Tambah bukti manfaat'} className="mt-5 mb-3 rounded-item border border-border-soft bg-surface-muted p-4">
-            <div className="grid grid-cols-2 gap-4">
-                <Field type="date" label="Tanggal kegiatan *" value={form.date} onChange={setInput('date')} error={errors.date} />
-                <div>
-                    <SelectField label="Jenis manfaat *" value={form.type} onChange={setField('type')} options={TYPE_LABELS} placeholder="Pilih jenis manfaat" />
-                    <FieldError message={errors.type} />
+        <dl className="flex flex-wrap gap-x-10 gap-y-3 rounded-dialog bg-surface px-6 py-4">
+            {items.map(([label, value]) => (
+                <div key={label} className="flex flex-col gap-[3px] leading-normal">
+                    <dt className="text-[11.5px] text-fg-subtle">{label}</dt>
+                    <dd className="text-[13px] font-semibold text-fg">{value}</dd>
                 </div>
-                <div className="col-span-2">
-                    <Field as="textarea" rows={3} label="Deskripsi *" value={form.description} onChange={setInput('description')} error={errors.description} className="py-2" />
-                </div>
-                <div className="col-span-2">
-                    <Field type="url" label="Link bukti pendukung" placeholder="https://" value={form.link} onChange={setInput('link')} error={errors.link} />
-                </div>
-                {canUploadReport ? (
-                    <div className="col-span-2">
-                        <ReportField
-                            checked={form.withReport}
-                            onCheck={checkReport}
-                            currentReport={currentReport}
-                            file={file}
-                            onFile={chooseFile}
-                            maxReportKb={maxReportKb}
-                            error={errors.report}
-                        />
-                    </div>
-                ) : null}
-            </div>
-            <div className="mt-4 flex justify-end gap-3">
-                <Button variant="ghost" onClick={onCancel} disabled={saving}>
-                    Batal
-                </Button>
-                <Button type="submit" disabled={saving} aria-busy={saving || undefined}>
-                    {saving ? 'Menyimpan…' : 'Simpan'}
-                </Button>
-            </div>
-        </form>
+            ))}
+        </dl>
     );
 }
 
-function DetailRow({ label, children }) {
+/** Banner info (Figma 154:1803). */
+function Banner({ children }) {
     return (
-        <div>
-            <dt className="text-[12px] leading-4 text-fg-subtle">{label}</dt>
-            <dd className="mt-0.5 text-[13px] leading-5 text-fg">{children}</dd>
+        <p role="status" className="flex items-start gap-2.5 rounded-control bg-surface-selected px-4 py-3 text-[12.5px] leading-normal font-medium text-fg">
+            <AssetIcon icon={ICONS.info} />
+            <span className="min-w-0 flex-1">{children}</span>
+        </p>
+    );
+}
+
+/** Kartu ringkasan (Figma 105:3768). `disabled` = data belum ada di BE (ditampilkan nonaktif). */
+function StatCard({ icon, label, value, note, disabled = false, children }) {
+    return (
+        <article title={disabled ? WAITING_BE : undefined} aria-disabled={disabled || undefined} className={`flex min-w-0 flex-1 items-start gap-3 rounded-dialog bg-surface p-4 ${disabled ? 'opacity-60' : ''}`}>
+            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-selected">
+                <AssetIcon icon={ICONS[icon]} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-[3px] leading-normal">
+                <h2 className="text-[11.5px] font-normal text-fg-subtle">{label}</h2>
+                <p className="text-[22px] font-bold text-fg">{value}</p>
+                {children}
+                <p className="text-[11px] text-fg-subtle">{note}</p>
+            </div>
+        </article>
+    );
+}
+
+function StatCards({ stats }) {
+    return (
+        <section aria-label="Ringkasan bukti" className="flex gap-4">
+            {/* ASUMSI: dua kartu ini nonaktif karena BE belum punya data kegiatan/kunjungan dan jumlah penerima manfaat. */}
+            <StatCard icon="calendar" label="Kegiatan & kunjungan" value="—" note="Menunggu BE" disabled />
+            <StatCard icon="users" label="Penerima manfaat" value="—" note="Menunggu BE" disabled />
+            {/* ASUMSI: keterangan "menunggu verifikasi" disembunyikan, BE belum punya status verifikasi berkas. */}
+            <StatCard icon="clip" label="Bukti dukung" value={stats.files} note="berkas" />
+            <StatCard icon="shield" label="Kelengkapan bukti" value={`${stats.percent}%`} note={`${stats.withEvidence} dari ${stats.total} manfaat berbukti`}>
+                <ProgressBar value={stats.percent} label="Kelengkapan bukti" fillClass="bg-success" className="h-1.5" />
+            </StatCard>
+        </section>
+    );
+}
+
+/** Tab (Figma 154:1808): aktif = garis navy 2,5 px + badge biru muda; nonaktif = abu. */
+function Tabs({ tabs, active, onChange }) {
+    return (
+        <div role="tablist" aria-label="Bagian bukti asesor" className="flex items-end gap-1 border-b border-border">
+            {tabs.map((tab) => {
+                const selected = tab.id === active;
+
+                return (
+                    <button
+                        key={tab.id}
+                        id={`tab-${tab.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        aria-controls={selected ? `panel-${tab.id}` : undefined}
+                        disabled={tab.disabled}
+                        title={tab.disabled ? tab.reason : undefined}
+                        onClick={() => onChange(tab.id)}
+                        className={`-mb-px flex items-center gap-[7px] border-b-[2.5px] px-4 py-[11px] text-[13.5px] leading-normal focus-visible:outline-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60 ${
+                            selected ? 'border-fg font-semibold text-fg' : 'border-transparent font-medium text-fg-subtle'
+                        }`}
+                    >
+                        {tab.label}
+                        {tab.count !== undefined ? (
+                            <span className={`rounded-[20px] px-2.5 py-1 text-[11.5px] leading-none font-semibold ${selected ? 'bg-surface-selected text-fg' : 'bg-progress-track text-fg-subtle'}`}>{tab.count}</span>
+                        ) : null}
+                    </button>
+                );
+            })}
         </div>
     );
 }
 
-/** Konfirmasi hapus di dalam baris entri. */
-function DeleteConfirm({ entry, onConfirm, onCancel }) {
+/** Peringatan kelengkapan (Figma 105:3826). */
+function EvidenceWarning({ missing }) {
+    return (
+        <div role="status" className="mb-4 flex items-center gap-2.5 rounded-control border border-warning-icon-bg bg-warning-soft px-3.5 py-3 text-warning-icon">
+            <AssetIcon icon={ICONS.alert} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-normal">
+                <p className="text-[12px] font-bold">Bukti belum lengkap untuk penelusuran asesor</p>
+                {/* ASUMSI: bagian "… dan n kegiatan" dihilangkan, BE belum punya data kegiatan. */}
+                <p className="text-[11.5px]">{missing} manfaat nyata belum memiliki bukti dukung. Lengkapi sebelum paket bukti diekspor.</p>
+            </div>
+            {/* Tombol "Lengkapi sekarang" menyusul di Sesi B bersama tab Bukti Dukung & modal Unggah Bukti Dukung. */}
+        </div>
+    );
+}
+
+/** Keadaan kosong (Figma 154:3468). */
+function EmptyState({ canRecord }) {
+    return (
+        <div className="flex flex-col items-center gap-2 px-5 py-[50px] text-center leading-normal">
+            <span aria-hidden="true" className="flex size-[52px] items-center justify-center rounded-[26px] bg-surface-selected">
+                <AssetIcon icon={ICONS.gift} />
+            </span>
+            <p className="text-[16px] font-bold text-fg">Belum ada bukti kegiatan</p>
+            <p className="text-[12.5px] text-fg-subtle">
+                {canRecord
+                    ? // ASUMSI: teks untuk admin tidak ada di desain (desain hanya mode lihat).
+                      'Gunakan tombol + Catat untuk mencatat manfaat nyata pertama naskah ini.'
+                    : 'Kegiatan, manfaat nyata, dan bukti akan tampil di sini setelah Admin Biro Kerja Sama mencatatnya.'}
+            </p>
+        </div>
+    );
+}
+
+/**
+ * Tabel Manfaat Nyata. ASUMSI: desain tab Manfaat Nyata belum ada; gaya tabel mengikuti tabel kegiatan (Figma 154:1824)
+ * dengan kolom disesuaikan ke data BE: Tanggal, Kategori, Uraian manfaat, Bukti (+ Aksi untuk admin).
+ */
+function BenefitTable({ entries, canEdit, onEdit, onDelete }) {
+    const headClass = 'px-3 py-2.5 text-left text-[12px] leading-normal font-normal text-fg-subtle';
+
+    return (
+        <table className="w-full table-fixed border-collapse leading-normal">
+            <caption className="sr-only">Daftar manfaat nyata</caption>
+            <colgroup>
+                <col className="w-[122px]" />
+                <col className="w-[200px]" />
+                <col />
+                <col className="w-[110px]" />
+                {canEdit ? <col className="w-[56px]" /> : null}
+            </colgroup>
+            <thead>
+                <tr className="border-b border-border-soft">
+                    <th scope="col" className={headClass}>
+                        Tanggal
+                    </th>
+                    <th scope="col" className={headClass}>
+                        Kategori
+                    </th>
+                    <th scope="col" className={headClass}>
+                        Uraian manfaat
+                    </th>
+                    <th scope="col" className={headClass}>
+                        Bukti
+                    </th>
+                    {canEdit ? (
+                        <th scope="col" className={headClass}>
+                            <span className="sr-only">Aksi</span>
+                        </th>
+                    ) : null}
+                </tr>
+            </thead>
+            <tbody>
+                {entries.map((entry) => {
+                    const files = evidenceCount(entry);
+                    const locked = entry.editable === false;
+
+                    return (
+                        <tr key={entry.id} className="border-b border-border-soft align-middle">
+                            <td className="px-3 py-3.5 text-[12.5px] font-semibold text-fg">{entry.date ? formatShortDate(entry.date) : '-'}</td>
+                            <td className="px-3 py-3.5">
+                                <span className="inline-block max-w-full truncate rounded-[20px] bg-surface-selected px-2.5 py-1 align-middle text-[11.5px] font-semibold text-fg">{benefitLabel(entry.type)}</span>
+                            </td>
+                            <td className="px-3 py-3.5">
+                                <p className="line-clamp-2 text-[12.5px] font-semibold break-words text-fg">{entry.description}</p>
+                                {/* S5-04: entri lama di naskah non-IA terkunci (keterangan hanya relevan untuk admin). */}
+                                {canEdit && locked ? <p className="text-[11.5px] text-fg-subtle">Terkunci: naskah bukan IA, hanya dapat dihapus</p> : null}
+                            </td>
+                            <td className={`px-3 py-3.5 text-[12.5px] ${files > 0 ? 'text-fg-label' : 'font-medium text-danger'}`}>{files > 0 ? `${files} berkas` : 'Perlu bukti'}</td>
+                            {canEdit ? (
+                                <td className="px-3 py-3.5 text-center">
+                                    <RowActionsMenu
+                                        label={`Aksi untuk manfaat ${entry.description}`}
+                                        actions={[
+                                            ...(locked ? [] : [{ key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => onEdit(entry) }]),
+                                            { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onDelete(entry) },
+                                        ]}
+                                    />
+                                </td>
+                            ) : null}
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}
+
+/** Konfirmasi hapus (ui/Modal). */
+function DeleteDialog({ entry, onConfirm, onClose, boundsRef }) {
     const [deleting, setDeleting] = useState(false);
     const confirm = async () => {
         setDeleting(true);
@@ -199,179 +313,117 @@ function DeleteConfirm({ entry, onConfirm, onCancel }) {
     };
 
     return (
-        <div role="group" aria-label="Konfirmasi hapus entri" className="col-span-2 flex items-center justify-between gap-3 rounded-control-sm border border-danger bg-danger-soft px-3 py-2.5">
-            <p className="text-[13px] leading-5 text-fg">Hapus entri ini?{entry.report ? ' Laporan PDF ikut terhapus.' : ''}</p>
-            <div className="flex shrink-0 gap-2">
-                <Button variant="ghost" onClick={onCancel} disabled={deleting}>
-                    Batal
-                </Button>
-                <Button variant="danger" onClick={confirm} disabled={deleting}>
-                    {deleting ? 'Menghapus…' : 'Ya, hapus'}
-                </Button>
-            </div>
-        </div>
-    );
-}
-
-/** Satu entri; dibuka untuk melihat rincian dan bukti (drill-down). Admin dapat mengubah/menghapus. */
-function BenefitItem({ entry, canEdit, showReport, onEdit, onDelete }) {
-    const [confirming, setConfirming] = useState(false);
-    const hasLink = isHttpLink(entry.link);
-    const hasEvidence = hasLink || Boolean(entry.report);
-
-    return (
-        <li className="border-t border-divider first:border-t-0">
-            <details className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-3 rounded-control-sm py-3 focus-visible:outline-2 focus-visible:outline-link [&::-webkit-details-marker]:hidden">
-                    <Badge tone="event" className="h-[26px] w-[96px] shrink-0 px-2 text-[12px]">
-                        {benefitLabel(entry.type)}
-                    </Badge>
-                    <span className="w-[130px] shrink-0 text-[13px] leading-5 text-fg-muted">{entry.date ? formatDate(entry.date) : '-'}</span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-fg">{entry.description}</span>
-                    <Badge tone={hasEvidence ? 'valid' : 'inactive'} className="h-[26px] shrink-0 px-2.5 text-[12px]">
-                        {hasEvidence ? 'Ada bukti' : 'Belum ada bukti'}
-                    </Badge>
-                    <Icon name="dropArrow" size={22} className="shrink-0 text-icon transition group-open:rotate-180" />
-                </summary>
-                <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-3 rounded-item bg-surface-muted p-4">
-                    <DetailRow label="Tanggal kegiatan">{entry.date ? formatDate(entry.date) : '-'}</DetailRow>
-                    <DetailRow label="Jenis manfaat">{benefitLabel(entry.type)}</DetailRow>
-                    <div className="col-span-2">
-                        <DetailRow label="Deskripsi">
-                            <span className="break-words whitespace-pre-line">{entry.description}</span>
-                        </DetailRow>
-                    </div>
-                    <div className="col-span-2">
-                        <DetailRow label="Bukti pendukung">
-                            {hasLink ? (
-                                <a href={entry.link} target="_blank" rel="noopener noreferrer" className="font-bold break-all text-link hover:underline">
-                                    Buka bukti ({entry.link})
-                                </a>
-                            ) : (
-                                'Belum ada bukti yang ditautkan.'
-                            )}
-                        </DetailRow>
-                    </div>
-                    {showReport || entry.report ? (
-                        <div className="col-span-2">
-                            <DetailRow label="Laporan tindak lanjut (PDF)">{entry.report ? <ReportLink report={entry.report} /> : 'Belum ada laporan.'}</DetailRow>
-                        </div>
-                    ) : null}
-                    {canEdit && !confirming ? (
-                        <div className="col-span-2 flex justify-end gap-2">
-                            <Button variant="ghost" onClick={onEdit}>
-                                <Icon name="edit" size={14} />
-                                Ubah
-                            </Button>
-                            <Button variant="ghost" onClick={() => setConfirming(true)}>
-                                <Icon name="trash" size={14} />
-                                Hapus
-                            </Button>
-                        </div>
-                    ) : null}
-                    {canEdit && confirming ? <DeleteConfirm entry={entry} onConfirm={onDelete} onCancel={() => setConfirming(false)} /> : null}
-                </dl>
-            </details>
-        </li>
+        <Modal
+            open
+            onClose={onClose}
+            boundsRef={boundsRef}
+            width={480}
+            title="Hapus manfaat nyata"
+            footer={
+                <>
+                    <Button variant="ghost" onClick={onClose} disabled={deleting}>
+                        Batal
+                    </Button>
+                    <Button variant="danger" onClick={confirm} disabled={deleting} aria-busy={deleting || undefined}>
+                        {deleting ? 'Menghapus…' : 'Ya, hapus'}
+                    </Button>
+                </>
+            }
+        >
+            <p className="font-inter text-[13px] leading-5 text-fg">
+                Hapus manfaat “{entry.description}”?
+                {evidenceCount(entry) > 0 ? ' Bukti dukungnya (tautan dan PDF laporan) ikut terhapus.' : ''}
+            </p>
+        </Modal>
     );
 }
 
 /**
- * UI-C04 RealBenefitEvidencePanel (US-2.15): kegiatan, manfaat nyata, bukti pendukung, dan PDF laporan
- * tindak lanjut satu naskah. Data masuk lewat props; simpan/ubah/hapus lewat callback (halaman yang memanggil BE).
+ * UI-C04 RealBenefitEvidencePanel (US-2.15): halaman "Manfaat Nyata & Bukti Asesor" satu naskah (Figma KSDAS 105:3720,
+ * 154:1718, 154:3362). Data masuk lewat props; simpan/ubah/hapus lewat callback (halaman yang memanggil BE).
+ * Sesi A: judul, info naskah, ringkasan, tab Manfaat Nyata + modal Catat. Tab Bukti Dukung & modal Unggah menyusul (Sesi B).
  *
  * Props:
+ * - document: { id, type, title, partner, canAddEvidence?, canUploadReport? } | null
  * - entries: { id: string(uuid), documentId, date: 'YYYY-MM-DD'|null, type, description, link: string|null,
- *     report: { id, name, size, url }|null }[] = []
- * - canEdit: boolean = false            false = baca saja (asesor/auditor/non-admin)
- * - canUploadReport: boolean = false    naskah PKS/IA → checkbox laporan PDF tampil
- * - maxReportKb: number = 10240
+ *     editable?: boolean, report: { id, name, size, url }|null }[] = []
+ * - canEdit: boolean = false            false = mode lihat (asesor/auditor/non-admin)
+ * - canAddEvidence: boolean = true      S5-04: false untuk naskah non-IA (tidak bisa mencatat, entri lama hanya dihapus)
+ * - canUploadReport: boolean, maxReportKb: number   dipakai modal Unggah Bukti Dukung (Sesi B); saat ini belum dibaca
  * - onAdd(data, file) / onUpdate(id, data, file, removeReport) / onDelete(id)
  *     → Promise<{ ok: boolean, entry?, message?, errors?: { field: pesan } }>
  *
- * Contoh: <RealBenefitEvidencePanel entries={entries} canEdit canUploadReport onAdd={add} onUpdate={update} onDelete={remove} />
+ * Contoh: <RealBenefitEvidencePanel document={doc} entries={entries} canEdit canAddEvidence onAdd={add} onUpdate={update} onDelete={remove} />
  */
 export default function RealBenefitEvidencePanel({
+    document = null,
     entries = [],
     canEdit = false,
-    canUploadReport = false,
-    maxReportKb = DEFAULT_MAX_REPORT_KB,
+    canAddEvidence = true,
     onAdd = unavailable,
     onUpdate = unavailable,
     onDelete = unavailable,
 }) {
-    const [formOpen, setFormOpen] = useState(false);
-    const [editingId, setEditingId] = useState(null);
+    const boundsRef = useRef(null);
     const toast = useToast();
+    const [activeTab, setActiveTab] = useState('manfaat');
+    // null = modal tertutup; { entry: null } = catat baru; { entry } = ubah.
+    const [editing, setEditing] = useState(null);
+    const [deleting, setDeleting] = useState(null);
+    const canRecord = canEdit && canAddEvidence;
+    const stats = summarizeBenefits(entries);
+    const missing = stats.total - stats.withEvidence;
 
     const notify = (result, success) => {
         toast.show(result?.ok ? success : (result?.message ?? 'Gagal menyimpan. Coba lagi.'));
         return Boolean(result?.ok);
     };
 
-    const add = async (data, file) => {
-        const result = await onAdd(data, file);
-        if (notify(result, 'Entri bukti manfaat ditambahkan.')) setFormOpen(false);
+    // Tautan & PDF tidak diubah lewat modal ini: tautan lama dikirim ulang (BE menghapus tautan bila dikirim kosong),
+    // file = null & removeReport = false agar PDF tetap.
+    const save = async (data) => {
+        const entry = editing?.entry;
+        const result = entry ? await onUpdate(entry.id, { ...data, link: entry.link ?? null }, null, false) : await onAdd({ ...data, link: null }, null);
+        if (notify(result, entry ? 'Manfaat nyata diperbarui.' : 'Manfaat nyata dicatat.')) setEditing(null);
         return result;
     };
 
-    const update = (id) => async (data, file, removeReport) => {
-        const result = await onUpdate(id, data, file, removeReport);
-        if (notify(result, 'Entri bukti manfaat diperbarui.')) setEditingId(null);
-        return result;
+    const remove = async () => {
+        const ok = notify(await onDelete(deleting.id), 'Manfaat nyata dihapus.');
+        if (ok) setDeleting(null);
+        return ok;
     };
 
-    const remove = (id) => async () => notify(await onDelete(id), 'Entri bukti manfaat dihapus.');
-
-    const openAdd = () => {
-        setEditingId(null);
-        setFormOpen(true);
-    };
-
-    const openEdit = (id) => {
-        setFormOpen(false);
-        setEditingId(id);
-    };
+    const tabs = [
+        // ASUMSI: tab "Kegiatan & Kunjungan" dan "Telusur Asesor" nonaktif, BE belum punya datanya.
+        { id: 'kegiatan', label: 'Kegiatan & Kunjungan', disabled: true, reason: WAITING_BE },
+        { id: 'manfaat', label: 'Manfaat Nyata', count: entries.length },
+        { id: 'bukti', label: 'Bukti Dukung', count: stats.files, disabled: true, reason: 'Tab Bukti Dukung menyusul (Sesi B).' },
+        { id: 'telusur', label: 'Telusur Asesor', disabled: true, reason: WAITING_BE },
+    ];
 
     return (
-        <Panel aria-labelledby="bukti-manfaat" className="px-[23px] py-5">
-            <div className="flex items-center justify-between gap-4">
-                <div>
-                    <h2 id="bukti-manfaat" className="text-[17px] leading-[21px] font-bold text-fg">
-                        Manfaat &amp; bukti pendukung
-                    </h2>
-                    <p className="mt-[5px] text-[12.5px] leading-none text-fg-muted">{entries.length} entri kegiatan</p>
-                </div>
-                {canEdit && !formOpen ? <Button onClick={openAdd}>+ Tambah bukti</Button> : null}
-            </div>
+        <div ref={boundsRef} className="flex flex-col gap-[18px] font-inter">
+            <PageTitle document={document} canEdit={canEdit} canRecord={canRecord} onRecord={() => setEditing({ entry: null })} />
+            {document ? <DocumentInfo document={document} /> : null}
+            {!canEdit ? <Banner>Anda melihat dalam mode baca. Penambahan dan perubahan kegiatan, manfaat, atau bukti dilakukan oleh Admin Biro Kerja Sama.</Banner> : null}
+            {canEdit && !canAddEvidence ? <Banner>Bukti kegiatan hanya dapat ditempatkan pada naskah IA. Entri lama di naskah ini hanya dapat dihapus.</Banner> : null}
+            {/* ASUMSI: kartu ringkasan hanya untuk admin, mengikuti desain (frame mode lihat 154:1718 tanpa ringkasan). */}
+            {canEdit ? <StatCards stats={stats} /> : null}
+            <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
+            <section id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`} className="rounded-dialog bg-surface px-6 py-5">
+                {entries.length === 0 ? (
+                    <EmptyState canRecord={canRecord} />
+                ) : (
+                    <>
+                        {canEdit && missing > 0 ? <EvidenceWarning missing={missing} /> : null}
+                        <BenefitTable entries={sortByNewest(entries)} canEdit={canEdit} onEdit={(entry) => setEditing({ entry })} onDelete={setDeleting} />
+                    </>
+                )}
+            </section>
 
-            {canEdit && formOpen ? <BenefitForm canUploadReport={canUploadReport} maxReportKb={maxReportKb} onSubmit={add} onCancel={() => setFormOpen(false)} /> : null}
-
-            {entries.length === 0 ? (
-                <div className="mt-5 flex min-h-[160px] flex-col items-center justify-center rounded-item border-[1.5px] border-dashed border-border-input px-6 text-center">
-                    <p className="text-[15px] font-bold text-fg">Belum ada bukti</p>
-                    <p className="mt-1.5 text-[13px] leading-5 text-fg-muted">Naskah ini belum memiliki catatan kegiatan, manfaat, atau bukti pendukung.</p>
-                </div>
-            ) : (
-                <ul aria-label="Daftar bukti pendukung" className="mt-4">
-                    {sortByNewest(entries).map((entry) =>
-                        canEdit && editingId === entry.id ? (
-                            <li key={entry.id} className="border-t border-divider first:border-t-0">
-                                <BenefitForm entry={entry} canUploadReport={canUploadReport} maxReportKb={maxReportKb} onSubmit={update(entry.id)} onCancel={() => setEditingId(null)} />
-                            </li>
-                        ) : (
-                            <BenefitItem
-                                key={entry.id}
-                                entry={entry}
-                                canEdit={canEdit}
-                                showReport={canUploadReport}
-                                onEdit={() => openEdit(entry.id)}
-                                onDelete={remove(entry.id)}
-                            />
-                        ),
-                    )}
-                </ul>
-            )}
-        </Panel>
+            {editing ? <BenefitFormModal key={editing.entry?.id ?? 'baru'} entry={editing.entry} document={document} onSubmit={save} onClose={() => setEditing(null)} boundsRef={boundsRef} /> : null}
+            {deleting ? <DeleteDialog entry={deleting} onConfirm={remove} onClose={() => setDeleting(null)} boundsRef={boundsRef} /> : null}
+        </div>
     );
 }

@@ -62,29 +62,27 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
 
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
-            <h1 className="mt-[22px] text-[32px] leading-[40px] font-bold text-fg">{title}</h1>
-            <p className="mt-1 text-[15px] leading-5 text-fg-muted">
-                {live
-                    ? 'Pratinjau sementara. Panel ini nanti dipasang di halaman Detail Naskah.'
-                    : 'Data contoh (database belum siap). Tambah, ubah, dan hapus dinonaktifkan.'}
-            </p>
-
             {selected ? (
                 <>
-                    <div className="mt-6 max-w-[520px]">
+                    {/* ASUMSI: kontrol pratinjau (pilih naskah) karena halaman per naskah belum punya alamat sendiri.
+                        Dihapus sebelum PR ke main; nanti naskah dibuka dari Detail Naskah / daftar IA. */}
+                    <div className="mt-[22px] flex max-w-[640px] flex-col gap-1">
                         <SelectField
-                            label="Naskah"
+                            label={`${title} · pratinjau: pilih naskah`}
                             value={documentLabel(selected)}
                             onChange={(label) => setSelected(documents.find((document) => documentLabel(document) === label))}
                             options={documents.map(documentLabel)}
                         />
+                        {!live ? <p className="pl-1 text-[12px] text-fg-muted">Data contoh (database belum siap). Tambah, ubah, dan hapus dinonaktifkan.</p> : null}
                     </div>
 
-                    <div className="mt-5 max-w-[900px]">
+                    <div className="mt-5">
                         <RealBenefitEvidencePanel
                             key={selected.id}
+                            document={selected}
                             entries={entries.filter((entry) => entry.documentId === selected.id)}
                             canEdit={live && canEdit}
+                            canAddEvidence={selected.canAddEvidence !== false}
                             canUploadReport={Boolean(selected.canUploadReport)}
                             maxReportKb={maxReportKb}
                             onAdd={add}

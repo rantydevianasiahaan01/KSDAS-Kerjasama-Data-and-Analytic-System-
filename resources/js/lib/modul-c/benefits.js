@@ -1,15 +1,49 @@
-/** Jenis manfaat = CHECK chk_benefits_type di tabel benefits (BenefitEvidenceService::TYPES). */
+/**
+ * Kategori manfaat. `id` = kode yang disimpan BE (CHECK chk_benefits_type, BenefitEvidenceService::TYPES) dan tidak
+ * berubah; `label` & `description` mengikuti pilihan "Kategori manfaat" di Figma KSDAS (modal 105:1822), urutan desain.
+ */
 export const BENEFIT_TYPES = [
-    { id: 'MAGANG', label: 'Magang' },
-    { id: 'FASILITAS', label: 'Fasilitas' },
-    { id: 'KUNJUNGAN', label: 'Kunjungan' },
-    { id: 'KULIAH_TAMU', label: 'Kuliah Tamu' },
-    { id: 'RISET', label: 'Riset' },
-    { id: 'BEASISWA', label: 'Beasiswa' },
-    { id: 'LAINNYA', label: 'Lainnya' },
+    { id: 'MAGANG', label: 'Magang / praktik kerja', description: 'Mahasiswa magang di pihak mitra' },
+    { id: 'FASILITAS', label: 'Penggunaan fasilitas', description: 'Laboratorium, platform, atau peralatan mitra' },
+    { id: 'BEASISWA', label: 'Beasiswa / pendanaan', description: 'Dana atau uang saku bagi penerima' },
+    { id: 'KULIAH_TAMU', label: 'Dosen tamu / pelatihan', description: 'Pengajar atau pelatih dari mitra' },
+    { id: 'RISET', label: 'Penelitian bersama', description: 'Publikasi, proyek, atau hibah bersama' },
+    { id: 'LAINNYA', label: 'Lainnya', description: 'Manfaat lain yang dapat dibuktikan' },
+    // ASUMSI: KUNJUNGAN masih ada di BE tetapi tidak ada di pilihan desain (kunjungan pindah ke tab "Kegiatan & Kunjungan").
+    // Tidak ditawarkan untuk entri baru; entri lama tetap tampil "Kunjungan" dan nilainya tidak berubah saat diubah.
+    { id: 'KUNJUNGAN', label: 'Kunjungan', description: 'Jenis lama, tidak dipakai untuk catatan baru', legacy: true },
 ];
 
 export const benefitLabel = (id) => BENEFIT_TYPES.find((type) => type.id === id)?.label ?? id;
+
+/** Pilihan kategori di form: kategori desain, ditambah jenis lama hanya bila entri yang diubah memakainya. */
+export const categoryOptions = (currentType = null) => BENEFIT_TYPES.filter((type) => !type.legacy || type.id === currentType);
+
+/** "08 Jun 2026" (format tanggal tabel di desain 154:1823); tanggal 'YYYY-MM-DD' dari BE, zona WIB. */
+export function formatShortDate(value) {
+    return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value));
+}
+
+/** "Doc-136" (format ID naskah di desain). ASUMSI: memakai naskah_id karena BE tidak mengirim kode dokumen lain. */
+export const documentCode = (document) => `Doc-${document.id}`;
+
+/** Jumlah berkas bukti satu entri: tautan bukti (http/https) + PDF laporan; BE menyimpan paling banyak satu masing-masing. */
+export const evidenceCount = (entry) => (isHttpLink(entry.link) ? 1 : 0) + (entry.report ? 1 : 0);
+
+/**
+ * Angka kartu ringkasan (Figma 105:3767) yang bisa dihitung dari data BE:
+ * files = jumlah berkas bukti, withEvidence = manfaat yang punya ≥ 1 bukti, percent = kelengkapan (dibulatkan).
+ */
+export function summarizeBenefits(entries) {
+    const withEvidence = entries.filter((entry) => evidenceCount(entry) > 0).length;
+
+    return {
+        total: entries.length,
+        files: entries.reduce((sum, entry) => sum + evidenceCount(entry), 0),
+        withEvidence,
+        percent: entries.length === 0 ? 0 : Math.round((withEvidence / entries.length) * 100),
+    };
+}
 
 /** Hanya http/https, agar tautan seperti "javascript:" tidak pernah menjadi link yang bisa diklik. */
 export function isHttpLink(value) {
@@ -20,12 +54,15 @@ export function isHttpLink(value) {
     }
 }
 
-/** Pesan kesalahan per kolom; objek kosong berarti valid. Link boleh kosong (bukti_dukung_url nullable). */
-export function validateBenefit({ date, type, description, link }) {
+/**
+ * Pesan kesalahan per kolom; objek kosong berarti valid. Nama kolom = nama field BE (date, type, description, link)
+ * agar error dari BE tampil di tempat yang sama. Link boleh kosong (nullable).
+ */
+export function validateBenefit({ date, type, description, link = '' }) {
     const errors = {};
-    if (!date) errors.date = 'Tanggal wajib diisi.';
-    if (!type) errors.type = 'Jenis manfaat wajib dipilih.';
-    if (!description.trim()) errors.description = 'Deskripsi wajib diisi.';
+    if (!type) errors.type = 'Kategori manfaat wajib dipilih.';
+    if (!description.trim()) errors.description = 'Uraian manfaat wajib diisi.';
+    if (!date) errors.date = 'Periode mulai wajib diisi.';
     if (link.trim() && !isHttpLink(link.trim())) errors.link = 'Link harus diawali http:// atau https://.';
     return errors;
 }
