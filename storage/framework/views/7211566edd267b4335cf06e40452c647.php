@@ -167,6 +167,15 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
                 <span wire:loading wire:target="submit">Memproses...</span>
             </button>
 
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(!empty($oidcEnabled)): ?>
+                <a
+                    href="<?php echo e(route('auth.openid.login')); ?>"
+                    class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border-input bg-bg px-5 font-inter text-[14px] font-semibold text-fg transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+                >
+                    Masuk dengan akun SDI
+                </a>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(!empty($demoAccounts)): ?>
                 
                 <section aria-labelledby="judul-demo" class="flex flex-col gap-3 rounded-control border border-dashed border-border-input bg-bg/60 px-4 py-3.5">

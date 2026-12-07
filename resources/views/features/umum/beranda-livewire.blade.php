@@ -4,7 +4,7 @@
             <div class="d-flex">
                 <div class="flex-fill">
                     <h3 class="mb-0">
-                        <i class="ti ti-home"></i>
+                        <x-ti-icon name="home" />
                         Beranda
                     </h3>
                 </div>

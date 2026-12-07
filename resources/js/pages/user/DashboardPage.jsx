@@ -8,7 +8,7 @@ import AppLayout from '../../components/layout/AppLayout';
 const quickAccess = [
     { id: 'cari', title: 'Cari Naskah', subtitle: 'MoU / PKS / MoA', href: '/mou', icon: 'qaSearch', iconSize: 39 },
     { id: 'analisis', title: 'Lihat Analisis', subtitle: 'Grafik & capaian', href: '/analisis', icon: 'qaChart', iconSize: 38 },
-    { id: 'petunjuk', title: 'Petunjuk', subtitle: 'Panduan pengguna', href: '/panduan-sop', icon: 'qaHelp', iconSize: 44, symbol: '?' },
+    { id: 'petunjuk', title: 'Petunjuk', subtitle: 'Panduan pengguna', href: '/panduan-sop', icon: 'qaHelp', iconSize: 44 },
 ];
 
 /** Beranda User (frame #14). I-13: memakai AppLayout yang sama dengan admin. */

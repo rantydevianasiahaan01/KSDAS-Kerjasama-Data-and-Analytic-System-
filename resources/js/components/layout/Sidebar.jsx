@@ -1,4 +1,4 @@
-import Icon, { MaskIcon } from '../icons/Icon';
+import Icon from '../icons/Icon';
 import UiIcon from '../icons/UiIcon';
 
 function isActive(href, currentPath) {
@@ -6,10 +6,7 @@ function isActive(href, currentPath) {
 }
 
 function NavIcon({ icon }) {
-    let glyph;
-    if (icon.vector) glyph = <Icon name={icon.vector} size={icon.size} />;
-    else if (icon.ui) glyph = <UiIcon name={icon.ui} size={icon.size} strokeWidth={2.2} />;
-    else glyph = <MaskIcon src={icon.mask} width={icon.width} height={icon.height} />;
+    const glyph = icon.ui ? <UiIcon name={icon.ui} size={icon.size} strokeWidth={2.2} /> : <Icon name={icon.vector} size={icon.size} />;
 
     return <span className="flex w-[26px] shrink-0 justify-center">{glyph}</span>;
 }
@@ -93,7 +90,7 @@ export default function Sidebar({ groups, currentPath, collapsed, mobileOpen, on
                     >
                         {rail ? (
                             <>
-                                <span aria-hidden="true">⏻</span>
+                                <UiIcon name="power" size={18} strokeWidth={2.3} />
                                 <span className="sr-only">Logout</span>
                             </>
                         ) : (

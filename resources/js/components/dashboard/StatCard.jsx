@@ -3,18 +3,10 @@ import ProgressBar from '../ui/ProgressBar';
 
 /** Ilustrasi & warna bar per jenis statistik (posisi dari Figma, relatif ke kartu). */
 const kinds = {
-    active: { bar: 'bg-success', art: <img src="/images/ksdas/stat-handshake.png" alt="" width={53} height={51} className="absolute top-[34px] left-[17px]" /> },
-    expired: { bar: 'bg-danger', art: <img src="/images/ksdas/stat-file-alert.png" alt="" width={55} height={54} className="absolute top-[30px] left-[13px]" /> },
+    active: { bar: 'bg-success', art: <Icon name="statHandshake" size={51} className="absolute top-[34px] left-[17px] text-icon" /> },
+    expired: { bar: 'bg-danger', art: <Icon name="statFileAlert" size={54} className="absolute top-[30px] left-[13px] text-icon" /> },
     pic: { bar: 'bg-info', art: <Icon name="person" size={46} className="absolute top-[33px] left-[21px] text-icon" /> },
-    expiring: {
-        bar: 'bg-warning',
-        art: (
-            <span className="absolute top-[26px] left-[14px] h-[70px] w-[59px]">
-                <img src="/images/ksdas/stat-expired.png" alt="" width={59} height={70} />
-                <Icon name="exclaim" size={23.6} className="absolute top-[20.2px] left-[26.6px] text-on-primary" />
-            </span>
-        ),
-    },
+    expiring: { bar: 'bg-warning', art: <Icon name="statExpired" size={66} className="absolute top-[28px] left-[14px] text-icon" /> },
     ami: { bar: null, art: <Icon name="amiBars" size={44} className="absolute top-[35px] left-[21px] text-icon" /> },
 };
 

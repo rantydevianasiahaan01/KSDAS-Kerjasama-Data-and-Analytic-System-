@@ -1,12 +1,13 @@
 /**
  * Menu sidebar per peran (dokumen admin.pdf hlm. 1). Grup tanpa `title` tampil tanpa judul.
- * icon: { vector: nama di icon-paths } | { mask: path PNG Icons8 dari Figma } | { ui: nama di UiIcon }.
+ * icon: { vector: nama di icon-paths } | { ui: nama di UiIcon }.
  */
-const naskahIcon = { mask: '/images/ksdas/nav-naskah.png', width: 24, height: 24 };
-const analisisIcon = { mask: '/images/ksdas/nav-analisis.png', width: 24, height: 23 };
+const naskahIcon = { vector: 'navNaskah', size: 22 };
+const analisisIcon = { vector: 'navAnalisis', size: 22 };
 const berandaIcon = { vector: 'home', size: 22 };
 const strukturIcon = { vector: 'orgChart', size: 22 };
 const panduanIcon = { ui: 'compass', size: 22 };
+const hakAksesIcon = { vector: 'navHakAkses', size: 23 };
 
 export const navigation = {
     admin: [
@@ -30,7 +31,7 @@ export const navigation = {
         {
             title: 'Administrasi',
             items: [
-                { label: 'Hak Akses', href: '/admin/hak-akses', icon: { mask: '/images/ksdas/nav-hak-akses.png', width: 23, height: 25 } },
+                { label: 'Hak Akses', href: '/admin/hak-akses', icon: hakAksesIcon },
                 { label: 'Riwayat', href: '/admin/riwayat', icon: { vector: 'history', size: 24 } },
             ],
         },
