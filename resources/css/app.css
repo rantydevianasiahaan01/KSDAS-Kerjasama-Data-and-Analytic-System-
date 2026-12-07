@@ -351,3 +351,57 @@
     font-weight: 700;
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
 }
+
+/* Preferensi Aksesibilitas (Ukuran Teks, Kontras Tinggi, Kurangi Animasi) */
+html.a11y-large-text {
+    font-size: 112.5%;
+}
+
+html.a11y-high-contrast {
+    --ksdas-border: #64748b;
+    --ksdas-border-soft: #94a3b8;
+    --ksdas-divider: #cbd5e1;
+    --ksdas-fg-muted: #1e293b;
+    --ksdas-fg-subtle: #334155;
+    --ksdas-link: #1d4ed8;
+}
+
+html.dark.a11y-high-contrast {
+    --ksdas-border: #94a3b8;
+    --ksdas-border-soft: #cbd5e1;
+    --ksdas-divider: #64748b;
+    --ksdas-fg-muted: #e2e8f0;
+    --ksdas-fg-subtle: #cbd5e1;
+    --ksdas-link: #93c5fd;
+}
+
+html.a11y-high-contrast :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--ksdas-link);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+html.a11y-reduce-motion {
+    scroll-behavior: auto;
+}
+
+html.a11y-reduce-motion *,
+html.a11y-reduce-motion *::before,
+html.a11y-reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+}

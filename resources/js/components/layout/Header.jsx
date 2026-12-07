@@ -1,4 +1,5 @@
 import Icon from '../icons/Icon';
+import AccessibilityMenu from './AccessibilityMenu';
 import Breadcrumb from './Breadcrumb';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
@@ -23,6 +24,7 @@ export default function Header({ user, notifications, homeHref, title, sidebarOp
                 <Breadcrumb homeHref={homeHref} title={title} />
             </div>
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
+                <AccessibilityMenu />
                 <ThemeToggle />
                 <NotificationBell notifications={notifications} />
                 <UserMenu user={user} logoutHref={logoutHref} />

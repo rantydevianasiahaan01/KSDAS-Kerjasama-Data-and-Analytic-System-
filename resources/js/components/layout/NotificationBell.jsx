@@ -25,13 +25,13 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                                     {initialOf(item.actor.name)}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-[10px] leading-[1.054] text-fg-ink">
+                                    <span className="block text-xs leading-snug text-fg-ink">
                                         <strong>
                                             {item.actor.name} {item.action} {item.target}
                                         </strong>{' '}
                                         &rdquo;{item.excerpt}&rdquo;
                                     </span>
-                                    <time dateTime={item.createdAt} className="mt-0.5 block text-[6px] leading-none font-light text-fg-ink italic opacity-60">
+                                    <time dateTime={item.createdAt} className="mt-1 block text-[11px] leading-none text-fg-subtle">
                                         {formatRelative(item.createdAt, now)}
                                     </time>
                                 </span>
