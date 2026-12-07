@@ -154,8 +154,10 @@ class DiktiReportTest extends TestCase
         $rows = $sheet->toArray(null, false, false, false);
 
         $this->assertSame('S1-IF — S1 Informatika', $rows[1][1]);
-        $this->assertStringStartsWith('Data belum lengkap (6 isian)', $rows[4][1]);
-        $this->assertContains('Tabel 1-3 Kerja Sama Bidang Pengabdian kepada Masyarakat', array_column($rows, 0));
+        // Progres: 4 baris x 7 kolom + 1 kategori tridharma = 29 isian, 6 kosong -> 23 terisi.
+        $this->assertSame('79% (23 dari 29 isian)', $rows[4][1]);
+        $this->assertStringStartsWith('Data belum lengkap (6 isian)', $rows[5][1]);
+        $this->assertContains('Tabel 1.c — Kerja Sama PkM', array_column($rows, 0));
         $this->assertContains('Tidak ada data', array_column($rows, 0));   // bidang tanpa kerja sama
 
         // Sel kosong diberi warna kuning.
@@ -178,7 +180,7 @@ class DiktiReportTest extends TestCase
 
         $log = DB::table('export_logs')->sole();
         $this->assertSame(['LAPORAN_DIKTI', 4], [$log->export_type, $log->row_count]);   // 2 pendidikan + 1 penelitian + 1 belum dikategorikan
-        $this->assertEquals(['prodiId' => $this->if, 'academicYearId' => $this->ts, 'isComplete' => false, 'missing' => 6, 'reportId' => $archive->id], json_decode($log->filters, true));
+        $this->assertEquals(['prodiId' => $this->if, 'academicYearId' => $this->ts, 'format' => 'xlsx', 'isComplete' => false, 'missing' => 6, 'reportId' => $archive->id], json_decode($log->filters, true));
     }
 
     public function test_laporan_lengkap_dan_parameter_wajib(): void
@@ -190,6 +192,49 @@ class DiktiReportTest extends TestCase
         $this->get('/modul-c/laporan-dikti?tahun_akademik='.$this->ts)->assertStatus(422);
         $this->get('/modul-c/laporan-dikti?prodi='.$this->si)->assertStatus(422);
         $this->get('/modul-c/laporan-dikti?prodi='.Str::uuid().'&tahun_akademik='.$this->ts)->assertStatus(422);
+    }
+
+    public function test_unduh_pdf_dan_progres_penyusunan(): void
+    {
+        $report = $this->report($this->if);
+        $this->assertSame(['filled' => 23, 'total' => 29, 'percent' => 79], $report['progress']);
+        $this->assertSame(['filled' => 7, 'total' => 7, 'percent' => 100], $this->report($this->si)['progress']);
+
+        $response = $this->get('/modul-c/laporan-dikti/pdf?prodi='.$this->if.'&tahun_akademik='.$this->ts);
+        $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertStringContainsString('laporan-dikti-s1-if-20252026.pdf', $response->headers->get('Content-Disposition'));
+
+        $this->assertSame('pdf', json_decode(DB::table('export_logs')->value('filters'), true)['format']);
+        $this->assertSame(1, DB::table('accreditation_reports')->count());
+    }
+
+    public function test_laporan_dikti_hanya_admin_dan_kaprodi(): void
+    {
+        $faculty = DB::table('prodi')->where('id', $this->if)->value('faculty_id');
+        $user = function (string $role, ?string $prodi = null, ?string $facultyId = null) {
+            $id = (string) Str::uuid();
+            DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+                'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodi, 'faculty_id' => $facultyId]);
+
+            return $id;
+        };
+        $modal = fn (?string $userId, string $role = 'user') => Livewire::test(DiktiReportLivewire::class, ['role' => $role, 'title' => 'Laporan Dikti', 'actingUserId' => $userId]);
+        $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Laporan Dikti hanya dapat dibuat oleh Admin atau Kaprodi.'];
+
+        foreach (['wr' => $user('wr'), 'dekan' => $user('dekan', facultyId: $faculty), 'dosen' => $user('dosen', $this->if)] as $role => $id) {
+            $props = json_decode(html_entity_decode(Str::betweenFirst($modal($id)->html(), 'data-props="', '"')), true);
+            $this->assertFalse($props['canGenerate'], $role);
+            $this->assertSame([], $props['programs'], $role);
+            $this->assertSame($forbidden, $modal($id)->call('pratinjau', $this->if, $this->ts)->effects['returns'][0], $role);
+            $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->ts.'&sebagai='.$id)->assertStatus(403);
+            $this->get('/modul-c/laporan-dikti/pdf?prodi='.$this->if.'&tahun_akademik='.$this->ts.'&sebagai='.$id)->assertStatus(403);
+        }
+
+        // Halaman user tanpa identitas bukan admin; halaman admin boleh.
+        $this->assertSame($forbidden, $modal(null)->call('pratinjau', $this->if, $this->ts)->effects['returns'][0]);
+        $this->assertTrue($modal(null, 'admin')->call('pratinjau', $this->if, $this->ts)->effects['returns'][0]['ok']);
+        $this->assertSame(0, DB::table('export_logs')->count());
     }
 
     public function test_pratinjau_dan_batas_peran(): void

@@ -176,6 +176,83 @@ class AmiAnalysisService
     }
 
     /**
+     * Tab "Naskah Carry-over" (US-3.1): status tiap naskah entitas pada satu TS.
+     * Aturan sama dengan AmiCalculationService (naskah "ditolak" tidak dihitung):
+     *   BARU         aktif di TS dan dimulai di dalam TS
+     *   TERBAWA      aktif di TS tetapi dimulai sebelum TS (carry-over otomatis)
+     *   KEDALUWARSA  aktif di TS-1 tetapi sudah berakhir sebelum TS dimulai
+     * sourceAcademicYear = tahun akademik tempat naskah mulai tercatat.
+     *
+     * @return array{academicYear: array{id: int, name: string}, previousAcademicYear: array{id: int, name: string}|null, documents: list<array<string, mixed>>}|null
+     */
+    public function carryover(string $entity, int $academicYearId): ?array
+    {
+        $years = DB::table('academic_years')->orderBy('start_date')->get(['id', 'name', 'start_date', 'end_date']);
+        $year = $years->firstWhere('id', $academicYearId);
+        if ($year === null) {
+            return null;
+        }
+
+        $start = $year->start_date;
+        $previous = $years->filter(fn ($item) => $item->end_date < $start)->last();
+        $prevStart = date('Y-m-d', strtotime($start.' -1 year'));
+        $yearOf = function (string $date) use ($years): ?array {
+            $found = $years->first(fn ($item) => $item->start_date <= $date && $item->end_date >= $date);
+
+            return $found !== null ? ['id' => (int) $found->id, 'name' => $found->name] : null;
+        };
+        $sources = DB::table('document_year_carryovers')->where('academic_year_id', $academicYearId)
+            ->whereNotNull('source_year_id')->pluck('source_year_id', 'naskah_id');
+
+        $documents = DB::table('naskah as n')
+            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->when($entity !== self::INSTITUSI, fn ($query) => $query->whereExists(fn ($exists) => $exists->from('naskah_prodi as np')
+                ->whereColumn('np.naskah_id', 'n.naskah_id')->where('np.prodi_id', $entity)))
+            ->whereRaw("LOWER(COALESCE(n.status_validasi, '')) <> 'ditolak'")
+            ->where('n.tgl_mulai', '<=', $year->end_date)
+            ->where(fn ($query) => $query->where('n.is_tanpa_batas_waktu', true)->orWhereNull('n.tgl_berakhir')->orWhere('n.tgl_berakhir', '>=', $prevStart))
+            ->orderBy('n.tgl_mulai')->orderBy('n.naskah_id')
+            ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'm.nama'])
+            ->map(function ($row) use ($start, $prevStart, $yearOf, $years, $sources) {
+                $begin = substr((string) $row->tgl_mulai, 0, 10);
+                $end = $row->tgl_berakhir !== null ? substr((string) $row->tgl_berakhir, 0, 10) : null;
+                $activeInTs = $row->is_tanpa_batas_waktu || $end === null || $end >= $start;
+
+                if ($activeInTs) {
+                    $status = $begin >= $start ? 'BARU' : 'TERBAWA';
+                } elseif ($begin < $start && $end >= $prevStart) {
+                    $status = 'KEDALUWARSA';
+                } else {
+                    return null;
+                }
+
+                $source = $sources->has($row->naskah_id) ? $years->firstWhere('id', $sources[$row->naskah_id]) : null;
+
+                return [
+                    'id' => (int) $row->naskah_id,
+                    'type' => $row->jenis,
+                    'title' => $row->judul,
+                    'partner' => $row->nama,
+                    'startDate' => $begin,
+                    'endDate' => $end,
+                    'unlimited' => (bool) $row->is_tanpa_batas_waktu,
+                    'sourceAcademicYear' => $source !== null ? ['id' => (int) $source->id, 'name' => $source->name] : $yearOf($begin),
+                    'status' => $status,
+                ];
+            })
+            ->filter()
+            ->sortBy(fn ($doc) => [array_search($doc['status'], ['TERBAWA', 'BARU', 'KEDALUWARSA'], true), $doc['startDate'], $doc['id']])
+            ->values()
+            ->all();
+
+        return [
+            'academicYear' => ['id' => (int) $year->id, 'name' => $year->name],
+            'previousAcademicYear' => $previous !== null ? ['id' => (int) $previous->id, 'name' => $previous->name] : null,
+            'documents' => $documents,
+        ];
+    }
+
+    /**
      * S5-04: tautkan bukti kegiatan (entri manfaat + link/PDF) ke setiap naskah di drawer.
      * Bukti ditempatkan di naskah IA, jadi naskah induk (mis. MoU) ikut menampilkan bukti
      * dari IA turunannya.
@@ -194,7 +271,7 @@ class AmiAnalysisService
             ->whereIn('parent_id', $ids)
             ->whereIn('jenis', BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES)
             ->whereRaw("LOWER(COALESCE(status_validasi, '')) <> 'ditolak'")
-            ->get(['naskah_id', 'parent_id', 'judul'])
+            ->get(['naskah_id', 'parent_id', 'judul', 'jenis'])
             ->keyBy('naskah_id');
 
         $benefits = app(BenefitEvidenceService::class);
@@ -205,11 +282,12 @@ class AmiAnalysisService
             ->groupBy('naskah_id');
 
         return array_map(function (array $document) use ($children, $entries, $benefits) {
+            // naskahId/naskahType/naskahTitle = naskah tempat bukti dicatat (naskah itu sendiri atau IA turunannya).
             $activities = $entries->get($document['id'], collect())
-                ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahTitle' => $document['title']]);
+                ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahId' => $document['id'], 'naskahType' => $document['type'], 'naskahTitle' => $document['title']]);
             foreach ($children->where('parent_id', $document['id']) as $child) {
                 $activities = $activities->concat($entries->get($child->naskah_id, collect())
-                    ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahTitle' => $child->judul]));
+                    ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahId' => (int) $child->naskah_id, 'naskahType' => $child->jenis, 'naskahTitle' => $child->judul]));
             }
 
             return [...$document, 'activities' => $activities->sortByDesc('date')->values()->all()];

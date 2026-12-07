@@ -5,6 +5,7 @@ namespace App\Livewire\Ksdas\ModulC;
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Services\ModulC\AmiAnalysisService;
 use App\Services\ModulC\AmiCalculationService;
+use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
@@ -23,11 +24,17 @@ use Throwable;
  *   trend     : [{ academicYear, values: { 'IND-1': angka | null, ... }, achieved | null }]  null = tampil "-"
  *   message   : pesan bila pengguna tidak boleh melihat data
  *   exportUrl : alamat ekspor Excel AMI (route modul-c.ekspor.ami); tidak dikirim saat tabel AMI belum ada (FE = data contoh)
+ *   canViewCapaian : true hanya untuk Admin. Bila false, detail = null & trend = [] (data capaian tidak dikirim)
+ *   carryover : tab Naskah Carry-over { academicYear, previousAcademicYear, documents[{ ..., status }] }
+ *               (kontrak resources/js/lib/modul-c/carryover.js); dikirim untuk semua peran yang membuka halaman
  *
  * Aksi:
- *   wire().call('muat', entity, academicYearId)        -> { ok, selected, detail, trend }
- *   wire().call('bukti', kodeIndikator, entity, tahunId) -> { ok, indicator, source, documents[] }  (drawer)
- *     documents[].activities: bukti kegiatan naskah itu + IA turunannya (S5-04), bentuk entri bukti manfaat + naskahTitle
+ *   wire().call('muat', entity, academicYearId)        -> { ok, selected, detail, trend, carryover }   Admin saja
+ *   wire().call('bukti', kodeIndikator, entity, tahunId) -> { ok, indicator, source, documents[] }    Admin saja (drawer)
+ *     documents[].activities: bukti kegiatan naskah itu + IA turunannya (S5-04), bentuk entri bukti manfaat
+ *     + naskahId, naskahType (jenis naskah sumber), naskahTitle
+ *   wire().call('muatCarryover', entity, academicYearId) -> { ok, selected, carryover }               semua peran
+ *   Ditolak karena peran: { ok: false, status: 403, message }
  *
  * Batas per peran (ProdiScope): admin/wr = institusi + semua prodi, dekan = prodi fakultasnya,
  * kaprodi/dosen = prodinya. Entitas di luar batas ditolak.
@@ -62,6 +69,8 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
         $message = app(ProdiScope::class)->message($this->actingUserId);
         $entities = $message === null ? $this->entities() : [];
         $selected = ['entity' => $entities[0]['id'] ?? null, 'academicYearId' => app(AmiCalculationService::class)->currentAcademicYearId()];
+        $ready = $selected['entity'] !== null && $selected['academicYearId'] !== null;
+        $canView = $this->canViewCapaian();
 
         return [
             ...$props,
@@ -69,8 +78,11 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
             'entities' => $entities,
             'academicYears' => $service->academicYears(),
             'selected' => $selected,
-            'detail' => $selected['entity'] !== null && $selected['academicYearId'] !== null ? $service->detail($selected['entity'], $selected['academicYearId']) : null,
-            'trend' => $selected['entity'] !== null ? $service->trend($selected['entity']) : [],
+            'canViewCapaian' => $canView,
+            // Data capaian hanya dikirim ke Admin.
+            'detail' => $canView && $ready ? $service->detail($selected['entity'], $selected['academicYearId']) : null,
+            'trend' => $canView && $selected['entity'] !== null ? $service->trend($selected['entity']) : [],
+            'carryover' => $ready ? $service->carryover($selected['entity'], $selected['academicYearId']) : null,
             'message' => $message,
             'exportUrl' => route('modul-c.ekspor.ami', [], false),
         ];
@@ -82,6 +94,9 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
     #[Renderless]
     public function muat(mixed $entity, mixed $academicYearId, AmiAnalysisService $service): array
     {
+        if (! $this->canViewCapaian()) {
+            return $this->forbidden();
+        }
         if ($error = $this->check($entity, $academicYearId, $service)) {
             return $error;
         }
@@ -91,6 +106,26 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
             'selected' => ['entity' => $entity, 'academicYearId' => (int) $academicYearId],
             'detail' => $service->detail($entity, (int) $academicYearId),
             'trend' => $service->trend($entity),
+            'carryover' => $service->carryover($entity, (int) $academicYearId),
+        ];
+    }
+
+    /**
+     * Tab Naskah Carry-over: boleh untuk semua peran yang membuka halaman (dalam batas prodinya).
+     *
+     * @return array<string, mixed>
+     */
+    #[Renderless]
+    public function muatCarryover(mixed $entity, mixed $academicYearId, AmiAnalysisService $service): array
+    {
+        if ($error = $this->check($entity, $academicYearId, $service)) {
+            return $error;
+        }
+
+        return [
+            'ok' => true,
+            'selected' => ['entity' => $entity, 'academicYearId' => (int) $academicYearId],
+            'carryover' => $service->carryover($entity, (int) $academicYearId),
         ];
     }
 
@@ -102,6 +137,9 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
     #[Renderless]
     public function bukti(mixed $code, mixed $entity, mixed $academicYearId, AmiAnalysisService $service): array
     {
+        if (! $this->canViewCapaian()) {
+            return $this->forbidden();
+        }
         if ($error = $this->check($entity, $academicYearId, $service)) {
             return $error;
         }
@@ -130,6 +168,19 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
         }
 
         return null;
+    }
+
+    private function canViewCapaian(): bool
+    {
+        return app(ModulCAccess::class)->canViewCapaian($this->actingUserId, $this->role);
+    }
+
+    /**
+     * @return array{ok: false, status: 403, message: string}
+     */
+    private function forbidden(): array
+    {
+        return ['ok' => false, 'status' => 403, 'message' => ModulCAccess::CAPAIAN_MESSAGE];
     }
 
     /**

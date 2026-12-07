@@ -5,6 +5,7 @@ namespace App\Livewire\Ksdas\ModulC;
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\DiktiReportGenerator;
+use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +21,17 @@ use Throwable;
  * Props React (kunci halaman: 'modul-c/dikti-report'):
  *   programs      : prodi yang boleh dipilih (batas peran ProdiScope)
  *   academicYears : [{ id, name }];  defaultAcademicYearId: tahun akademik berjalan
- *   downloadUrl   : GET /modul-c/laporan-dikti  (+ ?prodi=&tahun_akademik=[&sebagai=])
+ *   downloadUrl   : GET /modul-c/laporan-dikti  (+ ?prodi=&tahun_akademik=[&sebagai=])          Excel
+ *   pdfUrl        : GET /modul-c/laporan-dikti/pdf  (parameter sama)                          PDF
+ *   canGenerate   : true untuk Admin & Kaprodi (AC US-2.14); selain itu programs/history kosong
  *   history       : 10 ekspor laporan Dikti terakhir dari export_logs
  *   message       : pesan bila pengguna tidak boleh melihat data
  *
  * Aksi:
  *   wire().call('pratinjau', prodiId, academicYearId)
  *   -> { ok, report: { prodi, academicYear, period, sections[{ title, rows[], byTingkat }],
- *        missingFields[], isComplete }, downloadUrl }
+ *        progress: { filled, total, percent }, missingFields[], isComplete }, downloadUrl, pdfUrl }
+ *   Ditolak karena peran: { ok: false, status: 403, message }
  *   Isian kosong bernilai "Data belum lengkap" dan nama kolomnya ada di rows[].missing.
  * Pratinjau tidak dicatat; unduhan (downloadUrl) dicatat di export_logs & diarsipkan.
  */
@@ -58,14 +62,17 @@ class DiktiReportLivewire extends RoleScopedLivewire
         }
 
         $scope = app(ProdiScope::class);
-        $message = $scope->message($this->actingUserId);
+        $canGenerate = app(ModulCAccess::class)->canGenerateDikti($this->actingUserId, $this->role);
+        $message = $scope->message($this->actingUserId) ?? ($canGenerate ? null : ModulCAccess::DIKTI_MESSAGE);
 
         return [
             ...$props,
             'programs' => $message === null ? app(NaskahAnalyticsService::class)->programs($scope->allowedProgramIds($this->actingUserId)) : [],
             'academicYears' => DB::table('academic_years')->orderByDesc('start_date')->get(['id', 'name'])->map(fn ($y) => ['id' => (int) $y->id, 'name' => $y->name])->all(),
             'defaultAcademicYearId' => app(AmiCalculationService::class)->currentAcademicYearId(),
+            'canGenerate' => $canGenerate,
             'downloadUrl' => route('modul-c.laporan.dikti', array_filter(['sebagai' => $this->actingUserId]), false),
+            'pdfUrl' => route('modul-c.laporan.dikti.pdf', array_filter(['sebagai' => $this->actingUserId]), false),
             'history' => $message === null ? $this->history() : [],
             'message' => $message,
         ];
@@ -77,6 +84,10 @@ class DiktiReportLivewire extends RoleScopedLivewire
     #[Renderless]
     public function pratinjau(mixed $prodiId, mixed $academicYearId, DiktiReportGenerator $generator): array
     {
+        if (! app(ModulCAccess::class)->canGenerateDikti($this->actingUserId, $this->role)) {
+            return ['ok' => false, 'status' => 403, 'message' => ModulCAccess::DIKTI_MESSAGE];
+        }
+
         $scope = app(ProdiScope::class);
         if ($message = $scope->message($this->actingUserId)) {
             return ['ok' => false, 'message' => $message];
@@ -96,11 +107,12 @@ class DiktiReportLivewire extends RoleScopedLivewire
         return [
             'ok' => true,
             'report' => $generator->build($prodiId, (int) $academicYearId),
-            'downloadUrl' => route('modul-c.laporan.dikti', array_filter([
+            'downloadUrl' => route('modul-c.laporan.dikti', $query = array_filter([
                 'prodi' => $prodiId,
                 'tahun_akademik' => (int) $academicYearId,
                 'sebagai' => $this->actingUserId,
             ]), false),
+            'pdfUrl' => route('modul-c.laporan.dikti.pdf', $query, false),
         ];
     }
 

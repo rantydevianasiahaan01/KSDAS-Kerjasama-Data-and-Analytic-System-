@@ -82,14 +82,14 @@ class ModulCAccessTest extends TestCase
 
     public function test_halaman_analisis_ami_hanya_baca(): void
     {
-        // Komponen analisis tidak punya aksi yang menulis data: hanya muat & bukti.
+        // Komponen analisis tidak punya aksi yang menulis data: hanya muat, bukti & muatCarryover.
         $actions = array_map(fn (ReflectionMethod $method) => $method->getName(), array_filter(
             (new ReflectionClass(AmiAnalysisLivewire::class))->getMethods(ReflectionMethod::IS_PUBLIC),
             fn (ReflectionMethod $method) => $method->class === AmiAnalysisLivewire::class,
         ));
-        $this->assertEqualsCanonicalizing(['muat', 'bukti'], $actions);
+        $this->assertEqualsCanonicalizing(['muat', 'bukti', 'muatCarryover'], $actions);
 
-        $this->mountAs(AmiAnalysisLivewire::class, 'user')->call('muat', 'INSTITUSI', $this->year)
+        $this->mountAs(AmiAnalysisLivewire::class, 'admin')->call('muat', 'INSTITUSI', $this->year)
             ->assertReturned(fn ($result) => $result['ok'] === true);
     }
 

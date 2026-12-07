@@ -190,6 +190,54 @@ class AmiAnalysisTest extends TestCase
         $activity = $documents['MoU Univ B']['activities'][0];
         $this->assertSame(['RISET', 'Riset bersama', 'IA Riset Univ B', 'https://example.com/riset.pdf', true],
             [$activity['type'], $activity['description'], $activity['naskahTitle'], $activity['link'], $activity['editable']]);
+        // Jenis naskah sumber dikirim BE, FE tidak perlu menebak "turunan = IA".
+        $this->assertSame([$ia, 'IA'], [$activity['naskahId'], $activity['naskahType']]);
+    }
+
+    public function test_capaian_hanya_untuk_admin(): void
+    {
+        $admin = $this->props($this->page());
+        $this->assertTrue($admin['canViewCapaian']);
+        $this->assertNotNull($admin['detail']);
+
+        foreach (['wr' => [], 'kaprodi' => ['prodi' => $this->if], 'dekan' => ['faculty' => DB::table('prodi')->where('id', $this->if)->value('faculty_id')]] as $role => $scope) {
+            $userId = $this->user($role, ...$scope);
+            $props = $this->props($this->page($userId));
+            $this->assertFalse($props['canViewCapaian'], $role);
+            $this->assertNull($props['detail'], $role);   // data capaian tidak terkirim
+            $this->assertSame([], $props['trend'], $role);
+            $this->assertNotNull($props['carryover'], $role);   // tab carry-over tetap ada
+
+            $entity = $props['entities'][0]['id'];
+            $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin.'];
+            $this->assertSame($forbidden, $this->invoke($this->page($userId), 'muat', $entity, $this->y2526), $role);
+            $this->assertSame($forbidden, $this->invoke($this->page($userId), 'bukti', 'IND-6', $entity, $this->y2526), $role);
+            $this->get('/modul-c/ekspor/ami?sebagai='.$userId)->assertStatus(403);
+        }
+    }
+
+    public function test_carryover_baru_terbawa_dan_kedaluwarsa(): void
+    {
+        $a = (int) DB::table('mitra')->where('nama', 'PT A')->value('mitra_id');
+        $this->naskah('PKS', 'PKS Selesai 2025', $a, '2024-10-01', '2025-06-30', [$this->if]);
+        $this->naskah('PKS', 'PKS Ditolak', $a, '2025-09-01', '2026-09-01', [$this->if]);
+        DB::table('naskah')->where('judul', 'PKS Ditolak')->update(['status_validasi' => 'ditolak']);
+
+        $carryover = $this->invoke($this->page(), 'muatCarryover', $this->if, $this->y2526)['carryover'];
+
+        $this->assertSame(['id' => $this->y2526, 'name' => '2025/2026'], $carryover['academicYear']);
+        $this->assertSame(['id' => $this->y2425, 'name' => '2024/2025'], $carryover['previousAcademicYear']);
+        $this->assertSame([
+            ['MoU PT A', 'TERBAWA', '2024/2025'],
+            ['PKS PT A', 'BARU', '2025/2026'],
+            ['PKS Selesai 2025', 'KEDALUWARSA', '2024/2025'],
+        ], array_map(fn ($doc) => [$doc['title'], $doc['status'], $doc['sourceAcademicYear']['name']], $carryover['documents']));
+        $this->assertSame(['type' => 'MoU', 'partner' => 'PT A', 'startDate' => '2024-09-01', 'endDate' => '2027-09-01', 'unlimited' => false],
+            array_intersect_key($carryover['documents'][0], array_flip(['type', 'partner', 'startDate', 'endDate', 'unlimited'])));
+
+        // Institusi = naskah unik semua prodi; muat() admin ikut mengirim carry-over.
+        $all = $this->invoke($this->page(), 'muat', 'INSTITUSI', $this->y2526)['carryover'];
+        $this->assertSame(4, count($all['documents']));
     }
 
     public function test_batas_peran_pada_entitas_dan_bukti(): void
@@ -199,14 +247,15 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame([$this->if], array_column($props['entities'], 'id'));
         $this->assertSame($this->if, $props['selected']['entity']);
 
+        // Batas prodi tetap berlaku pada tab carry-over (boleh untuk semua peran).
         $denied = ['ok' => false, 'message' => 'Anda tidak memiliki akses ke data ini.'];
-        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'muat', $this->si, $this->y2526));
-        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'muat', 'INSTITUSI', $this->y2526));
-        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'bukti', 'IND-6', 'INSTITUSI', $this->y2526));
+        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'muatCarryover', $this->si, $this->y2526));
+        $this->assertSame($denied, $this->invoke($this->page($kaprodi), 'muatCarryover', 'INSTITUSI', $this->y2526));
+        $this->assertTrue($this->invoke($this->page($kaprodi), 'muatCarryover', $this->if, $this->y2526)['ok']);
 
         $dekan = $this->user('dekan', faculty: DB::table('prodi')->where('id', $this->if)->value('faculty_id'));
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($this->props($this->page($dekan))['entities'], 'label'));
-        $this->assertSame($denied, $this->invoke($this->page($dekan), 'muat', $this->mr, $this->y2526));
+        $this->assertSame($denied, $this->invoke($this->page($dekan), 'muatCarryover', $this->mr, $this->y2526));
 
         $dosenTanpa = $this->user('dosen');
         $none = $this->props($this->page($dosenTanpa));

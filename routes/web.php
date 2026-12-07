@@ -46,6 +46,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
         Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
         Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
+        Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
     });
 
     Route::prefix('admin')->name('preview.admin.')->group(function () {

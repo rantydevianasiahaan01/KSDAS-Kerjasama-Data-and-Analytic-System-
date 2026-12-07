@@ -5,10 +5,13 @@ namespace App\Http\Controllers\ModulC;
 use App\Http\Controllers\Controller;
 use App\Services\ModulC\AmiService;
 use App\Services\ModulC\DiktiReportGenerator;
+use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\ModulCExcelBuilder;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
+use Dompdf\Dompdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -92,6 +95,8 @@ class ModulCExportController extends Controller
             'prodi' => ['nullable', 'uuid'],
         ]);
         $actor = $this->actor($request);
+        // Capaian AMI hanya untuk Admin (S5-04/US-3.5). Tanpa ?sebagai= = pratinjau admin.
+        abort_unless(app(ModulCAccess::class)->canViewCapaian($actor?->id, 'admin'), 403, ModulCAccess::CAPAIAN_MESSAGE);
 
         $allowed = $this->allowed($actor);
         $requested = isset($input['prodi']) ? [$input['prodi']] : [];
@@ -109,9 +114,38 @@ class ModulCExportController extends Controller
      * Laporan format akreditasi Dikti per prodi (S5-05): diunduh, diarsipkan di
      * accreditation_reports, dan dicatat di export_logs (LAPORAN_DIKTI).
      *
-     *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>
+     *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>       (Excel)
+     *   GET /modul-c/laporan-dikti/pdf?prodi=<uuid>&tahun_akademik=<id>   (PDF)
+     * Hanya Admin & Kaprodi (AC US-2.14); Kaprodi hanya prodinya sendiri.
      */
     public function laporanDikti(Request $request, DiktiReportGenerator $generator, ModulCExcelBuilder $builder): StreamedResponse
+    {
+        [$report, $name] = $this->diktiReport($request, $generator, 'xlsx');
+
+        return $this->download($builder->dikti($report), "{$name}.xlsx");
+    }
+
+    public function laporanDiktiPdf(Request $request, DiktiReportGenerator $generator): Response
+    {
+        [$report, $name] = $this->diktiReport($request, $generator, 'pdf');
+
+        $pdf = new Dompdf(['defaultFont' => 'DejaVu Sans']);
+        $pdf->loadHtml(view('modul-c.laporan-dikti-pdf', ['report' => $report])->render(), 'UTF-8');
+        $pdf->setPaper('A4', 'landscape');
+        $pdf->render();
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$name}.pdf\"",
+        ]);
+    }
+
+    /**
+     * Validasi, cek akses, susun laporan, arsipkan, dan catat log ekspor.
+     *
+     * @return array{0: array<string, mixed>, 1: string} laporan & nama berkas tanpa ekstensi
+     */
+    private function diktiReport(Request $request, DiktiReportGenerator $generator, string $format): array
     {
         $input = $this->validated($request, [
             'prodi' => ['required', 'uuid', Rule::exists('prodi', 'id')],
@@ -121,6 +155,7 @@ class ModulCExportController extends Controller
             'tahun_akademik.required' => 'Pilih tahun akademik.',
         ]);
         $actor = $this->actor($request);
+        abort_unless(app(ModulCAccess::class)->canGenerateDikti($actor?->id, 'admin'), 403, ModulCAccess::DIKTI_MESSAGE);
 
         $allowed = $this->allowed($actor);
         abort_if($allowed !== null && ! in_array($input['prodi'], $allowed, true), 403, 'Anda tidak memiliki akses ke prodi ini.');
@@ -131,14 +166,13 @@ class ModulCExportController extends Controller
         $this->log($actor, 'LAPORAN_DIKTI', [
             'prodiId' => $input['prodi'],
             'academicYearId' => (int) $input['tahun_akademik'],
+            'format' => $format,
             'isComplete' => $report['isComplete'],
             'missing' => count($report['missingFields']),
             'reportId' => $archiveId,
         ], $rowCount);
 
-        $name = Str::slug(($report['prodi']['kode'] ?: $report['prodi']['name']).' '.$report['academicYear']['name']);
-
-        return $this->download($builder->dikti($report), "laporan-dikti-{$name}.xlsx");
+        return [$report, 'laporan-dikti-'.Str::slug(($report['prodi']['kode'] ?: $report['prodi']['name']).' '.$report['academicYear']['name'])];
     }
 
     public function amiTemplate(AmiService $ami, ModulCExcelBuilder $builder): StreamedResponse

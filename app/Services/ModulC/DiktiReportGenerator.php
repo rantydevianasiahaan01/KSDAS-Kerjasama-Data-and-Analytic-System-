@@ -22,9 +22,10 @@ class DiktiReportGenerator
     public const MISSING = 'Data belum lengkap';
 
     public const SECTIONS = [
-        'pendidikan' => 'Tabel 1-1 Kerja Sama Bidang Pendidikan',
-        'penelitian' => 'Tabel 1-2 Kerja Sama Bidang Penelitian',
-        'pengabdian' => 'Tabel 1-3 Kerja Sama Bidang Pengabdian kepada Masyarakat',
+        // Penomoran mengikuti layar Modul C (desain Figma "Tabel 1.a").
+        'pendidikan' => 'Tabel 1.a — Kerja Sama Pendidikan',
+        'penelitian' => 'Tabel 1.b — Kerja Sama Penelitian',
+        'pengabdian' => 'Tabel 1.c — Kerja Sama PkM',
         'belum_dikategorikan' => 'Kerja Sama Belum Dikategorikan Tridharma',
     ];
 
@@ -86,6 +87,7 @@ class DiktiReportGenerator
             'period' => ['start' => $start->toDateString(), 'end' => $end->toDateString(), 'label' => 'TS-2 s.d. TS ('.$this->yearLabel($start).' s.d. '.$year->name.')'],
             'sections' => $result,
             'documentCount' => count($documents),
+            'progress' => $this->progress($result, $missing),
             'missingFields' => $missing,
             'isComplete' => $documents !== [] && $missing === [],
             'generatedAt' => now()->toIso8601String(),
@@ -222,6 +224,28 @@ class DiktiReportGenerator
             ...array_map(fn ($value) => $value ?? self::MISSING, $values),
             'missing' => $missing,
         ];
+    }
+
+    /**
+     * Progres penyusunan: isian terisi dibanding seluruh isian (7 kolom per baris,
+     * ditambah kategori tridharma untuk baris yang belum dikategorikan).
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @param  list<array<string, mixed>>  $missing
+     * @return array{filled: int, total: int, percent: int}
+     */
+    private function progress(array $sections, array $missing): array
+    {
+        $total = 0;
+        foreach ($sections as $section) {
+            $total += count($section['rows']) * count(self::COLUMNS);
+            if ($section['key'] === 'belum_dikategorikan') {
+                $total += count($section['rows']);
+            }
+        }
+        $filled = $total - count($missing);
+
+        return ['filled' => $filled, 'total' => $total, 'percent' => $total > 0 ? (int) floor($filled / $total * 100) : 0];
     }
 
     private function duration(array $document): ?string

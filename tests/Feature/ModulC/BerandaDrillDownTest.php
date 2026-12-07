@@ -258,7 +258,9 @@ class BerandaDrillDownTest extends TestCase
         $this->assertEqualsCanonicalizing([$this->if, $this->si], json_decode(DB::table('export_logs')->value('filters'), true)['programIds']);
 
         $this->get('/modul-c/ekspor/naskah?sebagai='.$this->users['dosenTanpa'])->assertStatus(403);
-        $this->get('/modul-c/ekspor/ami?sebagai='.$this->users['dosen'])->assertOk();
+        // Ekspor capaian AMI hanya untuk Admin (S5-04 lanjutan).
+        $this->get('/modul-c/ekspor/ami?sebagai='.$this->users['dosen'])->assertStatus(403);
+        $this->get('/modul-c/ekspor/ami?prodi='.$this->si)->assertOk();
         $this->assertSame(1, DB::table('export_logs')->where('export_type', 'EXCEL_AMI')->value('row_count'));   // hanya SI tahun ini
     }
 }

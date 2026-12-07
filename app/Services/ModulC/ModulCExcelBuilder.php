@@ -137,6 +137,7 @@ class ModulCExcelBuilder
             ['Program Studi', trim(($report['prodi']['kode'] ? $report['prodi']['kode'].' — ' : '').$report['prodi']['name'])],
             ['Tahun Akademik (TS)', $report['academicYear']['name']],
             ['Periode', $report['period']['label']],
+            ['Kelengkapan', "{$report['progress']['percent']}% ({$report['progress']['filled']} dari {$report['progress']['total']} isian)"],
             ['Status', $report['isComplete'] ? 'Lengkap' : DiktiReportGenerator::MISSING.' ('.count($report['missingFields']).' isian)'],
             [],
         ];
