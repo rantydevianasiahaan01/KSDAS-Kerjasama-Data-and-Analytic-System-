@@ -18,14 +18,11 @@
             class="flex w-[480px] flex-col gap-6 rounded-dialog border border-border-soft bg-surface p-10"
             aria-labelledby="judul-masuk"
         >
-            <input type="hidden" wire:model="systemId" id="systemIdInput" />
-            <input type="hidden" wire:model="info" id="infoInput" />
-
             <div class="flex flex-col gap-2">
                 <h1 id="judul-masuk" class="text-[28px] leading-[35px] font-bold text-fg">
                     Masuk
                 </h1>
-                <p class="font-inter text-[14px] leading-5 text-fg-muted">Masuk menggunakan akun institusi Anda.</p>
+                <p class="font-inter text-[14px] leading-5 text-fg-muted">Masuk menggunakan akun SDI institusi atau akun Master Admin.</p>
             </div>
 
             @if (!empty($globalErrorMessage))
@@ -49,7 +46,7 @@
             <div class="flex flex-col gap-5">
                 <div class="flex flex-col gap-2">
                     <label for="login-username" class="font-inter text-[14px] leading-none text-fg-label">
-                        Username *
+                        NIM / Username Master Admin *
                     </label>
                     <input
                         id="login-username"
@@ -58,16 +55,10 @@
                         wire:model="username"
                         required
                         autocomplete="username"
-                        placeholder="Masukkan username atau NIDN"
+                        placeholder="Masukkan NIM (mis. 11S24039)"
                         class="h-[46px] w-full rounded-control border @error('username') border-danger @else border-border-input @enderror bg-surface px-[15px] font-inter text-[14px] text-fg-ink placeholder:text-fg-muted focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30"
                     />
                     @error('username')
-                        <p class="font-inter text-[12px] text-danger-text">{{ $message }}</p>
-                    @enderror
-                    @error('systemId')
-                        <p class="font-inter text-[12px] text-danger-text">{{ $message }}</p>
-                    @enderror
-                    @error('info')
                         <p class="font-inter text-[12px] text-danger-text">{{ $message }}</p>
                     @enderror
                 </div>
@@ -130,41 +121,10 @@
                     Masuk dengan akun SDI
                 </a>
             @endif
-
-            @if (!empty($demoAccounts))
-                {{-- Login dummy: hanya tampil bila config ksdas.demo_login aktif (APP_ENV=local). --}}
-                <section aria-labelledby="judul-demo" class="flex flex-col gap-3 rounded-control border border-dashed border-border-input bg-bg/60 px-4 py-3.5">
-                    <div>
-                        <h2 id="judul-demo" class="font-inter text-[13px] font-semibold text-fg">Akun Demo (data dummy)</h2>
-                        <p class="mt-1 font-inter text-[12px] leading-[18px] text-fg-muted">
-                            Ketik kredensial di atas atau klik tombol di bawah untuk masuk tanpa SSO.
-                        </p>
-                    </div>
-                    <ul class="flex flex-col gap-2">
-                        @foreach ($demoAccounts as $account)
-                            <li class="flex items-center justify-between gap-3">
-                                <span class="font-inter text-[12px] text-fg-body">
-                                    <strong class="text-fg">{{ $account['label'] }}</strong> &middot;
-                                    <code>{{ $account['username'] }}</code> / <code>{{ $account['password'] }}</code>
-                                </span>
-                                <button
-                                    type="button"
-                                    wire:click="demoLogin('{{ $account['username'] }}')"
-                                    wire:loading.attr="disabled"
-                                    class="inline-flex h-8 items-center rounded-control-sm border border-primary-border px-3 font-inter text-[12px] font-semibold text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link disabled:opacity-60"
-                                >
-                                    Masuk sebagai {{ $account['label'] }}
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endif
         </form>
     </main>
 </div>
 
 @section('others-js')
-    <script src="/assets/vendor/crypto-js-4.2.0/crypto-js.js"></script>
     <script src="/scripts/auth/login-livewire-v1.js"></script>
 @endsection

@@ -15,31 +15,12 @@ class KsdasDemoLoginTest extends TestCase
         config(['ksdas.demo_login' => true]);
     }
 
-    public function test_demo_credentials_log_in_without_sso(): void
-    {
-        Livewire::test(LoginLivewire::class)
-            ->set('username', 'admin')
-            ->set('password', 'admin123')
-            ->call('submit')
-            ->assertRedirect(route('app.beranda'));
-
-        $this->assertSame('admin', session('ksdas_demo_user'));
-    }
-
-    public function test_wrong_demo_password_falls_through_to_regular_validation(): void
-    {
-        Livewire::test(LoginLivewire::class)
-            ->set('username', 'admin')
-            ->set('password', 'salah')
-            ->call('submit')
-            ->assertHasErrors(['systemId', 'info']);
-
-        $this->assertNull(session('ksdas_demo_user'));
-    }
-
     public function test_one_click_demo_login_and_login_page_lists_accounts(): void
     {
-        $this->get('/auth/login')->assertSee('Akun Demo (data dummy)')->assertSee('admin123');
+        $this->get('/auth/login')
+            ->assertSee('Akun Demo (data dummy)')
+            ->assertSee('Masuk sebagai Admin')
+            ->assertSee('Masuk sebagai User');
 
         Livewire::test(LoginLivewire::class)
             ->call('demoLogin', 'user')
@@ -78,7 +59,7 @@ class KsdasDemoLoginTest extends TestCase
         $this->withSession(['ksdas_demo_user' => 'admin'])->get('/admin/hak-akses')->assertRedirect(route('auth.login'));
         $this->get('/auth/login')->assertDontSee('Akun Demo (data dummy)');
 
-        Livewire::test(LoginLivewire::class)->call('demoLogin', 'admin')->assertHasErrors('username');
+        Livewire::test(LoginLivewire::class)->call('demoLogin', 'admin')->assertHasErrors('demo');
     }
 
     public function test_logout_ends_demo_session(): void

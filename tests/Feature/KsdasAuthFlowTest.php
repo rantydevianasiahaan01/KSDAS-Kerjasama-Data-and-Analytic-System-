@@ -33,13 +33,20 @@ class KsdasAuthFlowTest extends TestCase
 
     public function test_auth_login_renders_blade_view_matching_ksdas_design(): void
     {
+        config([
+            'sdi.oidc_issuer' => 'https://sdi.test/api/openId',
+            'sdi.oidc_client_id' => 'client-abc',
+            'sdi.oidc_client_secret' => 'secret',
+        ]);
+
         $response = $this->get('/auth/login');
 
         $response->assertStatus(200)
             ->assertSee('Kerjasama Data Analytics System')
             ->assertSee('Biro Kerjasama Institut Teknologi Del')
-            ->assertSee('Masuk menggunakan akun institusi Anda.')
-            ->assertSee('Masukkan username atau NIDN')
+            ->assertSee('Masuk menggunakan akun SDI institusi atau akun Master Admin.')
+            ->assertSee('Masuk dengan akun SDI')
+            ->assertSee('Masukkan NIM (mis. 11S24039)')
             ->assertSee('Masukkan kata sandi')
             ->assertSee('login-livewire-v1.js');
     }

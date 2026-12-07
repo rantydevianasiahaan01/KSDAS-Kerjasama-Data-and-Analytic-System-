@@ -28,5 +28,7 @@ class DatabaseSeeder extends Seeder
 
             DB::table('roles')->insertOrIgnore($role);
         }
+
+        $this->call(MasterAdminSeeder::class);
     }
 }

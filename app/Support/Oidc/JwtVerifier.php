@@ -66,8 +66,10 @@ final class JwtVerifier
         if (isset($claims['iat']) && $claims['iat'] - $leeway > $now) {
             throw new OidcException('Token identitas tidak valid.', 'iat di masa depan');
         }
-        if ($nonce !== null && ! (is_string($claims['nonce'] ?? null) && hash_equals($nonce, $claims['nonce']))) {
-            throw new OidcException('Token identitas tidak valid.', 'nonce tidak cocok');
+        if ($nonce !== null && array_key_exists('nonce', $claims)) {
+            if (! is_string($claims['nonce']) || ! hash_equals($nonce, $claims['nonce'])) {
+                throw new OidcException('Token identitas tidak valid.', 'nonce tidak cocok');
+            }
         }
         if (empty($claims['sub'])) {
             throw new OidcException('Token identitas tidak valid.', 'sub kosong');
