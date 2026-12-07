@@ -8,6 +8,7 @@ import { Checkbox, CheckChip, DateInput, FormField, GroupField, RadioChip, Selec
 import NaskahIcon from './NaskahIcon';
 import RelasiNaskahPicker from './RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from './naskah-store';
+import { deleteNaskahFromApi, saveNaskahToApi } from '../../lib/modul-b-api';
 import { formatShortDate, STATUS_META, TYPE_META } from './naskah-utils';
 
 const TRI_DHARMA = [
@@ -96,16 +97,39 @@ function formatStamp(value) {
  * Simpan/Simpan sebagai draf/Hapus draf = SIMULASI di sessionStorage (naskah-store), lalu kembali ke Daftar
  * dengan toast (Figma 2001:2630, 2001:2892, 2001:3155).
  */
-export default function NaskahForm({ type, item, detail, draftInfo, allItems, options, relationCandidates, listHref }) {
+export default function NaskahForm({ type, item, detail, draftInfo, allItems, options, relationCandidates, listHref, useApi = false }) {
     const meta = TYPE_META[type];
     const isDraft = Boolean(item);
     const [form, setForm] = useState(() => initialForm(item, detail));
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
     const set = (patch) => setForm((current) => ({ ...current, ...patch }));
     const status = useMemo(() => completenessOf(form, meta.code, type), [form, meta.code, type]);
 
     const requiredError = (value) => (isDraft && !value ? 'Kolom wajib.' : null);
 
-    const submit = (asDraft) => {
+    const submit = async (asDraft) => {
+        if (submitting) return;
+        setSubmitError('');
+
+        if (useApi) {
+            setSubmitting(true);
+            try {
+                const created = await saveNaskahToApi({ type, item, form, options, relationCandidates, asDraft });
+                setFlash({
+                    kind: asDraft ? 'draft' : isDraft && item.isDraft ? 'fromDraft' : 'saved',
+                    id: created.kode_dokumen,
+                    title: created.judul ?? form.title.trim(),
+                    partner: created.mitra_nama ?? form.partnerName.trim(),
+                });
+                window.location.assign(listHref);
+            } catch (err) {
+                setSubmitError(err.message || 'Gagal menyimpan naskah.');
+                setSubmitting(false);
+            }
+            return;
+        }
+
         const id = item?.id ?? nextId(allItems);
         const children = [...(form.forwardPks ? form.pksIds : []), ...(form.forwardIa ? form.iaIds : [])]
             .map((childId) => relationCandidates.find((candidate) => candidate.id === childId))
@@ -146,7 +170,23 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
         window.location.assign(listHref);
     };
 
-    const removeDraft = () => {
+    const removeDraft = async () => {
+        if (submitting) return;
+        setSubmitError('');
+
+        if (useApi && item?.dbId) {
+            setSubmitting(true);
+            try {
+                await deleteNaskahFromApi(item.dbId);
+                setFlash({ kind: 'deleted', id: item.id, title: item.title, partner: item.partner.name });
+                window.location.assign(listHref);
+            } catch (err) {
+                setSubmitError(err.message || 'Gagal menghapus draf.');
+                setSubmitting(false);
+            }
+            return;
+        }
+
         deleteItem(type, item.id);
         setFlash({ kind: 'deleted', id: item.id, title: item.title, partner: item.partner.name });
         window.location.assign(listHref);
@@ -175,6 +215,12 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                         belum disimpan.{draftInfo ? ` Terakhir disimpan sebagai draf oleh ${draftInfo.by} ${formatStamp(draftInfo.at)}.` : ''}
                     </span>
                 </p>
+            ) : null}
+
+            {submitError ? (
+                <div role="alert" className="mt-3 rounded-control-sm border border-danger bg-danger-soft px-3 py-2 text-[12px] font-semibold text-danger-text">
+                    {submitError}
+                </div>
             ) : null}
 
             <form
@@ -371,16 +417,16 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                         <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                             Batal
                         </a>
-                        <button type="button" onClick={() => submit(true)} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                            Simpan sebagai draf
+                        <button type="button" disabled={submitting} onClick={() => submit(true)} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link disabled:opacity-60">
+                            {submitting ? 'Menyimpan…' : 'Simpan sebagai draf'}
                         </button>
                         <button
                             type="submit"
-                            disabled={!status.canSave}
+                            disabled={!status.canSave || submitting}
                             title={status.canSave ? undefined : status.note}
                             className="h-[34px] rounded-[7px] border border-primary bg-primary px-5 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-(--modul-b-disabled-fg) disabled:hover:brightness-100"
                         >
-                            Simpan
+                            {submitting ? 'Menyimpan…' : 'Simpan'}
                         </button>
                     </div>
                 </div>

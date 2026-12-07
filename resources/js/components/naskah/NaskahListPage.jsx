@@ -8,6 +8,7 @@ import NaskahActionsMenu from './NaskahActionsMenu';
 import SaveToast from './SaveToast';
 import StatusChipTabs from './StatusChipTabs';
 import { clearFlash, deleteItem, loadItems, peekFlash } from './naskah-store';
+import { deleteNaskahFromApi } from '../../lib/modul-b-api';
 import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from './naskah-utils';
 
 /**
@@ -68,12 +69,11 @@ function ToolbarButton({ primary, children, onClick }) {
  * Daftar naskah Admin (Figma 2001:6/2001:44 dan state-nya). Saat ini dipakai untuk MoU;
  * dirancang agar PKS/IA cukup memakai `type` lain (TASK § 7 Langkah 3.6–3.7).
  */
-export default function NaskahListPage({ type, items: initialItems, asOf, options, detailBase, backHref = '/admin/dashboard' }) {
-    const toast = useToast();
+export default function NaskahListPage({ type, items: initialItems, asOf, options, detailBase, backHref = '/admin/dashboard', useApi = false }) {
     const meta = TYPE_META[type];
     const [filterAnchor, setFilterAnchor] = useState(null);
-    // Data mock + perubahan sesi dari form Catat/Lanjutkan Draf (simulasi, naskah-store).
-    const [items, setItems] = useState(() => loadItems(type, initialItems));
+    // Ketika useApi = true, data diambil langsung dari PostgreSQL (via Livewire).
+    const [items, setItems] = useState(() => (useApi ? initialItems : loadItems(type, initialItems)));
     // Toast hasil simpan: dibaca saat render, dihapus dari sessionStorage di effect (aman untuk StrictMode).
     const [flash, setFlash] = useState(() => peekFlash());
     useEffect(() => clearFlash(), []);
@@ -122,7 +122,17 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const handlers = (item) => ({
         onNotYet: (what) => notYet(`${what} ${item.id}`),
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
-        onDelete: () => {
+        onDelete: async () => {
+            if (useApi && item.dbId) {
+                try {
+                    await deleteNaskahFromApi(item.dbId);
+                    setItems((list) => list.filter((row) => row.id !== item.id));
+                    toast.show(`${item.id} berhasil dihapus dari database.`);
+                } catch (err) {
+                    toast.show(err.message || `Gagal menghapus ${item.id}.`);
+                }
+                return;
+            }
             deleteItem(type, item.id);
             setItems((list) => list.filter((row) => row.id !== item.id));
             toast.show(`${item.id} dihapus (simulasi, data mock).`);

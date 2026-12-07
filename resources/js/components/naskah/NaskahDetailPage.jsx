@@ -290,7 +290,7 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                                 <button type="button" aria-label="Pratinjau PDF" title="Pratinjau PDF" onClick={() => notYet('Pratinjau PDF')} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
                                     <Icon name="eye" size={11} />
                                 </button>
-                                <button type="button" aria-label="Unduh PDF" title="Unduh PDF" onClick={() => notYet('Unduh PDF')} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
+                                <button type="button" aria-label="Unduh PDF" title="Unduh PDF" onClick={() => (detail.pdf.downloadUrl ? window.open(detail.pdf.downloadUrl, '_blank') : notYet('Unduh PDF'))} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
                                     <NaskahIcon name="download" size={12} />
                                 </button>
                             </div>
