@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Unduh Excel Modul C (S4-04).
  *
- *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025
+ *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active
  *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
  *   GET /modul-c/ami/template
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
@@ -40,6 +40,9 @@ class ModulCExportController extends Controller
             'prodi.*' => ['uuid'],
             'jenis' => ['nullable', 'string', Rule::in([self::ALL, ...NaskahAnalyticsService::TYPES])],
             'tahun' => ['nullable', 'string', 'regex:/^(Semua|(19|20)\d{2})$/'],
+            // Filter TA & status halaman Analisis (S4-05), agar isi file sama dengan layar.
+            'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
+            'status' => ['nullable', 'string', Rule::in([self::ALL, ...array_keys(NaskahAnalyticsService::STATUSES)])],
         ]);
         $actor = $this->actor($request);
 
@@ -49,23 +52,32 @@ class ModulCExportController extends Controller
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
         $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed($actor));
+        $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name', 'start_date', 'end_date']) : null;
+        $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
 
         $now = now();
         $documents = $analytics->documents();
-        $selected = $analytics->filter($documents, $filter);
-        $summary = $analytics->summarize($documents, $filter, $now);
+        // TA & status dipersempit dulu; sumbu "per tahun mulai" tetap memakai seluruh naskah.
+        $narrowed = $period === null && $status === null ? $documents : array_values(array_filter($documents, fn (array $document) => ($period === null || $analytics->inAcademicYear($document, (string) $period->start_date, (string) $period->end_date))
+            && ($status === null || $analytics->status($document, $now) === $status)));
+        $selected = $analytics->filter($narrowed, $filter);
+        $summary = $analytics->summarize($narrowed, $filter, $now, $documents);
 
         $programNames = $filter['programIds'] === []
             ? 'Semua prodi'
             : DB::table('prodi')->whereIn('id', $filter['programIds'])->orderBy('name')->pluck('name')->implode(', ');
         $filterLines = [
             ['Prodi', $programNames ?: '-'],
+            ['Tahun akademik', $period !== null ? 'TA '.$period->name : 'Semua periode'],
             ['Jenis', $filter['type'] ?? self::ALL],
+            ['Status', $status !== null ? NaskahAnalyticsService::STATUSES[$status] : self::ALL],
             ['Tahun mulai', $filter['year'] !== null ? (string) $filter['year'] : self::ALL],
             ['Diunduh', $now->format('Y-m-d H:i')],
         ];
 
-        $this->log($actor, 'EXCEL_NASKAH', $filter, count($selected));
+        // Kunci TA & status hanya dicatat bila dipakai (bentuk log lama tetap sama).
+        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status], fn ($value) => $value !== null)];
+        $this->log($actor, 'EXCEL_NASKAH', $logFilters, count($selected));
 
         return $this->download(
             $builder->naskah($filterLines, $summary, $selected, fn (array $document) => $analytics->status($document, $now)),

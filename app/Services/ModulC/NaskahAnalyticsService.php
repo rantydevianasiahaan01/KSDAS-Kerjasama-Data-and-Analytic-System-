@@ -107,6 +107,17 @@ class NaskahAnalyticsService
             && ($filter['year'] === null || $this->startYear($document) === $filter['year'])));
     }
 
+    /**
+     * Naskah berlaku pada satu tahun akademik (filter TA halaman Analisis & ekspor, S4-05). Aturan sama dengan
+     * "naskah TS" di AmiCalculationService: tgl_mulai <= akhir TA dan (tanpa tanggal berakhir / tgl_berakhir >= awal TA).
+     * Tanggal berformat Y-m-d, jadi cukup dibandingkan sebagai teks.
+     */
+    public function inAcademicYear(array $document, string $start, string $end): bool
+    {
+        return $document['startDate'] <= substr($end, 0, 10)
+            && ($document['endDate'] === null || $document['endDate'] >= substr($start, 0, 10));
+    }
+
     /** Status saling lepas. Tanpa tanggal berakhir = tanpa batas waktu (aktif). */
     public function status(array $document, CarbonInterface $now): string
     {

@@ -142,6 +142,30 @@ class ExcelExportImportTest extends TestCase
         $this->assertEquals(['programIds' => [$this->if], 'type' => 'PKS', 'year' => 2025], $filters);
     }
 
+    public function test_ekspor_naskah_mengikuti_filter_tahun_akademik_dan_status(): void
+    {
+        // TA lama: hanya MoU (mulai 2024-01-10, tanpa batas) yang berlaku pada 2023/2024.
+        $lama = DB::table('academic_years')->insertGetId(['name' => '2023/2024', 'start_date' => '2023-08-01', 'end_date' => '2024-07-31']);
+        $list = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?tahun_akademik='.$lama)), 'Daftar Naskah');
+        $this->assertSame(['MoU bersama'], array_column(array_slice($list, 1), 3));
+        DB::table('export_logs')->delete();
+
+        // TA 2025/2026: ketiga naskah beririsan; status Kedaluwarsa menyisakan IA (berakhir 2025-12-31).
+        $workbook = $this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['tahun_akademik' => $this->tahun, 'status' => 'expired'])));
+        $this->assertSame(['IA sistem informasi'], array_column(array_slice($this->rows($workbook, 'Daftar Naskah'), 1), 3));
+        $summary = array_map(fn ($row) => array_slice($row, 0, 2), $this->rows($workbook, 'Ringkasan'));
+        $this->assertContains(['Tahun akademik', 'TA 2025/2026'], $summary);
+        $this->assertContains(['Status', 'Kedaluwarsa'], $summary);
+        $this->assertContains(['Total naskah', 1], $summary);
+
+        $filters = json_decode(DB::table('export_logs')->sole()->filters, true);
+        $this->assertSame($this->tahun, $filters['academicYearId']);
+        $this->assertSame('expired', $filters['status']);
+
+        $this->get('/modul-c/ekspor/naskah?status=draft')->assertStatus(422);
+        $this->get('/modul-c/ekspor/naskah?tahun_akademik=9999')->assertStatus(422);
+    }
+
     public function test_teks_berawalan_sama_dengan_tidak_menjadi_rumus(): void
     {
         $sheet = $this->workbook($this->get('/modul-c/ekspor/naskah?jenis=IA'))->getSheetByName('Daftar Naskah');
