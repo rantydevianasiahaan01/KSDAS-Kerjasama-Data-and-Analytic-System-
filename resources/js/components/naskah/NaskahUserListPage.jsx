@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import Icon from '../icons/Icon';
+import BackLink from './BackLink';
 import { useToast } from '../ui/Toast';
 import ActiveFilterBar, { describeFilters } from './ActiveFilterBar';
 import FilterPanel from './FilterPanel';
 import NaskahActionsMenu from './NaskahActionsMenu';
-import DiscrepancyReportPanel from './DiscrepancyReportPanel';
 import NaskahViewDrawer from './NaskahViewDrawer';
 import StatusChipTabs from './StatusChipTabs';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from './naskah-utils';
@@ -42,9 +42,10 @@ const longDate = (value) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', m
  * Draft tidak ditampilkan. Aturan unduh = perilaku UI simulasi; aturan bisnis belum diketahui.
  */
 /**
- * `parents`: naskah induk (MoU) untuk kolom/baris Induk PKS. `discrepancyKinds`: pilihan panel Komentar (PKS, peran `canReport`).
+ * `parents`: naskah induk (MoU) untuk kolom/baris Induk PKS.
+ * Panel Komentar Ketidaksesuaian dihapus: tidak ada lagi di Figma KSDAS (150:16110 dst.).
  */
-export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [], discrepancyKinds = [] }) {
+export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [], backHref = '/dashboard' }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     const [query, setQuery] = useState('');
@@ -108,7 +109,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         if (role.download !== 'none') {
             actions.push({
                 key: 'download',
-                label: 'Unduh PDF',
+                label: 'Unduh Berkas', // Figma KSDAS 150:13976 (dulu "Unduh PDF")
                 icon: 'n:download',
                 dividerBefore: true,
                 disabled: !info.allowed,
@@ -123,8 +124,13 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
 
     return (
         <div className="font-inter">
-            <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
-            <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
+            <div className="flex items-start gap-2">
+                <BackLink href={backHref} label="Kembali ke Beranda" className="mt-px" />
+                <div className="min-w-0">
+                    <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
+                    <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
+                </div>
+            </div>
 
             {role.access ? (
                 <div role="note" className="mt-4 rounded-control-sm border border-(--modul-b-banner-border) bg-(--modul-b-banner-bg) px-4 py-3 text-[11.5px] text-(--modul-b-banner-fg)">
@@ -298,14 +304,6 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                     </tbody>
                 </table>
             </section>
-
-            {type === 'pks' && role.canReport ? (
-                <DiscrepancyReportPanel
-                    documents={visible.map((item) => ({ id: item.id, title: item.title, partnerName: item.partner.name }))}
-                    kinds={discrepancyKinds}
-                    onSubmit={(report) => toast.show(`Komentar untuk ${report.documentId} terkirim ke Admin (simulasi Fase 1).`)}
-                />
-            ) : null}
 
             {filterOpen ? (
                 <FilterPanel

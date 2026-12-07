@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Icon from '../icons/Icon';
+import BackLink from './BackLink';
 import CompletenessCard from './CompletenessCard';
 import FakultasProdiPicker from './FakultasProdiPicker';
 import FileDropzone from './FileDropzone';
@@ -160,9 +161,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                 / {isDraft ? `${item.id} / Lanjutkan draf` : `Catat ${meta.code}`}
             </nav>
             <div className="mt-1 flex items-center gap-2">
-                <a href={listHref} aria-label={`Kembali ke Daftar ${meta.code}`} className="inline-flex size-7 items-center justify-center rounded-control-sm text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                    <Icon name="chevronBack" size={14} />
-                </a>
+                <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                 <h1 className="text-[25px] leading-[30px] font-bold text-fg">{isDraft ? `Lanjutkan Draf ${meta.code}` : `Catat ${meta.code}`}</h1>
             </div>
 

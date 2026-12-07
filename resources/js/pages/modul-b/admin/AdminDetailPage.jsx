@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahDetailPage from '../../../components/naskah/NaskahDetailPage';
 import { loadDetails, loadItems, loadParents } from '../../../components/naskah/naskah-store';
 
@@ -12,7 +13,7 @@ export default function AdminDetailPage({ type, layout, id, items, details, asOf
     const allDetails = loadDetails(type, details);
 
     return (
-        <AppLayout role="admin" user={layout.user} notifications={layout.notifications}>
+        <AppLayout sidebar="modul-b" role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             <NaskahDetailPage type={type} item={item} detail={allDetails[id] ?? null} asOf={asOf} options={options} listHref={`/admin/${type}`} parents={loadParents(parents)} />
         </AppLayout>
     );

@@ -47,6 +47,37 @@
 - **Semua frame naskah di Figma Modul B (MoU, PKS, IA; Admin dan User) sudah diimplementasikan.** Sisa: layar yang belum didesain (K-3, I-15/K-18), pengecekan ukuran layar 1280–2560px, 2 PNG yang belum ada (K-19).
 - Ikon hamburger header bersama diperbaiki 3 Des 2026 (`components/icons/icon-paths.js`, viewBox `menu` 0 0 27.65 24): dulu garis ke-3 terpotong. Ini perubahan file bersama — beri tahu kelompok lain saat merge.
 
+## 2b. Pengecekan ukuran layar (3 Des 2026)
+Otomatis lewat Chrome DevTools Protocol: 10 halaman (`/admin/mou`, `/admin/mou/Doc-53`, `/admin/mou/catat`, `/admin/mou/impor` langkah preview, `/mou`, `/admin/pks`, `/admin/pks/Doc-16`, `/pks`, `/admin/ia`, `/admin/ia/Doc-136`) × 6 ukuran (1280×720, 1366×768, 1440×900, 1536×864, 1920×1080, 2560×1440).
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Scroll horizontal di level halaman | 0 dari 60 |
+| Elemen keluar dari area konten | 0 dari 60 |
+| Tabel lebih lebar dari kartunya | 0 dari 60 |
+| Panel filter di layar 720/768px | Muat; isi panel discroll, tombol Terapkan tetap terlihat |
+| Drawer Lihat di layar 720/768px | Muat; footer Tutup/Unduh tetap terlihat |
+| Lebar area konten | 968px (1280) s.d. 1440px (≥ 1920, batas maksimum) |
+
+Catatan: di 2560px area konten berhenti di 1440px rata kiri (perilaku `AppLayout` bersama dan aturan TASK § 6.4), sehingga ada ruang kosong ±800px di kanan dan ikon header ikut berhenti di 1440px. Berlaku untuk semua modul; perubahan perlu disepakati bersama kelompok lain.
+
+## 2c. Tombol kembali (3 Des 2026, I-24)
+Semua 24 halaman naskah (3 jenis × Daftar Admin, Detail, Catat, Lanjutkan Draf, Impor, Daftar User untuk 3 peran) kini punya "‹" di kiri judul (`BackLink`, ikon 18px), diuji lewat CDP: tujuan benar dan HTTP 200. Daftar → Beranda sesuai peran; halaman lain → Daftar jenisnya.
+
+## 2d. Penyesuaian ke Figma baru (7 Des 2026, file KSDAS halaman MODUL B `118:32361`)
+- **Sidebar baru khusus Modul B.** `AppLayout sidebar="modul-b"` memakai `config/navigation-modul-b.js` dengan lebar 260px dan urutan Beranda, Naskah Kerja Sama, Analisis & Mutu, Informasi & Dokumen, Administrasi (admin). Halaman modul lain tetap memakai `navigation.js` lama.
+- **Hanya MoU/PKS/IA yang berupa tautan.** Menu lain hanya ditampilkan namanya, tanpa tautan dan tanpa halaman.
+- **Teks Figma "Adminsitrasi" ditampilkan sebagai "Administrasi".**
+- **Ikon baru:** `public/images/ksdas/nav-home.png` (Beranda) dan `nav-panduan.png` (Panduan & SOP).
+- **Header Modul B** kini berisi nama, keterangan, dan avatar inisial: Admin / Admin Kerja Sama / AD, Dekan FITE / Fakultas Informatika dan Teknik Elektro / DK, Rektor / Semua fakultas / RK, Akreditator / Akses s.d. 20 Januari 2027 / AK. Varian ini muncul hanya bila `user.initials` ada; datanya dari `mocks/modul-b/peran.js` (`adminProfile`).
+- **Panel Komentar Ketidaksesuaian di daftar PKS User dihapus** karena tidak ada lagi di Figma. `DiscrepancyReportPanel.jsx` masih ada di repo, tetapi tidak dipakai.
+- **Menu aksi ⋮ di daftar Admin (MoU, PKS, IA)** mengikuti pembaruan desain dari screenshot tim, yang diterima saat Figma MCP tidak tersambung:
+  - Menu ringkas selebar 200px, isinya hanya **Edit** dan **Hapus** (merah), sama untuk semua status. Di kode memakai `NaskahActionsMenu size="sm"`.
+  - **Edit** pada Draf membuka Lanjutkan draf. Untuk status lain halaman edit belum ada, jadi hanya muncul toast.
+  - **Hapus** aktif untuk semua status, dengan data mock.
+  - Lihat detail tidak ada lagi di menu. Detail dibuka dengan mengklik judul naskah di baris.
+  - Menu PKS 300px versi sebelumnya, yang berisi Manfaat nyata, sudah diganti dan masih bisa diambil dari git.
+
 ## 3. ⚠️ Pekerjaan yang belum selesai
 1. **Dua frame belum punya PNG:** `2001:866` (MoU aksi Nonaktif) dan `2001:2892` (MoU Setelah Simpan Draf). Nama keduanya hanya beda huruf besar/kecil dengan `2001:5400` dan `2001:3155`, jadi saat ekstrak di Windows file-nya tertimpa. Ekspor ulang satu per satu dengan nama berbeda.
 2. **Frame baru tanpa node ID:** `docs/modul-b/figma/_export/User PKS Daftar Dekan_x-1.png` berisi daftar PKS Dekan dengan panel *Notification* terbuka. Frame ini tidak ada di metadata 11:04. Minta node ID-nya (klik kanan frame → *Copy link*), lalu simpan sebagai `docs/modul-b/figma/screens/<nodeId>.png`.

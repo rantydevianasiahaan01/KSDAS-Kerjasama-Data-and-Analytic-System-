@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState } from 'react';
 import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import Icon from '../icons/Icon';
+import BackLink from './BackLink';
 import { useToast } from '../ui/Toast';
 import NaskahIcon from './NaskahIcon';
 import { nextId, saveItem, setFlash } from './naskah-store';
@@ -487,9 +487,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
                 / Impor Excel
             </nav>
             <div className="mt-1 flex items-center gap-2">
-                <a href={listHref} aria-label={`Kembali ke Daftar ${meta.code}`} className="inline-flex size-7 items-center justify-center rounded-control-sm text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                    <Icon name="chevronBack" size={14} />
-                </a>
+                <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                 <h1 className="text-[25px] leading-[30px] font-bold text-fg">Impor Excel {meta.code}</h1>
             </div>
             <Stepper current={confirm ? 3 : step} />

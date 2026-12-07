@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahImportPage from '../../../components/naskah/NaskahImportPage';
 import { loadItems } from '../../../components/naskah/naskah-store';
 
@@ -9,7 +10,7 @@ import { loadItems } from '../../../components/naskah/naskah-store';
  */
 export default function AdminImportPage({ type, layout, items, template, sampleRows, options }) {
     return (
-        <AppLayout role="admin" user={layout.user} notifications={layout.notifications}>
+        <AppLayout sidebar="modul-b" role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             <NaskahImportPage type={type} template={template} sampleRows={sampleRows} allItems={loadItems(type, items)} options={options} listHref={`/admin/${type}`} />
         </AppLayout>
     );

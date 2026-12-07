@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahListPage from '../../../components/naskah/NaskahListPage';
 
 /**
@@ -8,7 +9,7 @@ import NaskahListPage from '../../../components/naskah/NaskahListPage';
  */
 export default function AdminListPage({ type, layout, items, asOf, options }) {
     return (
-        <AppLayout role="admin" user={layout.user} notifications={layout.notifications}>
+        <AppLayout sidebar="modul-b" role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             <NaskahListPage type={type} items={items} asOf={asOf} options={options} detailBase={`/admin/${type}`} />
         </AppLayout>
     );
