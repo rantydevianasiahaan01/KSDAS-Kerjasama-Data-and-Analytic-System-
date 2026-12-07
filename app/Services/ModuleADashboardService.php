@@ -3,11 +3,37 @@
 namespace App\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class ModuleADashboardService
 {
+    private const CANONICAL_DOCUMENT_TYPES = [
+        'LoI' => 'Letter of Intent',
+        'MoU' => 'Memorandum of Understanding',
+        'MoA' => 'Memorandum of Agreement',
+        'PKS' => 'Perjanjian Kerja Sama',
+        'CA' => 'Collaboration Agreement',
+        'IA' => 'Implementation Agreement',
+    ];
+
+    private const INDONESIAN_SHORT_MONTHS = [
+        1 => 'Jan',
+        2 => 'Feb',
+        3 => 'Mar',
+        4 => 'Apr',
+        5 => 'Mei',
+        6 => 'Jun',
+        7 => 'Jul',
+        8 => 'Agu',
+        9 => 'Sep',
+        10 => 'Okt',
+        11 => 'Nov',
+        12 => 'Des',
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -16,55 +42,106 @@ class ModuleADashboardService
         $today = CarbonImmutable::today();
         $expiresSoon = $today->addDays(30);
         $documents = $this->documentsFor($userId, $isAdmin);
+        $spmi = $this->spmiSummary();
 
-        $active = (clone $documents)
-            ->where('status_validasi', 'valid')
-            ->whereDate('tgl_mulai', '<=', $today)
-            ->where(function ($query) use ($today) {
-                $query->whereNull('tgl_berakhir')->orWhereDate('tgl_berakhir', '>=', $today);
-            });
+        $activeAgreements = 0;
+        $expiredAgreements = 0;
+        $activePics = 0;
+        $expiringAgreements = 0;
+        $totalDocuments = 0;
+        $uploadedToday = 0;
+        $uploadedThisMonth = 0;
+        $pendingValidation = 0;
+        $rejectedDocuments = 0;
+        $validDocuments = 0;
 
-        $expired = (clone $documents)
-            ->where('status_validasi', 'valid')
-            ->whereDate('tgl_berakhir', '<', $today);
+        if ($documents !== null) {
+            $active = (clone $documents)
+                ->where('status_validasi', 'valid')
+                ->whereDate('tgl_mulai', '<=', $today)
+                ->where(function ($query) use ($today) {
+                    $query->whereNull('tgl_berakhir')->orWhereDate('tgl_berakhir', '>=', $today);
+                });
 
-        $expiring = (clone $documents)
-            ->where('status_validasi', 'valid')
-            ->whereBetween('tgl_berakhir', [$today->toDateString(), $expiresSoon->toDateString()]);
+            $expired = (clone $documents)
+                ->where('status_validasi', 'valid')
+                ->whereDate('tgl_berakhir', '<', $today);
+
+            $expiring = (clone $documents)
+                ->where('status_validasi', 'valid')
+                ->whereBetween('tgl_berakhir', [$today->toDateString(), $expiresSoon->toDateString()]);
+
+            $activeAgreements = (clone $active)->count();
+            $expiredAgreements = (clone $expired)->count();
+            $activePics = (clone $active)->whereNotNull('dibuat_oleh')->distinct('dibuat_oleh')->count('dibuat_oleh');
+            $expiringAgreements = (clone $expiring)->count();
+
+            $totalDocuments = (clone $documents)->count();
+            $uploadedToday = (clone $documents)
+                ->whereBetween('waktu_dibuat', [
+                    $today->startOfDay()->toDateTimeString(),
+                    $today->endOfDay()->toDateTimeString(),
+                ])
+                ->count();
+            $uploadedThisMonth = (clone $documents)
+                ->where('waktu_dibuat', '>=', $today->startOfMonth()->toDateTimeString())
+                ->count();
+            $pendingValidation = (clone $documents)->where('status_validasi', 'menunggu')->count();
+            $rejectedDocuments = (clone $documents)->where('status_validasi', 'ditolak')->count();
+            $validDocuments = (clone $documents)->where('status_validasi', 'valid')->count();
+        }
 
         $stats = [
-            'activeAgreements' => (clone $active)->count(),
-            'expiredAgreements' => (clone $expired)->count(),
-            'activePics' => (clone $active)->whereNotNull('dibuat_oleh')->distinct('dibuat_oleh')->count('dibuat_oleh'),
-            'expiringAgreements' => (clone $expiring)->count(),
+            'activeAgreements' => $activeAgreements,
+            'expiredAgreements' => $expiredAgreements,
+            'activePics' => $activePics,
+            'expiringAgreements' => $expiringAgreements,
+            'totalDocuments' => $totalDocuments,
+            'uploadedToday' => $uploadedToday,
+            'uploadedThisMonth' => $uploadedThisMonth,
+            'pendingValidation' => $pendingValidation,
+            'rejectedDocuments' => $rejectedDocuments,
+            'validDocuments' => $validDocuments,
+            'totalFiles' => $this->countUploadedFiles($userId, $isAdmin),
+            'totalPartners' => Schema::hasTable('mitra')
+                ? DB::table('mitra')->where('aktif', true)->count()
+                : 0,
+            'totalActivities' => Schema::hasTable('kegiatan')
+                ? DB::table('kegiatan')->where('aktif', true)->count()
+                : 0,
         ];
 
         if (! $isAdmin) {
-            $stats['amiAchievement'] = 0;
+            $stats['amiAchievement'] = $spmi['amiAchievement'];
         }
 
-        $reminders = (clone $documents)
-            ->join('mitra', 'mitra.mitra_id', '=', 'naskah.mitra_id')
-            ->leftJoin('users', 'users.id', '=', 'naskah.dibuat_oleh')
-            ->where('naskah.status_validasi', 'valid')
-            ->whereNotNull('naskah.tgl_berakhir')
-            ->whereDate('naskah.tgl_berakhir', '<=', $expiresSoon)
-            ->orderBy('naskah.tgl_berakhir')
-            ->limit(5)
-            ->get([
-                'naskah.naskah_id as id',
-                'naskah.judul',
-                'naskah.jenis',
-                'naskah.tgl_berakhir',
-                'users.email as pic_email',
-            ])
-            ->map(fn ($item) => [
-                'id' => $item->id,
-                'title' => trim($item->jenis.' '.$item->judul),
-                'endDate' => $item->tgl_berakhir,
-                'picName' => $item->pic_email ? explode('@', $item->pic_email)[0] : null,
-            ])
-            ->all();
+        $reminders = $this->upcomingReminders($documents, $expiresSoon);
+        $charts = $this->documentCharts($documents, $today, [
+            'valid' => $validDocuments,
+            'pending' => $pendingValidation,
+            'rejected' => $rejectedDocuments,
+        ]);
+
+        $countsByCode = collect($charts['documentsByType'])
+            ->mapWithKeys(fn (array $item) => [$item['code'] => $item['count']]);
+
+        $documentFlow = [
+            [
+                'code' => 'MoU',
+                'name' => self::CANONICAL_DOCUMENT_TYPES['MoU'],
+                'count' => (int) ($countsByCode->get('MoU', 0)),
+            ],
+            [
+                'code' => 'PKS',
+                'name' => self::CANONICAL_DOCUMENT_TYPES['PKS'],
+                'count' => (int) ($countsByCode->get('PKS', 0)),
+            ],
+            [
+                'code' => 'IA',
+                'name' => self::CANONICAL_DOCUMENT_TYPES['IA'],
+                'count' => (int) ($countsByCode->get('IA', 0)),
+            ],
+        ];
 
         $map = $this->partnerMap();
 
@@ -78,18 +155,13 @@ class ModuleADashboardService
                 'notifications' => $this->notificationsFor($userId),
             ],
             'stats' => $stats,
+            'charts' => $charts,
             'reminders' => $reminders,
             'remindersUpdatedAt' => now()->toIso8601String(),
-            'documentFlow' => (clone $documents)
-                ->whereNotNull('jenis')
-                ->select('jenis')
-                ->distinct()
-                ->orderBy('jenis')
-                ->pluck('jenis')
-                ->map(fn ($type) => ['code' => $type, 'name' => $type])
-                ->all(),
+            'documentFlow' => $documentFlow,
             'partnerRegions' => [],
             'partnerMap' => $map,
+            'spmi' => $spmi,
         ];
     }
 
@@ -98,24 +170,40 @@ class ModuleADashboardService
      */
     public function partnerMap(): array
     {
-        $today = now()->toDateString();
+        if (! Schema::hasTable('mitra')) {
+            return [
+                'tileUrl' => (string) config('sdi.osm_tile_url'),
+                'attribution' => (string) config('sdi.osm_attribution'),
+                'markers' => [],
+            ];
+        }
 
-        $markers = DB::table('mitra')
+        $today = now()->toDateString();
+        $hasNaskah = Schema::hasTable('naskah');
+
+        $query = DB::table('mitra')
             ->where('aktif', true)
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->select(['mitra_id', 'nama', 'alamat', 'negara', 'latitude', 'longitude'])
-            ->selectSub(
+            ->select(['mitra_id', 'nama', 'alamat', 'negara', 'latitude', 'longitude']);
+
+        if ($hasNaskah) {
+            $query->selectSub(
                 DB::table('naskah')
                     ->selectRaw('COUNT(*)')
                     ->whereColumn('naskah.mitra_id', 'mitra.mitra_id')
                     ->where('status_validasi', 'valid')
                     ->whereDate('tgl_mulai', '<=', $today)
-                    ->where(function ($query) use ($today) {
-                        $query->whereNull('tgl_berakhir')->orWhereDate('tgl_berakhir', '>=', $today);
+                    ->where(function ($subQuery) use ($today) {
+                        $subQuery->whereNull('tgl_berakhir')->orWhereDate('tgl_berakhir', '>=', $today);
                     }),
                 'active_agreements',
-            )
+            );
+        } else {
+            $query->selectRaw('0 as active_agreements');
+        }
+
+        $markers = $query
             ->orderBy('nama')
             ->get()
             ->map(fn ($mitra) => [
@@ -141,25 +229,42 @@ class ModuleADashboardService
      */
     public function auditEntries(): array
     {
+        if (! Schema::hasTable('audit_logs')) {
+            return [];
+        }
+
         $entityColumn = Schema::hasColumn('audit_logs', 'entity_name')
             ? 'audit_logs.entity_name'
             : 'audit_logs.entity_affected';
 
-        return DB::table('audit_logs')
-            ->leftJoin('users', 'users.id', '=', 'audit_logs.user_id')
-            ->leftJoin('roles', 'roles.id', '=', 'users.role_id')
+        $query = DB::table('audit_logs');
+        $hasUsers = Schema::hasTable('users');
+        $hasRoles = Schema::hasTable('roles');
+
+        if ($hasUsers) {
+            $query->leftJoin('users', 'users.id', '=', 'audit_logs.user_id');
+            if ($hasRoles && Schema::hasColumn('users', 'role_id')) {
+                $query->leftJoin('roles', 'roles.id', '=', 'users.role_id');
+            }
+        }
+
+        $selects = [
+            'audit_logs.id',
+            'audit_logs.created_at',
+            'audit_logs.ip_address',
+            'audit_logs.action',
+            DB::raw("{$entityColumn} as entity_name"),
+            'audit_logs.entity_id',
+        ];
+        $selects[] = $hasUsers ? 'users.email' : DB::raw('NULL as email');
+        $selects[] = ($hasUsers && $hasRoles && Schema::hasColumn('users', 'role_id'))
+            ? 'roles.name as role_name'
+            : DB::raw('NULL as role_name');
+
+        return $query
             ->orderByDesc('audit_logs.created_at')
             ->limit(100)
-            ->get([
-                'audit_logs.id',
-                'audit_logs.created_at',
-                'audit_logs.ip_address',
-                'audit_logs.action',
-                DB::raw("{$entityColumn} as entity_name"),
-                'audit_logs.entity_id',
-                'users.email',
-                'roles.name as role_name',
-            ])
+            ->get($selects)
             ->map(fn ($entry) => [
                 'id' => $entry->id,
                 'occurredAt' => $entry->created_at,
@@ -180,6 +285,10 @@ class ModuleADashboardService
      */
     private function notificationsFor(string $userId): array
     {
+        if (! Schema::hasTable('notifications') || ! Str::isUuid($userId)) {
+            return [];
+        }
+
         return DB::table('notifications')
             ->where('user_id', $userId)
             ->orderByDesc('created_at')
@@ -200,13 +309,263 @@ class ModuleADashboardService
             ->all();
     }
 
-    private function documentsFor(string $userId, bool $isAdmin)
+    private function documentsFor(string $userId, bool $isAdmin): ?Builder
     {
+        if (! Schema::hasTable('naskah')) {
+            return null;
+        }
+
         $query = DB::table('naskah');
         if (! $isAdmin) {
-            $query->where('dibuat_oleh', $userId);
+            if (! Str::isUuid($userId)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where('dibuat_oleh', $userId);
+            }
         }
 
         return $query;
+    }
+
+    private function countUploadedFiles(string $userId, bool $isAdmin): int
+    {
+        if (! Schema::hasTable('berkas')) {
+            return 0;
+        }
+
+        $query = DB::table('berkas')->where('status_unggah', 'sukses');
+        if (! $isAdmin) {
+            if (! Schema::hasTable('naskah') || ! Str::isUuid($userId)) {
+                return 0;
+            }
+
+            $query->join('naskah', 'naskah.naskah_id', '=', 'berkas.naskah_id')
+                ->where('naskah.dibuat_oleh', $userId);
+        }
+
+        return $query->count();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function upcomingReminders(?Builder $documents, CarbonImmutable $expiresSoon): array
+    {
+        if ($documents === null || ! Schema::hasTable('mitra')) {
+            return [];
+        }
+
+        $hasUsers = Schema::hasTable('users');
+        $query = (clone $documents)
+            ->join('mitra', 'mitra.mitra_id', '=', 'naskah.mitra_id');
+
+        if ($hasUsers) {
+            $query->leftJoin('users', 'users.id', '=', 'naskah.dibuat_oleh');
+        }
+
+        $selects = [
+            'naskah.naskah_id as id',
+            'naskah.judul',
+            'naskah.jenis',
+            'naskah.tgl_berakhir',
+            $hasUsers ? 'users.email as pic_email' : DB::raw('NULL as pic_email'),
+        ];
+
+        return $query
+            ->where('naskah.status_validasi', 'valid')
+            ->whereNotNull('naskah.tgl_berakhir')
+            ->whereDate('naskah.tgl_berakhir', '<=', $expiresSoon)
+            ->orderBy('naskah.tgl_berakhir')
+            ->limit(5)
+            ->get($selects)
+            ->map(fn ($item) => [
+                'id' => $item->id,
+                'title' => trim($item->jenis.' '.$item->judul),
+                'endDate' => $item->tgl_berakhir,
+                'picName' => $item->pic_email ? explode('@', $item->pic_email)[0] : null,
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array{valid: int, pending: int, rejected: int}  $validationSummary
+     * @return array{
+     *     dailyUploads: array<int, array{date: string, label: string, total: int, valid: int}>,
+     *     documentsByType: array<int, array{code: string, label: string, count: int}>,
+     *     monthlyDocuments: array<int, array{month: string, label: string, total: int, valid: int}>,
+     *     validationSummary: array{valid: int, pending: int, rejected: int}
+     * }
+     */
+    private function documentCharts(?Builder $documents, CarbonImmutable $today, array $validationSummary): array
+    {
+        $start14Days = $today->subDays(13)->startOfDay();
+        $start6Months = $today->startOfMonth()->subMonths(5);
+
+        $dailyBuckets = [];
+        for ($i = 13; $i >= 0; $i--) {
+            $day = $today->subDays($i);
+            $key = $day->toDateString();
+            $monthShort = self::INDONESIAN_SHORT_MONTHS[$day->month] ?? $day->format('M');
+            $dailyBuckets[$key] = [
+                'date' => $key,
+                'label' => $day->format('d').' '.$monthShort,
+                'total' => 0,
+                'valid' => 0,
+            ];
+        }
+
+        $monthlyBuckets = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $monthDate = $today->startOfMonth()->subMonths($i);
+            $key = $monthDate->format('Y-m');
+            $monthShort = self::INDONESIAN_SHORT_MONTHS[$monthDate->month] ?? $monthDate->format('M');
+            $monthlyBuckets[$key] = [
+                'month' => $key,
+                'label' => $monthShort.' '.$monthDate->format('Y'),
+                'total' => 0,
+                'valid' => 0,
+            ];
+        }
+
+        $typeCounts = [];
+        foreach (self::CANONICAL_DOCUMENT_TYPES as $code => $label) {
+            $typeCounts[$code] = [
+                'code' => $code,
+                'label' => $label,
+                'count' => 0,
+            ];
+        }
+
+        $canonicalLookup = [];
+        foreach (array_keys(self::CANONICAL_DOCUMENT_TYPES) as $code) {
+            $canonicalLookup[strtolower($code)] = $code;
+        }
+
+        if ($documents !== null) {
+            $rangeStart = $start6Months->lt($start14Days) ? $start6Months : $start14Days;
+            $recentRows = (clone $documents)
+                ->whereNotNull('waktu_dibuat')
+                ->where('waktu_dibuat', '>=', $rangeStart->toDateTimeString())
+                ->get(['waktu_dibuat', 'status_validasi']);
+
+            foreach ($recentRows as $row) {
+                $timestamp = CarbonImmutable::parse($row->waktu_dibuat);
+                $dayKey = $timestamp->toDateString();
+                $monthKey = $timestamp->format('Y-m');
+                $isValid = $row->status_validasi === 'valid';
+
+                if (isset($dailyBuckets[$dayKey])) {
+                    $dailyBuckets[$dayKey]['total']++;
+                    if ($isValid) {
+                        $dailyBuckets[$dayKey]['valid']++;
+                    }
+                }
+
+                if (isset($monthlyBuckets[$monthKey])) {
+                    $monthlyBuckets[$monthKey]['total']++;
+                    if ($isValid) {
+                        $monthlyBuckets[$monthKey]['valid']++;
+                    }
+                }
+            }
+
+            $groupedTypes = (clone $documents)
+                ->whereNotNull('jenis')
+                ->selectRaw('jenis, COUNT(*) as total')
+                ->groupBy('jenis')
+                ->get();
+
+            foreach ($groupedTypes as $row) {
+                $rawCode = trim((string) $row->jenis);
+                if ($rawCode === '') {
+                    continue;
+                }
+
+                $canonical = $canonicalLookup[strtolower($rawCode)] ?? $rawCode;
+                if (! isset($typeCounts[$canonical])) {
+                    $typeCounts[$canonical] = [
+                        'code' => $canonical,
+                        'label' => $canonical,
+                        'count' => 0,
+                    ];
+                }
+                $typeCounts[$canonical]['count'] += (int) $row->total;
+            }
+        }
+
+        return [
+            'dailyUploads' => array_values($dailyBuckets),
+            'documentsByType' => array_values($typeCounts),
+            'monthlyDocuments' => array_values($monthlyBuckets),
+            'validationSummary' => $validationSummary,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     amiAchievement: float,
+     *     standardsMet: int,
+     *     standardsTotal: int,
+     *     openFindings: int,
+     *     findingSeverity: string,
+     *     nextEvaluationDate: string|null,
+     *     detailHref: string
+     * }
+     */
+    private function spmiSummary(): array
+    {
+        $hasIndicators = Schema::hasTable('ami_indicators');
+        $hasResults = Schema::hasTable('ami_results');
+        $hasAcademicYears = Schema::hasTable('academic_years');
+
+        $currentYear = $hasAcademicYears
+            ? DB::table('academic_years')->where('is_current', true)->first()
+            : null;
+
+        if (! $hasIndicators || ! $hasResults) {
+            return [
+                'amiAchievement' => 0.0,
+                'standardsMet' => 0,
+                'standardsTotal' => 0,
+                'openFindings' => 0,
+                'findingSeverity' => 'Belum ada data',
+                'nextEvaluationDate' => $currentYear->end_date ?? null,
+                'detailHref' => '/admin/analisis',
+            ];
+        }
+
+        $standardsTotal = (int) DB::table('ami_indicators')->count();
+
+        $resultsQuery = DB::table('ami_results');
+        if ($currentYear) {
+            $resultsQuery->where('academic_year_id', $currentYear->id);
+        }
+
+        $hasResultsRows = (clone $resultsQuery)->exists();
+        $standardsMet = $hasResultsRows
+            ? (int) (clone $resultsQuery)->where('value', '>', 0)->distinct('indicator_id')->count('indicator_id')
+            : 0;
+
+        $amiAchievement = ($hasResultsRows && $standardsTotal > 0)
+            ? round(($standardsMet / $standardsTotal) * 100, 1)
+            : 0.0;
+
+        $openFindings = ($hasResultsRows && $standardsTotal > 0)
+            ? max(0, $standardsTotal - $standardsMet)
+            : 0;
+
+        $findingSeverity = ! $hasResultsRows
+            ? 'Belum ada data'
+            : ($openFindings > 0 ? 'Perlu Tindak Lanjut' : 'Terpenuhi');
+
+        return [
+            'amiAchievement' => $amiAchievement,
+            'standardsMet' => $standardsMet,
+            'standardsTotal' => $standardsTotal,
+            'openFindings' => $openFindings,
+            'findingSeverity' => $findingSeverity,
+            'nextEvaluationDate' => $currentYear->end_date ?? null,
+            'detailHref' => '/admin/analisis',
+        ];
     }
 }

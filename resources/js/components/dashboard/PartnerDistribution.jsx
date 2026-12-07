@@ -81,12 +81,29 @@ export default function PartnerDistribution({ mapData, className = '' }) {
         return Array.from(totals, ([name, value]) => ({ id: name, label: name, value })).sort((a, b) => b.value - a.value);
     }, [markers]);
 
+    const totalMappedAgreements = useMemo(
+        () => markers.reduce((sum, marker) => sum + Math.max(0, Number(marker.activeAgreements) || 0), 0),
+        [markers],
+    );
+
     return (
         <Panel aria-labelledby="sebaran-mitra" className={`flex flex-col px-[23px] pt-5 pb-10 ${className}`}>
             <PanelHeader id="sebaran-mitra" title="Sebaran Mitra Kerja Sama" subtitle="Lokasi mitra dari database · OpenStreetMap" />
 
+            <p id="sebaran-mitra-summary" className="sr-only">
+                {markers.length === 0
+                    ? 'Belum ada titik koordinat mitra yang tersimpan di database.'
+                    : `Terdapat ${markers.length} lokasi mitra dengan total ${totalMappedAgreements} kerja sama aktif di peta.`}
+            </p>
+
             <figure className="relative mt-[21px] mb-[30px] aspect-[496/191] w-full overflow-hidden rounded-map border border-map-border bg-map-surface">
-                <div ref={mapElement} className="absolute inset-0 z-0 h-full w-full" role="region" aria-label="Peta interaktif lokasi mitra kerja sama" />
+                <div
+                    ref={mapElement}
+                    className="absolute inset-0 z-0 h-full w-full"
+                    role="region"
+                    aria-label="Peta interaktif lokasi mitra kerja sama"
+                    aria-describedby="sebaran-mitra-summary"
+                />
                 {markers.length === 0 ? (
                     <p className="absolute right-3 bottom-3 z-[1000] rounded-control-sm bg-surface px-3 py-2 text-[11px] text-fg-muted shadow-menu">
                         Belum ada koordinat mitra di database.
@@ -100,7 +117,11 @@ export default function PartnerDistribution({ mapData, className = '' }) {
             </figure>
 
             <div className="mt-auto border-t border-divider pt-[22px]">
-                <BarList label="Kerja sama aktif per wilayah" items={regionItems} />
+                {regionItems.length === 0 ? (
+                    <p className="text-center text-[12.5px] text-fg-muted">Belum ada data sebaran wilayah mitra.</p>
+                ) : (
+                    <BarList label="Kerja sama aktif per wilayah" items={regionItems} />
+                )}
             </div>
         </Panel>
     );

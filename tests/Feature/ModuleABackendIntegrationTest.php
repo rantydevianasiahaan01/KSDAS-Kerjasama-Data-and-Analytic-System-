@@ -318,6 +318,7 @@ class ModuleABackendIntegrationTest extends TestCase
                 'tgl_berakhir' => $document['tgl_berakhir'],
                 'status_validasi' => 'valid',
                 'dibuat_oleh' => $userId,
+                'waktu_dibuat' => now()->toDateTimeString(),
             ]);
         }
 
@@ -326,8 +327,38 @@ class ModuleABackendIntegrationTest extends TestCase
         $this->assertSame(1, $props['stats']['activeAgreements']);
         $this->assertSame(1, $props['stats']['expiredAgreements']);
         $this->assertSame(1, $props['stats']['expiringAgreements']);
+        $this->assertSame(2, $props['stats']['totalDocuments']);
+        $this->assertSame(2, $props['stats']['uploadedToday']);
+        $this->assertSame(0, $props['stats']['pendingValidation']);
+        $this->assertSame(2, $props['stats']['validDocuments']);
+        $this->assertCount(14, $props['charts']['dailyUploads']);
+        $this->assertSame(2, collect($props['charts']['dailyUploads'])->last()['total']);
+        $this->assertSame(2, collect($props['charts']['documentsByType'])->firstWhere('code', 'MoU')['count']);
+        $this->assertSame(0, collect($props['charts']['documentsByType'])->firstWhere('code', 'PKS')['count']);
+        $this->assertCount(6, $props['charts']['monthlyDocuments']);
+        $this->assertSame(0.0, $props['spmi']['amiAchievement']);
         $this->assertSame(1, count($props['partnerMap']['markers']));
         $this->assertSame([], $props['partnerRegions']);
+    }
+
+    public function test_dashboard_returns_zero_metrics_when_database_is_empty(): void
+    {
+        $props = app(ModuleADashboardService::class)->props('non-uuid-master-admin', 'Master Admin', 'admin', true);
+
+        $this->assertSame(0, $props['stats']['totalDocuments']);
+        $this->assertSame(0, $props['stats']['uploadedToday']);
+        $this->assertSame(0, $props['stats']['uploadedThisMonth']);
+        $this->assertSame(0, $props['stats']['activeAgreements']);
+        $this->assertSame(0, $props['stats']['pendingValidation']);
+        $this->assertSame(0, $props['stats']['expiringAgreements']);
+        $this->assertSame(0, $props['stats']['expiredAgreements']);
+        $this->assertSame(0, $props['stats']['totalFiles']);
+        $this->assertSame(0.0, $props['spmi']['amiAchievement']);
+        $this->assertSame([], $props['reminders']);
+        $this->assertCount(14, $props['charts']['dailyUploads']);
+        $this->assertSame(0, collect($props['charts']['dailyUploads'])->sum('total'));
+        $this->assertCount(3, $props['documentFlow']);
+        $this->assertSame(0, $props['documentFlow'][0]['count']);
     }
 
     public function test_expiring_agreements_create_one_persistent_notification_per_owner_and_expiry(): void
