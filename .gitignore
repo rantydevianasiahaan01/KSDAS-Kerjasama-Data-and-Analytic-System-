@@ -38,3 +38,8 @@ delcom.http
 .env.production
 docs/modul-b/figma/_export/
 docs/modul-b/DESIGN.md
+/docs/modul-b
+/docs/modul-b
+/docs
+*.md
+TASK-MODUL-B_KSDAS.md
