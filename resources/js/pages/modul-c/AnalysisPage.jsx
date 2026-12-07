@@ -1,13 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
 import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
+import AssetIcon from '../../components/modul-c/AssetIcon';
+import DiktiReportModal from '../../components/modul-c/DiktiReportModal';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
 import MapPinMitra from '../../components/modul-c/MapPinMitra';
 import MultiProdiContributionTab, { ProgramContributionPanel } from '../../components/modul-c/MultiProdiContributionTab';
 import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
+import reportWhiteIcon from '../../components/modul-c/icons/report-white.svg';
 import TopPartnersPanel from '../../components/modul-c/TopPartnersPanel';
+import Button from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 import {
     ALL,
@@ -21,6 +25,7 @@ import {
     topPartners,
     typeOptions,
 } from '../../lib/modul-c/analytics';
+import { reportPageUrl } from '../../lib/modul-c/dikti';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 import { partnerMap } from '../../lib/modul-c/partnerMap';
 
@@ -34,8 +39,8 @@ function PageHeader({ title }) {
 }
 
 /**
- * Bar hasil (Figma KSDAS 106:6686): chip "Menampilkan data", waktu Generate ("Diperbarui …"), tombol Ekspor.
- * Chip #e7ecf5 → surface-selected; teks waktu #8a8f99 → fg-subtle. Tombol "Buat Laporan Dikti" menyusul di US-2.14.
+ * Bar hasil (Figma KSDAS 106:6686 / 106:4850): chip "Menampilkan data", waktu Generate ("Diperbarui …"), tombol Ekspor
+ * dan "Buat Laporan Dikti" (US-2.14). Chip #e7ecf5 → surface-selected; teks waktu #8a8f99 → fg-subtle.
  */
 function ResultBar({ selection, generatedAt, action }) {
     const shortened = selection.full !== selection.label;
@@ -58,6 +63,35 @@ function ResultBar({ selection, generatedAt, action }) {
 }
 
 /**
+ * Tombol "Buat Laporan Dikti" (Figma KSDAS 126:2130): navy + ikon report 15 putih, Inter SemiBold 13, padding 10/18.
+ * Memakai ui/Button primary md bersama (41 px, sudut 8; desain 36 px, sudut 9 → beda dicatat untuk UI/UX).
+ */
+function DiktiReportButton({ onClick, disabledReason }) {
+    const reasonId = useId();
+
+    return (
+        <>
+            <Button
+                className="px-[18px] font-inter text-[13px]"
+                onClick={onClick}
+                disabled={disabledReason !== ''}
+                aria-haspopup="dialog"
+                aria-describedby={disabledReason ? reasonId : undefined}
+                title={disabledReason || undefined}
+            >
+                <AssetIcon icon={{ src: reportWhiteIcon, box: 15, width: 15, height: 15 }} />
+                Buat Laporan Dikti
+            </Button>
+            {disabledReason ? (
+                <span id={reasonId} className="sr-only">
+                    {disabledReason}
+                </span>
+            ) : null}
+        </>
+    );
+}
+
+/**
  * Halaman dibuka dari "Lihat Detail" di Beranda (S5-01): alamatnya membawa ?prodi[]=… .
  * Prodi di alamat itu sudah disaring BE (ProdiScope); di sini hanya dicek apakah halaman datang dari tautan tersebut.
  */
@@ -76,6 +110,9 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
     const [exporting, setExporting] = useState(false);
     // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh" ({ fileName, rowCount }); null = tidak tampil.
     const [exported, setExported] = useState(null);
+    // Modal Laporan Dikti (UI-C06): isian prodi & periode, lalu keadaan proses selama pindah ke halaman laporan.
+    const contentRef = useRef(null);
+    const [dikti, setDikti] = useState({ open: false, phase: 'form', value: { prodiId: '', academicYearId: '' } });
     const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
     const partners = applied ? topPartners(documents, applied.filter) : [];
     const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
@@ -90,6 +127,26 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
     // Tombol Ekspor baru tampil setelah Generate. Tanpa exportUrl = data mock (tidak ada di database),
     // jadi isi file tidak akan sama dengan layar.
     const exportBlocked = !exportUrl ? 'Ekspor Excel butuh data dari database.' : summary?.total === 0 ? 'Tidak ada naskah sesuai filter untuk diekspor.' : '';
+
+    // Kembali ke halaman ini lewat tombol Back browser (cache halaman): modal proses ditutup lagi.
+    useEffect(() => {
+        const reset = (event) => {
+            if (event.persisted) setDikti((current) => ({ ...current, open: false, phase: 'form' }));
+        };
+        window.addEventListener('pageshow', reset);
+        return () => window.removeEventListener('pageshow', reset);
+    }, []);
+
+    // US-2.14: semua peran yang boleh melihat hasil Analisis boleh membuat laporan (BE: ProdiScope membatasi prodi).
+    // Tanpa exportUrl = data mock, sehingga laporan dari database tidak bisa disusun.
+    const diktiBlocked = !exportUrl ? 'Laporan Dikti butuh data dari database.' : programs.length === 0 ? 'Tidak ada program studi yang bisa dilaporkan.' : '';
+
+    // Laporan disusun di halaman laporan (DiktiReportLivewire::pratinjau); modal menampilkan keadaan proses
+    // selama browser berpindah halaman.
+    const buildDiktiReport = (value) => {
+        setDikti({ open: true, phase: 'processing', value });
+        window.location.assign(reportPageUrl(window.location, value));
+    };
 
     // S4-04: unduh .xlsx sesuai filter yang sedang tampil (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
     const exportExcel = async () => {
@@ -108,7 +165,7 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
     };
 
     return (
-        <div className="mt-[22px] flex flex-col gap-5">
+        <div ref={contentRef} className="mt-[22px] flex flex-col gap-5">
             <PageHeader title={title} />
 
             <ProdiFilterBar
@@ -126,14 +183,17 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
                         selection={describeProgramSelection(programs, applied.filter.programIds)}
                         generatedAt={applied.generatedAt}
                         action={
-                            <ExportExcelButton
-                                appearance="outline"
-                                label="Ekspor Excel"
-                                onExport={exportExcel}
-                                loading={exporting}
-                                disabled={exportBlocked !== ''}
-                                disabledReason={exportBlocked}
-                            />
+                            <>
+                                <ExportExcelButton
+                                    appearance="outline"
+                                    label="Ekspor Excel"
+                                    onExport={exportExcel}
+                                    loading={exporting}
+                                    disabled={exportBlocked !== ''}
+                                    disabledReason={exportBlocked}
+                                />
+                                <DiktiReportButton onClick={() => setDikti((current) => ({ ...current, open: true, phase: 'form' }))} disabledReason={diktiBlocked} />
+                            </>
                         }
                     />
                     <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
@@ -153,6 +213,18 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
             )}
 
             <ExportSuccessToast result={exported} onClose={() => setExported(null)} />
+
+            <DiktiReportModal
+                open={dikti.open}
+                programs={programs}
+                academicYears={academicYears}
+                value={dikti.value}
+                onChange={(value) => setDikti((current) => ({ ...current, value }))}
+                phase={dikti.phase}
+                onSubmit={buildDiktiReport}
+                onCancel={() => setDikti((current) => ({ ...current, open: false, phase: 'form' }))}
+                boundsRef={contentRef}
+            />
         </div>
     );
 }

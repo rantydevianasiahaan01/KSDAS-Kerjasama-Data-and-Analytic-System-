@@ -54,6 +54,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/riwayat', [PreviewController::class, 'riwayat'])->name('riwayat');
         Route::get('/struktur-organisasi', [PreviewController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');
         Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
+        // Modul C S5-05: halaman Laporan Dikti, dibuka dari "Buat Laporan Dikti" di Analisis.
+        Route::get('/analisis/laporan-dikti', [PreviewController::class, 'diktiReport'])->defaults('role', 'admin')->name('analysis.dikti-report');
         Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'admin')->name('benefit-evidence');
         Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'admin')->name('naskah-comments');
         // Modul C S5-03: /admin/spmi-ami = halaman SPMI & AMI; impor/ekspor data AMI (S4-04) pindah ke /admin/spmi-ami/impor.
@@ -66,6 +68,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/dashboard', [PreviewController::class, 'userDashboard'])->name('dashboard');
         Route::get('/struktur-organisasi', [PreviewController::class, 'strukturOrganisasi'])->defaults('role', 'user')->name('struktur-organisasi');
         Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'user')->name('analysis');
+        Route::get('/analisis/laporan-dikti', [PreviewController::class, 'diktiReport'])->defaults('role', 'user')->name('analysis.dikti-report');
         Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'user')->name('benefit-evidence');
         Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'user')->name('naskah-comments');
         // Modul C S5-03: halaman SPMI & AMI user (didaftarkan sebelum placeholder agar tidak tertangkap {slug}).

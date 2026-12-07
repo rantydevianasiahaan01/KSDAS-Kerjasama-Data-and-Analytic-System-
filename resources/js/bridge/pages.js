@@ -50,6 +50,10 @@ export const pages = {
         page: () => import('../pages/modul-c/AmiAnalysisPage.jsx'),
         mock: () => import('../mocks/modul-c/ami-analysis.js'),
     },
+    'modul-c/dikti-report': {
+        page: () => import('../pages/modul-c/DiktiReportPage.jsx'),
+        mock: () => import('../mocks/modul-c/dikti-report.js'),
+    },
     placeholder: {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),

@@ -11,6 +11,7 @@ use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
+use App\Livewire\Ksdas\ModulC\DiktiReportLivewire;
 use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
 use App\Livewire\Ksdas\PlaceholderLivewire;
 use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
@@ -130,6 +131,23 @@ class PreviewController extends Controller
         $sebagai = $request->query('sebagai');
 
         return $this->reactPage($title, AmiAnalysisLivewire::getComponentName(), [
+            'role' => $request->route('role'),
+            'title' => $title,
+            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+        ]);
+    }
+
+    /**
+     * Halaman Laporan Dikti (Modul C, S5-05, US-2.14), dibuka dari "Buat Laporan Dikti" di Analisis:
+     * ?prodi=<uuid>&tahun_akademik=<id> dibaca halaman React lalu dikirim ke DiktiReportLivewire::pratinjau.
+     * Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
+     */
+    public function diktiReport(Request $request)
+    {
+        $title = 'Laporan Dikti';
+        $sebagai = $request->query('sebagai');
+
+        return $this->reactPage($title, DiktiReportLivewire::getComponentName(), [
             'role' => $request->route('role'),
             'title' => $title,
             'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
