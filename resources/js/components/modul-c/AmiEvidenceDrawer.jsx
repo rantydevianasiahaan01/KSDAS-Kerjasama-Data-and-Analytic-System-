@@ -1,5 +1,6 @@
 import { documentCode } from '../../lib/modul-c/benefits';
 import {
+    activitySourceType,
     describeSource,
     evidenceState,
     formatDocumentPeriod,
@@ -127,7 +128,8 @@ function DocumentCard({ document, indicatorLabel }) {
                             <EvidenceTraceCard
                                 key={activity.id}
                                 entry={activity}
-                                partner={activity.documentId === document.id ? document.partner : null}
+                                documentType={activitySourceType(activity, document)}
+                                partner={Number(activity.documentId) === Number(document.id) ? document.partner : null}
                                 indicatorLabel={indicatorLabel}
                             />
                         ))}

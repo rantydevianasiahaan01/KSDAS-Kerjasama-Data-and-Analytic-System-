@@ -34,7 +34,7 @@ const indicators = formulas.map(({ code, name, unit, targetOperator, targetValue
 /**
  * Isi drawer "Lihat dokumen bukti" saat data contoh (bentuk = AmiAnalysisLivewire::bukti tanpa `ok`/`indicator`).
  * Fiktif: IA dengan PDF laporan + tautan, MoU dengan bukti dari IA turunan, PKS tanpa bukti, dan satu entri lama di
- * naskah non-IA (`editable: false`) yang disembunyikan drawer (bukti kegiatan hanya dari naskah IA).
+ * naskah non-IA (MoU #902 sendiri) yang disembunyikan drawer (bukti kegiatan hanya dari naskah IA).
  */
 const iaDocument = {
     id: 901,

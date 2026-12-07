@@ -192,12 +192,26 @@ export function evidenceState(result) {
     return (result.documents ?? []).length > 0 ? 'list' : 'empty';
 }
 
+/** Jenis naskah yang boleh punya bukti kegiatan (BE: BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES). */
+const EVIDENCE_DOCUMENT_TYPE = 'IA';
+
+/**
+ * Jenis naskah sumber satu entri bukti, dari data bukti():
+ * - entri milik naskah itu sendiri (`documentId` = `document.id`) → `document.type`;
+ * - entri dari naskah lain = IA turunan. ASUMSI: bukti() belum mengirim jenis naskah per entri; entri turunan dianggap
+ *   IA karena BE (AmiAnalysisService::withActivities) hanya mengambil turunan berjenis IA. Minta Dimas mengirim jenis
+ *   naskah sumber di setiap entri bukti().
+ * Tidak memakai `editable`: itu izin ubah, bukan jenis naskah.
+ */
+export function activitySourceType(activity, document) {
+    return Number(activity?.documentId) === Number(document?.id) ? (document?.type ?? null) : EVIDENCE_DOCUMENT_TYPE;
+}
+
 /**
  * Bukti kegiatan yang ditampilkan: hanya entri dari naskah IA (keputusan Panji 07/12, aturan S5-04).
- * ASUMSI: BE menandai entri lama di naskah non-IA dengan `editable: false` (BenefitEvidenceService::toEntry);
- * entri itu disembunyikan di drawer. Logika BE tidak diubah.
+ * Entri lama di naskah non-IA (mis. PKS) disembunyikan di drawer. Logika BE tidak diubah.
  */
-export const iaActivities = (document) => (document?.activities ?? []).filter((activity) => activity.editable !== false);
+export const iaActivities = (document) => (document?.activities ?? []).filter((activity) => activitySourceType(activity, document) === EVIDENCE_DOCUMENT_TYPE);
 
 /**
  * Masa berlaku naskah (format tanggal tabel bukti manfaat): "12 Jan 2025 – 11 Jan 2028",
