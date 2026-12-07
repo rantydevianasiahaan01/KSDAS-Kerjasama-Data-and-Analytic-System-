@@ -1,14 +1,17 @@
 import { useId } from 'react';
+import { MaskIcon } from '../icons/Icon';
 import Button from '../ui/Button';
-import AssetIcon from './AssetIcon';
 import downloadIcon from './icons/download.svg';
 import exportIcon from './icons/export.svg';
 
 /**
  * Dua tampilan tombol:
- * - primary: navy 46 px + ikon export (desain lama, dipakai panel impor/ekspor AMI).
+ * - primary: navy 46 px + ikon export putih (desain lama, dipakai panel impor/ekspor AMI). Latar primary tetap gelap
+ *   di mode gelap (#315d96), jadi ikon putih tetap terlihat.
  * - outline: putih bergaris + ikon download (Figma KSDAS 106:6692, bar hasil Analisis). Memakai ui/Button varian
  *   ghost ukuran md (41 px, radius 8, teks 12); desain 38 px, radius 9, teks 13 → beda dicatat untuk UI/UX.
+ *   Ikon dipasang sebagai mask (MaskIcon) sehingga warnanya ikut warna teks tombol (token fg): sama dengan desain
+ *   #122b54 di mode terang dan ikut terang di mode gelap (sebelumnya <img> navy tetap → tidak terlihat di mode gelap).
  */
 const APPEARANCES = {
     primary: {
@@ -25,7 +28,7 @@ const APPEARANCES = {
         variant: 'ghost',
         size: 'md',
         className: 'pr-[18px] pl-[18px] font-inter',
-        icon: <AssetIcon icon={{ src: downloadIcon, box: 15, width: 15, height: 15 }} />,
+        icon: <MaskIcon src={downloadIcon} width={15} height={15} className="block" />,
     },
 };
 
