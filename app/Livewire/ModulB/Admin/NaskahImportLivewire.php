@@ -3,10 +3,10 @@
 namespace App\Livewire\ModulB\Admin;
 
 use App\Livewire\ReactPageLivewire;
+use App\Services\ModulB\FrontendDataService;
 
 /**
- * Modul B — Impor Excel naskah (Figma MoU 2001:3438–3950, PKS 2001:7941–8508). Simulasi.
- * `jenis` = mou | pks | ia (divalidasi di route). Fase 1: data dari mock resources/js/mocks/modul-b/.
+ * Modul B — Impor Excel/CSV naskah (/admin/{mou,pks,ia}/impor), terhubung ke PostgreSQL.
  */
 class NaskahImportLivewire extends ReactPageLivewire
 {
@@ -19,6 +19,6 @@ class NaskahImportLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
-        return ['type' => $this->jenis];
+        return app(FrontendDataService::class)->importProps($this->jenis);
     }
 }

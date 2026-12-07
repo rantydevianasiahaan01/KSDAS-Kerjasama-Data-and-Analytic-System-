@@ -3,10 +3,10 @@
 namespace App\Livewire\ModulB\User;
 
 use App\Livewire\ReactPageLivewire;
+use App\Services\ModulB\FrontendDataService;
 
 /**
- * Modul B — Daftar naskah User (Figma MoU 2001:12615–14781, PKS 2001:15058–17947). Peran preview dari `?peran=`.
- * `jenis` = mou | pks | ia (divalidasi di route). Fase 1: data dari mock resources/js/mocks/modul-b/.
+ * Modul B — Daftar naskah User (/{mou,pks,ia}?peran=…), terhubung ke PostgreSQL.
  */
 class NaskahUserLivewire extends ReactPageLivewire
 {
@@ -21,6 +21,6 @@ class NaskahUserLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
-        return ['type' => $this->jenis, 'role' => $this->peran];
+        return app(FrontendDataService::class)->userListProps($this->jenis, $this->peran);
     }
 }

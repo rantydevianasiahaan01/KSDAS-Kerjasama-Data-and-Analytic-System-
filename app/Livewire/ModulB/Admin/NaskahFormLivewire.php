@@ -3,10 +3,10 @@
 namespace App\Livewire\ModulB\Admin;
 
 use App\Livewire\ReactPageLivewire;
+use App\Services\ModulB\FrontendDataService;
 
 /**
- * Modul B — Catat / Lanjutkan Draf naskah (Figma MoU 2001:1829/2229, PKS 2001:6336/6753). `naskahId` kosong = Catat baru.
- * `jenis` = mou | pks | ia (divalidasi di route). Fase 1: data dari mock resources/js/mocks/modul-b/.
+ * Modul B — Catat / Lanjutkan Draf naskah (/admin/{mou,pks,ia}/catat), terhubung ke PostgreSQL.
  */
 class NaskahFormLivewire extends ReactPageLivewire
 {
@@ -21,6 +21,6 @@ class NaskahFormLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
-        return $this->naskahId === '' ? ['type' => $this->jenis] : ['type' => $this->jenis, 'id' => $this->naskahId];
+        return app(FrontendDataService::class)->formProps($this->jenis, $this->naskahId);
     }
 }

@@ -3,10 +3,10 @@
 namespace App\Livewire\ModulB\Admin;
 
 use App\Livewire\ReactPageLivewire;
+use App\Services\ModulB\FrontendDataService;
 
 /**
- * Modul B — Detail naskah Admin (Figma MoU 2001:1116, PKS 2001:5681).
- * `jenis` = mou | pks | ia (divalidasi di route). Fase 1: data dari mock resources/js/mocks/modul-b/.
+ * Modul B — Detail naskah Admin (/admin/{mou,pks,ia}/{id}), terhubung ke PostgreSQL.
  */
 class NaskahDetailLivewire extends ReactPageLivewire
 {
@@ -21,6 +21,6 @@ class NaskahDetailLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
-        return ['type' => $this->jenis, 'id' => $this->naskahId];
+        return app(FrontendDataService::class)->detailProps($this->jenis, $this->naskahId);
     }
 }

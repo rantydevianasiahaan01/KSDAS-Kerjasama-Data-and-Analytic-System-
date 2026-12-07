@@ -4,6 +4,7 @@ import BackLink from './BackLink';
 import { useToast } from '../ui/Toast';
 import NaskahIcon from './NaskahIcon';
 import { nextId, saveItem, setFlash } from './naskah-store';
+import { batalImporToApi, eksekusiImporToApi, pratinjauImporToApi } from '../../lib/modul-b-api';
 import { formatShortDate, TYPE_META } from './naskah-utils';
 
 const MB = 1048576;
@@ -107,10 +108,11 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
 
     const take = (picked) => {
         if (!picked) return;
-        if (picked.name.split('.').pop()?.toLowerCase() !== 'xlsx') return setError('Jenis berkas harus .xlsx.');
+        const ext = picked.name.split('.').pop()?.toLowerCase();
+        if (!['xlsx', 'xls', 'csv'].includes(ext)) return setError('Jenis berkas harus .xlsx, .xls, atau .csv.');
         if (picked.size > 10 * MB) return setError('Ukuran berkas maks. 10 MB.');
         setError('');
-        onFile({ name: picked.name, sizeBytes: picked.size });
+        onFile({ name: picked.name, sizeBytes: picked.size, rawFile: picked });
     };
 
     return (
@@ -152,8 +154,8 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
                     >
                         <NaskahIcon name="upload" size={20} className="text-menu-fg" />
                         <p className="mt-2 text-[12.5px] font-bold text-menu-fg">Tarik file Excel ke sini</p>
-                        <p className="mt-0.5 text-[10.5px] text-fg-subtle">Format .xlsx · maks. 10 MB · hanya data {code} · pakai template {columnsCount} kolom</p>
-                        <input id={inputId} ref={inputRef} type="file" accept=".xlsx" className="sr-only" onChange={(event) => take(event.target.files?.[0])} />
+                        <p className="mt-0.5 text-[10.5px] text-fg-subtle">Format .xlsx / .csv · maks. 10 MB · hanya data {code} · pakai template {columnsCount} kolom</p>
+                        <input id={inputId} ref={inputRef} type="file" accept=".xlsx,.xls,.csv" className="sr-only" onChange={(event) => take(event.target.files?.[0])} />
                         <button type="button" onClick={() => inputRef.current?.click()} className="mt-3 h-[30px] rounded-[7px] bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
                             Pilih file
                         </button>
@@ -427,20 +429,119 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
     );
 }
 
+function mapBarisFromApi(baris) {
+    const raw = baris.data_asli ?? {};
+    const reasons = Array.isArray(baris.alasan) ? baris.alasan : [];
+    const originRaw = (raw.asal_mitra ?? raw.asal ?? '').toString().toLowerCase();
+    const origin = originRaw.includes('inter') ? 'internasional' : originRaw.includes('lokal') ? 'lokal' : originRaw.includes('nasional') ? 'nasional' : null;
+    const fieldRaw = (raw.bidang_mitra ?? raw.bidang ?? '').toString().toLowerCase();
+
+    return {
+        row: baris.nomor_baris_excel,
+        documentNumber: raw.nomor_dokumen ?? raw.nomor ?? raw.no_dokumen ?? null,
+        title: raw.judul ?? raw.judul_kerjasama ?? raw.judul_naskah ?? null,
+        partner: {
+            name: raw.mitra ?? raw.nama_mitra ?? raw.mitra_nama ?? '',
+            origin,
+            field: fieldRaw || null,
+        },
+        startDate: raw.tgl_mulai ?? raw.tanggal_mulai ?? null,
+        endDate: raw.tgl_berakhir ?? raw.tanggal_berakhir ?? null,
+        scope: {
+            institutionLevel: (raw.tingkat ?? '').toString().toLowerCase() === 'institusi',
+            fakultasIds: [],
+            prodiIds: [],
+        },
+        parentId: raw.induk_nomor ?? raw.nomor_induk ?? raw.induk_id ?? null,
+        triDharma: [],
+        internship: ['1', 'true', 'ya', 'yes'].includes((raw.is_magang ?? raw.magang ?? '').toString().toLowerCase()),
+        issues: reasons.map((msg) => ({
+            field: 'Data baris',
+            summary: msg,
+            detail: msg,
+            level: baris.hasil === 'Anomali' ? 'error' : 'warning',
+        })),
+    };
+}
+
+function downloadCsvTemplate(type) {
+    const header = 'mitra,asal_mitra,bidang_mitra,nomor_dokumen,judul,tgl_mulai,tgl_berakhir,tingkat,fakultas,prodi,tridharma,is_magang,induk_nomor,penandatangan_itdel,penandatangan_mitra';
+    const sample =
+        type === 'mou'
+            ? 'PT Telkom Indonesia (Persero) Tbk,Nasional,Industri,010/ITDEL/MOU/2026,Nota Kesepahaman Transformasi Digital,2026-01-15,2029-01-15,Institusi,,,"Pendidikan,Penelitian",ya,,Dr. Arnaldo Marulitua Sinaga,Direktur Digital'
+            : 'PT Telkom Indonesia (Persero) Tbk,Nasional,Industri,010/ITDEL/PKS/2026,Perjanjian Kerja Sama Magang,2026-02-01,2028-02-01,Unit,FITE,S1-IF,"Pendidikan,PKM",ya,010/ITDEL/MOU/2026,Dekan FITE,VP Human Capital';
+    const blob = new Blob([`${header}\n${sample}\n`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `template_impor_${type}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
 /**
- * Impor Excel naskah (Figma 2001:3438 → 2001:3593 → 2001:3709 → 2001:3950 → 2001:4244).
- * SIMULASI Fase 1: baris = `sampleRows`; hasil impor disimpan di sessionStorage (naskah-store) sebagai Draft.
+ * Impor Excel/CSV naskah (terhubung ke POST /api/modul-b/impor/pratinjau & /eksekusi bila useApi = true).
  */
-export default function NaskahImportPage({ type, template, sampleRows, allItems, options, listHref }) {
+export default function NaskahImportPage({ type, template, sampleRows, allItems, options, listHref, useApi = false }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     const [step, setStep] = useState(1);
     const [file, setFile] = useState(null);
-    const [expanded, setExpanded] = useState(78);
+    const [batchId, setBatchId] = useState(null);
+    const [apiRows, setApiRows] = useState([]);
+    const [busy, setBusy] = useState(false);
+    const [expanded, setExpanded] = useState(null);
     const [confirm, setConfirm] = useState(null);
-    const validRows = sampleRows.filter((row) => !isAnomaly(row));
 
-    const runImport = () => {
+    const activeRows = useApi ? apiRows : sampleRows;
+    const validRows = activeRows.filter((row) => !isAnomaly(row));
+
+    const proceedToPreview = async () => {
+        if (!file || busy) return;
+        if (!useApi || !file.rawFile) {
+            setStep(2);
+            return;
+        }
+        setBusy(true);
+        try {
+            const batch = await pratinjauImporToApi(type, file.rawFile);
+            const mapped = (batch.baris ?? []).map(mapBarisFromApi);
+            setBatchId(batch.id);
+            setApiRows(mapped);
+            const firstAnomaly = mapped.find(isAnomaly);
+            setExpanded(firstAnomaly?.row ?? null);
+            setStep(2);
+        } catch (err) {
+            toast.show(err.message || 'Gagal memproses pratinjau file.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const runImport = async () => {
+        if (busy) return;
+        if (useApi && batchId) {
+            setBusy(true);
+            try {
+                const mode = confirm === 'all' ? 'Semua' : 'Valid saja';
+                const executed = await eksekusiImporToApi(batchId, mode);
+                const importedIds = (executed.baris ?? []).filter((b) => b.naskah_id).map((b) => `DOC-${String(b.naskah_id).padStart(2, '0')}`);
+                setFlash({
+                    kind: 'imported',
+                    ids: importedIds,
+                    file: file.name,
+                    valid: executed.jumlah_valid ?? validRows.length,
+                    anomaly: confirm === 'all' ? (executed.jumlah_anomali ?? 0) : 0,
+                });
+                window.location.assign(listHref);
+            } catch (err) {
+                toast.show(err.message || 'Gagal mengeksekusi impor.');
+                setBusy(false);
+                setConfirm(null);
+            }
+            return;
+        }
+
         const rows = confirm === 'all' ? sampleRows : validRows;
         const taken = [...allItems];
         const ids = rows.map((row) => {
@@ -495,8 +596,8 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             {step === 1 ? (
                 <>
                     <div className="mt-5 grid grid-cols-[minmax(0,1fr)_400px] items-start gap-4">
-                        <UploadCard code={meta.code} file={file} rowsCount={sampleRows.length} columnsCount={template.columns.length} onFile={setFile} onClear={() => setFile(null)} />
-                        <TemplateCard code={meta.code} template={template} onDownload={() => toast.show('Unduh template: berkas template belum tersedia (simulasi Fase 1).')} />
+                        <UploadCard code={meta.code} file={file} rowsCount={activeRows.length || sampleRows.length} columnsCount={template.columns.length} onFile={setFile} onClear={() => setFile(null)} />
+                        <TemplateCard code={meta.code} template={template} onDownload={() => downloadCsvTemplate(type)} />
                     </div>
                     <div className="mt-5 flex justify-end gap-2">
                         <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
@@ -504,23 +605,28 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
                         </a>
                         <button
                             type="button"
-                            disabled={!file}
-                            onClick={() => setStep(2)}
+                            disabled={!file || busy}
+                            onClick={proceedToPreview}
                             className="h-[34px] rounded-[7px] border border-primary bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-(--modul-b-disabled-fg)"
                         >
-                            Lanjut ke Preview
+                            {busy ? 'Membaca file…' : 'Lanjut ke Preview'}
                         </button>
                     </div>
                 </>
             ) : (
                 <>
                     <div className="mt-5">
-                        <Preview type={type} code={meta.code} file={file} rows={sampleRows} options={options} expanded={expanded} onToggle={setExpanded} />
+                        <Preview type={type} code={meta.code} file={file} rows={activeRows} options={options} expanded={expanded} onToggle={setExpanded} />
                     </div>
                     <div className="mt-5 flex items-center justify-between gap-2">
                         <button
                             type="button"
                             onClick={() => {
+                                if (useApi && batchId) {
+                                    batalImporToApi(batchId).catch(() => {});
+                                    setBatchId(null);
+                                    setApiRows([]);
+                                }
                                 setFile(null);
                                 setStep(1);
                             }}
@@ -532,11 +638,11 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
                             <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                 Batal
                             </a>
-                            <button type="button" onClick={() => setConfirm('valid')} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                            <button type="button" disabled={validRows.length === 0 || busy} onClick={() => setConfirm('valid')} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link disabled:opacity-50">
                                 Impor yang valid saja ({validRows.length})
                             </button>
-                            <button type="button" onClick={() => setConfirm('all')} className="h-[34px] rounded-[7px] bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
-                                Impor semua ({sampleRows.length})
+                            <button type="button" disabled={activeRows.length === 0 || busy} onClick={() => setConfirm('all')} className="h-[34px] rounded-[7px] bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:opacity-50">
+                                Impor semua ({activeRows.length})
                             </button>
                         </div>
                     </div>
@@ -544,7 +650,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             )}
 
             {confirm ? (
-                <ConfirmModal code={meta.code} file={file} total={sampleRows.length} validCount={validRows.length} choice={confirm} onChoice={setConfirm} onCancel={() => setConfirm(null)} onConfirm={runImport} />
+                <ConfirmModal code={meta.code} file={file} total={activeRows.length} validCount={validRows.length} choice={confirm} onChoice={setConfirm} onCancel={() => setConfirm(null)} onConfirm={runImport} />
             ) : null}
         </div>
     );
