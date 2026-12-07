@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useWire } from '../../bridge/wire';
 import AppLayout from '../../components/layout/AppLayout';
+import AmiEvidenceDrawer from '../../components/modul-c/AmiEvidenceDrawer';
 import AmiRoleGuard, { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
 import AssetIcon from '../../components/modul-c/AssetIcon';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
@@ -106,7 +107,7 @@ function PendingPanel({ text }) {
     return <p className="rounded-tile border border-border-soft bg-surface px-5 py-[18px] text-[12.5px] leading-normal text-fg-subtle">{text}</p>;
 }
 
-function AmiAnalysisContent({ title, formulas, entities, academicYears, selected: initialSelected, detail: initialDetail, exportUrl }) {
+function AmiAnalysisContent({ title, formulas, entities, academicYears, selected: initialSelected, detail: initialDetail, exportUrl, sampleEvidence }) {
     const toast = useToast();
     const getWire = useWire();
     const idPrefix = useId();
@@ -121,6 +122,13 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
     const [exported, setExported] = useState(null);
     // Nomor permintaan terakhir: jawaban yang lebih lama diabaikan bila filter diganti cepat.
     const requestRef = useRef(0);
+    // Drawer "Lihat dokumen bukti": null = tertutup; { code, loading, error, result }.
+    const [evidence, setEvidence] = useState(null);
+    const evidenceRequestRef = useRef(0);
+    // Tombol yang membuka drawer, agar fokus kembali ke sana saat drawer ditutup.
+    const evidenceTriggerRef = useRef(null);
+    // Area konten: posisi drawer (ui/Modal dipusatkan pada area ini).
+    const contentRef = useRef(null);
 
     // Tanpa exportUrl = data contoh (mock): tidak ada data di database untuk dimuat/diekspor.
     const live = Boolean(exportUrl);
@@ -161,6 +169,46 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
         }
     };
 
+    /**
+     * Buka drawer bukti satu indikator: AmiAnalysisLivewire::bukti(kode, entitas, TA) untuk pilihan filter saat ini.
+     * Data contoh (tanpa database) memakai `sampleEvidence` dari mock. Jawaban lama diabaikan bila drawer sudah
+     * ditutup atau indikator lain dibuka. ASUMSI (Dimas): bukti() belum menolak peran selain Admin Penuh; di sini drawer
+     * hanya bisa dibuka dari tab Capaian yang hanya tampil untuk Admin Penuh.
+     */
+    const showEvidence = async (code, { retry = false } = {}) => {
+        if (!retry) evidenceTriggerRef.current = document.activeElement;
+        const request = ++evidenceRequestRef.current;
+        if (!live) {
+            setEvidence({ code, loading: false, error: '', result: sampleEvidence?.[code] ?? { source: null, documents: [] } });
+            return;
+        }
+        const wire = getWire();
+        if (!wire) {
+            setEvidence({ code, loading: false, error: OFFLINE, result: null });
+            return;
+        }
+        setEvidence({ code, loading: true, error: '', result: null });
+        try {
+            const result = await wire.call('bukti', code, selected.entity, selected.academicYearId);
+            if (request !== evidenceRequestRef.current) return;
+            setEvidence(
+                result?.ok
+                    ? { code, loading: false, error: '', result }
+                    : { code, loading: false, error: result?.message ?? 'Dokumen bukti gagal dimuat.', result: null },
+            );
+        } catch (error) {
+            if (request !== evidenceRequestRef.current) return;
+            setEvidence({ code, loading: false, error: error?.message || 'Gagal terhubung ke server.', result: null });
+        }
+    };
+
+    const closeEvidence = () => {
+        evidenceRequestRef.current += 1;
+        setEvidence(null);
+        const trigger = evidenceTriggerRef.current;
+        window.requestAnimationFrame(() => trigger?.focus?.());
+    };
+
     // ASUMSI (Dimas): rute GET /modul-c/ekspor/ami belum menolak (403) peran selain Admin Penuh; di sini tombol hanya
     // tampil untuk peran yang boleh melihat capaian (di dalam AmiRoleGuard).
     const exportBlocked = !live ? 'Ekspor Excel butuh data dari database.' : !detail?.hasData ? 'Belum ada data AMI pada pilihan ini.' : '';
@@ -179,7 +227,7 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
     };
 
     return (
-        <div className="mt-[22px] flex flex-col gap-4 font-inter">
+        <div ref={contentRef} className="mt-[22px] flex flex-col gap-4 font-inter">
             <div className="flex flex-col">
                 <PageHeader
                     title={title}
@@ -235,9 +283,9 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
                                 perProdi={selected.entity !== INSTITUSI}
                                 academicYears={academicYears}
                                 academicYearId={selected.academicYearId}
+                                onShowEvidence={showEvidence}
                             />
-                            {/* Kalimat kedua desain ("Klik kartu indikator …") ditambahkan bersama drawer bukti (S5-03 sesi 2). */}
-                            <InfoBanner>Naskah lintas prodi dihitung penuh (×1) di setiap prodi terkait.</InfoBanner>
+                            <InfoBanner>Naskah lintas prodi dihitung penuh (×1) di setiap prodi terkait. Klik kartu indikator untuk menelusuri dokumen buktinya.</InfoBanner>
                         </div>
                     ) : tab === 'tren' ? (
                         <PendingPanel text="Tabel dan grafik tren antar tahun sedang disiapkan." />
@@ -248,17 +296,33 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
             </div>
 
             <ExportSuccessToast result={exported} onClose={() => setExported(null)} />
+            {allowed ? (
+                <AmiEvidenceDrawer
+                    open={evidence !== null}
+                    indicator={evidence ? (indicators.find((item) => item.code === evidence.code) ?? null) : null}
+                    result={evidence?.result ?? null}
+                    loading={evidence?.loading ?? false}
+                    error={evidence?.error ?? ''}
+                    perProdi={selected.entity !== INSTITUSI}
+                    entityLabel={entity?.label ?? ''}
+                    academicYearName={year?.name ?? ''}
+                    onRetry={() => showEvidence(evidence.code, { retry: true })}
+                    onClose={closeEvidence}
+                    boundsRef={contentRef}
+                />
+            ) : null}
         </div>
     );
 }
 
 /**
  * Halaman SPMI & AMI (S5-03, US-3.1/3.2/3.3/3.5/3.6), Figma KSDAS 106:7142 (Admin Penuh) & 125:1485 (peran lain).
- * Sesi 1: tab Capaian Indikator (Ringkasan + 6 kartu UI-C08) dan penjaga akses UI-C07. Tab Tren & Carry-over serta
- * drawer "Lihat dokumen bukti" menyusul (sesi 2–3).
+ * Sesi 1: tab Capaian Indikator (Ringkasan + 6 kartu UI-C08) dan penjaga akses UI-C07. Sesi 2: drawer "Lihat dokumen
+ * bukti" (AmiEvidenceDrawer) + bukti kegiatan IA (S5-04). Tab Tren & Carry-over menyusul (sesi 3).
  * Props dari AmiAnalysisLivewire (data contoh dari mocks/modul-c/ami-analysis.js bila tabel AMI belum ada):
  * - formulas, entities [{ id: 'INSTITUSI'|uuid, label }], academicYears [{ id, name }], selected { entity, academicYearId },
  *   detail (6 indikator), trend, message (pesan bila pengguna tidak boleh melihat data), exportUrl (null = data contoh).
+ * - sampleEvidence: hanya dari mock, isi drawer bukti saat data contoh (tidak dipakai bila exportUrl ada).
  */
 export default function AmiAnalysisPage({
     layout,
@@ -272,6 +336,7 @@ export default function AmiAnalysisPage({
     detail = null,
     message = null,
     exportUrl = null,
+    sampleEvidence = {},
 }) {
     const frame = layout ?? layoutByRole[role];
 
@@ -291,6 +356,7 @@ export default function AmiAnalysisPage({
                     selected={selected}
                     detail={detail}
                     exportUrl={exportUrl}
+                    sampleEvidence={sampleEvidence}
                 />
             )}
         </AppLayout>

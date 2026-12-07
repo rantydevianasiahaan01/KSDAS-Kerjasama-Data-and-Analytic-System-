@@ -17,8 +17,9 @@ const ICONS = {
  * Badge status (Figma 106:7232 / 106:7262): tinggi 22, sudut 20, ikon 12 + jarak 5, Inter SemiBold 11,5.
  * Tercapai #e4f4ea/#16783c → badge-active-bg/badge-valid-fg; Belum tercapai #fde8e8/#e04646 → danger-soft/danger-text.
  * ASUMSI: "Belum ada data" (tidak ada di desain) memakai pil abu-abu tanpa ikon.
+ * Diekspor untuk kepala drawer dokumen bukti (AmiEvidenceDrawer). Props: indicator { value, tercapai }.
  */
-function StatusBadge({ indicator }) {
+export function StatusBadge({ indicator }) {
     if (indicator.value === null || indicator.value === undefined) {
         return <span className="flex h-[22px] shrink-0 items-center rounded-[20px] bg-progress-track px-2.5 text-[11.5px] leading-[normal] font-semibold text-fg-subtle">Belum ada data</span>;
     }

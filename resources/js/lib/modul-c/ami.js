@@ -1,4 +1,5 @@
 import { formatUpdatedAt } from './analytics';
+import { formatShortDate } from './benefits';
 
 /**
  * Logika tampilan halaman SPMI & AMI (S5-03, US-3.1/3.2/3.5/3.6). Angka & status tercapai SELALU dari BE
@@ -169,4 +170,69 @@ export function buildAmiAnalysisExportUrl(baseUrl, { academicYearId = null, enti
     const query = params.toString();
 
     return query ? `${baseUrl}?${query}` : baseUrl;
+}
+
+/*
+ * Drawer "Lihat dokumen bukti" (S5-03 sesi 2, US-3.2 drill-down; bukti kegiatan S5-04/US-2.15).
+ * Data dari AmiAnalysisLivewire::bukti → { source, documents[] }; tiap naskah punya `activities[]` (entri bukti manfaat
+ * naskah itu + IA turunannya, ditambah `naskahTitle`).
+ */
+
+/**
+ * Keadaan isi drawer:
+ * - 'none'  : belum ada hasil indikator ini pada entitas + TA (source null)
+ * - 'impor' : hasil dari impor Excel, tidak punya daftar naskah
+ * - 'empty' : dihitung otomatis tetapi tidak ada naskah yang dihitung (mis. nilai 0)
+ * - 'list'  : ada daftar naskah
+ */
+export function evidenceState(result) {
+    if (!result?.source) return 'none';
+    if (result.source === 'IMPOR') return 'impor';
+
+    return (result.documents ?? []).length > 0 ? 'list' : 'empty';
+}
+
+/**
+ * Bukti kegiatan yang ditampilkan: hanya entri dari naskah IA (keputusan Panji 07/12, aturan S5-04).
+ * ASUMSI: BE menandai entri lama di naskah non-IA dengan `editable: false` (BenefitEvidenceService::toEntry);
+ * entri itu disembunyikan di drawer. Logika BE tidak diubah.
+ */
+export const iaActivities = (document) => (document?.activities ?? []).filter((activity) => activity.editable !== false);
+
+/**
+ * Masa berlaku naskah (format tanggal tabel bukti manfaat): "12 Jan 2025 – 11 Jan 2028",
+ * "Mulai 12 Jan 2025 · tanpa batas waktu", "Mulai 12 Jan 2025" (tanggal berakhir belum diisi), atau "-" bila kosong.
+ */
+export function formatDocumentPeriod(document) {
+    const start = document?.startDate ? formatShortDate(document.startDate) : null;
+    if (document?.unlimited) return start ? `Mulai ${start} · tanpa batas waktu` : 'Tanpa batas waktu';
+    const end = document?.endDate ? formatShortDate(document.endDate) : null;
+    if (start && end) return `${start} – ${end}`;
+    if (start) return `Mulai ${start}`;
+
+    return end ? `Sampai ${end}` : '-';
+}
+
+/** Skala wilayah mitra dari BE ("INTERNASIONAL", "nasional", …) → "Internasional"; null bila kosong. */
+export function partnerScopeLabel(scope) {
+    if (!scope) return null;
+    const text = String(scope).trim().toLowerCase();
+
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
+}
+
+/** Status validasi naskah (enum BE: menunggu/valid/ditolak) → teks singkat; nilai lain ditampilkan apa adanya. */
+export function validationLabel(status) {
+    const labels = { menunggu: 'Menunggu validasi', valid: 'Tervalidasi', ditolak: 'Ditolak' };
+    if (!status) return null;
+
+    return labels[String(status).toLowerCase()] ?? status;
+}
+
+/** "1 · Kerja sama internasional" (isi kotak INDIKATOR AMI di kartu Jejak, desain 154:2301). */
+export function indicatorTraceLabel(indicator) {
+    if (!indicator) return '';
+    const number = /^IND-(\d+)$/.exec(indicator.code ?? '')?.[1] ?? indicator.code;
+
+    return `${number} · ${indicator.name}`;
 }
