@@ -8,11 +8,30 @@ import RowActionsMenu from '../../components/ui/RowActionsMenu';
 import { useToast } from '../../components/ui/Toast';
 import { matchesRole } from '../../features/hak-akses/access-rules';
 import AksesDialog from '../../features/hak-akses/AksesDialog';
-import { appendAudit, loadState, saveState } from '../../lib/demo-store';
+import { appendAudit } from '../../lib/demo-store';
 
 const PAGE_SIZE = 7;
-const STORAGE_KEY = 'hak-akses';
-const STORAGE_VERSION = 1;
+
+function csrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+}
+
+async function requestJson(url, method, body = null) {
+    const res = await fetch(url, {
+        method,
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken(),
+        },
+        body: body ? JSON.stringify(body) : null,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(json.message || 'Gagal memproses perubahan hak akses.');
+    }
+    return json;
+}
 
 const filterTrigger =
     'flex h-10 w-full items-center gap-2 rounded-control-sm border border-border-input bg-surface px-3 text-left text-[12.5px] text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-link';
@@ -42,21 +61,15 @@ function StatusBadge({ status }) {
     );
 }
 
-function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions, directory, actor }) {
+function HakAksesContent({ accounts: initialAccounts, canManageRoles = true, roleOptions, statusOptions, directory, actor }) {
     const toast = useToast();
-    const [accounts, setAccounts] = useState(() => loadState(STORAGE_KEY, STORAGE_VERSION, initialAccounts));
+    const [accounts, setAccounts] = useState(() => initialAccounts ?? []);
     const [role, setRole] = useState('all');
     const [status, setStatus] = useState('all');
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(1);
     const [dialog, setDialog] = useState(null); // { account?: AccessAccount }
 
-    const commitAccounts = (updater) =>
-        setAccounts((current) => {
-            const next = updater(current);
-            saveState(STORAGE_KEY, STORAGE_VERSION, next);
-            return next;
-        });
     const audit = (event, resource) => appendAudit({ actor, event, resource });
 
     const rows = useMemo(() => {
@@ -65,7 +78,7 @@ function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions
             (account) =>
                 matchesRole(account, role) &&
                 (status === 'all' || account.status === status) &&
-                (!q || [account.name, account.email, account.jabatan, account.cakupan].some((value) => value.toLowerCase().includes(q))),
+                (!q || [account.name, account.email, account.jabatan, account.cakupan].some((value) => (value ?? '').toLowerCase().includes(q))),
         );
     }, [accounts, role, status, query]);
 
@@ -77,32 +90,48 @@ function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions
         setPage(1);
     };
 
-    const save = (data) => {
-        if (dialog.account) {
-            commitAccounts((list) => list.map((item) => (item.id === dialog.account.id ? { ...item, ...data } : item)));
-            audit('UPDATE_ACCESS', `Ubah akses ${data.name} → ${data.jabatan} (${data.akses === 'admin' ? 'Admin' : 'User'})`);
-            toast.show(`Hak akses ${data.name} diperbarui.`);
-        } else {
-            commitAccounts((list) => [{ id: Math.max(0, ...list.map((item) => item.id)) + 1, ...data, status: 'active' }, ...list]);
-            audit('GRANT_ACCESS', `Beri akses ${data.akses === 'admin' ? 'Admin' : 'User'} ke ${data.name} (${data.cakupan})`);
-            toast.show(`Akses untuk ${data.name} ditambahkan.`);
-            setPage(1);
+    const save = async (data) => {
+        try {
+            if (dialog.account) {
+                const res = await requestJson(`/admin/hak-akses/accounts/${dialog.account.id}`, 'PUT', data);
+                setAccounts((list) => list.map((item) => (item.id === dialog.account.id ? res.account : item)));
+                audit('UPDATE_ACCESS', `Ubah akses ${data.name} → ${data.jabatan} (${data.akses === 'admin' ? 'Admin' : 'User'})`);
+                toast.show(`Hak akses ${data.name} diperbarui.`);
+            } else {
+                const res = await requestJson('/admin/hak-akses/accounts', 'POST', data);
+                setAccounts((list) => [res.account, ...list]);
+                audit('GRANT_ACCESS', `Beri akses ${data.akses === 'admin' ? 'Admin' : 'User'} ke ${data.name} (${data.cakupan})`);
+                toast.show(`Akses untuk ${data.name} ditambahkan.`);
+                setPage(1);
+            }
+            setDialog(null);
+        } catch (err) {
+            toast.show(err.message || 'Gagal menyimpan hak akses.');
         }
-        setDialog(null);
     };
 
-    const toggleStatus = (account) => {
-        const next = account.status === 'active' ? 'inactive' : 'active';
-        commitAccounts((list) => list.map((item) => (item.id === account.id ? { ...item, status: next } : item)));
-        audit(next === 'active' ? 'ACTIVATE_ACCESS' : 'DEACTIVATE_ACCESS', `${next === 'active' ? 'Aktifkan' : 'Nonaktifkan'} akses ${account.name}`);
-        toast.show(`Akses ${account.name} ${next === 'active' ? 'diaktifkan' : 'dinonaktifkan'}.`);
+    const toggleStatus = async (account) => {
+        try {
+            const res = await requestJson(`/admin/hak-akses/accounts/${account.id}/status`, 'PATCH');
+            const next = res.account.status;
+            setAccounts((list) => list.map((item) => (item.id === account.id ? res.account : item)));
+            audit(next === 'active' ? 'ACTIVATE_ACCESS' : 'DEACTIVATE_ACCESS', `${next === 'active' ? 'Aktifkan' : 'Nonaktifkan'} akses ${account.name}`);
+            toast.show(`Akses ${account.name} ${next === 'active' ? 'diaktifkan' : 'dinonaktifkan'}.`);
+        } catch (err) {
+            toast.show(err.message || 'Gagal mengubah status akses.');
+        }
     };
 
-    const remove = (account) => {
+    const remove = async (account) => {
         if (!window.confirm(`Hapus hak akses ${account.name}?`)) return;
-        commitAccounts((list) => list.filter((item) => item.id !== account.id));
-        audit('REVOKE_ACCESS', `Cabut akses ${account.name} (${account.jabatan})`);
-        toast.show(`Hak akses ${account.name} dihapus.`);
+        try {
+            await requestJson(`/admin/hak-akses/accounts/${account.id}`, 'DELETE');
+            setAccounts((list) => list.filter((item) => item.id !== account.id));
+            audit('REVOKE_ACCESS', `Cabut akses ${account.name} (${account.jabatan})`);
+            toast.show(`Hak akses ${account.name} dihapus.`);
+        } catch (err) {
+            toast.show(err.message || 'Gagal menghapus hak akses.');
+        }
     };
 
     return (
@@ -172,7 +201,14 @@ function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions
                             {pageRows.map((account) => (
                                 <tr key={account.id} className="border-b border-divider last:border-b-0 hover:bg-bg/50">
                                     <td className="px-5 py-3.5">
-                                        <span className="block text-[13px] font-bold text-fg">{account.name}</span>
+                                        <span className="flex items-center gap-2 text-[13px] font-bold text-fg">
+                                            {account.name}
+                                            {account.is_master_admin ? (
+                                                <span className="inline-flex rounded-[5px] bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                                                    Master
+                                                </span>
+                                            ) : null}
+                                        </span>
                                         <span className="block text-[11px] text-fg-subtle">{account.email}</span>
                                     </td>
                                     <td className="px-4 py-3.5">
@@ -186,13 +222,24 @@ function HakAksesContent({ accounts: initialAccounts, roleOptions, statusOptions
                                     <td className="px-4 py-3.5 text-center">
                                         <RowActionsMenu
                                             label={`Aksi untuk ${account.name}`}
-                                            actions={[
-                                                { key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => setDialog({ account }) },
-                                                account.status === 'active'
-                                                    ? { key: 'status', label: 'Nonaktifkan', icon: 'close', onSelect: () => toggleStatus(account) }
-                                                    : { key: 'status', label: 'Aktifkan', icon: 'checkCircle', onSelect: () => toggleStatus(account) },
-                                                { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => remove(account) },
-                                            ]}
+                                            actions={
+                                                canManageRoles && !account.is_master_admin
+                                                    ? [
+                                                          { key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => setDialog({ account }) },
+                                                          account.status === 'active'
+                                                              ? { key: 'status', label: 'Nonaktifkan', icon: 'close', onSelect: () => toggleStatus(account) }
+                                                              : { key: 'status', label: 'Aktifkan', icon: 'checkCircle', onSelect: () => toggleStatus(account) },
+                                                          { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => remove(account) },
+                                                      ]
+                                                    : [
+                                                          {
+                                                              key: 'locked',
+                                                              label: account.is_master_admin ? 'Master Admin (Terkunci)' : 'Hanya Master Admin',
+                                                              icon: 'shield',
+                                                              disabled: true,
+                                                          },
+                                                      ]
+                                            }
                                         />
                                     </td>
                                 </tr>

@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { initialsOf } from '../../lib/format';
+import { useToast } from '../ui/Toast';
+import ChangePasswordDialog from './ChangePasswordDialog';
 
 const roleSubtitles = { admin: 'Admin Kerja Sama', user: 'Pengguna' };
 
-/** Profil di header (nama, peran, avatar inisial) + menu keluar. Tema diatur lewat ThemeToggle. */
+/** Profil di header (nama, peran, avatar inisial) + menu akun. Tema diatur lewat ThemeToggle. */
 export default function UserMenu({ user, logoutHref }) {
     const [open, setOpen] = useState(false);
+    const [passwordOpen, setPasswordOpen] = useState(false);
+    const toast = useToast();
     const {
         refs: { setReference, setFloating },
         floatingStyles,
@@ -21,6 +25,7 @@ export default function UserMenu({ user, logoutHref }) {
     });
     const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'menu' })]);
     const subtitle = user.subtitle ?? roleSubtitles[user.role] ?? user.role;
+    const isMasterAdmin = Boolean(user?.isMasterAdmin);
 
     return (
         <>
@@ -51,6 +56,22 @@ export default function UserMenu({ user, logoutHref }) {
                             <p className="text-[13px] font-bold text-fg">{user.name}</p>
                             <p className="mt-0.5 text-[11px] text-fg-muted">{subtitle}</p>
                         </div>
+                        {isMasterAdmin ? (
+                            <>
+                                <div className="my-1 border-t border-divider" role="separator" />
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setOpen(false);
+                                        setPasswordOpen(true);
+                                    }}
+                                    className="flex h-9 w-full items-center rounded-[6px] px-3 text-left text-[12px] font-medium text-fg outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+                                >
+                                    Ubah Password
+                                </button>
+                            </>
+                        ) : null}
                         <a
                             href={logoutHref}
                             role="menuitem"
@@ -60,6 +81,15 @@ export default function UserMenu({ user, logoutHref }) {
                         </a>
                     </div>
                 </FloatingFocusManager>
+            ) : null}
+            {passwordOpen ? (
+                <ChangePasswordDialog
+                    onClose={() => setPasswordOpen(false)}
+                    onSaved={(msg) => {
+                        setPasswordOpen(false);
+                        toast.show(msg);
+                    }}
+                />
             ) : null}
         </>
     );

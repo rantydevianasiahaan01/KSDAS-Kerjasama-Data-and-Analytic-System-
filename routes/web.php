@@ -3,6 +3,7 @@
 use App\Http\Controllers\AppController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GateController;
+use App\Http\Controllers\HakAksesController;
 use App\Http\Controllers\KsdasController;
 use App\Http\Controllers\ModuleANotificationController;
 use App\Http\Controllers\PreviewController;
@@ -17,18 +18,10 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         return redirect()->route('auth.login');
     })->name('login');
 
-    Route::group(['prefix' => 'sso'], function () {
-        Route::get('/callback', [AuthController::class, 'ssoCallback'])->name('sso.callback');
-    });
-
     Route::group(['prefix' => 'auth'], function () {
-        Route::get('/login/redirect/{redirectToken}', [AuthController::class, 'loginRedirect'])->name('auth.login.redirect');
-        Route::get('/register', [AuthController::class, 'register'])->name('auth.register');
         Route::get('/login', [AuthController::class, 'login'])->name('auth.login');
         Route::get('/openid/login', [AuthController::class, 'oidcLogin'])->name('auth.openid.login');
         Route::get('/openid/callback', [AuthController::class, 'oidcCallback'])->name('auth.openid.callback');
-        Route::get('/login/qrcode', [AuthController::class, 'loginQRCode'])->name('auth.login.qrcode');
-        Route::get('/totp', [AuthController::class, 'totp'])->name('auth.totp');
         Route::get('/logout', [AuthController::class, 'logout'])->name('auth.logout');
     });
 
@@ -59,6 +52,11 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
             Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
+            Route::post('/hak-akses/accounts', [HakAksesController::class, 'store'])->name('hak-akses.store');
+            Route::put('/hak-akses/accounts/{id}', [HakAksesController::class, 'update'])->name('hak-akses.update');
+            Route::patch('/hak-akses/accounts/{id}/status', [HakAksesController::class, 'toggleStatus'])->name('hak-akses.toggle-status');
+            Route::delete('/hak-akses/accounts/{id}', [HakAksesController::class, 'destroy'])->name('hak-akses.destroy');
+            Route::put('/hak-akses/password', [HakAksesController::class, 'updatePassword'])->name('hak-akses.password');
             Route::get('/riwayat', [KsdasController::class, 'riwayat'])->name('riwayat');
             Route::get('/struktur-organisasi', [KsdasController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');
             Route::get('/panduan-sop', [KsdasController::class, 'panduanSop'])->defaults('role', 'admin')->name('panduan-sop');

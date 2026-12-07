@@ -34,6 +34,7 @@ abstract class ReactPageLivewire extends Component
                 'name' => $auth->name ?? ($auth->username ?? 'Pengguna'),
                 'username' => $auth->username ?? null,
                 'role' => $isAdmin ? 'admin' : 'user',
+                'isMasterAdmin' => (bool) ($auth->is_master_admin ?? false),
             ];
         }
     }
@@ -55,14 +56,18 @@ abstract class ReactPageLivewire extends Component
     {
         $props = $this->reactProps();
 
-        if ($this->authUser !== [] && ! isset($props['layout'])) {
-            $user = $this->authUser;
-            if (isset($props['role']) && is_string($props['role'])) {
-                $user['role'] = $props['role'];
+        if ($this->authUser !== []) {
+            if (! isset($props['layout'])) {
+                $user = $this->authUser;
+                if (isset($props['role']) && is_string($props['role'])) {
+                    $user['role'] = $props['role'];
+                }
+                $props['layout'] = [
+                    'user' => $user,
+                ];
+            } elseif (isset($props['layout']['user']) && is_array($props['layout']['user']) && ! array_key_exists('isMasterAdmin', $props['layout']['user'])) {
+                $props['layout']['user']['isMasterAdmin'] = (bool) ($this->authUser['isMasterAdmin'] ?? false);
             }
-            $props['layout'] = [
-                'user' => $user,
-            ];
         }
 
         return view('components.react-page', [
