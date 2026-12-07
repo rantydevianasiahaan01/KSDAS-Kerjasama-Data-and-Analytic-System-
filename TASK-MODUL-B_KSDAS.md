@@ -14,13 +14,13 @@
 
 | Item | Nilai |
 |---|---|
-| File | `Untitled` (nama di Figma). File lokal yang sama: `FE_MODUL-B_KSDAS.fig` di root repo (dikonfirmasi user, ekspor 2 Des 2026 03:40 UTC) |
-| Link | `https://www.figma.com/design/YUr9CUj2OQGlAtSzeX5FUi/Untitled?node-id=0-1` |
-| File key | `YUr9CUj2OQGlAtSzeX5FUi` |
-| Halaman | `Page 1` (node `0:1`) berisi seluruh layar. Ada halaman kedua, `Internal Only Canvas` (`0:2`), yang hanya memuat 2 komponen: `Button/Secondary` "Batal" dan `Button/Primary` "Kirim" |
-| Format link node | `https://www.figma.com/design/YUr9CUj2OQGlAtSzeX5FUi/Untitled?node-id=<ID dengan ":" diganti "-">` |
+| File | **Sejak 7 Des 2026: file tim `KSDAS`, halaman `MODUL B` (`118:32361`).** Isinya 83 frame layar dengan ID baru `150:…` (sidebar baru: Analisis & Mutu, Informasi & Dokumen, Adminsitrasi; menu PKS punya bagian "Manfaat Nyata & Bukti Asesor"). Daftar frame dan gambar: `docs/modul-b/figma/screens/INDEX.md`. File lama `Untitled` (`YUr9CUj2OQGlAtSzeX5FUi`, frame `2001:…`, lokal `FE_MODUL-B_KSDAS.fig`) tidak dipakai lagi; ID `2001:…` di bagian lain dokumen ini masih mengacu ke file lama |
+| Link | `https://www.figma.com/design/y4tM3mULBTBEa8JUlLBdiO/KSDAS?node-id=118-32361` |
+| File key | `y4tM3mULBTBEa8JUlLBdiO` (lama: `YUr9CUj2OQGlAtSzeX5FUi`) |
+| Halaman | File KSDAS: `Page 1`, `MODUL C`, **`MODUL B` (`118:32361`)**, `Modul A` (`50:919`), `Dark Mode`, `Page 3` |
+| Format link node | `https://www.figma.com/design/y4tM3mULBTBEa8JUlLBdiO/KSDAS?node-id=<ID dengan ":" diganti "-">` |
 | Ukuran frame | Desktop **1440px**. Tinggi 948–1400px. Empat frame lebarnya menyimpang: 1456, 1451, 1429, 1423 (lihat I-3) |
-| Data tersimpan | `docs/modul-b/figma/metadata.xml` (hasil `get_metadata` 0:1, snapshot 2 Des 2026 pukul 11:04). `docs/modul-b/figma/screens/<nodeId>.png`: 87 PNG hasil ekspor manual Figma (2 Des 2026 ±20:13), yaitu 84 frame layar + `2001:44` + popover `2001:1098` dan `2001:1573`. `docs/modul-b/figma/renders/` masih kosong. Cara mendapat ulang nilai warna dan font dari `.fig`: `docs/modul-b/HANDOFF.md` § 4 |
+| Data tersimpan | `docs/modul-b/figma/metadata.xml` (hasil `get_metadata` `118:32361` file KSDAS, 7 Des 2026; versi lama 2 Des ada di riwayat git). `docs/modul-b/figma/screens/<nodeId>.png`: 87 PNG (7 Des 2026), yaitu 83 frame layar + 4 layer lepas, dipotong dari render 1x seluruh halaman sehingga sidebar lepas ikut terlihat (cara dan daftar: `screens/INDEX.md`). PNG lama `2001-*.png` dihapus dari folder (masih ada di riwayat git). `docs/modul-b/figma/renders/` masih kosong. Cara mendapat ulang nilai warna dan font dari `.fig`: `docs/modul-b/HANDOFF.md` § 4 |
 
 ### Fakta penting hasil audit Figma (2 Des 2026)
 1. **Ada 86 frame layar**, semuanya di `Page 1`. Seluruhnya membahas **naskah MoU, PKS, dan IA**: 56 frame Admin dan 30 frame User (Dekan, Rektor, Akreditator). Di luar itu ada 1 frame konten lepas (`2001:44`), 2 popover lepas (`2001:1098`, `2001:1573`), 1 overlay lepas (`2001:12374`), 19 grup sidebar lepas (masing-masing terdiri dari grup menu, vector latar, dan ikon), dan 6 label seksi berukuran 200px ("ADMIN MOU", "ADMIN PKS", "ADMIN IA", "User MoU", "User PKS", "User IA").
@@ -246,6 +246,7 @@ Untuk setiap inkonsistensi, ikuti default di kolom kanan kecuali user menentukan
 | I-21 | Dropdown Fakultas/Prodi (`2001-2002.png`, ekspor terbaru) menampilkan **10 prodi** (FB: S1 Teknik Bioproses dan S1 Bioteknologi), tetapi teks bantuannya masih "9 prodi …" dan penghitung FB "0/1". Metadata 11:04 hanya punya 9 prodi. | Ikuti PNG (I-18): 10 prodi. Teks bantuan menghitung jumlah dari data. |
 | I-22 | Daftar MoU User (`2001:12615` dan semua varian User) hanya berisi 6 MoU: Doc-77 (Aktif, terlihat di Daftar Admin) tidak ada, padahal subjudulnya hanya menyebut Draft yang disembunyikan. Hal yang sama terjadi di PKS User (`2001:15058`: 6 PKS, Doc-72 tidak ada). | Tampilkan semua naskah non-Draft (MoU 7, PKS 7), agar data User dan Admin konsisten. |
 | I-23 | Data yang sama berbeda antar-frame: ukuran PDF Doc-53 "1,8 MB" (drawer User) vs "2,4 MB" (Detail Admin); judul PKS Doc-55 "Program rekrutmen" (drawer) vs "Pelaksanaan program rekrutmen dalam rangka pengembangan…" (Detail). | Satu sumber data mock untuk kedua halaman (nilai Detail Admin). |
+| I-24 | Tombol kembali "‹" di kiri judul tidak konsisten: Figma terbaru (screenshot user 3 Des 2026, frame 2001:275) menampilkannya di Daftar MoU, tetapi PNG ekspor 2 Des tidak memuatnya di frame Daftar mana pun; Detail, Catat, Lanjutkan Draf, dan Impor sudah punya. | **Diputuskan user (3 Des 2026): semua halaman naskah punya "‹"** dengan bentuk sama (`components/naskah/BackLink.jsx`). Daftar Admin → `/admin/dashboard`, Daftar User → `/dashboard`, Detail/Catat/Lanjutkan Draf/Impor → Daftar jenisnya. |
 
 ---
 

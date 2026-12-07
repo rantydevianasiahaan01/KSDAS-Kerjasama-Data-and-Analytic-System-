@@ -126,6 +126,7 @@ Setelah komponen dibuat, perbarui tabel ini dengan path final.
 | `SaveToast` | `resources/js/components/naskah/SaveToast.jsx` | Toast kanan atas Daftar: disimpan, draf, dari draf, dihapus, diimpor (Figma 2001:2630/2892/3155/4244) |
 | `NaskahImportPage` | `resources/js/components/naskah/NaskahImportPage.jsx` | Impor Excel 3 langkah + modal konfirmasi (Figma 2001:3438–2001:3950). Baris = contoh dari desain (belum ada pembaca Excel) |
 | `naskah-store` | `resources/js/components/naskah/naskah-store.js` | Penyimpanan SIMULASI di sessionStorage + pesan sekali tampil; Fase 2 diganti request ke Laravel |
+| `BackLink` | `resources/js/components/naskah/BackLink.jsx` | Tombol "‹" di kiri judul semua halaman naskah (I-24) |
 | Halaman generik | `resources/js/pages/modul-b/admin/{AdminList,AdminDetail,AdminForm,AdminImport}Page.jsx`, `pages/modul-b/user/UserListPage.jsx` | Dipakai MoU, PKS, dan IA; `type` dari mock/Livewire |
 | `DiscrepancyReportPanel` | `resources/js/components/naskah/DiscrepancyReportPanel.jsx` | Panel Komentar Ketidaksesuaian di bawah Daftar PKS User (Figma 2001:15273/15534/15804); gaya Plus Jakarta Sans (I-13); kirim = simulasi |
 | `NaskahUserListPage` | `resources/js/components/naskah/NaskahUserListPage.jsx` | Daftar User (Figma 2001:12615–2001:14781): peran Dekan/Dekan terkunci/Rektor/Akreditator, aturan unduh per cakupan, banner akses |
