@@ -22,6 +22,7 @@ use Throwable;
  *   detail    : bar chart 6 indikator { hasData, source, achieved, total, status, indicators[], mou }
  *   trend     : [{ academicYear, values: { 'IND-1': angka | null, ... }, achieved | null }]  null = tampil "-"
  *   message   : pesan bila pengguna tidak boleh melihat data
+ *   exportUrl : alamat ekspor Excel AMI (route modul-c.ekspor.ami); tidak dikirim saat tabel AMI belum ada (FE = data contoh)
  *
  * Aksi:
  *   wire().call('muat', entity, academicYearId)        -> { ok, selected, detail, trend }
@@ -71,6 +72,7 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
             'detail' => $selected['entity'] !== null && $selected['academicYearId'] !== null ? $service->detail($selected['entity'], $selected['academicYearId']) : null,
             'trend' => $selected['entity'] !== null ? $service->trend($selected['entity']) : [],
             'message' => $message,
+            'exportUrl' => route('modul-c.ekspor.ami', [], false),
         ];
     }
 

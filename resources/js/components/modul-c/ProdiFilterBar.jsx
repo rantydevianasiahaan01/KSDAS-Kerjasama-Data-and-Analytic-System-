@@ -38,7 +38,7 @@ const filterBox =
 function FilterContent({ icon, text }) {
     return (
         <>
-            <AssetIcon icon={ICONS[icon]} />
+            <AssetIcon icon={typeof icon === 'string' ? ICONS[icon] : icon} />
             <span className="min-w-0 flex-1 truncate">{text}</span>
             <AssetIcon icon={ICONS.chevronDown} />
         </>
@@ -51,8 +51,9 @@ const filterTrigger = (widthClass) =>
 /**
  * Dropdown filter (TA, jenis, status) memakai ui/DropdownMenu bersama. Menu bawaan komponen bersama lebar 184 px /
  * teks 12 px (desain 106:2451: 328 px / 12,5 px), sama dengan dropdown Jenis; komponen bersama tidak diubah.
+ * Diekspor untuk filter halaman SPMI & AMI. `icon` = nama di ICONS ('calendar', 'document', 'status') atau objek AssetIcon.
  */
-function FilterDropdown({ label, icon, widthClass, options, value, onChange }) {
+export function FilterDropdown({ label, icon, widthClass, options, value, onChange }) {
     const text = options.find((option) => option.value === value)?.label ?? options[0]?.label ?? '';
 
     return (

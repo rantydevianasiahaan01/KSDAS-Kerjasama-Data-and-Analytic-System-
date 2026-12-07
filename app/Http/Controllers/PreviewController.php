@@ -7,6 +7,7 @@ use App\Livewire\Ksdas\Admin\DashboardLivewire as AdminDashboardLivewire;
 use App\Livewire\Ksdas\Admin\HakAksesLivewire;
 use App\Livewire\Ksdas\Admin\RiwayatLivewire;
 use App\Livewire\Ksdas\LoginLivewire;
+use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
@@ -117,6 +118,22 @@ class PreviewController extends Controller
         $title = 'SPMI & AMI';
 
         return $this->reactPage($title, AmiImportLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+    }
+
+    /**
+     * Halaman SPMI & AMI: capaian 6 indikator, tren, carry-over (Modul C, S5-03). Admin & user.
+     * Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
+     */
+    public function amiAnalysis(Request $request)
+    {
+        $title = 'SPMI & AMI';
+        $sebagai = $request->query('sebagai');
+
+        return $this->reactPage($title, AmiAnalysisLivewire::getComponentName(), [
+            'role' => $request->route('role'),
+            'title' => $title,
+            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+        ]);
     }
 
     public function placeholder(Request $request)

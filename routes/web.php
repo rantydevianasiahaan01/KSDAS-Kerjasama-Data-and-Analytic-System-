@@ -56,7 +56,9 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
         Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'admin')->name('benefit-evidence');
         Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'admin')->name('naskah-comments');
-        Route::get('/spmi-ami', [PreviewController::class, 'spmiAmi'])->defaults('role', 'admin')->name('spmi-ami');
+        // Modul C S5-03: /admin/spmi-ami = halaman SPMI & AMI; impor/ekspor data AMI (S4-04) pindah ke /admin/spmi-ami/impor.
+        Route::get('/spmi-ami', [PreviewController::class, 'amiAnalysis'])->defaults('role', 'admin')->name('spmi-ami');
+        Route::get('/spmi-ami/impor', [PreviewController::class, 'spmiAmi'])->defaults('role', 'admin')->name('spmi-ami.impor');
         Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis')->defaults('role', 'admin')->name('placeholder');
     });
 
@@ -66,6 +68,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'user')->name('analysis');
         Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'user')->name('benefit-evidence');
         Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'user')->name('naskah-comments');
+        // Modul C S5-03: halaman SPMI & AMI user (didaftarkan sebelum placeholder agar tidak tertangkap {slug}).
+        Route::get('/spmi-ami', [PreviewController::class, 'amiAnalysis'])->defaults('role', 'user')->name('spmi-ami');
         Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis|spmi-ami|petunjuk')->defaults('role', 'user')->name('placeholder');
     });
 

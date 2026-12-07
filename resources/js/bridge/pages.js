@@ -46,6 +46,10 @@ export const pages = {
         page: () => import('../pages/modul-c/AmiImportPage.jsx'),
         mock: () => import('../mocks/modul-c/ami-import.js'),
     },
+    'modul-c/ami-analysis': {
+        page: () => import('../pages/modul-c/AmiAnalysisPage.jsx'),
+        mock: () => import('../mocks/modul-c/ami-analysis.js'),
+    },
     placeholder: {
         page: () => import('../pages/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
+import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
-import lockIcon from '../../components/modul-c/icons/lock.svg';
 import MapPinMitra from '../../components/modul-c/MapPinMitra';
 import MultiProdiContributionTab, { ProgramContributionPanel } from '../../components/modul-c/MultiProdiContributionTab';
 import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
@@ -30,20 +30,6 @@ function PageHeader({ title }) {
             <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
             <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
         </header>
-    );
-}
-
-/**
- * Pemberitahuan akses, mengikuti komponen "Banner" di Figma KSDAS (frame 125:1485, node 125:1529):
- * ikon gembok 17px, padding 12/16, jarak 10px, sudut 10px, Inter Medium 12,5px.
- * Warna memakai token terdekat (latar #ecebe8 → progress-track, teks #5f6672 → fg-subtle) agar mode gelap ikut.
- */
-function AccessNotice({ message }) {
-    return (
-        <p role="status" className="flex items-start gap-2.5 rounded-control bg-progress-track px-4 py-3 font-inter text-[12.5px] leading-normal font-medium text-fg-subtle">
-            <img src={lockIcon} alt="" width={17} height={17} className="shrink-0" />
-            <span className="min-w-0 flex-1">{message}</span>
-        </p>
     );
 }
 

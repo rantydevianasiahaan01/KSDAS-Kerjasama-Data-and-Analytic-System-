@@ -32,7 +32,8 @@ async function download(url, fallbackName) {
 }
 
 /**
- * Halaman admin "SPMI & AMI" (/admin/spmi-ami): impor/ekspor data perhitungan AMI (S4-04, persiapan US-3.2).
+ * Halaman admin impor/ekspor data perhitungan AMI (S4-04, persiapan US-3.2) di /admin/spmi-ami/impor
+ * (sebelum S5-03 di /admin/spmi-ami, yang sekarang menjadi halaman SPMI & AMI).
  * BE: AmiImportLivewire (periksa/simpan/batal), GET /modul-c/ami/template, GET /modul-c/ekspor/ami.
  * `templateUrl`/`exportUrl` hanya dikirim bila tabel AMI ada; tanpa itu = data contoh, semua aksi mati.
  */
