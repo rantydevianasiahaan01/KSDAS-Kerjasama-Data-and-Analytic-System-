@@ -4,14 +4,16 @@ import { ALL } from './analytics';
 const FALLBACK_NAME = 'analisis-kerjasama.xlsx';
 
 /**
- * Alamat ekspor Excel naskah sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, S4-04).
- * `prodi[]` = UUID prodi terpilih; jenis/tahun "Semua" tidak dikirim (= tanpa filter).
+ * Alamat ekspor Excel naskah sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, S4-04 + TA/status S4-05).
+ * `prodi[]` = UUID prodi terpilih; `tahun_akademik` = id TA; jenis/tahun/status "Semua" & TA kosong tidak dikirim (= tanpa filter).
  */
-export function buildExportUrl(baseUrl, { programIds, type, year }) {
+export function buildExportUrl(baseUrl, { programIds, type, year, status = ALL, academicYear = null }) {
     const params = new URLSearchParams();
     programIds.forEach((id) => params.append('prodi[]', id));
     if (type !== ALL) params.set('jenis', type);
     if (year !== ALL) params.set('tahun', year);
+    if (academicYear) params.set('tahun_akademik', String(academicYear.id));
+    if (status !== ALL) params.set('status', status);
 
     const query = params.toString();
     return query ? `${baseUrl}?${query}` : baseUrl;

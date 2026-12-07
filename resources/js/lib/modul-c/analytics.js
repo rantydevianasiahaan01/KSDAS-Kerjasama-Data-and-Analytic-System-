@@ -12,6 +12,19 @@ const MAIN_TYPES = ['MoU', 'PKS', 'IA'];
 
 const STATUSES = ['active', 'expiring', 'expired'];
 
+/**
+ * Pilihan dropdown Status (Figma KSDAS 106:2451). Kode & label sama dengan NaskahAnalyticsService::STATUSES (BE).
+ * ASUMSI: "Draft" ada di desain, tetapi status itu belum ada di data naskah (kolom status_validasi hanya
+ * menunggu/valid/ditolak), jadi tidak ditampilkan sebagai pilihan. Label "Kedaluwarsa" mengikuti BE & KBBI
+ * (desain menulis "Kadaluwarsa").
+ */
+export const STATUS_OPTIONS = [
+    { value: ALL, label: 'Semua status' },
+    { value: 'active', label: 'Aktif' },
+    { value: 'expiring', label: 'Akan berakhir' },
+    { value: 'expired', label: 'Kedaluwarsa' },
+];
+
 /** Bidang (kategori) mitra: kode & label sama persis dengan DashboardAnalyticsService::CATEGORIES di BE. */
 const PARTNER_CATEGORIES = [
     ['PENDIDIKAN', 'Pendidikan'],
@@ -50,9 +63,23 @@ function yearRange(documents) {
     return Array.from({ length: Math.max(...years) - first + 1 }, (_, index) => first + index);
 }
 
-/** Filter awal/kosong: semua jenis, semua tahun. `programIds` kosong = semua prodi sesuai otorisasi. */
-export function emptyFilter(programIds = []) {
-    return { programIds, type: ALL, year: ALL };
+/**
+ * Filter awal: semua jenis, semua status, semua tahun mulai. `programIds` kosong = semua prodi sesuai otorisasi.
+ * `academicYear` = { id, name, startDate, endDate } atau null (= "Semua periode"); desain KSDAS memakai TA berjalan.
+ */
+export function emptyFilter(programIds = [], academicYear = null) {
+    return { programIds, type: ALL, year: ALL, status: ALL, academicYear };
+}
+
+/** "TA 2025/2026" (Figma KSDAS 106:1194). */
+export const academicYearLabel = (academicYear) => (academicYear ? `TA ${academicYear.name}` : 'Semua periode');
+
+/**
+ * Naskah berlaku pada tahun akademik, sama dengan NaskahAnalyticsService::inAcademicYear (BE) dan aturan "naskah TS"
+ * AMI: mulai <= akhir TA dan (tanpa tanggal berakhir / berakhir >= awal TA). Tanggal 'YYYY-MM-DD' dibandingkan sebagai teks.
+ */
+export function inAcademicYear(document, academicYear) {
+    return document.startDate <= academicYear.endDate && (!document.endDate || document.endDate >= academicYear.startDate);
 }
 
 export function typeOptions(documents) {
@@ -72,15 +99,18 @@ export function documentStatus(document, now = new Date()) {
 }
 
 /**
- * Naskah yang lolos filter (sama dengan NaskahAnalyticsService::filter di BE). `programIds` kosong = semua prodi;
- * tahun = tahun mulai berlaku. Naskah lintas prodi masuk bila salah satu prodinya terpilih (dihitung satu kali).
+ * Naskah yang lolos filter (sama dengan ekspor naskah di BE: NaskahAnalyticsService::filter + TA + status).
+ * `programIds` kosong = semua prodi; `year` = tahun mulai berlaku; `academicYear` null = semua periode;
+ * `status` dihitung pada `now`. Naskah lintas prodi masuk bila salah satu prodinya terpilih (dihitung satu kali).
  */
-export function filterDocuments(documents, { programIds, type, year }) {
+export function filterDocuments(documents, { programIds, type, year, status = ALL, academicYear = null }, now = new Date()) {
     return documents.filter(
         (document) =>
             (programIds.length === 0 || document.programIds.some((id) => programIds.includes(id))) &&
             (type === ALL || document.type === type) &&
-            (year === ALL || startYear(document) === Number(year)),
+            (year === ALL || startYear(document) === Number(year)) &&
+            (!academicYear || inAcademicYear(document, academicYear)) &&
+            (status === ALL || documentStatus(document, now) === status),
     );
 }
 
@@ -95,7 +125,7 @@ export function filterDocuments(documents, { programIds, type, year }) {
  * `byCategory` / `byScope` di DashboardAnalyticsService::summary (BE).
  */
 export function summarizeDocuments(documents, filter, now = new Date()) {
-    const selected = filterDocuments(documents, filter);
+    const selected = filterDocuments(documents, filter, now);
     const countBy = (key, id) => selected.filter((document) => key(document) === id).length;
 
     return {
@@ -201,4 +231,28 @@ export function crossProgramDocuments(documents, filter, programs = []) {
         .sort((a, b) => b.programNames.length - a.programNames.length || b.startDate.localeCompare(a.startDate) || b.id - a.id);
 
     return { total: selected.length, items };
+}
+
+/**
+ * "Kontribusi per Program Studi" (Figma KSDAS 106:6786, US-2.12): untuk setiap prodi, jumlah naskah hasil filter yang
+ * terhubung ke prodi itu. Naskah lintas prodi dihitung penuh (+1) di setiap prodi terkait, bukan dibagi (AC US-2.12).
+ * ASUMSI (menunggu SA): yang tampil = SEMUA prodi yang ikut di naskah hasil filter, termasuk yang tidak dicentang,
+ * mengikuti contoh desain (centang S1 Informatika saja, grafik juga memuat SI, TRPL, Elektro).
+ * `onlySelected = true` = tafsiran lain: hanya prodi yang dicentang (bila SA memilih itu).
+ * Nama prodi dari BE (`programNames`, urutan sama dengan `programIds`); data mock dicari di `programs`.
+ * Hasil: [{ id, label, value }] urut nilai terbesar, lalu nama A–Z.
+ */
+export function programContribution(documents, filter, programs = [], { onlySelected = false } = {}) {
+    const names = new Map(programs.map((program) => [program.id, program.name]));
+    const counts = new Map();
+    for (const document of filterDocuments(documents, filter)) {
+        document.programIds.forEach((id, index) => {
+            if (onlySelected && filter.programIds.length > 0 && !filter.programIds.includes(id)) return;
+            const entry = counts.get(id) ?? { id, label: document.programNames?.[index] ?? names.get(id) ?? 'Prodi lain', value: 0 };
+            entry.value += 1;
+            counts.set(id, entry);
+        });
+    }
+
+    return [...counts.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'id'));
 }

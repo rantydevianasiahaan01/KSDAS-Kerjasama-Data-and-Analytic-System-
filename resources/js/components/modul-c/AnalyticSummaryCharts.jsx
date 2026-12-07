@@ -67,17 +67,20 @@ function SummaryCard({ card, value, caption }) {
 
 /**
  * Daftar batang mendatar, gaya "Jumlah Naskah per Jenis" (Figma 106:6749): label 180 px, batang 240×10 radius 5
- * (latar #ecebe8, isi navy), angka 26 px. Lebar isi = nilai ÷ nilai terbesar. Dipakai juga untuk Bidang & Skop mitra.
+ * (latar #ecebe8, isi navy), angka 26 px. Lebar isi = nilai ÷ nilai terbesar. Dipakai juga untuk Bidang & Skop mitra
+ * dan "Kontribusi per Program Studi" (MultiProdiContributionTab). Label terpotong tetap terbaca lewat tooltip.
  * `items`: { id, label, value }[]; `id` boleh null (baris "Tanpa kategori"/"Belum diisi").
  */
-function BarList({ label, items }) {
+export function BarList({ label, items }) {
     const max = Math.max(...items.map((item) => item.value), 1);
 
     return (
         <ul aria-label={label} className="flex flex-col gap-3.5">
             {items.map((item) => (
                 <li key={item.id ?? `kosong-${item.label}`} className="flex items-center gap-3">
-                    <span className="w-[180px] min-w-0 shrink truncate text-[12.5px] leading-normal font-medium text-fg-label">{item.label}</span>
+                    <span title={item.label} className="w-[180px] min-w-0 shrink truncate text-[12.5px] leading-normal font-medium text-fg-label">
+                        {item.label}
+                    </span>
                     <div
                         role="progressbar"
                         aria-label={item.label}

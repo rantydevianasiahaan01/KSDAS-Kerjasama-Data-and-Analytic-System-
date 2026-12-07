@@ -4,7 +4,8 @@ import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryChart
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
 import lockIcon from '../../components/modul-c/icons/lock.svg';
-import MultiProdiContributionTab from '../../components/modul-c/MultiProdiContributionTab';
+import MapPinMitra from '../../components/modul-c/MapPinMitra';
+import MultiProdiContributionTab, { ProgramContributionPanel } from '../../components/modul-c/MultiProdiContributionTab';
 import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
 import TopPartnersPanel from '../../components/modul-c/TopPartnersPanel';
 import { useToast } from '../../components/ui/Toast';
@@ -13,12 +14,15 @@ import {
     crossProgramDocuments,
     describeProgramSelection,
     emptyFilter,
+    filterDocuments,
     formatUpdatedAt,
+    programContribution,
     summarizeDocuments,
     topPartners,
     typeOptions,
 } from '../../lib/modul-c/analytics';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
+import { partnerMap } from '../../lib/modul-c/partnerMap';
 
 function PageHeader({ title }) {
     return (
@@ -73,7 +77,7 @@ function ResultBar({ selection, generatedAt, action }) {
  */
 const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
 
-function AnalysisContent({ title, programs, documents, defaultProgramIds, lockedProgramIds, exportUrl }) {
+function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, provinces, defaultProgramIds, lockedProgramIds, exportUrl }) {
     const toast = useToast();
     // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
     // Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai prodi yang
@@ -81,7 +85,7 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
     const [applied, setApplied] = useState(() => {
         const startIds = [...new Set([...lockedProgramIds, ...defaultProgramIds])];
 
-        return openedFromDetailLink() && startIds.length > 0 ? { filter: emptyFilter(startIds), generatedAt: new Date() } : null;
+        return openedFromDetailLink() && startIds.length > 0 ? { filter: emptyFilter(startIds, defaultAcademicYear), generatedAt: new Date() } : null;
     });
     const [exporting, setExporting] = useState(false);
     // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh" ({ fileName, rowCount }); null = tidak tampil.
@@ -89,6 +93,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
     const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
     const partners = applied ? topPartners(documents, applied.filter) : [];
     const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
+    const contribution = applied ? programContribution(documents, applied.filter, programs) : [];
+    const locations = applied ? partnerMap(filterDocuments(documents, applied.filter), provinces) : null;
 
     // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
     // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
@@ -122,7 +128,8 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
             <ProdiFilterBar
                 programs={programs}
                 typeOptions={typeOptions(documents)}
-                initialValue={emptyFilter(defaultProgramIds)}
+                academicYears={academicYears}
+                initialValue={emptyFilter(defaultProgramIds, defaultAcademicYear)}
                 lockedProgramIds={lockedProgramIds}
                 onGenerate={runGenerate}
             />
@@ -144,13 +151,16 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
                         }
                     />
                     <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
-                    {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri, menunggu arti dari SA) + Mitra Teratas
-                        (kanan). Selama Kontribusi belum ada, Mitra Teratas menempati kolom kiri. */}
+                    {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri) + "Mitra Kerja Sama Teratas" (kanan). */}
                     <div className="grid grid-cols-2 items-start gap-4">
+                        <ProgramContributionPanel items={contribution} />
                         <TopPartnersPanel partners={partners} />
                     </div>
                     {/* `key` = waktu Generate, agar "Tampilkan semua" kembali ringkas setiap hasil baru. */}
                     <MultiProdiContributionTab key={applied.generatedAt.getTime()} items={crossProgram.items} total={crossProgram.total} />
+                    {/* ASUMSI: peta pin mitra (revisi klien S3) tidak ada di desain KSDAS; diletakkan paling bawah agar urutan
+                        bagian yang didesain tidak berubah. */}
+                    <MapPinMitra provinces={locations.provinces} countries={locations.countries} unmapped={locations.unmapped} />
                 </>
             ) : (
                 <WaitingForGenerate />
@@ -163,15 +173,17 @@ function AnalysisContent({ title, programs, documents, defaultProgramIds, locked
 
 /**
  * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 106:3319, hasil 106:6577).
- * Hasil (bar hasil, kartu, grafik, Mitra Teratas, Naskah Lintas Prodi) tampil setelah Generate, atau langsung bila
- * halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01).
- * "Kontribusi per Program Studi" menyusul setelah artinya dikonfirmasi SA. Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka
- * dari Beranda admin); hak aksesnya menyusul di US-3.5 bersama AmiRoleGuard (UI-C07).
+ * Hasil (bar hasil, kartu, grafik, Kontribusi per Prodi, Mitra Teratas, Naskah Lintas Prodi) tampil setelah Generate,
+ * atau langsung bila halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan = TA berjalan (desain).
+ * Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka dari Beranda admin); hak aksesnya menyusul di US-3.5
+ * bersama AmiRoleGuard (UI-C07).
  * Props dari AnalysisLivewire:
  * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
  * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
  * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
+ * - `academicYears`: [{ id, name, startDate, endDate }] pilihan filter TA; `defaultAcademicYearId`: TA berjalan (null = Semua periode).
+ * - `provinces`: tabel provinsi [{ kode, nama, latitude, longitude }] untuk peta pin mitra (MapPinMitra).
  * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
  *   filter, grafik, dan tombol Export disembunyikan.
  */
@@ -185,9 +197,13 @@ export default function AnalysisPage({
     defaultProgramIds = [],
     lockedProgramIds = [],
     exportUrl = null,
+    academicYears = [],
+    defaultAcademicYearId = null,
+    provinces = [],
     message = null,
 }) {
     const frame = layout ?? layoutByRole[role];
+    const defaultAcademicYear = academicYears.find((year) => year.id === defaultAcademicYearId) ?? null;
 
     return (
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
@@ -201,6 +217,9 @@ export default function AnalysisPage({
                     title={title}
                     programs={programs}
                     documents={documents}
+                    academicYears={academicYears}
+                    defaultAcademicYear={defaultAcademicYear}
+                    provinces={provinces}
                     defaultProgramIds={defaultProgramIds}
                     lockedProgramIds={lockedProgramIds}
                     exportUrl={exportUrl}

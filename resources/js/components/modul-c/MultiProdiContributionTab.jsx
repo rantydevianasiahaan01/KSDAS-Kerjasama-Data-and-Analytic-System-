@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { BarList } from './AnalyticSummaryCharts';
 import AssetIcon from './AssetIcon';
 import infoIcon from './icons/info.svg';
 import linkIcon from './icons/link.svg';
@@ -6,6 +7,41 @@ import linkIcon from './icons/link.svg';
 /** Ikon Figma KSDAS: tautan 18 px (106:6853) dan info 15 px (106:6863, aset sama dengan panel filter). */
 const LINK_ICON = { src: linkIcon, box: 18, width: 16.5, height: 9, left: 0.75, top: 4.5 };
 const INFO_ICON = { src: infoIcon, box: 15, width: 12.5, height: 12.5, left: 1.25, top: 1.25 };
+/** Info 14 px di panel Kontribusi (106:6789): aset info yang sama, diperkecil 14/15. */
+const INFO_ICON_SMALL = { src: infoIcon, box: 14, width: 11.6667, height: 11.6667, left: 1.1667, top: 1.1667 };
+
+/**
+ * "Kontribusi per Program Studi" (Figma KSDAS 106:6786, US-2.12): kartu sama dengan grafik UI-C02 (border-soft, radius 12,
+ * padding 18/20, jarak 16), judul Bold 15, info 14 px + Regular 12 (#8a8f99 → fg-subtle), batang gaya "per Jenis"
+ * (label 180, batang 240×10, angka 26; 24 → 240 px). Data dari lib/modul-c/analytics.js `programContribution`.
+ * ASUMSI: prodi yang tampil = semua prodi yang ikut di naskah hasil filter (contoh desain), menunggu konfirmasi SA;
+ * semua baris ditampilkan (paling banyak = jumlah prodi); keadaan kosong tidak didesain (teks singkat).
+ *
+ * Props:
+ * - items: { id, label, value }[] = []   urut terbesar
+ *
+ * Contoh: <ProgramContributionPanel items={programContribution(documents, filter, programs)} />
+ */
+export function ProgramContributionPanel({ items = [] }) {
+    const titleId = useId();
+
+    return (
+        <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-4 rounded-tile border border-border-soft bg-surface px-5 py-[18px] font-inter">
+            <h2 id={titleId} className="text-[15px] leading-normal font-bold text-fg">
+                Kontribusi per Program Studi
+            </h2>
+            <p className="flex items-center gap-1.5 text-[12px] leading-normal text-fg-subtle">
+                <AssetIcon icon={INFO_ICON_SMALL} />
+                Naskah lintas prodi dihitung penuh di tiap prodi terkait.
+            </p>
+            {items.length === 0 ? (
+                <p className="text-[12.5px] leading-normal text-fg-subtle">Belum ada naskah pada hasil ini.</p>
+            ) : (
+                <BarList label="Kontribusi naskah per program studi" items={items} />
+            )}
+        </section>
+    );
+}
 
 /**
  * Satu baris naskah (Figma 106:6869): badge jenis 44×30 navy, "judul · mitra", chip "Dihitung di: …",
@@ -45,9 +81,9 @@ function CrossProgramRow({ item }) {
 
 /**
  * UI-C03 MultiProdiContributionTab (US-2.12). Nama file mengikuti dokumen pemetaan komponen Modul C.
- * Isi sekarang: panel "Naskah Lintas Prodi" (Figma KSDAS 106:6850): naskah hasil filter yang terhubung ke ≥ 2 prodi,
- * masing-masing dihitung ×1 di setiap prodi terkait. "Kontribusi per Program Studi" (106:6786) menyusul setelah
- * artinya dikonfirmasi SA. Murni tampilan; data dari lib/modul-c/analytics.js `crossProgramDocuments`.
+ * Default export: panel "Naskah Lintas Prodi" (Figma KSDAS 106:6850): naskah hasil filter yang terhubung ke ≥ 2 prodi,
+ * masing-masing dihitung ×1 di setiap prodi terkait. Named export `ProgramContributionPanel`: "Kontribusi per Program
+ * Studi" (106:6786). Murni tampilan; data dari lib/modul-c/analytics.js `crossProgramDocuments` / `programContribution`.
  * Batas baris tidak didesain: tampil `limit` baris + tombol "Tampilkan semua (N)" (keputusan FE, perlu dicek UI/UX).
  *
  * Props:

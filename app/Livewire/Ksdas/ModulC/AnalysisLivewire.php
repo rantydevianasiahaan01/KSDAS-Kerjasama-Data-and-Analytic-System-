@@ -3,6 +3,7 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
+use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,9 @@ use Throwable;
  *                       atau prodi sendiri untuk kaprodi/dosen
  *   lockedProgramIds  : prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri) (S5-01)
  *   exportUrl         : alamat ekspor Excel (route modul-c.ekspor.naskah, S4-04)
+ *   academicYears     : [{ id, name, startDate, endDate }] tahun akademik untuk filter TA (S4-05)
+ *   defaultAcademicYearId : TA berjalan (desain KSDAS: filter TA bawaan = TA berjalan); null bila belum ada TA
+ *   provinces         : [{ kode, nama, latitude, longitude }] tabel provinsi (data rujukan publik) untuk peta pin mitra
  *   message           : pesan bila pengguna tidak boleh melihat data, selain itu null
  * Batas per peran dari ProdiScope: dekan = prodi di fakultasnya, kaprodi/dosen = prodinya.
  * Prodi & naskah di luar batas tidak dikirim ke browser.
@@ -81,7 +85,30 @@ class AnalysisLivewire extends RoleScopedLivewire
             'lockedProgramIds' => $locked,
             // Alamat relatif agar unduhan selalu ke host yang sama dengan halaman.
             'exportUrl' => route('modul-c.ekspor.naskah', [], false),
+            ...$this->academicYearProps(),
+            'provinces' => Schema::hasTable('provinsi') ? DB::table('provinsi')->orderBy('kode')->get(['kode', 'nama', 'latitude', 'longitude'])
+                ->map(fn ($row) => ['kode' => $row->kode, 'nama' => $row->nama, 'latitude' => (float) $row->latitude, 'longitude' => (float) $row->longitude])
+                ->all() : [],
             'message' => $scope->message($this->actingUserId),
+        ];
+    }
+
+    /**
+     * Daftar TA + TA berjalan (pola sama dengan DiktiReportLivewire). Tabel belum ada = filter TA hanya "Semua periode".
+     *
+     * @return array{academicYears: list<array<string, mixed>>, defaultAcademicYearId: ?int}
+     */
+    private function academicYearProps(): array
+    {
+        if (! Schema::hasTable('academic_years')) {
+            return ['academicYears' => [], 'defaultAcademicYearId' => null];
+        }
+
+        return [
+            'academicYears' => DB::table('academic_years')->orderBy('start_date')->get(['id', 'name', 'start_date', 'end_date'])
+                ->map(fn ($year) => ['id' => (int) $year->id, 'name' => $year->name, 'startDate' => substr((string) $year->start_date, 0, 10), 'endDate' => substr((string) $year->end_date, 0, 10)])
+                ->all(),
+            'defaultAcademicYearId' => app(AmiCalculationService::class)->currentAcademicYearId(),
         ];
     }
 

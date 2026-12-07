@@ -26,6 +26,31 @@ const PARTNER_CATEGORIES = {
     9: null,
 };
 
+/**
+ * Lokasi mitra fiktif per `partnerId` untuk peta pin: `province` = kode tabel provinsi, `country` = negara mitra luar negeri.
+ * Mitra 9 sengaja tanpa lokasi agar catatan "mitra belum berlokasi" ikut teruji.
+ */
+const PARTNER_LOCATIONS = {
+    1: { province: '31', country: null },
+    2: { province: null, country: 'Jepang' },
+    3: { province: '12', country: null },
+    4: { province: '32', country: null },
+    5: { province: '35', country: null },
+    6: { province: null, country: 'Belanda' },
+    7: { province: '12', country: null },
+    8: { province: '34', country: null },
+    9: { province: null, country: null },
+};
+
+/** Provinsi yang dipakai mock (nama & koordinat ibu kota, sama dengan tabel `provinsi`). */
+const provinces = [
+    { kode: '12', nama: 'Sumatera Utara', latitude: 3.595196, longitude: 98.672226 },
+    { kode: '31', nama: 'DKI Jakarta', latitude: -6.208763, longitude: 106.845599 },
+    { kode: '32', nama: 'Jawa Barat', latitude: -6.917464, longitude: 107.619123 },
+    { kode: '34', nama: 'DI Yogyakarta', latitude: -7.79558, longitude: 110.369492 },
+    { kode: '35', nama: 'Jawa Timur', latitude: -7.250445, longitude: 112.768845 },
+];
+
 /** Nama mitra fiktif per `partnerId` (untuk "Mitra Kerja Sama Teratas" & "Naskah Lintas Prodi"). */
 const PARTNER_NAMES = {
     1: 'Mitra Contoh Satu',
@@ -67,6 +92,13 @@ const programs = [
     { id: P.teknologiKomputer, name: 'D3 Teknologi Komputer' },
 ];
 
+/** Tahun akademik fiktif (bentuk props AnalysisLivewire `academicYears`); TA berjalan = 2025/2026. */
+const academicYears = [
+    { id: 1, name: '2023/2024', startDate: '2023-08-01', endDate: '2024-07-31' },
+    { id: 2, name: '2024/2025', startDate: '2024-08-01', endDate: '2025-07-31' },
+    { id: 3, name: '2025/2026', startDate: '2025-08-01', endDate: '2026-07-31' },
+];
+
 /** @type {AnalysisDocument[]} */
 const documents = [
     { id: 1, type: 'MoU', title: 'Naskah contoh 1', partnerId: 1, partnerScope: 'nasional', startDate: '2024-01-12', endDate: '2028-01-12', programIds: [P.informatika, P.sistemInformasi, P.teknikElektro] },
@@ -95,9 +127,18 @@ const documents = [
 export default {
     layoutByRole,
     programs,
-    documents: documents.map((document) => ({ ...document, partner: PARTNER_NAMES[document.partnerId], partnerCategory: PARTNER_CATEGORIES[document.partnerId] })),
+    documents: documents.map((document) => ({
+        ...document,
+        partner: PARTNER_NAMES[document.partnerId],
+        partnerCategory: PARTNER_CATEGORIES[document.partnerId],
+        partnerProvince: PARTNER_LOCATIONS[document.partnerId].province,
+        partnerCountry: PARTNER_LOCATIONS[document.partnerId].country,
+    })),
     defaultProgramIds: [],
     lockedProgramIds: [],
+    academicYears,
+    defaultAcademicYearId: 3,
+    provinces,
     // Data mock tidak ada di database, jadi tombol Export dimatikan (Livewire mengirim alamatnya bila DB siap).
     exportUrl: null,
 };

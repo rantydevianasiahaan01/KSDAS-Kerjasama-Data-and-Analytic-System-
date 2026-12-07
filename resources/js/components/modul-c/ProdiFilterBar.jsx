@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import Button from '../ui/Button';
 import DropdownMenu from '../ui/DropdownMenu';
-import { ALL, emptyFilter } from '../../lib/modul-c/analytics';
+import { ALL, academicYearLabel, emptyFilter, STATUS_OPTIONS } from '../../lib/modul-c/analytics';
 import AssetIcon from './AssetIcon';
 import calendarIcon from './icons/calendar.svg';
 import checkWhiteIcon from './icons/check-white.svg';
@@ -45,19 +45,25 @@ function FilterContent({ icon, text }) {
     );
 }
 
-/** Filter yang belum bisa dipakai: tampil sesuai desain, tetapi mati dengan alasan (tooltip + pembaca layar). */
-function DisabledFilter({ label, icon, text, reason, widthClass }) {
-    const reasonId = useId();
+const filterTrigger = (widthClass) =>
+    `${filterBox} ${widthClass} transition hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link`;
+
+/**
+ * Dropdown filter (TA, jenis, status) memakai ui/DropdownMenu bersama. Menu bawaan komponen bersama lebar 184 px /
+ * teks 12 px (desain 106:2451: 328 px / 12,5 px), sama dengan dropdown Jenis; komponen bersama tidak diubah.
+ */
+function FilterDropdown({ label, icon, widthClass, options, value, onChange }) {
+    const text = options.find((option) => option.value === value)?.label ?? options[0]?.label ?? '';
 
     return (
-        <span title={reason} className="inline-flex">
-            <button type="button" disabled aria-label={`${label}: ${text}`} aria-describedby={reasonId} className={`${filterBox} ${widthClass} cursor-not-allowed opacity-60`}>
-                <FilterContent icon={icon} text={text} />
-            </button>
-            <span id={reasonId} className="sr-only">
-                {reason}
-            </span>
-        </span>
+        <DropdownMenu
+            label={`${label}: ${text}`}
+            options={options}
+            value={value}
+            onChange={onChange}
+            triggerClassName={filterTrigger(widthClass)}
+            renderTrigger={() => <FilterContent icon={icon} text={text} />}
+        />
     );
 }
 
@@ -90,29 +96,38 @@ function Checkbox({ checked, disabled = false, onChange, size, className = '', c
 /** Daftar ID prodi terpilih dengan urutan mengikuti daftar prodi (agar hasil & teks stabil). */
 const orderedIds = (programs, ids) => programs.filter((program) => ids.includes(program.id)).map((program) => program.id);
 
-const TA_REASON = 'Menunggu BE/SA: arti Tahun Akademik (TA) belum ditetapkan.';
-const STATUS_REASON = 'Menunggu BE/SA: status Draft dan ekspor per status belum tersedia.';
 const GENERATE_REASON = 'Centang minimal satu program studi.';
 
 /**
  * UI-C01 ProdiFilterBar (US-1.1). Panel "Filter Program Studi" Figma KSDAS (106:3333): checkbox prodi 2 kolom,
- * "Pilih semua prodi", filter TA · jenis · status, info Kaprodi, dan tombol Generate. Pilihan di panel hanya draf;
- * hasil baru berubah saat Generate (`onGenerate`). TA & status belum berfungsi (menunggu BE/SA).
+ * "Pilih semua prodi", filter TA (106:1194) · jenis · status (106:2451), info Kaprodi, dan tombol Generate.
+ * Pilihan di panel hanya draf; hasil baru berubah saat Generate (`onGenerate`).
  * Bisa dipasang di Analisis maupun Beranda; data masuk lewat props, filter keluar lewat `onGenerate`.
  *
  * Props:
  * - programs: { id: string, name: string }[] = []    daftar prodi sesuai otorisasi (dari BE)
  * - typeOptions: string[] = ['Semua']                  pilihan jenis (typeOptions() di lib/modul-c/analytics.js)
- * - initialValue: { programIds, type, year } = emptyFilter()   isi awal panel (Kaprodi: prodinya sendiri)
+ * - academicYears: { id, name, startDate, endDate }[] = []   pilihan TA (dari BE); kosong = hanya "Semua periode"
+ * - initialValue: { programIds, type, year, status, academicYear } = emptyFilter()   isi awal panel
+ *   (Kaprodi: prodinya sendiri; desain: TA berjalan)
  * - lockedProgramIds: string[] = []                    prodi yang selalu tercentang & tidak bisa dilepas (Kaprodi)
- * - onGenerate: (filter) => void                       dipanggil saat Generate; filter = { programIds, type, year }
+ * - onGenerate: (filter) => void                       dipanggil saat Generate; filter = bentuk emptyFilter()
  * - loading: boolean = false                           data sedang dimuat: tombol "Memuat…" & mati
  *
  * Contoh (Analisis/Beranda):
- *   <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} initialValue={emptyFilter(defaultProgramIds)}
- *       lockedProgramIds={defaultProgramIds} onGenerate={(filter) => setApplied(filter)} />
+ *   <ProdiFilterBar programs={programs} typeOptions={typeOptions(documents)} academicYears={academicYears}
+ *       initialValue={emptyFilter(defaultProgramIds, currentYear)} lockedProgramIds={defaultProgramIds}
+ *       onGenerate={(filter) => setApplied(filter)} />
  */
-export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], initialValue = emptyFilter(), lockedProgramIds = [], onGenerate = () => {}, loading = false }) {
+export default function ProdiFilterBar({
+    programs = [],
+    typeOptions = [ALL],
+    academicYears = [],
+    initialValue = emptyFilter(),
+    lockedProgramIds = [],
+    onGenerate = () => {},
+    loading = false,
+}) {
     const titleId = useId();
     const generateReasonId = useId();
     const [draft, setDraft] = useState(() => ({ ...initialValue, programIds: [...new Set([...lockedProgramIds, ...initialValue.programIds])] }));
@@ -122,6 +137,9 @@ export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], ini
     const lockedAll = allIds.length > 0 && allIds.every((id) => lockedProgramIds.includes(id));
     const canGenerate = orderedIds(programs, draft.programIds).length > 0;
     const typeLabel = (type) => (type === ALL ? 'Semua jenis' : type);
+    // Urutan TA mengikuti BE (tahun mulai paling lama dulu), sama dengan desain 106:1194.
+    const academicYearOptions = [{ value: ALL, label: academicYearLabel(null) }, ...academicYears.map((year) => ({ value: String(year.id), label: academicYearLabel(year) }))];
+    const setAcademicYear = (value) => setDraft((current) => ({ ...current, academicYear: academicYears.find((year) => String(year.id) === value) ?? null }));
 
     const toggle = (id) => {
         if (lockedProgramIds.includes(id)) return;
@@ -150,17 +168,30 @@ export default function ProdiFilterBar({ programs = [], typeOptions = [ALL], ini
 
             <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-[12.5px] leading-normal font-semibold text-fg">Filter:</span>
-                <DisabledFilter label="Tahun akademik" icon="calendar" text="Semua periode" reason={TA_REASON} widthClass="w-[170px]" />
-                <DropdownMenu
-                    label={`Jenis: ${typeLabel(draft.type)}`}
+                <FilterDropdown
+                    label="Tahun akademik"
+                    icon="calendar"
+                    widthClass="w-[170px]"
+                    options={academicYearOptions}
+                    value={draft.academicYear ? String(draft.academicYear.id) : ALL}
+                    onChange={setAcademicYear}
+                />
+                <FilterDropdown
+                    label="Jenis"
+                    icon="document"
+                    widthClass="w-[160px]"
                     options={typeOptions.map((type) => ({ value: type, label: typeLabel(type) }))}
                     value={draft.type}
                     onChange={(type) => setDraft((current) => ({ ...current, type }))}
-                    triggerClassName={`${filterBox} w-[160px] transition hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link`}
-                    renderTrigger={() => <FilterContent icon="document" text={typeLabel(draft.type)} />}
                 />
-                <DisabledFilter label="Status" icon="status" text="Semua status" reason={STATUS_REASON} widthClass="w-[165px]" />
-                <span className="text-[11.5px] leading-normal text-fg-subtle">TA &amp; status menunggu BE/SA</span>
+                <FilterDropdown
+                    label="Status"
+                    icon="status"
+                    widthClass="w-[165px]"
+                    options={STATUS_OPTIONS}
+                    value={draft.status ?? ALL}
+                    onChange={(status) => setDraft((current) => ({ ...current, status }))}
+                />
             </div>
 
             <div role="group" aria-label="Program studi" className="grid grid-flow-col grid-cols-2 gap-y-3" style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
