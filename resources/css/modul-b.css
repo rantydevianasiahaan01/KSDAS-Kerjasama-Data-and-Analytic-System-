@@ -63,4 +63,16 @@
     /* Shadow menu aksi dan panel filter */
     --modul-b-shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
     --modul-b-shadow-panel: 0 14px 34px rgb(0 0 0 / 0.14);
+
+    /* Komponen "Menu Aksi" 300px (Figma KSDAS 147:9269/9584/30746, menu PKS Admin) */
+    --modul-b-menu-border: #e6e5e2;
+    --modul-b-menu-desc: #8a8f99;
+    --modul-b-menu-hover: #edf1f7; /* sorot item menu ringkas Edit/Hapus */
+    /* Header profil (Figma KSDAS 150:13759–13762) */
+    --modul-b-header-name: #1f2937;
+    --modul-b-header-sub: #6b7280;
+    --modul-b-avatar: #1c2a4f;
+    --modul-b-menu-danger: #c23434;
+    --modul-b-menu-disabled: #b0b4bb;
+    --modul-b-shadow-menu-lg: 0 10px 14px rgb(18 43 84 / 0.14);
 }

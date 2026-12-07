@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahForm from '../../../components/naskah/NaskahForm';
 import { loadDetails, loadItems } from '../../../components/naskah/naskah-store';
 
@@ -41,7 +42,7 @@ export default function AdminFormPage({ type, layout, id, items, details, option
     }
 
     return (
-        <AppLayout role="admin" user={layout.user} notifications={layout.notifications}>
+        <AppLayout sidebar="modul-b" role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             {content}
         </AppLayout>
     );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import Icon from '../icons/Icon';
-import NaskahIcon from './NaskahIcon';
+import NaskahIcon, { MenuIcon } from './NaskahIcon';
 
 /** Ikon item: nama dari Icon bersama, atau dari NaskahIcon bila diawali "n:". */
 function ItemIcon({ name }) {
@@ -11,15 +11,64 @@ function ItemIcon({ name }) {
 }
 
 /**
- * Menu ⋮ aksi baris naskah (Figma 2001:275, 2001:570, 2001:866): lebar 250px,
- * tiap item punya keterangan kecil, item nonaktif diberi gembok.
+ * Gaya per ukuran menu.
+ * - `md`: menu 250px lama (Figma 2001:275, 2001:570, 2001:866) — MoU, IA, dan menu User.
+ * - `lg`: komponen "Menu Aksi / Draf|Aktif|Nonaktif" 300px (Figma KSDAS 147:9269, 147:9584, 147:30746).
+ * - `sm`: menu ringkas ±200px berisi Edit + Hapus (pembaruan desain 7 Des 2026, screenshot tim) — daftar Admin.
+ */
+const SIZES = {
+    md: {
+        panel: 'w-[250px] rounded-control-sm border-border-soft p-[5px] shadow-(--modul-b-shadow-menu)',
+        divider: <div role="separator" className="mx-2.5 my-[5px] h-px bg-divider" />,
+        section: 'px-2.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.3px] text-fg-subtle uppercase',
+        item: 'gap-2.5 rounded-[6px] px-2.5 py-[7px]',
+        label: 'text-[12.5px] leading-[15px]',
+        description: 'mt-0.5 text-[10.5px] leading-[13px]',
+        descriptionTone: 'text-fg-subtle',
+        tone: { disabled: 'text-(--modul-b-disabled-fg)', danger: 'text-danger-text', normal: 'text-menu-fg' },
+    },
+    sm: {
+        panel: 'w-[200px] rounded-[10px] border-(--modul-b-menu-border) p-1.5 shadow-(--modul-b-shadow-menu-lg)',
+        divider: <div role="separator" className="mx-1.5 my-1 h-px bg-(--modul-b-menu-border)" />,
+        section: 'px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-[0.33px] text-(--modul-b-menu-desc) uppercase',
+        item: 'h-9 gap-3 rounded-[6px] px-3',
+        hover: 'enabled:hover:bg-(--modul-b-menu-hover) focus-visible:bg-(--modul-b-menu-hover)',
+        label: 'text-[14px] leading-[17px] font-medium',
+        description: 'mt-0.5 text-[12px] leading-[15px]',
+        descriptionTone: 'text-(--modul-b-menu-desc)',
+        tone: { disabled: 'text-(--modul-b-menu-disabled)', danger: 'text-(--modul-b-menu-danger)', normal: 'text-fg' },
+    },
+    lg: {
+        panel: 'w-[300px] rounded-[12px] border-(--modul-b-menu-border) py-1.5 shadow-(--modul-b-shadow-menu-lg)',
+        divider: (
+            <div role="separator" className="flex h-[9px] items-center px-4">
+                <span className="h-px w-full bg-(--modul-b-menu-border)" />
+            </div>
+        ),
+        section: 'px-4 pt-2 pb-1 text-[11px] font-semibold tracking-[0.33px] whitespace-nowrap text-(--modul-b-menu-desc) uppercase',
+        item: 'gap-3 px-4',
+        label: 'text-[14px] leading-[17px] font-medium',
+        description: 'mt-0.5 text-[12px] leading-[15px]',
+        descriptionTone: 'text-(--modul-b-menu-desc)',
+        tone: { disabled: 'text-(--modul-b-menu-disabled)', danger: 'text-(--modul-b-menu-danger)', normal: 'text-fg' },
+    },
+};
+
+/**
+ * Menu ⋮ aksi baris naskah: tiap item punya keterangan kecil, item nonaktif diberi gembok.
  * Versi Modul B; RowActionsMenu bersama tidak diubah agar tidak bentrok.
  *
- * `actions`: [{ key, label, description?, icon?, tone?: 'danger', disabled?, disabledHint?, dividerBefore?, onSelect }]
+ * `actions`: [{ key, label, description?, icon?, tone?: 'danger', disabled?, disabledHint?, dividerBefore?, sectionBefore?, onSelect }]
+ * `sectionBefore`: label bagian (huruf kapital kecil) di atas item, mis. "Manfaat nyata & bukti asesor".
  * `disabledHint`: tooltip gelap di kiri item nonaktif saat disorot (Figma 2001:13080 "Hanya bisa diunduh oleh Fakultas FB…").
+ * `size`: 'md' (default), 'sm', atau 'lg' (lihat SIZES). Pada 'sm'/'lg', `icon` adalah nama MenuIcon (grid 18px).
  */
-export default function NaskahActionsMenu({ label, actions, onOpenChange }) {
+export default function NaskahActionsMenu({ label, actions, onOpenChange, size = 'md' }) {
     const [open, setOpen] = useState(false);
+    const style = SIZES[size] ?? SIZES.md;
+    const large = size === 'lg';
+    const compact = size === 'sm';
+    const gridIcon = large || compact;
     const changeOpen = (value) => {
         setOpen(value);
         onOpenChange?.(value);
@@ -52,46 +101,58 @@ export default function NaskahActionsMenu({ label, actions, onOpenChange }) {
                         ref={setFloating}
                         style={floatingStyles}
                         {...getFloatingProps()}
-                        className="z-50 flex w-[250px] flex-col rounded-control-sm border border-border-soft bg-surface p-[5px] font-inter shadow-(--modul-b-shadow-menu)"
+                        className={`z-50 flex max-h-[calc(100vh-16px)] flex-col overflow-y-auto border bg-surface font-inter ${style.panel}`}
                     >
-                        {actions.map((action) => (
-                            <div key={action.key} className="group relative">
-                                {action.dividerBefore ? <div role="separator" className="mx-2.5 my-[5px] h-px bg-divider" /> : null}
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    disabled={action.disabled}
-                                    aria-disabled={action.disabled || undefined}
-                                    onClick={() => {
-                                        changeOpen(false);
-                                        action.onSelect?.();
-                                    }}
-                                    className={`flex w-full items-start gap-2.5 rounded-[6px] px-2.5 py-[7px] text-left outline-none enabled:hover:bg-(--modul-b-row-active) focus-visible:bg-(--modul-b-row-active) disabled:cursor-not-allowed ${
-                                        action.disabled ? 'text-(--modul-b-disabled-fg)' : action.tone === 'danger' ? 'text-danger-text' : 'text-menu-fg'
-                                    }`}
-                                >
-                                    <span className="mt-px flex h-[15px] items-center">
-                                        <ItemIcon name={action.icon} />
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block text-[12.5px] leading-[15px]">{action.label}</span>
-                                        {action.description ? (
-                                            <span className={`mt-0.5 block text-[10.5px] leading-[13px] ${action.disabled ? '' : 'text-fg-subtle'}`}>{action.description}</span>
-                                        ) : null}
-                                    </span>
-                                    {action.disabled ? <NaskahIcon name="lock" size={12} className="mt-0.5" /> : null}
-                                    {action.disabled && action.disabledHint ? <span className="sr-only">. {action.disabledHint}</span> : null}
-                                </button>
-                                {action.disabled && action.disabledHint ? (
-                                    <span
-                                        role="tooltip"
-                                        className="pointer-events-none absolute top-1/2 right-full mr-2 hidden w-[210px] -translate-y-1/2 rounded-[6px] bg-fg px-2.5 py-2 text-[10.5px] leading-[14px] text-on-primary shadow-(--modul-b-shadow-menu) group-hover:block"
+                        {actions.map((action) => {
+                            const tone = action.disabled ? style.tone.disabled : action.tone === 'danger' ? style.tone.danger : style.tone.normal;
+                            // Figma lg: item berketerangan rata atas (py 10), item satu baris rata tengah (py 11).
+                            const align = compact ? 'items-center' : large ? (action.description ? 'items-start py-2.5' : 'items-center py-[11px]') : 'items-start';
+                            return (
+                                <div key={action.key} className="group relative">
+                                    {action.dividerBefore ? style.divider : null}
+                                    {action.sectionBefore ? (
+                                        <p role="presentation" className={style.section}>
+                                            {action.sectionBefore}
+                                        </p>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        disabled={action.disabled}
+                                        aria-disabled={action.disabled || undefined}
+                                        onClick={() => {
+                                            changeOpen(false);
+                                            action.onSelect?.();
+                                        }}
+                                        className={`flex w-full text-left outline-none ${style.hover ?? 'enabled:hover:bg-(--modul-b-row-active) focus-visible:bg-(--modul-b-row-active)'} disabled:cursor-not-allowed ${style.item} ${align} ${tone}`}
                                     >
-                                        {action.disabledHint}
-                                    </span>
-                                ) : null}
-                            </div>
-                        ))}
+                                        {gridIcon ? (
+                                            <MenuIcon name={action.icon} size={compact ? 16 : 18} />
+                                        ) : (
+                                            <span className="mt-px flex h-[15px] items-center">
+                                                <ItemIcon name={action.icon} />
+                                            </span>
+                                        )}
+                                        <span className="min-w-0 flex-1">
+                                            <span className={`block ${style.label}`}>{action.label}</span>
+                                            {action.description ? (
+                                                <span className={`block ${style.description} ${action.disabled ? '' : style.descriptionTone}`}>{action.description}</span>
+                                            ) : null}
+                                        </span>
+                                        {action.disabled ? (gridIcon ? <MenuIcon name="lock" size={14} /> : <NaskahIcon name="lock" size={12} className="mt-0.5" />) : null}
+                                        {action.disabled && action.disabledHint ? <span className="sr-only">. {action.disabledHint}</span> : null}
+                                    </button>
+                                    {action.disabled && action.disabledHint ? (
+                                        <span
+                                            role="tooltip"
+                                            className="pointer-events-none absolute top-1/2 right-full mr-2 hidden w-[210px] -translate-y-1/2 rounded-[6px] bg-fg px-2.5 py-2 text-[10.5px] leading-[14px] text-on-primary shadow-(--modul-b-shadow-menu) group-hover:block"
+                                        >
+                                            {action.disabledHint}
+                                        </span>
+                                    ) : null}
+                                </div>
+                            );
+                        })}
                     </div>
                 </FloatingFocusManager>
             ) : null}

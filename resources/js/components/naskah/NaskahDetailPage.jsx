@@ -1,4 +1,5 @@
 import Icon from '../icons/Icon';
+import BackLink from './BackLink';
 import { useToast } from '../ui/Toast';
 import { formatDate } from '../../lib/format';
 import NaskahIcon from './NaskahIcon';
@@ -124,9 +125,7 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
             <div className="mt-1 flex items-start justify-between gap-6">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                        <a href={listHref} aria-label={`Kembali ke Daftar ${meta.code}`} className="inline-flex size-7 items-center justify-center rounded-control-sm text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                            <Icon name="chevronBack" size={14} />
-                        </a>
+                        <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                         <h1 className="truncate text-[25px] leading-[30px] font-bold text-fg">{item.title || '(Judul belum diisi)'}</h1>
                     </div>
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-fg-subtle">
