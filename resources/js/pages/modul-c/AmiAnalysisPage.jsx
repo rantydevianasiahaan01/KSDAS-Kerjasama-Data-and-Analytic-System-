@@ -4,15 +4,19 @@ import AppLayout from '../../components/layout/AppLayout';
 import AmiEvidenceDrawer from '../../components/modul-c/AmiEvidenceDrawer';
 import AmiRoleGuard, { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
 import AssetIcon from '../../components/modul-c/AssetIcon';
+import CarryOverPanel from '../../components/modul-c/CarryOverPanel';
 import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
 import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
 import bannerInfoIcon from '../../components/modul-c/icons/banner-info.svg';
 import calendarIcon from '../../components/modul-c/icons/calendar.svg';
 import schoolIcon from '../../components/modul-c/icons/school.svg';
+import MultiYearTrendComparison from '../../components/modul-c/MultiYearTrendComparison';
 import { FilterDropdown } from '../../components/modul-c/ProdiFilterBar';
 import SixIndicatorsScorecard, { AmiSummaryCard } from '../../components/modul-c/SixIndicatorsScorecard';
 import { useToast } from '../../components/ui/Toast';
 import { academicYearOptionLabel, buildAmiAnalysisExportUrl, canViewAchievement, INSTITUSI } from '../../lib/modul-c/ami';
+import { defaultRange, rangeOptions } from '../../lib/modul-c/amiTrend';
+import { resolveCarryover } from '../../lib/modul-c/carryover';
 import { downloadExcel } from '../../lib/modul-c/exportExcel';
 
 /** Ikon filter Figma 106:7159 (kalender, sama dengan filter Analisis) & 106:7166 (topi wisuda). */
@@ -24,12 +28,19 @@ const ICONS = {
 
 const OFFLINE = 'Koneksi ke server belum siap. Muat ulang halaman.';
 
-/** Tab desain 106:7149. Peran selain Admin Penuh hanya melihat "Naskah Carry-over" (desain 125:1485). */
+/**
+ * Tab desain 106:7149 + subjudul tiap tab (106:7146, 106:1214, 106:2785). Peran selain Admin Penuh hanya melihat
+ * "Naskah Carry-over" dengan subjudul desain 125:1525.
+ */
 const TABS = [
-    { id: 'capaian', label: 'Capaian Indikator', restricted: true },
-    { id: 'tren', label: 'Tren Antar Tahun', restricted: true },
-    { id: 'carryover', label: 'Naskah Carry-over', restricted: false },
+    { id: 'capaian', label: 'Capaian Indikator', restricted: true, subtitle: 'Capaian indikator AMI kerja sama per program studi pada Tahun Sekarang (TS), dihitung otomatis dari data naskah.' },
+    { id: 'tren', label: 'Tren Antar Tahun', restricted: true, subtitle: 'Bandingkan capaian indikator AMI kerja sama antar tahun untuk memantau peningkatan.' },
+    { id: 'carryover', label: 'Naskah Carry-over', restricted: false, subtitle: 'Naskah multi-tahun yang masih berlaku otomatis terbawa ke perhitungan AMI tahun berikutnya.' },
 ];
+const LIMITED_SUBTITLE = 'Data naskah kerja sama yang dihitung untuk prodi Anda.';
+
+/** ASUMSI (keputusan Panji 07/12): BE baru bisa mengekspor semua tahun, belum per rentang → tombol Ekspor tab Tren mati. */
+const TREND_EXPORT_REASON = 'Ekspor per rentang tahun belum tersedia di BE.';
 
 /** Judul halaman (Figma 106:7146): Bold 22 + Regular 13 (#8a8f99 → fg-subtle). */
 function PageHeader({ title, subtitle }) {
@@ -102,12 +113,19 @@ function SampleDataNote() {
     );
 }
 
-/** Isi tab yang belum dikerjakan (S5-03 sesi 3). ASUMSI: kartu kosong bergaya Modul C. */
-function PendingPanel({ text }) {
-    return <p className="rounded-tile border border-border-soft bg-surface px-5 py-[18px] text-[12.5px] leading-normal text-fg-subtle">{text}</p>;
-}
-
-function AmiAnalysisContent({ title, formulas, entities, academicYears, selected: initialSelected, detail: initialDetail, exportUrl, sampleEvidence }) {
+function AmiAnalysisContent({
+    title,
+    formulas,
+    entities,
+    academicYears,
+    selected: initialSelected,
+    detail: initialDetail,
+    trend: initialTrend,
+    carryover: initialCarryover,
+    exportUrl,
+    sampleEvidence,
+    sampleCarryover,
+}) {
     const toast = useToast();
     const getWire = useWire();
     const idPrefix = useId();
@@ -116,6 +134,9 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
     const [tab, setTab] = useState(tabs[0].id);
     const [selected, setSelected] = useState(initialSelected ?? { entity: null, academicYearId: null });
     const [detail, setDetail] = useState(initialDetail);
+    const [trend, setTrend] = useState(initialTrend);
+    // Data carry-over dari BE; `undefined` = BE belum mengirim kunci `carryover` → data contoh (lib/modul-c/carryover.js).
+    const [beCarryover, setBeCarryover] = useState(initialCarryover);
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
     // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh"; null = tidak tampil.
@@ -137,8 +158,16 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
     const year = academicYears.find((item) => item.id === selected.academicYearId) ?? null;
     const entity = entities.find((item) => item.id === selected.entity) ?? null;
     const indicators = detail?.indicators ?? formulas.map((formula) => ({ ...formula, value: null, numerator: null, denominator: null, tercapai: false }));
+    // Rentang tab Tren (hanya di FE; data semua tahun sudah dikirim BE lewat `trend`).
+    const [range, setRange] = useState(() => defaultRange(academicYears, currentAcademicYearId));
+    const rangeChoices = rangeOptions(academicYears, range);
+    const yearOption = (item) => ({ value: item.id, label: academicYearOptionLabel(item, currentAcademicYearId) });
+    const carryover = resolveCarryover({ carryover: beCarryover, sampleCarryover });
 
-    /** Ganti pilihan TA/entitas lalu minta data ke BE (AmiAnalysisLivewire::muat). Gagal = pilihan kembali seperti semula. */
+    /**
+     * Ganti pilihan TA/entitas lalu minta data ke BE (AmiAnalysisLivewire::muat): detail (Capaian), trend (Tren), dan
+     * carryover bila BE sudah mengirimnya. Gagal = pilihan kembali seperti semula.
+     */
     const load = async (next) => {
         if (!live) return;
         const wire = getWire();
@@ -156,6 +185,8 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
             if (result?.ok) {
                 setSelected(result.selected);
                 setDetail(result.detail);
+                if (Array.isArray(result.trend)) setTrend(result.trend);
+                if (result.carryover !== undefined) setBeCarryover(result.carryover);
             } else {
                 setSelected(previous);
                 toast.show(result?.message ?? 'Data AMI gagal dimuat.');
@@ -226,71 +257,125 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
         }
     };
 
+    // Dropdown filter dipakai bersama tab Capaian & Carry-over (desain 106:7156 & 106:2818). TA 198 px (desain 190 px untuk
+    // "AMI 2026 (TS)"; nama TA di database "2025/2026" lebih panjang sehingga terpotong di 190 px).
+    const yearFilter = (
+        <FilterDropdown
+            label="Tahun AMI"
+            icon={ICONS.calendar}
+            widthClass="w-[198px]"
+            options={academicYears.map(yearOption)}
+            value={selected.academicYearId}
+            onChange={(academicYearId) => load({ ...selected, academicYearId })}
+        />
+    );
+    const entityFilter = (widthClass) => (
+        <FilterDropdown
+            label="Program studi"
+            icon={ICONS.school}
+            widthClass={widthClass}
+            options={entities.map((item) => ({ value: item.id, label: item.label }))}
+            value={selected.entity}
+            onChange={(entityId) => load({ ...selected, entity: entityId })}
+        />
+    );
+    const filterLabel = (text) => <span className="text-[12.5px] leading-[normal] font-semibold text-fg-label">{text}</span>;
+    const busyClass = `transition-opacity ${loading ? 'opacity-60' : ''}`;
+
     return (
         <div ref={contentRef} className="mt-[22px] flex flex-col gap-4 font-inter">
             <div className="flex flex-col">
-                <PageHeader
-                    title={title}
-                    subtitle={
-                        allowed
-                            ? 'Capaian indikator AMI kerja sama per program studi pada Tahun Sekarang (TS), dihitung otomatis dari data naskah.'
-                            : 'Data naskah kerja sama yang dihitung untuk prodi Anda.'
-                    }
-                />
+                <PageHeader title={title} subtitle={allowed ? TABS.find((item) => item.id === tab)?.subtitle : LIMITED_SUBTITLE} />
                 <AmiTabs tabs={tabs} active={tab} onChange={setTab} idPrefix={idPrefix} />
             </div>
 
             <div id={`${idPrefix}-panel`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${tab}`} className="flex flex-col gap-4">
-                <AmiRoleGuard allowed={allowed} fallback={<PendingPanel text="Daftar naskah carry-over sedang disiapkan." />}>
-                    {/* Filter (Figma 106:7156): jarak 24 dari tab; entitas 210 px, Ekspor di kanan. TA 198 px (desain 190 px untuk
-                        "AMI 2026 (TS)"; nama TA di database "2025/2026" lebih panjang sehingga terpotong di 190 px). */}
-                    <div className="mt-2 flex flex-wrap items-center gap-2.5">
-                        <span className="text-[12.5px] leading-[normal] font-semibold text-fg-label">Filter:</span>
-                        <FilterDropdown
-                            label="Tahun AMI"
-                            icon={ICONS.calendar}
-                            widthClass="w-[198px]"
-                            options={academicYears.map((item) => ({ value: item.id, label: academicYearOptionLabel(item, currentAcademicYearId) }))}
-                            value={selected.academicYearId}
-                            onChange={(academicYearId) => load({ ...selected, academicYearId })}
-                        />
-                        <FilterDropdown
-                            label="Program studi"
-                            icon={ICONS.school}
-                            widthClass="w-[210px]"
-                            options={entities.map((item) => ({ value: item.id, label: item.label }))}
-                            value={selected.entity}
-                            onChange={(entityId) => load({ ...selected, entity: entityId })}
-                        />
-                        <div className="ml-auto">
-                            <ExportExcelButton
-                                appearance="outline"
-                                label="Ekspor Excel"
-                                onExport={exportExcel}
-                                loading={exporting}
-                                disabled={exportBlocked !== '' || loading}
-                                disabledReason={exportBlocked}
-                            />
-                        </div>
-                    </div>
-                    {!live ? <SampleDataNote /> : null}
-
+                <AmiRoleGuard allowed={allowed} fallback={<CarryOverPanel compact data={carryover.data} sample={carryover.sample} />}>
                     {tab === 'capaian' ? (
-                        <div aria-busy={loading || undefined} className={`flex flex-col gap-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
-                            <AmiSummaryCard detail={detail} academicYearName={year?.name ?? ''} />
-                            <SixIndicatorsScorecard
-                                indicators={indicators}
-                                perProdi={selected.entity !== INSTITUSI}
-                                academicYears={academicYears}
-                                academicYearId={selected.academicYearId}
-                                onShowEvidence={showEvidence}
-                            />
-                            <InfoBanner>Naskah lintas prodi dihitung penuh (×1) di setiap prodi terkait. Klik kartu indikator untuk menelusuri dokumen buktinya.</InfoBanner>
-                        </div>
+                        <>
+                            {/* Filter (Figma 106:7156): jarak 24 dari tab; entitas 210 px, Ekspor di kanan. */}
+                            <div className="mt-2 flex flex-wrap items-center gap-2.5">
+                                {filterLabel('Filter:')}
+                                {yearFilter}
+                                {entityFilter('w-[210px]')}
+                                <div className="ml-auto">
+                                    <ExportExcelButton
+                                        appearance="outline"
+                                        label="Ekspor Excel"
+                                        onExport={exportExcel}
+                                        loading={exporting}
+                                        disabled={exportBlocked !== '' || loading}
+                                        disabledReason={exportBlocked}
+                                    />
+                                </div>
+                            </div>
+                            {!live ? <SampleDataNote /> : null}
+                            <div aria-busy={loading || undefined} className={`flex flex-col gap-4 ${busyClass}`}>
+                                <AmiSummaryCard detail={detail} academicYearName={year?.name ?? ''} />
+                                <SixIndicatorsScorecard
+                                    indicators={indicators}
+                                    perProdi={selected.entity !== INSTITUSI}
+                                    academicYears={academicYears}
+                                    academicYearId={selected.academicYearId}
+                                    onShowEvidence={showEvidence}
+                                />
+                                <InfoBanner>Naskah lintas prodi dihitung penuh (×1) di setiap prodi terkait. Klik kartu indikator untuk menelusuri dokumen buktinya.</InfoBanner>
+                            </div>
+                        </>
                     ) : tab === 'tren' ? (
-                        <PendingPanel text="Tabel dan grafik tren antar tahun sedang disiapkan." />
+                        <div className="mt-1 flex flex-col gap-5">
+                            {/* Rentang (Figma 106:1222): awal 150 & akhir 170 px di desain; 170/198 px agar nama TA database tidak terpotong. */}
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                {filterLabel('Rentang:')}
+                                <FilterDropdown
+                                    label="Tahun awal"
+                                    icon={ICONS.calendar}
+                                    widthClass="w-[170px]"
+                                    options={rangeChoices.starts.map(yearOption)}
+                                    value={range.startId}
+                                    onChange={(startId) => setRange((current) => ({ ...current, startId }))}
+                                />
+                                <span aria-hidden="true" className="text-[14px] leading-[normal] font-bold text-fg-subtle">
+                                    –
+                                </span>
+                                <FilterDropdown
+                                    label="Tahun akhir"
+                                    icon={ICONS.calendar}
+                                    widthClass="w-[198px]"
+                                    options={rangeChoices.ends.map(yearOption)}
+                                    value={range.endId}
+                                    onChange={(endId) => setRange((current) => ({ ...current, endId }))}
+                                />
+                                {entityFilter('w-[200px]')}
+                                <div className="ml-auto">
+                                    <ExportExcelButton appearance="outline" label="Ekspor Excel" disabled disabledReason={TREND_EXPORT_REASON} />
+                                </div>
+                            </div>
+                            {!live ? <SampleDataNote /> : null}
+                            <div aria-busy={loading || undefined} className={busyClass}>
+                                <MultiYearTrendComparison
+                                    formulas={formulas}
+                                    trend={trend}
+                                    academicYears={academicYears}
+                                    currentAcademicYearId={currentAcademicYearId}
+                                    range={range}
+                                    perProdi={selected.entity !== INSTITUSI}
+                                    onUseRange={setRange}
+                                />
+                            </div>
+                        </div>
                     ) : (
-                        <PendingPanel text="Daftar naskah carry-over sedang disiapkan." />
+                        <CarryOverPanel
+                            data={carryover.data}
+                            sample={carryover.sample}
+                            loading={loading}
+                            filters={
+                                <>
+                                    {yearFilter}
+                                    {entityFilter('w-[210px]')}
+                                </>
+                            }
+                        />
                     )}
                 </AmiRoleGuard>
             </div>
@@ -318,10 +403,14 @@ function AmiAnalysisContent({ title, formulas, entities, academicYears, selected
 /**
  * Halaman SPMI & AMI (S5-03, US-3.1/3.2/3.3/3.5/3.6), Figma KSDAS 106:7142 (Admin Penuh) & 125:1485 (peran lain).
  * Sesi 1: tab Capaian Indikator (Ringkasan + 6 kartu UI-C08) dan penjaga akses UI-C07. Sesi 2: drawer "Lihat dokumen
- * bukti" (AmiEvidenceDrawer) + bukti kegiatan IA (S5-04). Tab Tren & Carry-over menyusul (sesi 3).
+ * bukti" (AmiEvidenceDrawer) + bukti kegiatan IA (S5-04). Sesi 3: tab Tren Antar Tahun (UI-C09, 106:1211) dan Naskah
+ * Carry-over (106:2745; peran lain versi ringkas 125:1485).
  * Props dari AmiAnalysisLivewire (data contoh dari mocks/modul-c/ami-analysis.js bila tabel AMI belum ada):
  * - formulas, entities [{ id: 'INSTITUSI'|uuid, label }], academicYears [{ id, name }], selected { entity, academicYearId },
- *   detail (6 indikator), trend, message (pesan bila pengguna tidak boleh melihat data), exportUrl (null = data contoh).
+ *   detail (6 indikator), trend (semua tahun), message (pesan bila pengguna tidak boleh melihat data),
+ *   exportUrl (null = data contoh).
+ * - carryover: belum dikirim BE (kontrak di lib/modul-c/carryover.js); selama tidak ada, tab Carry-over memakai
+ *   `sampleCarryover` dari mock dengan badge "Data contoh" (ASUMSI: hapus sebelum PR ke main).
  * - sampleEvidence: hanya dari mock, isi drawer bukti saat data contoh (tidak dipakai bila exportUrl ada).
  */
 export default function AmiAnalysisPage({
@@ -334,9 +423,12 @@ export default function AmiAnalysisPage({
     academicYears = [],
     selected = null,
     detail = null,
+    trend = [],
+    carryover,
     message = null,
     exportUrl = null,
     sampleEvidence = {},
+    sampleCarryover = null,
 }) {
     const frame = layout ?? layoutByRole[role];
 
@@ -355,8 +447,11 @@ export default function AmiAnalysisPage({
                     academicYears={academicYears}
                     selected={selected}
                     detail={detail}
+                    trend={trend}
+                    carryover={carryover}
                     exportUrl={exportUrl}
                     sampleEvidence={sampleEvidence}
+                    sampleCarryover={sampleCarryover}
                 />
             )}
         </AppLayout>

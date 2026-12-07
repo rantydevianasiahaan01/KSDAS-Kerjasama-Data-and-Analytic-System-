@@ -145,6 +145,33 @@ const academicYears = [
     { id: 3, name: '2025/2026' },
 ];
 
+/**
+ * Tren contoh (bentuk = AmiAnalysisLivewire `trend`): TA pertama belum ada data (tampil "–"), TA kedua & ketiga
+ * mengikuti contoh desain 106:1211 (3 dari 6 → 4 dari 6 tercapai). Hanya untuk mode tanpa database.
+ */
+const SAMPLE_PREVIOUS = { 'IND-1': 2, 'IND-2': 6, 'IND-3': 1, 'IND-4': 15, 'IND-5': 6.7, 'IND-6': 38 };
+const trendValues = { 1: null, 2: SAMPLE_PREVIOUS, 3: Object.fromEntries(formulas.map(({ code }) => [code, SAMPLE[code][0]])) };
+const trendAchieved = { 1: null, 2: 3, 3: 4 };
+
+/**
+ * ASUMSI: hapus sebelum PR ke main. Data carry-over CONTOH (fiktif) selama AmiAnalysisLivewire belum mengirim
+ * `carryover` (kontrak di lib/modul-c/carryover.js). Dipakai juga saat terhubung database, dengan badge "Data contoh";
+ * otomatis tidak dipakai begitu BE mengirim kunci `carryover`. Nama naskah & mitra fiktif; tanggal mengikuti aturan
+ * kalkulasi BE (naskah dihitung bila masa berlakunya beririsan dengan TA 2025/2026 = Agu 2025 – Jul 2026).
+ */
+const sampleCarryover = {
+    academicYear: { id: 3, name: '2025/2026' },
+    previousAcademicYear: { id: 2, name: '2024/2025' },
+    documents: [
+        { id: 9201, type: 'MoU', title: 'Riset bersama keamanan data', partner: 'PT Contoh Siber Nusantara', startDate: '2024-03-15', endDate: '2028-03-15', unlimited: false, sourceAcademicYear: { id: 1, name: '2023/2024' }, status: 'TERBAWA' },
+        { id: 9202, type: 'MoU', title: 'Pusat studi kemaritiman', partner: 'PT Contoh Samudra Raya', startDate: '2024-09-24', endDate: '2034-09-24', unlimited: false, sourceAcademicYear: { id: 2, name: '2024/2025' }, status: 'TERBAWA' },
+        { id: 9203, type: 'PKS', title: 'Program magang MBKM', partner: 'PT Contoh Logistik Terpadu', startDate: '2025-01-23', endDate: '2027-01-23', unlimited: false, sourceAcademicYear: { id: 2, name: '2024/2025' }, status: 'TERBAWA' },
+        { id: 9204, type: 'PKS', title: 'Program magang internasional', partner: 'Contoh Global B.V.', startDate: '2026-02-11', endDate: '2027-02-11', unlimited: false, sourceAcademicYear: { id: 3, name: '2025/2026' }, status: 'BARU' },
+        { id: 9205, type: 'PKS', title: 'Program magang mandiri', partner: 'PT Contoh Digital Solusi', startDate: '2024-08-25', endDate: '2025-06-30', unlimited: false, sourceAcademicYear: { id: 2, name: '2024/2025' }, status: 'KEDALUWARSA' },
+        { id: 9206, type: 'PKS', title: 'Pelatihan sertifikasi analis data', partner: 'PT Contoh Finansial', startDate: '2024-11-12', endDate: '2025-07-15', unlimited: false, sourceAcademicYear: { id: 2, name: '2024/2025' }, status: 'KEDALUWARSA' },
+    ],
+};
+
 export default {
     layoutByRole,
     formulas,
@@ -167,9 +194,11 @@ export default {
     },
     trend: academicYears.map((academicYear) => ({
         academicYear,
-        values: Object.fromEntries(formulas.map(({ code }) => [code, academicYear.id === 3 ? SAMPLE[code][0] : null])),
-        achieved: academicYear.id === 3 ? 4 : null,
+        values: Object.fromEntries(formulas.map(({ code }) => [code, trendValues[academicYear.id]?.[code] ?? null])),
+        achieved: trendAchieved[academicYear.id],
     })),
     message: null,
     sampleEvidence,
+    // ASUMSI: hapus sebelum PR ke main (cadangan data contoh carry-over, lihat komentar sampleCarryover di atas).
+    sampleCarryover,
 };

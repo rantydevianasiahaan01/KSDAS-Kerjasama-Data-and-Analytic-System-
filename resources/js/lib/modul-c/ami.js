@@ -47,13 +47,23 @@ export function formatIndicatorValue(indicator) {
  */
 export function formatTarget(indicator, { perProdi = true } = {}) {
     if (indicator.targetValue === null || indicator.targetValue === undefined) return 'target belum ditetapkan';
+    const target = formatTargetShort(indicator, { perProdi });
+
+    return indicator.code === TREND_CODE ? `target ${target} (tidak turun)` : `target ${target}`;
+}
+
+/**
+ * Target ringkas untuk kolom TARGET tabel komparasi tren (desain 106:1333): "≥ 2 / prodi", "≥ 17%", "> 0%".
+ * Target kosong → "–".
+ */
+export function formatTargetShort(indicator, { perProdi = true } = {}) {
+    if (indicator.targetValue === null || indicator.targetValue === undefined) return '–';
     const operator = OPERATORS[indicator.targetOperator] ?? indicator.targetOperator;
     const value = numberFormat(1).format(indicator.targetValue);
 
-    if (indicator.code === TREND_CODE) return `target ${operator} ${value}% (tidak turun)`;
-    if (indicator.unit === 'persen') return `target ${operator} ${value}%`;
+    if (indicator.unit === 'persen') return `${operator} ${value}%`;
 
-    return `target ${operator} ${value}${perProdi ? ' / prodi' : ''}`;
+    return `${operator} ${value}${perProdi ? ' / prodi' : ''}`;
 }
 
 /**
