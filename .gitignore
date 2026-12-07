@@ -31,16 +31,8 @@ larastan-report.json
 
 /public/archive
 delcom.http
-.phpunit.result.cache
 
-.idea/
-.vscode/
-.env.production
-docs/modul-b/figma/_export/
-docs/modul-b/DESIGN.md
-/docs/modul-b
-/docs/modul-b
-/docs
-*.md
-TASK-MODUL-B_KSDAS.md
+# Dokumen kerja lokal (tidak masuk repo)
+/docs/
+/.agents/
 TASK-MODUL-B_KSDAS.md
