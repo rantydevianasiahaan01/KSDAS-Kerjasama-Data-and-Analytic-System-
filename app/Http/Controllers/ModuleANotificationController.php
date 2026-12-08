@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ModuleANotificationController extends Controller
@@ -42,6 +43,28 @@ class ModuleANotificationController extends Controller
                 'id' => $notificationId,
                 'is_read' => true,
             ],
+        ]);
+    }
+
+    public function updateTheme(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'theme' => 'required|string|in:light,dark',
+        ]);
+
+        $theme = $validated['theme'];
+        session(['ksdas_theme_pref' => $theme]);
+
+        $auth = $request->attributes->get('auth');
+        if (! empty($auth->id) && Schema::hasTable('users') && Schema::hasColumn('users', 'theme_pref')) {
+            DB::table('users')
+                ->where('id', $auth->id)
+                ->update(['theme_pref' => $theme]);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'theme' => $theme,
         ]);
     }
 }
