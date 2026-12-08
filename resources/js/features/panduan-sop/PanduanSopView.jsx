@@ -1,9 +1,35 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import UiIcon from '../../components/icons/UiIcon';
 import Button from '../../components/ui/Button';
+import Dialog from '../../components/ui/Dialog';
+import { Field } from '../../components/ui/FormControls';
 import { useToast } from '../../components/ui/Toast';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { buildCsv, buildPdf, downloadBlob } from '../../lib/download';
+
+function csrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+}
+
+async function guideRequest(url, method, body = null) {
+    const isForm = body instanceof FormData;
+    const headers = {
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': csrfToken(),
+        'X-Requested-With': 'XMLHttpRequest',
+    };
+    if (!isForm && body !== null) headers['Content-Type'] = 'application/json';
+
+    const res = await fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers,
+        body: body === null ? null : isForm ? body : JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Gagal memproses panduan.');
+    return json;
+}
 
 /* ---------- Teks ---------- */
 
@@ -259,8 +285,12 @@ function auditReport() {
  * Pusat Panduan & SOP (admin.pdf hlm. 14–16): 3 tab peran, stepper alur naskah,
  * konten 2 kolom, pencarian (Ctrl+K) lintas tab, dan unduhan PDF/CSV dummy.
  */
-export default function PanduanSopView({ tabs, role }) {
+export default function PanduanSopView({ tabs, guides: initialGuides = [], role }) {
     const toast = useToast();
+    const isAdmin = role === 'admin';
+    const [guides, setGuides] = useState(initialGuides);
+    const [guideDialog, setGuideDialog] = useState(null); // { mode: 'create'|'edit', item?: any }
+    const [guideForm, setGuideForm] = useState({ title: '', content: '' });
     const [tabId, setTabId] = useLocalStorage('ksdas-panduan-tab', tabs[0].id);
     const [query, setQuery] = useState('');
     const searchRef = useRef(null);
@@ -446,6 +476,196 @@ export default function PanduanSopView({ tabs, role }) {
                     ))}
                 </div>
             </div>
+
+            <section className="mt-6 rounded-tile border border-border-soft bg-surface p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider pb-3">
+                    <div>
+                        <h2 className="text-[16px] font-bold text-fg">Panduan Kerja Sama &amp; Lampiran</h2>
+                        <p className="text-[12px] text-fg-subtle">Dokumen panduan resmi yang dikelola oleh Biro Kerja Sama.</p>
+                    </div>
+                    {isAdmin ? (
+                        <Button
+                            size="sm"
+                            onClick={() => {
+                                setGuideForm({ title: '', content: '' });
+                                setGuideDialog({ mode: 'create' });
+                            }}
+                        >
+                            + Tambah Panduan
+                        </Button>
+                    ) : null}
+                </div>
+
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    {guides
+                        .filter((g) => !q || g.title.toLowerCase().includes(q) || g.content.toLowerCase().includes(q))
+                        .map((guide) => (
+                            <article key={guide.id} className="flex flex-col justify-between rounded-control-sm border border-border-soft bg-bg/50 p-4">
+                                <div>
+                                    <div className="flex items-start justify-between gap-2">
+                                        <h3 className="text-[14px] font-bold text-fg">{guide.title}</h3>
+                                        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${guide.status === 'Active' ? 'bg-badge-active-bg text-badge-active-fg' : 'bg-surface-muted text-fg-subtle'}`}>
+                                            {guide.status === 'Active' ? 'Aktif' : 'Arsip'}
+                                        </span>
+                                    </div>
+                                    <p className="mt-2 whitespace-pre-line text-[12px] leading-relaxed text-fg-body">{guide.content}</p>
+
+                                    {guide.attachments?.length > 0 ? (
+                                        <ul className="mt-3 flex flex-col gap-1.5 border-t border-divider pt-2.5">
+                                            {guide.attachments.map((att) => (
+                                                <li key={att.id} className="flex items-center justify-between gap-2 text-[11.5px]">
+                                                    <a href={att.downloadUrl} className="truncate font-semibold text-link hover:underline">
+                                                        📎 {att.fileName}
+                                                    </a>
+                                                    {isAdmin ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={async () => {
+                                                                try {
+                                                                    const res = await guideRequest(`/admin/panduan-sop/attachments/${att.id}`, 'DELETE');
+                                                                    setGuides(res.guides);
+                                                                    toast.show('Lampiran dihapus.');
+                                                                } catch (err) {
+                                                                    toast.show(err.message);
+                                                                }
+                                                            }}
+                                                            className="text-[11px] font-semibold text-danger-text hover:underline"
+                                                        >
+                                                            Hapus
+                                                        </button>
+                                                    ) : null}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+                                </div>
+
+                                {isAdmin ? (
+                                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-divider pt-3">
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                setGuideForm({ title: guide.title, content: guide.content });
+                                                setGuideDialog({ mode: 'edit', item: guide });
+                                            }}
+                                        >
+                                            Edit
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={async () => {
+                                                try {
+                                                    const res = await guideRequest(`/admin/panduan-sop/guides/${guide.id}/status`, 'PATCH');
+                                                    setGuides(res.guides);
+                                                    toast.show('Status panduan diperbarui.');
+                                                } catch (err) {
+                                                    toast.show(err.message);
+                                                }
+                                            }}
+                                        >
+                                            {guide.status === 'Active' ? 'Arsipkan' : 'Aktifkan'}
+                                        </Button>
+                                        <label className="cursor-pointer rounded-control-sm border border-border-input bg-surface px-2.5 py-1 text-[11.5px] font-semibold text-fg hover:bg-surface-muted">
+                                            + Lampiran
+                                            <input
+                                                type="file"
+                                                className="sr-only"
+                                                onChange={async (e) => {
+                                                    const file = e.target.files?.[0];
+                                                    if (!file) return;
+                                                    const fd = new FormData();
+                                                    fd.append('file', file);
+                                                    try {
+                                                        const res = await guideRequest(`/admin/panduan-sop/guides/${guide.id}/attachments`, 'POST', fd);
+                                                        setGuides(res.guides);
+                                                        toast.show(`Lampiran ${file.name} diunggah.`);
+                                                    } catch (err) {
+                                                        toast.show(err.message);
+                                                    } finally {
+                                                        e.target.value = '';
+                                                    }
+                                                }}
+                                            />
+                                        </label>
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={async () => {
+                                                if (!window.confirm(`Hapus panduan "${guide.title}"?`)) return;
+                                                try {
+                                                    const res = await guideRequest(`/admin/panduan-sop/guides/${guide.id}`, 'DELETE');
+                                                    setGuides(res.guides);
+                                                    toast.show('Panduan dihapus.');
+                                                } catch (err) {
+                                                    toast.show(err.message);
+                                                }
+                                            }}
+                                        >
+                                            Hapus
+                                        </Button>
+                                    </div>
+                                ) : null}
+                            </article>
+                        ))}
+                    {guides.length === 0 ? (
+                        <p className="col-span-full py-6 text-center text-[12.5px] text-fg-subtle">Belum ada panduan kerja sama.</p>
+                    ) : null}
+                </div>
+            </section>
+
+            {guideDialog ? (
+                <Dialog
+                    open
+                    onClose={() => setGuideDialog(null)}
+                    title={guideDialog.mode === 'create' ? 'Tambah Panduan Kerja Sama' : 'Edit Panduan Kerja Sama'}
+                    width={560}
+                    actions={
+                        <>
+                            <Button variant="ghost" size="sm" onClick={() => setGuideDialog(null)}>
+                                Batal
+                            </Button>
+                            <Button
+                                size="sm"
+                                onClick={async () => {
+                                    try {
+                                        const res = guideDialog.mode === 'create'
+                                            ? await guideRequest('/admin/panduan-sop/guides', 'POST', guideForm)
+                                            : await guideRequest(`/admin/panduan-sop/guides/${guideDialog.item.id}`, 'PUT', guideForm);
+                                        setGuides(res.guides);
+                                        toast.show('Panduan disimpan.');
+                                        setGuideDialog(null);
+                                    } catch (err) {
+                                        toast.show(err.message);
+                                    }
+                                }}
+                            >
+                                Simpan
+                            </Button>
+                        </>
+                    }
+                >
+                    <div className="flex flex-col gap-3">
+                        <Field label="Judul Panduan" required>
+                            <input
+                                type="text"
+                                value={guideForm.title}
+                                onChange={(e) => setGuideForm((f) => ({ ...f, title: e.target.value }))}
+                                className="h-10 w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg"
+                            />
+                        </Field>
+                        <Field label="Isi Panduan" required>
+                            <textarea
+                                rows={6}
+                                value={guideForm.content}
+                                onChange={(e) => setGuideForm((f) => ({ ...f, content: e.target.value }))}
+                                className="w-full rounded-control-sm border border-border-input bg-surface p-3 text-[13px] text-fg"
+                            />
+                        </Field>
+                    </div>
+                </Dialog>
+            ) : null}
         </>
     );
 }
