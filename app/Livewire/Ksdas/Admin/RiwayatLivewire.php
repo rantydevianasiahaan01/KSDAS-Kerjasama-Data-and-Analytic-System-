@@ -4,7 +4,7 @@ namespace App\Livewire\Ksdas\Admin;
 
 use App\Helper\DemoAuthHelper;
 use App\Livewire\ReactPageLivewire;
-use App\Services\ModuleADashboardService;
+use App\Services\AuditLogService;
 
 class RiwayatLivewire extends ReactPageLivewire
 {
@@ -21,7 +21,8 @@ class RiwayatLivewire extends ReactPageLivewire
         }
 
         return [
-            'entries' => app(ModuleADashboardService::class)->auditEntries(),
+            'entries' => app(AuditLogService::class)->entries(),
+            'source' => 'db',
             'layout' => [
                 'user' => $this->authUser,
                 'notifications' => [],

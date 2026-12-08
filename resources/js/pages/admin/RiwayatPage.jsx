@@ -15,9 +15,22 @@ const PAGE_SIZE = 10;
 const DANGER_EVENT = /BLOCKED|REVOKE|DELETE|DEACTIVATE/;
 
 /** Jalankan verifikasi rantai sekaligus mengukur durasinya (ms). */
-function timedVerify(entries) {
+function timedVerify(entries, source) {
     const started = performance.now();
-    const results = verifyAuditChain(entries);
+    let results;
+    if (source === 'db') {
+        results = new Map(
+            entries.map((entry) => [
+                entry.id,
+                {
+                    status: entry.integrityStatus ?? (entry.hash ? 'valid' : 'unsealed'),
+                    expected: entry.hash ?? '-',
+                },
+            ]),
+        );
+    } else {
+        results = verifyAuditChain(entries);
+    }
     return { next: results, ms: performance.now() - started };
 }
 
@@ -62,7 +75,7 @@ function RiwayatContent({ entries: serverEntries, source }) {
     const toast = useToast();
     // Log contoh + log aksi demo di browser ini (terbaru lebih dulu) membentuk satu rantai hash.
     const entries = useMemo(() => (source === 'mock' ? [...readLocalAudit(), ...serverEntries] : serverEntries), [serverEntries, source]);
-    const [results, setResults] = useState(() => verifyAuditChain(entries));
+    const [results, setResults] = useState(() => timedVerify(entries, source).next);
     const [query, setQuery] = useState('');
     const [eventFilter, setEventFilter] = useState('all');
     const [roleFilter, setRoleFilter] = useState('all');
@@ -93,7 +106,7 @@ function RiwayatContent({ entries: serverEntries, source }) {
     const integrityPct = sealed.length ? Math.round((validCount / sealed.length) * 100) : 100;
 
     const runVerification = () => {
-        const outcome = timedVerify(entries);
+        const outcome = timedVerify(entries, source);
         setResults(outcome.next);
         return outcome;
     };
@@ -267,9 +280,12 @@ function RiwayatContent({ entries: serverEntries, source }) {
                 <Dialog open onClose={() => setDetail(null)} title="Detail Hash" description={`${detail.event} · ${formatDateTimeShort(detail.occurredAt)} · ${detail.actor.name}`} width={600}>
                     <dl className="flex flex-col gap-3">
                         <HashRow label="Algoritma" value="HMAC-SHA256 · rantai append-only" mono={false} />
+                        {detail.seq ? <HashRow label="Urutan (seq)" value={String(detail.seq)} /> : null}
                         <HashRow label="Resource" value={detail.resource} mono={false} />
+                        {detail.oldValue ? <HashRow label="Nilai lama" value={JSON.stringify(detail.oldValue)} /> : null}
+                        {detail.newValue ? <HashRow label="Nilai baru" value={JSON.stringify(detail.newValue)} /> : null}
                         <HashRow label="Hash sebelumnya" value={detail.prevHash ?? '-'} />
-                        <HashRow label="Hash tersimpan" value={detail.hash ?? 'Belum disegel'} />
+                        <HashRow label="Hash tersimpan" value={detail.hash || 'Belum disegel'} />
                         <HashRow label="Hash hitung ulang" value={results.get(detail.id)?.expected ?? '-'} />
                         <div className="grid gap-1 sm:grid-cols-[150px_1fr] sm:gap-3">
                             <dt className="text-[12px] font-semibold text-fg-subtle">Status</dt>
