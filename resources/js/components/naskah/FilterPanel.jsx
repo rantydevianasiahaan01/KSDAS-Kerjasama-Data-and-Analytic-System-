@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { autoUpdate, FloatingFocusManager, FloatingOverlay, FloatingPortal, offset, shift, size, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import NaskahIcon from './NaskahIcon';
+import NaskahIcon, { MenuIcon } from './NaskahIcon';
 import { countFilters, EMPTY_FILTERS, INSTITUTION_ID, relationFilterFor, STATUS_META, STATUS_ORDER } from './naskah-utils';
 
 /** Chip pilihan (Figma: chip abu; terpilih = navy dengan centang). */
@@ -37,7 +37,7 @@ function Section({ title, aside, children, hint }) {
     );
 }
 
-function Select({ label, value, onChange, placeholder, options, className = '' }) {
+function Select({ label, value, onChange, placeholder, options, className = '', icon = 'chevron' }) {
     return (
         <label className={`relative block ${className}`}>
             <span className="sr-only">{label}</span>
@@ -53,7 +53,11 @@ function Select({ label, value, onChange, placeholder, options, className = '' }
                     </option>
                 ))}
             </select>
-            <NaskahIcon name="chevronDown" size={12} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-subtle" />
+            {icon === 'calendar' ? (
+                <MenuIcon name="calendar" size={13} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-subtle" />
+            ) : (
+                <NaskahIcon name="chevronDown" size={12} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-subtle" />
+            )}
         </label>
     );
 }
@@ -86,6 +90,9 @@ export default function FilterPanel({
     institutionChip = false,
     lockedFakultasIds = null,
     lockedNote = null,
+    // Filter User (Figma KSDAS 150:15042): ikon kalender, tanpa keterangan. Admin (150:2691): chevron + keterangan.
+    yearIcon = 'chevron',
+    yearHint = true,
 }) {
     const [draft, setDraft] = useState(applied);
     const { refs: { setFloating }, floatingStyles, context } = useFloating({
@@ -154,13 +161,13 @@ export default function FilterPanel({
                             </div>
                         </Section>
 
-                        <Section title="Masa berlaku" hint={`Menampilkan ${typeCode} yang berlaku di rentang tahun ini.`}>
+                        <Section title="Masa berlaku" hint={yearHint ? `Menampilkan ${typeCode} yang berlaku di rentang tahun ini.` : null}>
                             <div className="flex items-center gap-2">
-                                <Select className="flex-1" label="Tahun mulai" placeholder="Tahun mulai" value={draft.startYear} onChange={(startYear) => set({ startYear })} options={yearOptions} />
+                                <Select className="flex-1" label="Tahun mulai" placeholder="Tahun mulai" value={draft.startYear} onChange={(startYear) => set({ startYear })} options={yearOptions} icon={yearIcon} />
                                 <span aria-hidden="true" className="text-fg-subtle">
                                     –
                                 </span>
-                                <Select className="flex-1" label="Tahun berakhir" placeholder="Tahun berakhir" value={draft.endYear} onChange={(endYear) => set({ endYear })} options={yearOptions} />
+                                <Select className="flex-1" label="Tahun berakhir" placeholder="Tahun berakhir" value={draft.endYear} onChange={(endYear) => set({ endYear })} options={yearOptions} icon={yearIcon} />
                             </div>
                         </Section>
 

@@ -12,15 +12,27 @@ import { deleteNaskahFromApi } from '../../lib/modul-b-api';
 import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from './naskah-utils';
 
 /**
- * Menu ⋮ daftar Admin (MoU, PKS, IA): hanya Edit dan Hapus, sama untuk semua status
- * (pembaruan desain 7 Des 2026 dari screenshot tim; menggantikan menu per status 150:1417 dst.).
- * Edit draf membuka "Lanjutkan draf"; halaman edit naskah tersimpan belum ada, jadi memberi toast.
- * Detail dibuka lewat judul naskah di baris.
+ * Menu ⋮ daftar Admin, sama untuk MoU, PKS, dan IA (Figma KSDAS 403:1530 "MoU Admin Aksi Draf",
+ * 403:1721 "MoU aksi akan berakhir", 403:2026 "MoU aksi Nonaktif"; revisi tim 8 Des 2026):
+ * - Draft: Lanjutkan draft, Hapus.
+ * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Lihat detail.
+ * - Nonaktif: Lihat detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
+ * Adendum dan Perpanjang belum punya halaman, jadi memberi toast.
  */
-function actionsFor(status, { onDelete, onNotYet, onContinueDraft }) {
+function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft }) {
+    if (status === 'draft') {
+        return [
+            { key: 'draft', label: 'Lanjutkan draft', icon: 'edit', onSelect: onContinueDraft },
+            { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', dividerBefore: true, onSelect: onDelete },
+        ];
+    }
+    const detail = { key: 'detail', label: 'Lihat detail', icon: 'eye', onSelect: onDetail };
+    if (status === 'nonaktif') {
+        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: () => onNotYet('Perpanjang') }];
+    }
     return [
-        { key: 'edit', label: 'Edit', icon: 'edit', onSelect: status === 'draft' ? onContinueDraft : () => onNotYet('Edit') },
-        { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', dividerBefore: true, onSelect: onDelete },
+        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: () => onNotYet('Adendum') },
+        { ...detail, dividerBefore: true },
     ];
 }
 
@@ -70,6 +82,7 @@ function ToolbarButton({ primary, children, onClick }) {
  * dirancang agar PKS/IA cukup memakai `type` lain (TASK § 7 Langkah 3.6–3.7).
  */
 export default function NaskahListPage({ type, items: initialItems, asOf, options, detailBase, backHref = '/admin/dashboard', useApi = false }) {
+    const toast = useToast();
     const meta = TYPE_META[type];
     const [filterAnchor, setFilterAnchor] = useState(null);
     // Ketika useApi = true, data diambil langsung dari PostgreSQL (via Livewire).
@@ -120,6 +133,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
 
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
     const handlers = (item) => ({
+        onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
         onNotYet: (what) => notYet(`${what} ${item.id}`),
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onDelete: async () => {
@@ -255,13 +269,9 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                         </td>
                                         <td className="px-2">
                                             <span className="flex items-center gap-1.5">
-                                                <a
-                                                    href={`${detailBase}/${encodeURIComponent(item.id)}`}
-                                                    className="truncate text-[12.5px] font-bold text-fg hover:underline focus-visible:underline focus-visible:outline-none"
-                                                    title={`Lihat detail ${item.id}: ${item.title || '(Judul belum diisi)'}`}
-                                                >
+                                                <span className="truncate text-[12.5px] font-bold text-fg" title={item.title}>
                                                     {item.title || '(Judul belum diisi)'}
-                                                </a>
+                                                </span>
                                                 {highlightIds.includes(item.id) ? <span className="shrink-0 rounded-full bg-badge-active-bg px-1.5 text-[10px] font-bold text-fg-subtle">Baru</span> : null}
                                                 {(item.flags ?? []).map((flag) => (
                                                     <span key={flag} className={`shrink-0 rounded-full px-1.5 text-[10px] font-bold ${FLAG_META[flag]?.tone ?? ''}`}>
@@ -304,8 +314,8 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                         <td className="px-2 text-right">
                                             <NaskahActionsMenu
                                                 label={`Aksi untuk ${item.id}`}
-                                                size="sm"
                                                 actions={actionsFor(status, handlers(item))}
+                                                size="sm"
                                                 onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
                                         </td>
                                     </tr>
