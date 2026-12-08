@@ -251,16 +251,64 @@ class ModuleADashboardService
         $markers = $query
             ->orderBy('nama')
             ->get()
-            ->map(fn ($mitra) => [
-                'id' => $mitra->mitra_id,
-                'name' => $mitra->nama,
-                'address' => $mitra->alamat,
-                'country' => $mitra->negara,
-                'latitude' => (float) $mitra->latitude,
-                'longitude' => (float) $mitra->longitude,
-                'activeAgreements' => (int) $mitra->active_agreements,
-            ])
+            ->map(function ($mitra) {
+                $country = trim((string) ($mitra->negara ?? ''));
+                $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
+
+                return [
+                    'id' => $mitra->mitra_id,
+                    'name' => $mitra->nama,
+                    'address' => $mitra->alamat,
+                    'country' => $country ?: 'Indonesia',
+                    'scope' => $isDomestic ? 'indonesia' : 'international',
+                    'latitude' => (float) $mitra->latitude,
+                    'longitude' => (float) $mitra->longitude,
+                    'activeAgreements' => (int) $mitra->active_agreements,
+                ];
+            })
             ->all();
+
+        if (Schema::hasTable('provinces') && Schema::hasTable('partnerships')) {
+            $activeByProvince = DB::table('partnerships')
+                ->where('is_active', true)
+                ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END, expiry_date ASC')
+                ->get(['province_id', 'institution_name', 'expiry_date', 'expiry_note'])
+                ->groupBy('province_id');
+
+            $provinceMarkers = DB::table('provinces')
+                ->whereIn('id', $activeByProvince->keys())
+                ->orderBy('name')
+                ->get(['id', 'name', 'latitude', 'longitude'])
+                ->map(function ($prov) use ($activeByProvince) {
+                    $list = ($activeByProvince->get($prov->id) ?? collect())->map(function ($p) {
+                        $label = $p->expiry_date
+                            ? \Carbon\CarbonImmutable::parse($p->expiry_date)->format('Y')
+                            : ($p->expiry_note ?: '-');
+
+                        return [
+                            'institution' => $p->institution_name,
+                            'expiry_label' => $label,
+                        ];
+                    })->values()->all();
+
+                    return [
+                        'id' => 'prov-' . $prov->id,
+                        'name' => $prov->name,
+                        'address' => 'Provinsi ' . $prov->name,
+                        'country' => $prov->name,
+                        'scope' => 'indonesia',
+                        'latitude' => (float) $prov->latitude,
+                        'longitude' => (float) $prov->longitude,
+                        'activeAgreements' => count($list),
+                        'partnerships' => $list,
+                    ];
+                })
+                ->all();
+
+            if ($markers === []) {
+                $markers = $provinceMarkers;
+            }
+        }
 
         return [
             'tileUrl' => (string) config('sdi.osm_tile_url'),
