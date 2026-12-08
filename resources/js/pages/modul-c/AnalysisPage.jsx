@@ -25,22 +25,30 @@ import {
     topPartners,
     typeOptions,
 } from '../../lib/modul-c/analytics';
+import { spmiPageUrl } from '../../lib/modul-c/ami';
 import { reportPageUrl } from '../../lib/modul-c/dikti';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 import { partnerMap } from '../../lib/modul-c/partnerMap';
 
-function PageHeader({ title }) {
+/**
+ * Judul & subjudul (Figma KSDAS 363:7906). Judul dari PreviewController ("Analisis & Pelaporan").
+ * `withGenerateHint` = false saat filter disembunyikan (pesan akses dari BE), karena kalimat "Pilih prodi lalu tekan
+ * Generate." tidak berlaku (ASUMSI: keadaan ini tidak ada di desain).
+ */
+function PageHeader({ title, withGenerateHint = true }) {
     return (
         <header>
             <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
-            <p className="mt-1 text-[14px] leading-normal text-fg-muted">Data yang ditampilkan mengikuti otorisasi peran Anda.</p>
+            <p className="mt-1 text-[14px] leading-normal text-fg-muted">
+                Ringkasan dan analitik kerja sama per program studi.{withGenerateHint ? ' Pilih prodi lalu tekan Generate.' : ''}
+            </p>
         </header>
     );
 }
 
 /**
- * Bar hasil (Figma KSDAS 106:6686 / 106:4850): chip "Menampilkan data", waktu Generate ("Diperbarui …"), tombol Ekspor
- * dan "Buat Laporan Dikti" (US-2.14). Chip #e7ecf5 → surface-selected; teks waktu #8a8f99 → fg-subtle.
+ * Bar hasil (Figma KSDAS 363:8174): chip "Menampilkan data", waktu Generate ("Diperbarui …"), tombol Ekspor,
+ * "Buat Laporan Dikti" (US-2.14), dan "Lihat SPMI & AMI →". Chip #e7ecf5 → surface-selected; teks waktu #8a8f99 → fg-subtle.
  */
 function ResultBar({ selection, generatedAt, action }) {
     const shortened = selection.full !== selection.label;
@@ -91,6 +99,29 @@ function DiktiReportButton({ onClick, disabledReason }) {
                 </span>
             ) : null}
         </>
+    );
+}
+
+/**
+ * Tautan "Lihat SPMI & AMI →" (Figma KSDAS 363:8189): navy #112b55 (= primary), tinggi 36, sudut 10, padding 16,
+ * Plus Jakarta Sans Medium 14 (`font-sans` ditulis karena bar hasil memakai font-inter). Berupa tautan <a> karena
+ * berpindah halaman (ui/Button hanya <button>); warnanya sama dengan ui/Button primary agar mode gelap ikut.
+ * ASUMSI: desain hanya menampilkan tampilan admin; tautan juga tampil untuk peran lain karena halaman SPMI & AMI
+ * terbuka untuk semua peran dan membatasi isinya sendiri (capaian hanya admin, US-3.5; carry-over untuk semua, US-3.1).
+ */
+function SpmiPageLink() {
+    const href = typeof window !== 'undefined' ? spmiPageUrl(window.location) : undefined;
+
+    return (
+        <a
+            href={href}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-control border border-primary-border bg-primary px-4 font-sans text-[14px] leading-5 font-medium whitespace-nowrap text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+        >
+            {/* Satu span agar teks & panah satu baris teks (bukan dua item flex); panah tidak dibacakan pembaca layar. */}
+            <span>
+                Lihat SPMI & AMI <span aria-hidden="true">→</span>
+            </span>
+        </a>
     );
 }
 
@@ -203,6 +234,7 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
                                     disabledReason={exportBlocked}
                                 />
                                 <DiktiReportButton onClick={() => setDikti((current) => ({ ...current, open: true, phase: 'form' }))} disabledReason={diktiBlocked} />
+                                <SpmiPageLink />
                             </>
                         }
                     />
@@ -240,11 +272,10 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
 }
 
 /**
- * Halaman Analisis Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 106:3319, hasil 106:6577).
- * Hasil (bar hasil, kartu, grafik, Kontribusi per Prodi, Mitra Teratas, Naskah Lintas Prodi) tampil setelah Generate,
- * atau langsung bila halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan = TA berjalan (desain).
- * Tab "SPMI / AMI" tidak ada di desain baru (halaman SPMI dibuka dari Beranda admin); hak aksesnya menyusul di US-3.5
- * bersama AmiRoleGuard (UI-C07).
+ * Halaman "Analisis & Pelaporan" Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 363:1461,
+ * hasil 363:7643). Hasil (bar hasil, kartu, grafik, Kontribusi per Prodi, Mitra Teratas, Naskah Lintas Prodi) tampil
+ * setelah Generate, atau langsung bila halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan =
+ * TA berjalan (desain). Halaman SPMI & AMI dibuka lewat tautan "Lihat SPMI & AMI →" di bar hasil (bukan tab).
  * Props dari AnalysisLivewire:
  * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
  * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
@@ -280,7 +311,7 @@ export default function AnalysisPage({
         <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
             {message ? (
                 <div className="mt-[22px] flex flex-col gap-5">
-                    <PageHeader title={title} />
+                    <PageHeader title={title} withGenerateHint={false} />
                     <AccessNotice message={message} />
                 </div>
             ) : (

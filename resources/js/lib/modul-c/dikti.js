@@ -90,7 +90,7 @@ export function completenessSentence(report) {
 export const periodOptionLabel = (year) => `${year.name} (TS, TS-1, TS-2)`;
 
 /** Parameter `sebagai` (pengguna contoh pratinjau, sebelum SSO) dibawa ke halaman berikutnya. */
-function actingParam(search) {
+export function actingParam(search) {
     return new URLSearchParams(search ?? '').get('sebagai');
 }
 

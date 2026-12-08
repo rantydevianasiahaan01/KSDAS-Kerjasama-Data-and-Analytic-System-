@@ -73,7 +73,7 @@ class PreviewController extends Controller
 
     public function analysis(Request $request)
     {
-        $title = 'Analisis';
+        $title = 'Analisis & Pelaporan';
         // Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
         $sebagai = $request->query('sebagai');
         // Drill-down dari "Lihat Detail" Beranda (S5-01): ?prodi[]=<uuid>. Nilai yang bukan UUID dibuang.
