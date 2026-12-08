@@ -176,14 +176,19 @@ class ModulCContohSeeder extends Seeder
             'naskah_id' => $pks,
             'user_id' => $dosen,
             'content' => 'Contoh: tanggal berakhir di sistem berbeda dengan dokumen PDF.',
-            'status' => CommentModel::STATUS_DIBACA,
+            'jenis_ketidaksesuaian' => 'Tanggal berlaku / berakhir keliru',
+            'bagian_naskah' => 'Masa berlaku',
+            'status' => CommentModel::STATUS_DITINDAKLANJUTI,
             'dibaca_pada' => now(),
+            'ditindaklanjuti_pada' => now(),
         ]);
         CommentModel::create([
             'naskah_id' => $pks,
             'user_id' => $kaprodi,
             'content' => 'Contoh: prodi S1 Sistem Informasi belum tercantum sebagai pelaksana.',
-            'status' => CommentModel::STATUS_BARU,
+            'jenis_ketidaksesuaian' => 'Nama mitra / pihak keliru',
+            'bagian_naskah' => 'Para pihak',
+            'status' => CommentModel::STATUS_MENUNGGU,
         ]);
 
         $this->command->info('Komentar contoh ditambahkan.');

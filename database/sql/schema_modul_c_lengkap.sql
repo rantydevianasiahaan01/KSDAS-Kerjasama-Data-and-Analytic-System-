@@ -10,7 +10,8 @@
 --   Database dibuat lewat:  php artisan migrate
 --   (migration 2026_12_02_000001 = master, 2026_12_02_000002 = Modul C v2,
 --    2026_12_02_000003 = status komentar S4-03, 2026_12_02_000004 = provinsi mitra S4-05,
---    2026_12_04_000001 = target IND-5 > 0%, 2026_12_06_000001 = sumber hasil AMI S5-02).
+--    2026_12_04_000001 = target IND-5 > 0%, 2026_12_06_000001 = sumber hasil AMI S5-02,
+--    2026_12_08_000001 = tindak lanjut komentar).
 --   Menjalankan file ini di atas master akan dilewati diam-diam karena
 --   memakai CREATE TABLE IF NOT EXISTS. Di database KOSONG file ini bisa
 --   dijalankan sendiri dan menghasilkan struktur yang sama.
@@ -20,6 +21,7 @@
 --   [S4-03]  kolom komentar ketidaksesuaian (migration 2026_12_02_000003)
 --   [S4-05]  lokasi mitra untuk peta dasbor (migration 2026_12_02_000004)
 --   [S5-02]  asal angka capaian AMI (migration 2026_12_06_000001)
+--   [TL]     tindak lanjut komentar: dibaca/ditindaklanjuti admin (migration 2026_12_08_000001)
 --   tanpa label = sama persis dengan master
 --
 -- PEMETAAN VERSI 1 -> VERSI LENGKAP
@@ -260,9 +262,10 @@ CREATE INDEX IF NOT EXISTS idx_evidence_kegiatan ON evidence_files(kegiatan_id);
 
 -- 13. COMMENTS (pengganti komentar_naskah, US-5.4 / S4-03)
 --     Komentar ketidaksesuaian di Detail Naskah.
---     Semua peran selain admin boleh berkomentar; pemilik boleh ubah/hapus
---     selama BARU; admin tidak menghapus, hanya menandai DIBACA (= ditindaklanjuti,
---     setelah itu terkunci).
+--     Hanya naskah MoU/PKS/IA. Semua peran selain admin boleh berkomentar
+--     (notifikasi ke admin); pemilik boleh ubah/hapus selama belum DITINDAKLANJUTI.
+--     Admin tidak menghapus; tombolnya "Tandai dibaca" dan "Ditindaklanjuti"
+--     (keduanya memberi notifikasi ke pelapor).
 CREATE TABLE IF NOT EXISTS comments (
     id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id     UUID        NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -270,10 +273,14 @@ CREATE TABLE IF NOT EXISTS comments (
     content     TEXT        NOT NULL,
     created_at  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,              -- [S4-03]
-    status      VARCHAR(20) NOT NULL DEFAULT 'BARU',                -- [S4-03] BARU/DIBACA
+    status      VARCHAR(20) NOT NULL DEFAULT 'MENUNGGU',            -- [S4-03][TL] MENUNGGU/DIBACA/DITINDAKLANJUTI
     dibaca_oleh UUID        NULL REFERENCES users(id) ON DELETE SET NULL,   -- [S4-03]
     dibaca_pada TIMESTAMP   NULL,                                   -- [S4-03]
-    CONSTRAINT chk_comments_status CHECK (status IN ('BARU','DIBACA'))
+    jenis_ketidaksesuaian VARCHAR(60) NULL,                         -- [TL]
+    bagian_naskah         VARCHAR(60) NULL,                         -- [TL]
+    ditindaklanjuti_oleh  UUID NULL REFERENCES users(id) ON DELETE SET NULL,   -- [TL]
+    ditindaklanjuti_pada  TIMESTAMP NULL,                           -- [TL]
+    CONSTRAINT chk_comments_status CHECK (status IN ('MENUNGGU','DIBACA','DITINDAKLANJUTI'))   -- [TL]
 );
 CREATE INDEX IF NOT EXISTS idx_comments_naskah ON comments(naskah_id, created_at);   -- [S4-03]
 

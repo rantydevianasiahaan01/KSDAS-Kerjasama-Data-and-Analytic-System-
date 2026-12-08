@@ -13,7 +13,8 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * S4-03 (US-5.4): komentar ketidaksesuaian di Detail Naskah.
+ * S4-03 (US-5.4, Modul C #7): komentar ketidaksesuaian di Detail Naskah MoU/PKS/IA,
+ * notifikasi ke admin, lalu "Tandai dibaca" / "Ditindaklanjuti" dengan notifikasi ke pelapor.
  */
 class NaskahCommentTest extends TestCase
 {
@@ -22,6 +23,8 @@ class NaskahCommentTest extends TestCase
     private int $naskah;
 
     private int $naskahLain;
+
+    private int $naskahMoa;
 
     private string $dosen;
 
@@ -36,6 +39,7 @@ class NaskahCommentTest extends TestCase
         $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
         $this->naskah = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
         $this->naskahLain = DB::table('naskah')->insertGetId(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
+        $this->naskahMoa = DB::table('naskah')->insertGetId(['jenis' => 'MoA', 'judul' => 'MoA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-03-01'], 'naskah_id');
 
         $this->dosen = $this->user('dosen@uji.test', 'dosen');
         $this->kaprodi = $this->user('kaprodi@uji.test', 'kaprodi');
@@ -78,7 +82,18 @@ class NaskahCommentTest extends TestCase
 
     private function failsWith(string $message): callable
     {
-        return fn ($result) => $result['ok'] === false && $result['message'] === $message;
+        return fn ($result) => $result['ok'] === false && $result['message'] === $message && ! isset($result['status']);
+    }
+
+    private function forbidden(string $message): callable
+    {
+        return fn ($result) => $result['ok'] === false && $result['status'] === 403 && $result['message'] === $message;
+    }
+
+    /** @return list<object> */
+    private function notificationsFor(string $userId): array
+    {
+        return DB::table('notifications')->where('user_id', $userId)->orderBy('created_at')->orderBy('type')->get()->all();
     }
 
     public function test_user_non_admin_bisa_berkomentar(): void
@@ -87,12 +102,18 @@ class NaskahCommentTest extends TestCase
             ->call('kirim', '  Prodi pelaksana kurang satu.  ')
             ->assertReturned(fn ($result) => $result['ok'] === true
                 && $result['comment']['content'] === 'Prodi pelaksana kurang satu.'
-                && $result['comment']['status'] === 'BARU'
+                && $result['comment']['status'] === 'MENUNGGU'
+                && $result['comment']['statusLabel'] === 'Menunggu Konfirmasi'
+                && $result['comment']['jenis'] === null
+                && $result['comment']['bagian'] === null
+                && $result['comment']['readAt'] === null
+                && $result['comment']['followedUpAt'] === null
                 && $result['comment']['documentId'] === $this->naskah
                 && $result['comment']['author']['email'] === 'kaprodi@uji.test'
                 && $result['comment']['author']['role'] === 'kaprodi'
                 && $result['comment']['canEdit'] === true
                 && $result['comment']['canDelete'] === true
+                && $result['comment']['canFollowUp'] === false
                 && $result['comment']['canMarkRead'] === false);
 
         $comment = CommentModel::sole();
@@ -130,7 +151,7 @@ class NaskahCommentTest extends TestCase
         $this->assertSame(0, CommentModel::count());
     }
 
-    public function test_pemilik_mengubah_komentar_selama_belum_dibaca(): void
+    public function test_pemilik_mengubah_komentar_selama_menunggu(): void
     {
         $comment = $this->comment();
         $this->travel(5)->minutes();
@@ -144,7 +165,7 @@ class NaskahCommentTest extends TestCase
         $this->assertSame('Tanggal berakhir seharusnya 2027-03-01.', $comment->refresh()->content);
     }
 
-    public function test_pemilik_menghapus_komentar_selama_belum_dibaca(): void
+    public function test_pemilik_menghapus_komentar_selama_menunggu(): void
     {
         $comment = $this->comment();
 
@@ -158,61 +179,218 @@ class NaskahCommentTest extends TestCase
         $comment = $this->comment();
 
         $this->as($this->kaprodi)->call('ubah', $comment->id, 'Diubah orang lain')
-            ->assertReturned($this->failsWith('Anda hanya dapat mengubah komentar milik sendiri.'));
+            ->assertReturned($this->forbidden('Anda hanya dapat mengubah komentar milik sendiri.'));
         $this->as($this->kaprodi)->call('hapus', $comment->id)
-            ->assertReturned($this->failsWith('Anda hanya dapat menghapus komentar milik sendiri.'));
+            ->assertReturned($this->forbidden('Anda hanya dapat menghapus komentar milik sendiri.'));
 
         $this->assertSame('Tanggal berakhir salah.', $comment->refresh()->content);
     }
 
-    public function test_admin_menandai_dibaca_lalu_komentar_terkunci(): void
+    public function test_jenis_dan_bagian_naskah_disimpan_dan_bisa_diubah(): void
+    {
+        $this->as($this->dosen)
+            ->call('kirim', 'Nama mitra tertulis PT Contoh, seharusnya CV Contoh.', 'Nama mitra / pihak keliru', ' Para pihak ')
+            ->assertReturned(fn ($result) => $result['ok'] === true
+                && $result['comment']['jenis'] === 'Nama mitra / pihak keliru'
+                && $result['comment']['bagian'] === 'Para pihak');
+
+        $comment = CommentModel::sole();
+        $this->assertSame('Nama mitra / pihak keliru', $comment->jenis_ketidaksesuaian);
+        $this->assertSame('Para pihak', $comment->bagian_naskah);
+
+        $this->as($this->dosen)
+            ->call('ubah', $comment->id, 'Masa berlaku keliru.', 'Tanggal berlaku / berakhir keliru', '')
+            ->assertReturned(fn ($result) => $result['ok'] === true
+                && $result['comment']['jenis'] === 'Tanggal berlaku / berakhir keliru'
+                && $result['comment']['bagian'] === null);
+    }
+
+    public function test_jenis_dan_bagian_di_luar_daftar_ditolak(): void
+    {
+        $this->as($this->dosen)->call('kirim', 'Isi', 'Jenis karangan', 'Bagian karangan')
+            ->assertReturned(fn ($result) => $result['ok'] === false && $result['errors'] === [
+                'jenis' => 'Pilih jenis ketidaksesuaian dari daftar.',
+                'bagian' => 'Pilih bagian naskah dari daftar.',
+            ]);
+        $this->as($this->dosen)->call('kirim', 'Isi', ['bukan teks'])
+            ->assertReturned(fn ($result) => $result['errors'] === ['jenis' => 'Pilih jenis ketidaksesuaian dari daftar.']);
+
+        $comment = $this->comment();
+        $this->as($this->dosen)->call('ubah', $comment->id, 'Isi baru', 'Jenis karangan')
+            ->assertReturned(fn ($result) => $result['errors'] === ['jenis' => 'Pilih jenis ketidaksesuaian dari daftar.']);
+
+        $this->assertSame(1, CommentModel::count());
+        $this->assertSame('Tanggal berakhir salah.', $comment->refresh()->content);
+    }
+
+    public function test_komentar_hanya_untuk_naskah_mou_pks_ia(): void
+    {
+        $this->as($this->dosen, naskahId: $this->naskahMoa)->call('kirim', 'Isi')
+            ->assertReturned($this->failsWith('Komentar ketidaksesuaian hanya untuk naskah MoU, PKS, dan IA.'));
+        $this->assertSame(0, CommentModel::count());
+
+        $mou = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => 'MoU uji', 'tgl_mulai' => '2025-04-01'], 'naskah_id');
+        foreach ([$mou, $this->naskah, $this->naskahLain] as $naskahId) {
+            $this->as($this->dosen, naskahId: $naskahId)->call('kirim', 'Isi')->assertReturned(fn ($result) => $result['ok'] === true);
+        }
+        $this->assertSame(3, CommentModel::count());
+    }
+
+    public function test_komentar_baru_memberi_notifikasi_ke_semua_admin(): void
+    {
+        $adminKedua = $this->user('admin2@uji.test', 'admin');
+
+        $this->as($this->dosen)->call('kirim', 'Nama mitra keliru.', 'Nama mitra / pihak keliru', 'Para pihak')
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+
+        foreach ([$this->adminUser, $adminKedua] as $admin) {
+            $notifications = $this->notificationsFor($admin);
+            $this->assertCount(1, $notifications);
+            $this->assertSame('Komentar ketidaksesuaian baru', $notifications[0]->title);
+            $this->assertSame(NaskahCommentService::NOTIFY_NEW, $notifications[0]->type);
+            $this->assertSame('dosen@uji.test melaporkan ketidaksesuaian pada PKS "PKS uji": Nama mitra keliru.', $notifications[0]->message);
+            $this->assertFalse((bool) $notifications[0]->is_read);
+        }
+        // Pelapor dan pengguna lain tidak ikut diberi tahu.
+        $this->assertSame(2, DB::table('notifications')->count());
+    }
+
+    public function test_admin_menandai_dibaca_pelapor_dapat_notifikasi_dan_masih_bisa_mengubah(): void
     {
         $comment = $this->comment();
 
         $this->admin()->call('tandaiDibaca', $comment->id)
             ->assertReturned(fn ($result) => $result['ok'] === true
                 && $result['comment']['status'] === 'DIBACA'
+                && $result['comment']['statusLabel'] === 'Dibaca'
                 && $result['comment']['readAt'] !== null
-                && $result['comment']['canMarkRead'] === false);
+                && $result['comment']['followedUpAt'] === null
+                && $result['comment']['canMarkRead'] === false
+                && $result['comment']['canFollowUp'] === true);
 
-        $this->as($this->dosen)->call('ubah', $comment->id, 'Coba ubah')
-            ->assertReturned($this->failsWith('Komentar sudah dibaca admin dan tidak dapat diubah.'));
-        $this->as($this->dosen)->call('hapus', $comment->id)
-            ->assertReturned($this->failsWith('Komentar sudah dibaca admin dan tidak dapat dihapus.'));
+        $notifications = $this->notificationsFor($this->dosen);
+        $this->assertCount(1, $notifications);
+        $this->assertSame('Komentar Anda sudah dibaca', $notifications[0]->title);
+        $this->assertSame(NaskahCommentService::NOTIFY_READ, $notifications[0]->type);
+        $this->assertSame('Komentar Anda pada PKS "PKS uji" sudah dibaca admin.', $notifications[0]->message);
 
-        $comment->refresh();
-        $this->assertSame(CommentModel::STATUS_DIBACA, $comment->status);
-        $this->assertSame('Tanggal berakhir salah.', $comment->content);
-        // Menandai ulang tidak mengubah waktu dibaca.
-        $readAt = $comment->dibaca_pada;
-        $this->travel(1)->hours();
-        $this->admin()->call('tandaiDibaca', $comment->id)->assertReturned(fn ($result) => $result['ok'] === true);
-        $this->assertEquals($readAt, $comment->refresh()->dibaca_pada);
+        // AC: pemilik masih boleh ubah/hapus selama belum ditindaklanjuti.
+        $owner = app(NaskahCommentService::class)->list($this->naskah, $this->dosen, false)[0];
+        $this->assertTrue($owner['canEdit']);
+        $this->assertTrue($owner['canDelete']);
+        $this->as($this->dosen)->call('ubah', $comment->id, 'Diperjelas.')->assertReturned(fn ($result) => $result['ok'] === true);
+
+        // Menandai ulang ditolak dan tidak mengirim notifikasi lagi.
+        $this->admin()->call('tandaiDibaca', $comment->id)
+            ->assertReturned($this->failsWith('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
+        $this->assertCount(1, $this->notificationsFor($this->dosen));
     }
 
-    public function test_perubahan_ditolak_bila_admin_menandai_dibaca_lebih_dulu(): void
+    public function test_admin_menindaklanjuti_lalu_komentar_terkunci_dan_pelapor_dapat_notifikasi(): void
+    {
+        $comment = $this->comment();
+        $this->admin()->call('tandaiDibaca', $comment->id);
+        $readAt = $comment->refresh()->dibaca_pada;
+        $this->travel(1)->hours();
+
+        $this->admin()->call('tindaklanjuti', $comment->id)
+            ->assertReturned(fn ($result) => $result['ok'] === true
+                && $result['comment']['status'] === 'DITINDAKLANJUTI'
+                && $result['comment']['statusLabel'] === 'Sudah Ditindaklanjuti'
+                && $result['comment']['followedUpAt'] !== null
+                && $result['comment']['canMarkRead'] === false
+                && $result['comment']['canFollowUp'] === false);
+
+        $comment->refresh();
+        $this->assertEquals($readAt, $comment->dibaca_pada);   // waktu dibaca tidak tertimpa
+        $this->assertNotNull($comment->ditindaklanjuti_pada);
+
+        $notifications = $this->notificationsFor($this->dosen);
+        $this->assertCount(2, $notifications);
+        $this->assertSame('Komentar Anda sudah ditindaklanjuti', $notifications[1]->title);
+        $this->assertSame(NaskahCommentService::NOTIFY_FOLLOWED_UP, $notifications[1]->type);
+        $this->assertSame('Komentar Anda pada PKS "PKS uji" sudah ditindaklanjuti admin.', $notifications[1]->message);
+
+        $owner = app(NaskahCommentService::class)->list($this->naskah, $this->dosen, false)[0];
+        $this->assertFalse($owner['canEdit']);
+        $this->assertFalse($owner['canDelete']);
+        $this->as($this->dosen)->call('ubah', $comment->id, 'Coba ubah')
+            ->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.'));
+        $this->as($this->dosen)->call('hapus', $comment->id)
+            ->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.'));
+        $this->assertSame('Tanggal berakhir salah.', $comment->refresh()->content);
+
+        // Tidak bisa ditindaklanjuti / ditandai dibaca lagi, dan tidak ada notifikasi tambahan.
+        $this->admin()->call('tindaklanjuti', $comment->id)->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti.'));
+        $this->admin()->call('tandaiDibaca', $comment->id)->assertReturned($this->failsWith('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
+        $this->assertCount(2, $this->notificationsFor($this->dosen));
+    }
+
+    public function test_langsung_ditindaklanjuti_mengisi_waktu_dibaca(): void
+    {
+        $comment = $this->comment();
+
+        $this->admin()->call('tindaklanjuti', $comment->id)
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['comment']['readAt'] !== null);
+
+        $comment->refresh();
+        $this->assertSame(CommentModel::STATUS_DITINDAKLANJUTI, $comment->status);
+        $this->assertEquals($comment->ditindaklanjuti_pada, $comment->dibaca_pada);
+        $this->assertSame([NaskahCommentService::NOTIFY_FOLLOWED_UP], array_column($this->notificationsFor($this->dosen), 'type'));
+    }
+
+    public function test_admin_yang_login_tercatat_sebagai_pembaca_dan_penindak(): void
+    {
+        $comment = $this->comment();
+
+        $this->as($this->adminUser, 'admin')->call('tindaklanjuti', $comment->id);
+
+        $comment->refresh();
+        $this->assertSame($this->adminUser, $comment->ditindaklanjuti_oleh);
+        $this->assertSame($this->adminUser, $comment->dibaca_oleh);
+    }
+
+    public function test_perubahan_ditolak_bila_admin_menindaklanjuti_lebih_dulu(): void
     {
         $service = app(NaskahCommentService::class);
         $comment = $this->comment();
-        $stale = CommentModel::findOrFail($comment->id);   // dibuka user sebelum admin menandai
+        $stale = CommentModel::findOrFail($comment->id);   // dibuka user sebelum admin menindaklanjuti
 
-        $service->markRead($comment, null);
+        $this->assertNotNull($service->followUp($comment, null));
 
         $this->assertFalse($service->update($stale, 'Terlambat'));
         $this->assertFalse($service->delete($stale));
         $this->assertSame('Tanggal berakhir salah.', $comment->refresh()->content);
+
+        // Admin lain yang membuka sebelumnya juga tidak bisa mengulang (tidak ada notifikasi ganda).
+        $this->assertNull($service->followUp($stale, null));
+        $this->assertNull($service->markRead($stale, null));
+        $this->assertCount(1, $this->notificationsFor($this->dosen));
     }
 
-    public function test_admin_tidak_bisa_menghapus_dan_user_tidak_bisa_menandai_dibaca(): void
+    public function test_tindak_lanjut_tanpa_pelapor_tidak_membuat_notifikasi(): void
+    {
+        $comment = CommentModel::create(['naskah_id' => $this->naskah, 'user_id' => null, 'content' => 'Pelapor sudah dihapus.']);
+
+        $this->assertNotNull(app(NaskahCommentService::class)->markRead($comment, null));
+        $this->assertNotNull(app(NaskahCommentService::class)->followUp($comment, null));
+        $this->assertSame(0, DB::table('notifications')->count());
+    }
+
+    public function test_admin_tidak_bisa_menghapus_dan_user_tidak_bisa_menindaklanjuti(): void
     {
         $comment = $this->comment();
+        DB::table('notifications')->delete();
 
         $this->admin()->call('hapus', $comment->id)
-            ->assertReturned($this->failsWith('Admin tidak dapat menghapus komentar. Tandai sebagai dibaca.'));
+            ->assertReturned($this->forbidden('Admin tidak dapat menghapus komentar.'));
+        $this->as($this->dosen)->call('tindaklanjuti', $comment->id)
+            ->assertReturned($this->forbidden('Hanya admin yang dapat menindaklanjuti komentar.'));
         $this->as($this->dosen)->call('tandaiDibaca', $comment->id)
-            ->assertReturned($this->failsWith('Hanya admin yang dapat menandai komentar sebagai dibaca.'));
+            ->assertReturned($this->forbidden('Hanya admin yang dapat menindaklanjuti komentar.'));
 
-        $this->assertSame(CommentModel::STATUS_BARU, $comment->refresh()->status);
+        $this->assertSame(CommentModel::STATUS_MENUNGGU, $comment->refresh()->status);
+        $this->assertSame(0, DB::table('notifications')->count());
     }
 
     public function test_komentar_naskah_lain_tidak_bisa_disentuh(): void
@@ -222,10 +400,11 @@ class NaskahCommentTest extends TestCase
 
         $this->as($this->dosen, naskahId: $this->naskahLain)->call('ubah', $comment->id, 'x')->assertReturned($notFound);
         $this->as($this->dosen, naskahId: $this->naskahLain)->call('hapus', $comment->id)->assertReturned($notFound);
+        $this->as(null, 'admin', $this->naskahLain)->call('tindaklanjuti', $comment->id)->assertReturned($notFound);
         $this->as(null, 'admin', $this->naskahLain)->call('tandaiDibaca', $comment->id)->assertReturned($notFound);
         $this->as($this->dosen)->call('hapus', 'bukan-uuid')->assertReturned($notFound);
 
-        $this->assertSame(CommentModel::STATUS_BARU, $comment->refresh()->status);
+        $this->assertSame(CommentModel::STATUS_MENUNGGU, $comment->refresh()->status);
     }
 
     public function test_identitas_peran_dan_naskah_tidak_bisa_diganti_dari_browser(): void
@@ -253,6 +432,21 @@ class NaskahCommentTest extends TestCase
         $this->assertSame('Komentar milik dosen', $dosen['comments'][0]['content']);
         $this->assertTrue($dosen['comments'][0]['canEdit']);
         $this->assertTrue($dosen['canComment']);
+        $this->assertSame(NaskahCommentService::JENIS_OPTIONS, $dosen['jenisOptions']);
+        $this->assertCount(6, $dosen['jenisOptions']);
+        $this->assertSame(NaskahCommentService::BAGIAN_OPTIONS, $dosen['bagianOptions']);
+        $this->assertSame([
+            'MENUNGGU' => 'Menunggu Konfirmasi',
+            'DIBACA' => 'Dibaca',
+            'DITINDAKLANJUTI' => 'Sudah Ditindaklanjuti',
+        ], $dosen['statusLabels']);
+        $this->assertTrue($dosen['documentCommentable']);
+        // Pilihan naskah hanya MoU/PKS/IA.
+        $this->assertSame(['IA uji', 'PKS uji'], array_column($dosen['documents'], 'title'));
+
+        $moa = $props($this->as($this->dosen, naskahId: $this->naskahMoa));
+        $this->assertFalse($moa['documentCommentable']);
+        $this->assertFalse($moa['canComment']);
         $this->assertSame('dosen@uji.test', $dosen['viewer']['email']);
         $this->assertEqualsCanonicalizing(['dosen@uji.test', 'kaprodi@uji.test'], array_column($dosen['commenters'], 'email'));
 
@@ -264,6 +458,7 @@ class NaskahCommentTest extends TestCase
 
         $admin = $props($this->admin());
         $this->assertFalse($admin['canComment']);
+        $this->assertTrue($admin['comments'][0]['canFollowUp']);
         $this->assertTrue($admin['comments'][0]['canMarkRead']);
         $this->assertFalse($admin['comments'][0]['canDelete']);
     }

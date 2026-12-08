@@ -19,17 +19,29 @@ use Throwable;
  *   ['role' => 'user', 'title' => '...', 'naskahId' => 12, 'actingUserId' => '<uuid>'])
  *
  * Dipanggil dari React lewat useWire():
- *   wire().call('kirim', isi)            -> semua peran selain admin
- *   wire().call('ubah', id, isi)         -> pemilik, selama status BARU
- *   wire().call('hapus', id)             -> pemilik, selama status BARU
- *   wire().call('tandaiDibaca', id)      -> admin saja; setelah itu komentar terkunci
+ *   wire().call('kirim', isi, jenis?, bagian?)      -> semua peran selain admin; hanya naskah MoU/PKS/IA.
+ *                                                      Status "Menunggu Konfirmasi", semua admin dapat notifikasi.
+ *   wire().call('ubah', id, isi, jenis?, bagian?)   -> pemilik, selama belum ditindaklanjuti
+ *   wire().call('hapus', id)                        -> pemilik, selama belum ditindaklanjuti
+ *   wire().call('tandaiDibaca', id)                 -> admin; MENUNGGU -> DIBACA, pelapor dapat notifikasi
+ *   wire().call('tindaklanjuti', id)                -> admin; -> DITINDAKLANJUTI ("Sudah Ditindaklanjuti"),
+ *                                                      pelapor dapat notifikasi, komentar terkunci
+ *
+ * jenis & bagian harus salah satu dari props jenisOptions/bagianOptions (boleh kosong).
  *
  * Setiap aksi mengembalikan:
  *   berhasil : { ok: true, comment }   (hapus: { ok: true })
- *   gagal    : { ok: false, message, errors: { content?: pesan } }
+ *   gagal    : { ok: false, message, errors: { content?|jenis?|bagian?: pesan } }
+ *   ditolak karena bukan pemilik / bukan admin: { ok: false, status: 403, message, errors: {} }
  */
 class NaskahCommentLivewire extends RoleScopedLivewire
 {
+    private const LOCKED_EDIT = 'Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.';
+
+    private const LOCKED_DELETE = 'Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.';
+
+    private const ADMIN_ONLY = 'Hanya admin yang dapat menindaklanjuti komentar.';
+
     /** Dikunci agar peran tidak bisa diganti dari browser. */
     #[Locked]
     public string $role = 'user';
@@ -67,15 +79,20 @@ class NaskahCommentLivewire extends RoleScopedLivewire
 
         $service = app(NaskahCommentService::class);
         $viewer = $this->viewer($service);
+        $commentable = $service->documentCommentable($this->naskahId);
 
         return [
             ...$props,
             'documentId' => $this->naskahId,
+            'documentCommentable' => $commentable,
             'comments' => $service->list($this->naskahId, $viewer['id'] ?? null, $this->isAdmin()),
             'viewer' => $viewer,
-            'canComment' => $this->canComment($viewer),
+            'canComment' => $commentable && $this->canComment($viewer),
             'commenters' => $service->commenters(),
             'maxLength' => NaskahCommentService::MAX_LENGTH,
+            'jenisOptions' => NaskahCommentService::JENIS_OPTIONS,
+            'bagianOptions' => NaskahCommentService::BAGIAN_OPTIONS,
+            'statusLabels' => NaskahCommentService::STATUS_LABELS,
         ];
     }
 
@@ -83,8 +100,9 @@ class NaskahCommentLivewire extends RoleScopedLivewire
      * @return array<string, mixed>
      */
     #[Renderless]
-    public function kirim(mixed $content, NaskahCommentService $service): array
+    public function kirim(mixed $content, mixed $jenis = null, mixed $bagian = null): array
     {
+        $service = app(NaskahCommentService::class);
         $viewer = $this->viewer($service);
         if ($this->isAdmin()) {
             return $this->fail('Admin tidak dapat menambahkan komentar.');
@@ -95,13 +113,16 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         if ($this->naskahId === null || ! $service->documentExists($this->naskahId)) {
             return $this->fail('Naskah tidak ditemukan.');
         }
-
-        $text = $this->text($content);
-        if ($error = $this->validateText($text)) {
-            return $this->invalid($error);
+        if (! $service->documentCommentable($this->naskahId)) {
+            return $this->fail('Komentar ketidaksesuaian hanya untuk naskah MoU, PKS, dan IA.');
         }
 
-        $comment = $service->create($this->naskahId, $viewer['id'], $text);
+        $text = $this->text($content);
+        if ($errors = $this->validateReport($text, $jenis, $bagian)) {
+            return $this->invalid($errors);
+        }
+
+        $comment = $service->create($this->naskahId, $viewer['id'], $text, $this->option($jenis), $this->option($bagian));
 
         return ['ok' => true, 'comment' => $service->toEntry($comment, $viewer['id'], false)];
     }
@@ -110,27 +131,28 @@ class NaskahCommentLivewire extends RoleScopedLivewire
      * @return array<string, mixed>
      */
     #[Renderless]
-    public function ubah(string $id, mixed $content, NaskahCommentService $service): array
+    public function ubah(string $id, mixed $content, mixed $jenis = null, mixed $bagian = null): array
     {
+        $service = app(NaskahCommentService::class);
         $viewer = $this->viewer($service);
         $comment = $this->findComment($id);
         if (! $comment) {
             return $this->fail('Komentar tidak ditemukan.');
         }
         if (! $this->isOwner($comment, $viewer)) {
-            return $this->fail('Anda hanya dapat mengubah komentar milik sendiri.');
+            return $this->forbidden('Anda hanya dapat mengubah komentar milik sendiri.');
         }
         if ($comment->isLocked()) {
-            return $this->fail('Komentar sudah dibaca admin dan tidak dapat diubah.');
+            return $this->fail(self::LOCKED_EDIT);
         }
 
         $text = $this->text($content);
-        if ($error = $this->validateText($text)) {
-            return $this->invalid($error);
+        if ($errors = $this->validateReport($text, $jenis, $bagian)) {
+            return $this->invalid($errors);
         }
 
-        if (! $service->update($comment, $text)) {
-            return $this->fail('Komentar sudah dibaca admin dan tidak dapat diubah.');
+        if (! $service->update($comment, $text, $this->option($jenis), $this->option($bagian))) {
+            return $this->fail(self::LOCKED_EDIT);
         }
 
         return ['ok' => true, 'comment' => $service->toEntry($comment->refresh(), $viewer['id'], false)];
@@ -143,7 +165,7 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     public function hapus(string $id, NaskahCommentService $service): array
     {
         if ($this->isAdmin()) {
-            return $this->fail('Admin tidak dapat menghapus komentar. Tandai sebagai dibaca.');
+            return $this->forbidden('Admin tidak dapat menghapus komentar.');
         }
 
         $viewer = $this->viewer($service);
@@ -152,23 +174,25 @@ class NaskahCommentLivewire extends RoleScopedLivewire
             return $this->fail('Komentar tidak ditemukan.');
         }
         if (! $this->isOwner($comment, $viewer)) {
-            return $this->fail('Anda hanya dapat menghapus komentar milik sendiri.');
+            return $this->forbidden('Anda hanya dapat menghapus komentar milik sendiri.');
         }
         if ($comment->isLocked() || ! $service->delete($comment)) {
-            return $this->fail('Komentar sudah dibaca admin dan tidak dapat dihapus.');
+            return $this->fail(self::LOCKED_DELETE);
         }
 
         return ['ok' => true];
     }
 
     /**
+     * "Tandai dibaca" (hanya dari Menunggu Konfirmasi).
+     *
      * @return array<string, mixed>
      */
     #[Renderless]
     public function tandaiDibaca(string $id, NaskahCommentService $service): array
     {
         if (! $this->isAdmin()) {
-            return $this->fail('Hanya admin yang dapat menandai komentar sebagai dibaca.');
+            return $this->forbidden(self::ADMIN_ONLY);
         }
 
         $comment = $this->findComment($id);
@@ -176,12 +200,45 @@ class NaskahCommentLivewire extends RoleScopedLivewire
             return $this->fail('Komentar tidak ditemukan.');
         }
 
-        // Fase 1: admin preview belum punya akun, jadi dibaca_oleh biasanya kosong.
-        $viewer = $this->viewer($service);
-        $adminId = $viewer !== null && $viewer['role'] === NaskahCommentService::ADMIN_ROLE ? $viewer['id'] : null;
-        $comment = $service->markRead($comment, $adminId);
+        $updated = $comment->status === CommentModel::STATUS_MENUNGGU
+            ? $service->markRead($comment, $this->adminId($service))
+            : null;
 
-        return ['ok' => true, 'comment' => $service->toEntry($comment, null, true)];
+        return $updated
+            ? ['ok' => true, 'comment' => $service->toEntry($updated, null, true)]
+            : $this->fail('Komentar sudah dibaca atau sudah ditindaklanjuti.');
+    }
+
+    /**
+     * "Ditindaklanjuti": status menjadi Sudah Ditindaklanjuti dan komentar terkunci.
+     *
+     * @return array<string, mixed>
+     */
+    #[Renderless]
+    public function tindaklanjuti(string $id, NaskahCommentService $service): array
+    {
+        if (! $this->isAdmin()) {
+            return $this->forbidden(self::ADMIN_ONLY);
+        }
+
+        $comment = $this->findComment($id);
+        if (! $comment) {
+            return $this->fail('Komentar tidak ditemukan.');
+        }
+
+        $updated = $comment->isLocked() ? null : $service->followUp($comment, $this->adminId($service));
+
+        return $updated
+            ? ['ok' => true, 'comment' => $service->toEntry($updated, null, true)]
+            : $this->fail('Komentar sudah ditindaklanjuti.');
+    }
+
+    /** Fase 1: admin preview belum punya akun, jadi biasanya null. */
+    private function adminId(NaskahCommentService $service): ?string
+    {
+        $viewer = $this->viewer($service);
+
+        return $viewer !== null && $viewer['role'] === NaskahCommentService::ADMIN_ROLE ? $viewer['id'] : null;
     }
 
     private function isAdmin(): bool
@@ -227,16 +284,38 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         return is_string($content) ? trim($content) : '';
     }
 
-    private function validateText(string $text): ?string
+    /**
+     * @return array<string, string>
+     */
+    private function validateReport(string $text, mixed $jenis, mixed $bagian): array
     {
+        $errors = [];
         if ($text === '') {
-            return 'Komentar wajib diisi.';
+            $errors['content'] = 'Komentar wajib diisi.';
+        } elseif (mb_strlen($text) > NaskahCommentService::MAX_LENGTH) {
+            $errors['content'] = 'Komentar maksimal '.NaskahCommentService::MAX_LENGTH.' karakter.';
         }
-        if (mb_strlen($text) > NaskahCommentService::MAX_LENGTH) {
-            return 'Komentar maksimal '.NaskahCommentService::MAX_LENGTH.' karakter.';
+        if (! $this->validOption($jenis, NaskahCommentService::JENIS_OPTIONS)) {
+            $errors['jenis'] = 'Pilih jenis ketidaksesuaian dari daftar.';
+        }
+        if (! $this->validOption($bagian, NaskahCommentService::BAGIAN_OPTIONS)) {
+            $errors['bagian'] = 'Pilih bagian naskah dari daftar.';
         }
 
-        return null;
+        return $errors;
+    }
+
+    /**
+     * @param  list<string>  $options
+     */
+    private function validOption(mixed $value, array $options): bool
+    {
+        return $value === null || $value === '' || (is_string($value) && in_array(trim($value), $options, true));
+    }
+
+    private function option(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     private function databaseReady(): bool
@@ -249,7 +328,7 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     }
 
     /**
-     * Pilihan naskah untuk form komentar: terbaru dulu (tanggal mulai), dengan jenis, judul, dan nama mitra.
+     * Pilihan naskah (hanya MoU/PKS/IA) untuk form komentar: terbaru dulu (tanggal mulai), dengan jenis, judul, dan nama mitra.
      *
      * @return list<array{id: int, type: string, title: string, partner: string}>
      */
@@ -257,6 +336,7 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     {
         return DB::table('naskah as n')
             ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->whereIn('n.jenis', NaskahCommentService::COMMENTABLE_TYPES)
             ->orderByDesc('n.tgl_mulai')
             ->orderByDesc('n.naskah_id')
             ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
@@ -265,11 +345,20 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     }
 
     /**
+     * @param  array<string, string>  $errors
      * @return array{ok: false, message: string, errors: array<string, string>}
      */
-    private function invalid(string $message): array
+    private function invalid(array $errors): array
     {
-        return ['ok' => false, 'message' => 'Periksa kembali isian Anda.', 'errors' => ['content' => $message]];
+        return ['ok' => false, 'message' => 'Periksa kembali isian Anda.', 'errors' => $errors];
+    }
+
+    /**
+     * @return array{ok: false, status: 403, message: string, errors: array<string, string>}
+     */
+    private function forbidden(string $message): array
+    {
+        return ['ok' => false, 'status' => 403, 'message' => $message, 'errors' => []];
     }
 
     /**
