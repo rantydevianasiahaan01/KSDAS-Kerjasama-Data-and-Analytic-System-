@@ -5,6 +5,7 @@ import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
 import SaveToast from '../shared/SaveToast';
+import NaskahActionModal from '../shared/NaskahActionModal';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
@@ -19,7 +20,7 @@ import BackLink from '../shared/BackLink';
  * - Nonaktif: Lihat detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
  * Adendum membuka form adendum (Figma 594:44554); Perpanjang belum punya halaman, jadi memberi toast.
  */
-function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum }) {
+function actionsFor(status, { onDetail, onDelete, onAddendum, onRenew, onContinueDraft }) {
     if (status === 'draft') {
         return [
             { key: 'draft', label: 'Lanjutkan draft', icon: 'edit', onSelect: onContinueDraft },
@@ -28,7 +29,7 @@ function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onA
     }
     const detail = { key: 'detail', label: 'Lihat detail', icon: 'eye', onSelect: onDetail };
     if (status === 'nonaktif') {
-        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: () => onNotYet('Perpanjang') }];
+        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onRenew }];
     }
     return [
         { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
@@ -97,6 +98,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const [filters, setFilters] = useState(EMPTY_FILTERS);
     const [filterOpen, setFilterOpen] = useState(false);
     const [activeRow, setActiveRow] = useState(null);
+    const [actionModal, setActionModal] = useState(null);
 
     const filterCount = countFilters(filters);
     const filterGroups = describeFilters(filters, options, type);
@@ -134,7 +136,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
     const handlers = (item) => ({
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
-        onNotYet: (what) => notYet(`${what} ${item.id}`),
+        onRenew: () => (useApi && item.dbId ? setActionModal({ mode: 'perpanjang', item }) : notYet(`Perpanjang ${item.id}`)),
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
         onDelete: async () => {
@@ -343,6 +345,24 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                 onClose={() => setFlash(null)}
                 onAction={(action) => notYet(action)}
             />
+
+            {actionModal ? (
+                <NaskahActionModal
+                    mode={actionModal.mode}
+                    item={actionModal.item}
+                    code={meta.code}
+                    onClose={() => setActionModal(null)}
+                    onSuccess={({ mode, data }) => {
+                        setActionModal(null);
+                        if (mode === 'adendum') {
+                            toast.show(`Adendum untuk ${actionModal.item.id} berhasil disimpan.`);
+                        } else {
+                            toast.show(`Perpanjangan ${data.kode_dokumen} berhasil dibuat.`);
+                            window.location.reload();
+                        }
+                    }}
+                />
+            ) : null}
 
             {filterOpen ? (
                 <FilterPanel

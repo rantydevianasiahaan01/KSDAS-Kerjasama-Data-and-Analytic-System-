@@ -220,3 +220,37 @@ export async function batalImporToApi(batchId) {
     const json = await parseJsonResponse(res);
     return json.data;
 }
+
+export async function createAdendumToApi(dbId, { nomor, tanggal, keterangan, pdfFile }) {
+    const fd = new FormData();
+    if (nomor?.trim()) fd.append('nomor', nomor.trim());
+    if (tanggal) fd.append('tanggal', tanggal);
+    if (keterangan?.trim()) fd.append('keterangan', keterangan.trim());
+    if (pdfFile instanceof File) fd.append('berkas_pdf', pdfFile);
+
+    const res = await fetch(`/api/modul-b/naskah/${dbId}/adendum`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: fd,
+    });
+    const json = await parseJsonResponse(res);
+    return json.data;
+}
+
+export async function perpanjangNaskahToApi(dbId, { nomor_dokumen, judul, tgl_mulai, tgl_berakhir, pdfFile, status }) {
+    const fd = new FormData();
+    if (nomor_dokumen?.trim()) fd.append('nomor_dokumen', nomor_dokumen.trim());
+    if (judul?.trim()) fd.append('judul', judul.trim());
+    if (tgl_mulai) fd.append('tgl_mulai', tgl_mulai);
+    if (tgl_berakhir) fd.append('tgl_berakhir', tgl_berakhir);
+    fd.append('status', status || 'Draft');
+    if (pdfFile instanceof File) fd.append('berkas_pdf', pdfFile);
+
+    const res = await fetch(`/api/modul-b/naskah/${dbId}/perpanjang`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: fd,
+    });
+    const json = await parseJsonResponse(res);
+    return json.data;
+}

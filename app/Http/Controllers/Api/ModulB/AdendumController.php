@@ -6,6 +6,7 @@ use App\Http\Requests\ModulB\StoreAdendumRequest;
 use App\Http\Resources\ModulB\AdendumResource;
 use App\Models\ModulB\Adendum;
 use App\Models\ModulB\Naskah;
+use App\Models\ModulB\VNaskah;
 use App\Services\ModulB\NaskahService;
 use App\Services\ModulB\PenggunaContext;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +36,12 @@ class AdendumController extends ModulBController
     public function store(StoreAdendumRequest $request, int $naskahId): JsonResponse
     {
         $naskah = Naskah::findOrFail($naskahId);
+        $viewRecord = VNaskah::find($naskah->id);
+        $statusTerkini = $viewRecord?->status_terkini ?? $naskah->status;
 
-        if ($naskah->status !== 'Aktif') {
+        if ($statusTerkini !== 'Aktif') {
             return $this->error(
-                'Adendum hanya dapat ditambahkan pada naskah berstatus Aktif.',
+                'Adendum hanya dapat ditambahkan pada naskah yang masih berlaku (Aktif / Akan berakhir).',
                 422
             );
         }

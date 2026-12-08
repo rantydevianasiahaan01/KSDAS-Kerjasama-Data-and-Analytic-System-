@@ -199,6 +199,16 @@ class NaskahController extends ModulBController
     public function perpanjang(PerpanjangNaskahRequest $request, int $id): JsonResponse
     {
         $sumber = Naskah::findOrFail($id);
+        $viewSumber = VNaskah::find($sumber->id);
+        $statusTerkini = $viewSumber?->status_terkini ?? $sumber->status;
+
+        if ($statusTerkini !== 'Nonaktif') {
+            return $this->error(
+                'Perpanjang hanya dapat dilakukan pada naskah yang sudah habis masa berlakunya (Nonaktif). Untuk dokumen yang masih berlaku, gunakan fitur Adendum.',
+                422
+            );
+        }
+
         $penggunaId = $this->penggunaContext->resolveId($request);
 
         $baru = $this->naskahService->perpanjang(
