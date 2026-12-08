@@ -17,6 +17,9 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 class ImporService
 {
+    /** Batas bawah tahun wajar dokumen kerja sama (menolak tanggal placeholder Excel 1900-01-01 / BUG-004). */
+    private const MIN_REASONABLE_DATE = '1970-01-01';
+
     public function __construct(
         protected NaskahService $naskahService,
     ) {}
@@ -68,7 +71,9 @@ class ImporService
             if ($mapped['mitra_nama'] === null) {
                 $alasan[] = 'Nama mitra wajib diisi.';
             }
-            if ($mapped['nomor_dokumen'] === null) {
+            if ($mapped['nomor_dokumen_placeholder'] !== null) {
+                $alasan[] = "Nomor dokumen tidak valid ('{$mapped['nomor_dokumen_placeholder']}' dianggap kosong).";
+            } elseif ($mapped['nomor_dokumen'] === null) {
                 $alasan[] = 'Nomor dokumen wajib diisi.';
             }
             if ($mapped['judul'] === null) {
@@ -78,11 +83,21 @@ class ImporService
                 $alasan[] = 'Format tgl_mulai tidak valid.';
             } elseif ($mapped['tgl_mulai'] === null) {
                 $alasan[] = 'Tanggal mulai wajib diisi.';
+            } elseif ($mapped['tgl_mulai'] < self::MIN_REASONABLE_DATE) {
+                $alasan[] = "Tanggal mulai tidak wajar ({$mapped['tgl_mulai']}).";
             }
             if ($mapped['tgl_berakhir_raw'] !== null && $mapped['tgl_berakhir'] === null) {
                 $alasan[] = 'Format tgl_berakhir tidak valid.';
+            } elseif ($mapped['tgl_berakhir'] !== null && $mapped['tgl_berakhir'] < self::MIN_REASONABLE_DATE) {
+                $alasan[] = "Tanggal berakhir tidak wajar ({$mapped['tgl_berakhir']}).";
             }
-            if ($mapped['tgl_mulai'] !== null && $mapped['tgl_berakhir'] !== null && $mapped['tgl_berakhir'] < $mapped['tgl_mulai']) {
+            if (
+                $mapped['tgl_mulai'] !== null
+                && $mapped['tgl_berakhir'] !== null
+                && $mapped['tgl_mulai'] >= self::MIN_REASONABLE_DATE
+                && $mapped['tgl_berakhir'] >= self::MIN_REASONABLE_DATE
+                && $mapped['tgl_berakhir'] < $mapped['tgl_mulai']
+            ) {
                 $alasan[] = 'Tanggal berakhir tidak boleh lebih awal dari tanggal mulai.';
             }
 
@@ -272,8 +287,12 @@ class ImporService
                     }
                 }
 
-                $tglMulai = $mapped['tgl_mulai'];
-                $tglBerakhir = $mapped['tgl_berakhir'];
+                $tglMulai = ($mapped['tgl_mulai'] !== null && $mapped['tgl_mulai'] >= self::MIN_REASONABLE_DATE)
+                    ? $mapped['tgl_mulai']
+                    : null;
+                $tglBerakhir = ($mapped['tgl_berakhir'] !== null && $mapped['tgl_berakhir'] >= self::MIN_REASONABLE_DATE)
+                    ? $mapped['tgl_berakhir']
+                    : null;
                 if ($tglMulai !== null && $tglBerakhir !== null && $tglBerakhir < $tglMulai) {
                     $tglBerakhir = null;
                 }
@@ -339,39 +358,85 @@ class ImporService
         return trim($clean, '_');
     }
 
+    protected function isNaValue(mixed $value): bool
+    {
+        if (! is_string($value) && ! is_numeric($value)) {
+            return false;
+        }
+
+        return in_array(mb_strtoupper(trim((string) $value)), ['NA', 'N/A'], true);
+    }
+
+    protected function collapseSpaces(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $collapsed = preg_replace('/\s+/u', ' ', trim($value));
+
+        return ($collapsed === null || $collapsed === '') ? null : $collapsed;
+    }
+
     protected function mapRow(array $row): array
     {
         $pick = function (array $keys) use ($row): ?string {
             foreach ($keys as $k) {
                 if (array_key_exists($k, $row) && $row[$k] !== null && trim((string) $row[$k]) !== '') {
-                    return trim((string) $row[$k]);
+                    $val = trim((string) $row[$k]);
+                    if ($this->isNaValue($val)) {
+                        return null;
+                    }
+                    return $val;
                 }
             }
             return null;
         };
 
-        $tglMulaiRaw = $row['tgl_mulai'] ?? $row['tanggal_mulai'] ?? null;
-        $tglBerakhirRaw = $row['tgl_berakhir'] ?? $row['tanggal_berakhir'] ?? null;
+        $cleanRawDate = function (mixed $raw): mixed {
+            if ($raw === null) {
+                return null;
+            }
+            if (is_string($raw)) {
+                $trimmed = trim($raw);
+                if ($trimmed === '' || $this->isNaValue($trimmed)) {
+                    return null;
+                }
+                return $trimmed;
+            }
+            return $raw;
+        };
 
-        $splitList = static function (?string $val): array {
+        $tglMulaiRaw = $cleanRawDate($row['tgl_mulai'] ?? $row['tanggal_mulai'] ?? null);
+        $tglBerakhirRaw = $cleanRawDate($row['tgl_berakhir'] ?? $row['tanggal_berakhir'] ?? null);
+
+        $splitList = function (?string $val): array {
             if ($val === null || trim($val) === '') {
                 return [];
             }
-            return array_values(array_filter(array_map('trim', preg_split('/[,;|]+/', $val) ?: [])));
+            $parts = array_map('trim', preg_split('/[,;|]+/', $val) ?: []);
+            return array_values(array_filter(
+                $parts,
+                fn (string $item) => $item !== '' && ! $this->isNaValue($item)
+            ));
         };
 
         $magangRaw = $pick(['is_magang', 'magang']);
         $isMagang = $magangRaw !== null && in_array(mb_strtolower($magangRaw), ['1', 'true', 'ya', 'yes', 'y'], true);
 
+        $nomorRaw = $pick(['nomor_dokumen', 'nomor', 'no_dokumen']);
+        $isPlaceholderNomor = $nomorRaw !== null && preg_match('/^[_-]+$/', $nomorRaw) === 1;
+
         return [
-            'mitra_nama' => $pick(['mitra', 'nama_mitra', 'mitra_nama']),
+            'mitra_nama' => $this->collapseSpaces($pick(['mitra', 'nama_mitra', 'mitra_nama'])),
             'asal_mitra' => $pick(['asal_mitra', 'asal']),
             'bidang_mitra' => $pick(['bidang_mitra', 'bidang']),
-            'nomor_dokumen' => $pick(['nomor_dokumen', 'nomor', 'no_dokumen']),
-            'judul' => $pick(['judul', 'judul_kerjasama', 'judul_naskah']),
-            'tgl_mulai_raw' => $tglMulaiRaw !== null && trim((string) $tglMulaiRaw) !== '' ? $tglMulaiRaw : null,
+            'nomor_dokumen' => $isPlaceholderNomor ? null : $nomorRaw,
+            'nomor_dokumen_placeholder' => $isPlaceholderNomor ? $nomorRaw : null,
+            'judul' => $this->collapseSpaces($pick(['judul', 'judul_kerjasama', 'judul_naskah'])),
+            'tgl_mulai_raw' => $tglMulaiRaw,
             'tgl_mulai' => $this->parseDate($tglMulaiRaw),
-            'tgl_berakhir_raw' => $tglBerakhirRaw !== null && trim((string) $tglBerakhirRaw) !== '' ? $tglBerakhirRaw : null,
+            'tgl_berakhir_raw' => $tglBerakhirRaw,
             'tgl_berakhir' => $this->parseDate($tglBerakhirRaw),
             'tingkat' => $pick(['tingkat']),
             'fakultas_codes' => $splitList($pick(['fakultas', 'kode_fakultas'])),
@@ -379,8 +444,8 @@ class ImporService
             'tridharma' => $splitList($pick(['tridharma'])),
             'is_magang' => $isMagang,
             'induk_ref' => $pick(['induk_id', 'induk_nomor', 'nomor_induk', 'induk']),
-            'penandatangan_itdel' => $pick(['penandatangan_itdel']),
-            'penandatangan_mitra' => $pick(['penandatangan_mitra']),
+            'penandatangan_itdel' => $this->collapseSpaces($pick(['penandatangan_itdel'])),
+            'penandatangan_mitra' => $this->collapseSpaces($pick(['penandatangan_mitra'])),
         ];
     }
 
