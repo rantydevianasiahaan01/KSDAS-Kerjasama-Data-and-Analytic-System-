@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
-import Icon from '../icons/Icon';
-import BackLink from './BackLink';
-import { useToast } from '../ui/Toast';
-import ActiveFilterBar, { describeFilters } from './ActiveFilterBar';
-import FilterPanel from './FilterPanel';
-import NaskahActionsMenu from './NaskahActionsMenu';
-import NaskahViewDrawer from './NaskahViewDrawer';
-import StatusChipTabs from './StatusChipTabs';
-import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from './naskah-utils';
+import Icon from '../../icons/Icon';
+import { useToast } from '../../ui/Toast';
+import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
+import FilterPanel from '../list/FilterPanel';
+import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import NaskahViewDrawer from '../list/NaskahViewDrawer';
+import StatusChipTabs from '../list/StatusChipTabs';
+import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
+import BackLink from '../shared/BackLink';
 
 const USER_STATUSES = ['aktif', 'akan-berakhir', 'nonaktif'];
 
@@ -45,7 +45,7 @@ const longDate = (value) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', m
  * `parents`: naskah induk (MoU) untuk kolom/baris Induk PKS.
  * Panel Komentar Ketidaksesuaian dihapus: tidak ada lagi di Figma KSDAS (150:16110 dst.).
  */
-export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [], backHref = '/dashboard' }) {
+export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [] }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     const [query, setQuery] = useState('');
@@ -125,10 +125,12 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     return (
         <div className="font-inter">
             <div className="flex items-start gap-2">
-                <BackLink href={backHref} label="Kembali ke Beranda" className="mt-px" />
                 <div className="min-w-0">
-                    <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
-                    <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
+                    <div className="flex items-center gap-1.5">
+                        <BackLink label="Kembali ke halaman sebelumnya" />
+                        <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
+                    </div>
+                    <p className="mt-[3px] pl-[30px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
                 </div>
             </div>
 

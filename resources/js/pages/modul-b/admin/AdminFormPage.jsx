@@ -1,8 +1,8 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
 import { adminProfile } from '../../../mocks/modul-b/peran';
-import NaskahForm from '../../../components/naskah/NaskahForm';
-import { loadDetails, loadItems } from '../../../components/naskah/naskah-store';
+import NaskahForm from '../../../components/naskah/pages/NaskahForm';
+import { loadDetails, loadItems } from '../../../components/naskah/lib/naskah-store';
 
 /**
  * Modul B — Catat dan Lanjutkan Draf naskah (/admin/{mou,pks,ia}/catat & /lanjutkan-draf).
@@ -42,7 +42,7 @@ export default function AdminFormPage({ type, layout, id, items, details, option
     }
 
     return (
-        <AppLayout sidebar="modul-b" role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             {content}
         </AppLayout>
     );

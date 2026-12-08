@@ -1,7 +1,7 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
-import NaskahUserListPage from '../../../components/naskah/NaskahUserListPage';
-import { loadDetails, loadItems, loadParents } from '../../../components/naskah/naskah-store';
+import NaskahUserListPage from '../../../components/naskah/pages/NaskahUserListPage';
+import { loadDetails, loadItems, loadParents } from '../../../components/naskah/lib/naskah-store';
 
 /**
  * Modul B — Daftar naskah User (/{mou,pks,ia}?peran=…).
@@ -10,7 +10,7 @@ export default function UserListPage({ type, roles, role, items, details, notifi
     const current = roles[role] ?? roles.dekan;
 
     return (
-        <AppLayout sidebar="modul-b" role="user" user={{ ...current.user, subtitle: current.subtitle }} notifications={notifications}>
+        <AppLayout role="user" user={{ ...current.user, subtitle: current.subtitle }} notifications={notifications}>
             <NaskahUserListPage
                 key={role}
                 type={type}

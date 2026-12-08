@@ -1,4 +1,4 @@
-import { STATUS_META } from './naskah-utils';
+import { STATUS_META } from '../lib/naskah-utils';
 
 /**
  * Chip status di atas tabel (Figma: "Semua 8 · Aktif 5 · Akan berakhir 1 · Nonaktif 1 · Draft 1").

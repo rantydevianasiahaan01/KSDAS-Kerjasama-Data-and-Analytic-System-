@@ -1,11 +1,11 @@
 import { Fragment, useId, useRef, useState } from 'react';
 import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import BackLink from './BackLink';
-import { useToast } from '../ui/Toast';
-import NaskahIcon from './NaskahIcon';
-import { nextId, saveItem, setFlash } from './naskah-store';
-import { batalImporToApi, eksekusiImporToApi, pratinjauImporToApi } from '../../lib/modul-b-api';
-import { formatShortDate, TYPE_META } from './naskah-utils';
+import BackLink from '../shared/BackLink';
+import { useToast } from '../../ui/Toast';
+import NaskahIcon from '../shared/NaskahIcon';
+import { nextId, saveItem, setFlash } from '../lib/naskah-store';
+import { batalImporToApi, eksekusiImporToApi, pratinjauImporToApi } from '../../../lib/modul-b-api';
+import { formatShortDate, TYPE_META } from '../lib/naskah-utils';
 
 const MB = 1048576;
 
@@ -587,7 +587,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
                 </a>{' '}
                 / Impor Excel
             </nav>
-            <div className="mt-1 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-1.5">
                 <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                 <h1 className="text-[25px] leading-[30px] font-bold text-fg">Impor Excel {meta.code}</h1>
             </div>

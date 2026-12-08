@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
 import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import { formatDate } from '../../lib/format';
-import Icon from '../icons/Icon';
-import NaskahIcon from './NaskahIcon';
-import { STATUS_META, statusOf, TYPE_META } from './naskah-utils';
+import { formatDate } from '../../../lib/format';
+import Icon from '../../icons/Icon';
+import NaskahIcon from '../shared/NaskahIcon';
+import { STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = { pendidikan: 'Pendidikan', penelitian: 'Penelitian', pengabdian: 'Pengabdian' };
 const HEADINGS = { mou: 'MEMORANDUM OF UNDERSTANDING', pks: 'PERJANJIAN KERJA SAMA', ia: 'IMPLEMENTATION ARRANGEMENT' };

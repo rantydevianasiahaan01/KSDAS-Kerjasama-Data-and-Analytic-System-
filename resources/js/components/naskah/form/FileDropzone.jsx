@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import NaskahIcon from './NaskahIcon';
+import NaskahIcon from '../shared/NaskahIcon';
 
 const MB = 1048576;
 

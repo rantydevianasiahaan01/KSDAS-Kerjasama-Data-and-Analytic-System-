@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, size, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import NaskahIcon from './NaskahIcon';
+import NaskahIcon from '../shared/NaskahIcon';
 import { inputClass } from './FormControls';
 
 /** Ringkasan pilihan di tombol (Figma: "FV · D4 Teknologi Rekayasa Perangkat Lunak; FITE · S1 Informatika"). */

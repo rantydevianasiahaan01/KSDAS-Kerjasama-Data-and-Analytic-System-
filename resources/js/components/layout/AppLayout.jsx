@@ -1,4 +1,5 @@
-import { LOGOUT_HREF, navigation } from '../../config/navigation';
+import '../../../css/modul-b.css'; // Header & sidebar Modul B dipakai semua halaman.
+import { LOGOUT_HREF } from '../../config/navigation';
 import { navigationModulB } from '../../config/navigation-modul-b';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { ToastProvider } from '../ui/Toast';
@@ -8,10 +9,21 @@ import Sidebar from './Sidebar';
 /**
  * Kerangka halaman setelah login: Sidebar + Header + konten.
  * Lebar minimum 1280px (TASK § 6.4); konten maks. 1440px, rata kiri.
- * `sidebar="modul-b"` memakai sidebar baru Figma Modul B (hanya untuk halaman Modul B).
+ * Semua halaman memakai sidebar dan header Modul B (Figma KSDAS halaman MODUL B) agar ukurannya
+ * seragam; hanya menu MoU, PKS, IA yang bisa diklik.
  */
-export default function AppLayout({ role, user, notifications, mainRef, sidebar = 'default', children }) {
-    const groups = sidebar === 'modul-b' ? navigationModulB[role] : navigation[role];
+const DEFAULT_SUBTITLE = { admin: 'Admin Kerja Sama', user: 'Pengguna' };
+
+/** Inisial avatar: huruf awal dua kata pertama, atau dua huruf awal bila hanya satu kata. */
+function initialsOf(name = '') {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '').slice(0, 2);
+    return letters.toUpperCase();
+}
+
+export default function AppLayout({ role, user, notifications, mainRef, children }) {
+    const groups = navigationModulB[role] ?? navigationModulB.user;
+    const profile = { ...user, initials: user.initials ?? initialsOf(user.name), subtitle: user.subtitle ?? DEFAULT_SUBTITLE[role] };
     const [collapsed, setCollapsed] = useLocalStorage('ksdas-sidebar-collapsed', false);
     const currentPath = window.location.pathname;
 
@@ -21,11 +33,11 @@ export default function AppLayout({ role, user, notifications, mainRef, sidebar 
                 Lewati ke konten
             </a>
             <div className="flex min-h-screen min-w-[1280px] bg-bg">
-                <Sidebar groups={groups} variant={sidebar} currentPath={currentPath} collapsed={collapsed} logoutHref={LOGOUT_HREF} />
+                <Sidebar groups={groups} variant="modul-b" currentPath={currentPath} collapsed={collapsed} logoutHref={LOGOUT_HREF} />
                 <div className="min-w-0 flex-1 px-6 desktop:px-8 wide:px-10">
                     <div className="max-w-[1440px]">
-                        <Header user={user} notifications={notifications} sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed((value) => !value)} logoutHref={LOGOUT_HREF} />
-                        <main id="konten" ref={mainRef} className="pb-10">
+                        <Header user={profile} notifications={notifications} sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed((value) => !value)} logoutHref={LOGOUT_HREF} />
+                        <main id="konten" ref={mainRef} className="pt-1.5 pb-10">
                             {children}
                         </main>
                     </div>

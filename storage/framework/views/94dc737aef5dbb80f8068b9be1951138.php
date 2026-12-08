@@ -9,16 +9,7 @@
 
     
     <script>
-        (function() {
-            var theme = null;
-            try {
-                theme = localStorage.getItem('ksdas-theme');
-            } catch (e) {}
-            if (theme !== 'light' && theme !== 'dark') {
-                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            }
-            document.documentElement.classList.toggle('dark', theme === 'dark');
-        })();
+        try { localStorage.removeItem('ksdas-theme'); } catch (e) {}
     </script>
 
     <?php echo app('Illuminate\Foundation\Vite')->reactRefresh(); ?>

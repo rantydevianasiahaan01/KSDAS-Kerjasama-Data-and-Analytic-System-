@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import Icon from '../icons/Icon';
-import NaskahIcon, { MenuIcon } from './NaskahIcon';
+import Icon from '../../icons/Icon';
+import NaskahIcon, { MenuIcon } from '../shared/NaskahIcon';
 
 /** Ikon item: path gambar (diawali "/"), nama NaskahIcon (diawali "n:"), atau nama Icon bersama. */
 function ItemIcon({ name, size = 14 }) {

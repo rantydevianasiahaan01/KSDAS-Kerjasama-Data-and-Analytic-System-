@@ -1,5 +1,5 @@
-import NaskahIcon from './NaskahIcon';
-import { relationFilterFor, STATUS_META } from './naskah-utils';
+import NaskahIcon from '../shared/NaskahIcon';
+import { relationFilterFor, STATUS_META } from '../lib/naskah-utils';
 
 /** Ringkasan filter per kelompok, mis. "Status: Aktif, Akan berakhir" dan "Fakultas: FITE". */
 export function describeFilters(filters, options, type = 'mou') {
