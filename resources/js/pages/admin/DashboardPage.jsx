@@ -22,7 +22,7 @@ const EMPTY_STATS = {
 };
 
 /** Beranda Admin KSDAS — ringkasan dokumen kerja sama dari database. */
-export default function DashboardPage({ layout, stats, charts, reminders, remindersUpdatedAt, documentFlow, partnerMap, spmi }) {
+export default function DashboardPage({ layout, stats, charts, reminders, remindersUpdatedAt, documentFlow, partnerMap, spmi, pendingComments = [] }) {
     const safeStats = { ...EMPTY_STATS, ...(stats ?? {}) };
     const numberFormat = new Intl.NumberFormat('id-ID');
 
@@ -109,6 +109,33 @@ export default function DashboardPage({ layout, stats, charts, reminders, remind
                         <SpmiPanel data={spmi} />
                     </div>
                 </div>
+
+                {pendingComments.length > 0 ? (
+                    <section aria-label="Komentar belum ditindaklanjuti" className="rounded-card border border-border-soft bg-surface p-5">
+                        <div className="flex items-center justify-between gap-3 border-b border-divider pb-3">
+                            <div>
+                                <h2 className="text-[15px] font-bold text-fg">Komentar Belum Ditindaklanjuti ({pendingComments.length})</h2>
+                                <p className="text-[12px] text-fg-subtle">Komentar dari Kaprodi/Pengguna yang menunggu keputusan ACCEPT atau REJECT.</p>
+                            </div>
+                            <a href="/admin/pks" className="text-[12px] font-semibold text-link hover:underline">
+                                Tindak Lanjuti →
+                            </a>
+                        </div>
+                        <ul className="mt-3 divide-y divide-divider">
+                            {pendingComments.map((c) => (
+                                <li key={c.id} className="py-2.5 text-[12.5px]">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-bold text-fg">
+                                            {c.authorName} · <span className="text-link">{c.documentType}</span> {c.documentTitle}
+                                        </span>
+                                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10.5px] font-semibold text-fg-subtle">BELUM</span>
+                                    </div>
+                                    <p className="mt-1 text-fg-body">{c.message}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
             </div>
         </AppLayout>
     );

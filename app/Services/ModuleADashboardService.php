@@ -116,6 +116,50 @@ class ModuleADashboardService
         }
 
         $reminders = $this->upcomingReminders($documents, $expiresSoon);
+        if ($reminders === [] && Schema::hasTable('documents')) {
+            $reminders = DB::table('documents')
+                ->whereBetween('end_date', [$today->toDateString(), $expiresSoon->toDateString()])
+                ->orderBy('end_date')
+                ->limit(8)
+                ->get(['id', 'title', 'type', 'partner_name', 'end_date'])
+                ->map(fn ($d) => [
+                    'id' => $d->id,
+                    'title' => "{$d->type} — {$d->title}",
+                    'partner' => $d->partner_name,
+                    'expiresAt' => $d->end_date,
+                    'daysLeft' => $today->diffInDays(CarbonImmutable::parse($d->end_date), false),
+                ])
+                ->all();
+        }
+
+        $pendingComments = [];
+        if ($isAdmin && Schema::hasTable('document_comments') && Schema::hasTable('documents')) {
+            $pendingComments = DB::table('document_comments')
+                ->join('documents', 'documents.id', '=', 'document_comments.document_id')
+                ->leftJoin('users', 'users.id', '=', 'document_comments.user_id')
+                ->whereRaw('UPPER(document_comments.status) = ?', ['BELUM'])
+                ->orderByDesc('document_comments.created_at')
+                ->limit(10)
+                ->get([
+                    'document_comments.id',
+                    'document_comments.message',
+                    'document_comments.created_at',
+                    'documents.id as document_id',
+                    'documents.title as document_title',
+                    'documents.type as document_type',
+                    'users.name as author_name',
+                ])
+                ->map(fn ($c) => [
+                    'id' => $c->id,
+                    'documentId' => $c->document_id,
+                    'documentTitle' => $c->document_title,
+                    'documentType' => $c->document_type,
+                    'authorName' => $c->author_name ?? 'Pengguna',
+                    'message' => $c->message,
+                    'createdAt' => $c->created_at,
+                ])
+                ->all();
+        }
         $charts = $this->documentCharts($documents, $today, [
             'valid' => $validDocuments,
             'pending' => $pendingValidation,
@@ -162,6 +206,7 @@ class ModuleADashboardService
             'partnerRegions' => [],
             'partnerMap' => $map,
             'spmi' => $spmi,
+            'pendingComments' => $pendingComments,
         ];
     }
 
@@ -297,9 +342,12 @@ class ModuleADashboardService
             ->map(fn ($item) => [
                 'id' => $item->id,
                 'actor' => ['id' => $userId, 'name' => 'Sistem'],
-                'action' => $item->type === 'agreement_expiring'
-                    ? 'memberi pengingat untuk'
-                    : $item->type,
+                'action' => match ($item->type) {
+                    'agreement_expiring', 'REMINDER_H30' => 'memberi pengingat untuk',
+                    'NEW_COMMENT' => 'mengomentari',
+                    'REPLY_COMMENT' => 'menanggapi komentar pada',
+                    default => $item->type,
+                },
                 'target' => $item->title,
                 'excerpt' => $item->message,
                 'createdAt' => $item->created_at,
