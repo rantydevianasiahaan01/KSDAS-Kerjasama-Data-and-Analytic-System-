@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, size, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import NaskahIcon from '../shared/NaskahIcon';
-import { inputClass } from './FormControls';
+import { changedClass, inputBase } from './FormControls';
 
 /** Ringkasan pilihan di tombol (Figma: "FV · D4 Teknologi Rekayasa Perangkat Lunak; FITE · S1 Informatika"). */
 export function scopeSummary(scope, fakultas) {
@@ -33,7 +33,7 @@ function Box({ state }) {
  * Dropdown Fakultas / Prodi (Figma 2001:2002): pencarian, opsi "Tingkat institusi (semua fakultas)",
  * centang fakultas = pilih semua prodinya, penghitung "0/3" per fakultas.
  */
-export default function FakultasProdiPicker({ id, describedBy, value, onChange, fakultas }) {
+export default function FakultasProdiPicker({ id, describedBy, changed = false, value, onChange, fakultas }) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const {
@@ -89,7 +89,7 @@ export default function FakultasProdiPicker({ id, describedBy, value, onChange, 
                 aria-describedby={describedBy}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                className={`${inputClass} flex items-center justify-between gap-2 text-left ${open ? 'border-link ring-2 ring-link/30' : 'border-border'}`}
+                className={`${inputBase} flex items-center justify-between gap-2 text-left ${open ? 'border-link bg-surface ring-2 ring-link/30' : changed ? changedClass : 'border-border bg-surface'}`}
                 {...getReferenceProps()}
             >
                 <span className={`truncate ${summary ? '' : 'text-fg-subtle'}`}>{summary || 'Pilih fakultas atau prodi'}</span>

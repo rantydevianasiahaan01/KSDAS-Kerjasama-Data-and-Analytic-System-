@@ -17,9 +17,9 @@ import BackLink from '../shared/BackLink';
  * - Draft: Lanjutkan draft, Hapus.
  * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Lihat detail.
  * - Nonaktif: Lihat detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
- * Adendum dan Perpanjang belum punya halaman, jadi memberi toast.
+ * Adendum membuka form adendum (Figma 594:44554); Perpanjang belum punya halaman, jadi memberi toast.
  */
-function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft }) {
+function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum }) {
     if (status === 'draft') {
         return [
             { key: 'draft', label: 'Lanjutkan draft', icon: 'edit', onSelect: onContinueDraft },
@@ -31,7 +31,7 @@ function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft }) {
         return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: () => onNotYet('Perpanjang') }];
     }
     return [
-        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: () => onNotYet('Adendum') },
+        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
         { ...detail, dividerBefore: true },
     ];
 }
@@ -136,6 +136,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
         onNotYet: (what) => notYet(`${what} ${item.id}`),
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
+        onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
         onDelete: async () => {
             if (useApi && item.dbId) {
                 try {

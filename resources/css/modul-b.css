@@ -82,4 +82,23 @@
     --modul-b-menu-sm-fg: #17304f;
     --modul-b-menu-sm-danger: #c0392b;
     --modul-b-shadow-menu-sm: 0 12px 14px rgb(17 42 92 / 0.16);
+
+    /* Adendum (Figma KSDAS 594:44554 form, 594:44734 terisi, 594:44925 detail riwayat) */
+    --modul-b-addendum-banner-bg: #eef1f8;
+    --modul-b-addendum-banner-border: #cfd6ea;
+    --modul-b-locked-bg: #f1f0ec;
+    --modul-b-locked-border: #d6d5cf;
+    --modul-b-locked-fg: #6b6f78;
+    --modul-b-changed-bg: #fffcf0;
+    --modul-b-changed-border: #c9a227;
+    --modul-b-changed-note: #8a6510;
+    --modul-b-old-value: #9aa0a6;
+    --modul-b-new-value: #2f7a47;
+    --modul-b-history-bg: #f7f9ff;
+    --modul-b-history-border: #9fb3e0;
+    --modul-b-addendum-pill-bg: #e3e8f5;
+    --modul-b-addendum-pill-fg: #2c3e75;
+    --modul-b-latest-bg: #e2f0e6;
+    --modul-b-latest-fg: #1e6b3a;
+    --modul-b-file-ok-bg: #f7fbf8;
 }
