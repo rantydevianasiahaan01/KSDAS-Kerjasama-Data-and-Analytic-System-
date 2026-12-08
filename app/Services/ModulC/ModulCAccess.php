@@ -13,6 +13,12 @@ use Illuminate\Support\Str;
  *
  * Peran pengguna dari tabel users (Fase 1: user contoh ?sebagai=). Tanpa pengguna, dipakai
  * peran tampilan route pratinjau ('admin' untuk /admin/..., selain itu bukan admin).
+ *
+ * Kesepakatan dengan Modul A (07/12/2026), karena tabel users tidak menyimpan jabatan
+ * dan memang tidak akan menyimpannya (di luar scope):
+ *   - Admin Penuh (WR3, Kabiro, Staf Biro) SELALU dibuat dengan peran 'admin'.
+ *   - WR1/WR2 dibuat dengan peran 'wr': user biasa dengan visibilitas setara rektor
+ *     (semua prodi di ProdiScope), tetapi BUKAN admin, jadi tidak melihat capaian AMI (US-3.5).
  */
 class ModulCAccess
 {

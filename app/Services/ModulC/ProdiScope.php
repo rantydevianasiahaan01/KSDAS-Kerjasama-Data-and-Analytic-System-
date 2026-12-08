@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
  * aturannya sama di semua tempat.
  *
  *   admin, wr        : semua prodi                 -> allowed = null
+ *                      (admin = Admin Penuh: WR3/Kabiro/Staf Biro; wr = WR1/WR2, visibilitas rektor)
  *   dekan            : prodi di fakultasnya        -> allowed = [uuid, ...]
  *   kaprodi, dosen   : prodinya sendiri            -> allowed = [uuid]
  *   belum terhubung ke prodi/fakultas              -> allowed = [] + message
