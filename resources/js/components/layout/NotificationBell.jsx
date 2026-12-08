@@ -35,7 +35,7 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                                         {formatRelative(item.createdAt, now)}
                                     </time>
                                 </span>
-                                <Icon name="checkCircle" size={18} className={`mt-2 ${item.read ? 'text-fg-subtle' : 'text-success-strong'}`} title={item.read ? 'Sudah dibaca' : 'Belum dibaca'} />
+                                <Icon name="checkCircle" size={18} className={`mt-2 ${item.read ? 'text-success-strong' : 'text-fg-subtle'}`} title={item.read ? 'Sudah dibaca' : 'Belum dibaca'} />
                             </button>
                         </li>
                     ))}
