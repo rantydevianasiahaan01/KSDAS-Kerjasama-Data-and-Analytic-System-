@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Api\UserApi;
@@ -77,6 +78,10 @@ class LoginLivewire extends Component
             'username' => 'required|string|max:100',
             'password' => 'required|string',
         ]);
+
+        if (DemoAuthHelper::attempt($this->username, $this->password)) {
+            return redirect()->route('app.beranda');
+        }
 
         if (! Schema::hasTable('m_hak_akses') || ! Schema::hasColumn('m_hak_akses', 'is_master_admin')) {
             $this->addError('username', 'Tabel Master Admin belum dimigrasi.');

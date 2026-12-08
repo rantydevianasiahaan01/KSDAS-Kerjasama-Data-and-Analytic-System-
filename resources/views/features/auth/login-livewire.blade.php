@@ -2,15 +2,15 @@
     <aside class="relative isolate flex min-h-screen w-[54%] shrink-0 flex-col justify-between overflow-hidden bg-sidebar p-16 text-on-primary">
         <div
             aria-hidden="true"
-            class="absolute inset-0 bg-cover bg-center dark:hidden"
-            style="background-image: url('/images/ksdas/login-background.jpg'); background-position: 70% center"
+            class="absolute inset-0 bg-no-repeat dark:hidden"
+            style="background-image: url('/images/ksdas/login-background.jpg'); background-size: 100% 100%; background-position: center"
         ></div>
         <div
             aria-hidden="true"
-            class="absolute inset-0 hidden bg-cover bg-center dark:block"
-            style="background-image: url('/images/ksdas/login-background-dark.jpg'); background-position: 70% center"
+            class="absolute inset-0 hidden bg-no-repeat dark:block"
+            style="background-image: url('/images/ksdas/login-background-dark.jpg'); background-size: 100% 100%; background-position: center"
         ></div>
-        <div aria-hidden="true" class="absolute inset-0 bg-sidebar/55"></div>
+        <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-b from-sidebar/65 via-sidebar/20 to-sidebar/70"></div>
         <div class="relative z-10 flex flex-col gap-6">
             <span class="flex size-[72px] items-center justify-center rounded-tile bg-surface">
                 <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width="47" height="50" />
@@ -64,7 +64,7 @@
             <div class="flex flex-col gap-5">
                 <div class="flex flex-col gap-2">
                     <label for="login-username" class="font-inter text-[14px] leading-none text-fg-label">
-                        NIM / Username Master Admin *
+                        Username *
                     </label>
                     <input
                         id="login-username"
@@ -73,7 +73,7 @@
                         wire:model="username"
                         required
                         autocomplete="username"
-                        placeholder="Masukkan NIM (mis. 11S24039)"
+                        placeholder="Masukkan Username"
                         class="h-[50px] w-full rounded-none border-x-0 border-t-0 border-b @error('username') border-danger @else border-border-input @enderror bg-transparent px-0 font-inter text-[14px] text-fg-ink placeholder:text-fg-muted focus:border-link focus:outline-none focus:ring-0"
                     />
                     @error('username')
@@ -125,7 +125,7 @@
             <button
                 type="submit"
                 wire:loading.attr="disabled"
-                class="inline-flex h-[46px] min-w-[112px] self-end items-center justify-center gap-2 whitespace-nowrap rounded-control border border-primary-border bg-primary px-5 font-inter text-[14px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60"
+                class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-primary-border bg-primary px-5 font-inter text-[14px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60"
             >
                 <span wire:loading.remove wire:target="submit">Masuk</span>
                 <span wire:loading wire:target="submit">Memproses...</span>
