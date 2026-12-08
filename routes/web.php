@@ -18,6 +18,10 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         return redirect()->route('auth.login');
     })->name('login');
 
+    Route::get('/national-partnerships', function () {
+        return view('pages.national-partnerships');
+    })->name('national-partnerships');
+
     Route::group(['prefix' => 'auth'], function () {
         Route::get('/login', [AuthController::class, 'login'])->name('auth.login');
         Route::get('/openid/login', [AuthController::class, 'oidcLogin'])->name('auth.openid.login');
