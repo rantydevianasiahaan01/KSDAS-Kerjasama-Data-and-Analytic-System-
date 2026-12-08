@@ -6,6 +6,7 @@ use App\Helper\ToolsHelper;
 use App\Livewire\Ksdas\Admin\DashboardLivewire as AdminDashboardLivewire;
 use App\Livewire\Ksdas\Admin\HakAksesLivewire;
 use App\Livewire\Ksdas\Admin\RiwayatLivewire;
+use App\Livewire\Ksdas\DocumentsLivewire;
 use App\Livewire\Ksdas\PanduanSopLivewire;
 use App\Livewire\Ksdas\PlaceholderLivewire;
 use App\Livewire\Ksdas\StrukturOrganisasiLivewire;
@@ -87,6 +88,29 @@ class KsdasController extends Controller
         return $this->reactPage($title, PanduanSopLivewire::getComponentName(), [
             'role' => $role,
             'title' => $title,
+        ]);
+    }
+
+    public function documents(Request $request)
+    {
+        $role = (string) $request->route('role');
+        if ($role === 'admin' && ($redirect = $this->redirectIfNotAdmin($request))) {
+            return $redirect;
+        }
+
+        $slug = (string) $request->route('slug');
+        $map = [
+            'mou' => 'MoU',
+            'pks' => 'PKS',
+            'ia' => 'IA',
+        ];
+        abort_unless(isset($map[$slug]), 404);
+        $docType = $map[$slug];
+
+        return $this->reactPage($docType, DocumentsLivewire::getComponentName(), [
+            'role' => $role,
+            'docType' => $docType,
+            'title' => "Naskah {$docType}",
         ]);
     }
 

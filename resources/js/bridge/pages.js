@@ -48,7 +48,12 @@ export const pages = {
         mock: () => import('../mocks/panduan-sop.js'),
     },
 
-    // Bersama: menu yang masih dalam pengembangan (MoU, PKS, IA, Analisis, SPMI & AMI)
+    'shared/documents': {
+        page: () => import('../pages/shared/DocumentsPage.jsx'),
+        mock: () => import('../mocks/layout.js'),
+    },
+
+    // Bersama: menu yang masih dalam pengembangan (Analisis, SPMI & AMI)
     placeholder: {
         page: () => import('../pages/shared/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),
