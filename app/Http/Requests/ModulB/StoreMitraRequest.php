@@ -17,7 +17,8 @@ class StoreMitraRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->has('nama') && is_string($this->input('nama'))) {
-            $this->merge(['nama' => trim($this->input('nama'))]);
+            $normalized = preg_replace('/\s+/u', ' ', trim($this->input('nama')));
+            $this->merge(['nama' => $normalized ?? trim($this->input('nama'))]);
         }
     }
 
@@ -30,7 +31,10 @@ class StoreMitraRequest extends FormRequest
                 'max:255',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     $exists = DB::table('mitra')
-                        ->whereRaw('lower(btrim(nama)) = lower(btrim(?))', [(string) $value])
+                        ->whereRaw(
+                            "regexp_replace(lower(btrim(nama)), '\\s+', ' ', 'g') = regexp_replace(lower(btrim(?)), '\\s+', ' ', 'g')",
+                            [(string) $value]
+                        )
                         ->exists();
 
                     if ($exists) {

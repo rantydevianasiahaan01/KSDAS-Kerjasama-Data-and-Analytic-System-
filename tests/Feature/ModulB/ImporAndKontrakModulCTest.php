@@ -150,4 +150,79 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
             'status' => 'Nonaktif',
         ]);
     }
+
+    public function test_impor_nilai_na_opsional_valid_serta_nomor_underscore_dan_tanggal_1900_anomali_bug_004(): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            ['mitra', 'asal_mitra', 'bidang_mitra', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat', 'tridharma', 'is_magang'],
+            // Baris 2 (TC-IMP-07): nilai 'NA' / 'N/A' di kolom opsional -> harus Valid (dianggap kosong)
+            ['PT Mitra Opsional NA', 'NA', 'N/A', 'MOU-NA-001', 'Kerjasama Dengan Kolom Opsional NA', '2026-03-10', 'NA', 'Institusi', 'NA', 'NA'],
+            // Baris 3 (TC-IMP-11 / BUG-004): nomor_dokumen berisi '_' -> harus Anomali
+            ['PT Mitra Underscore', 'Nasional', 'Industri', '_', 'Kerjasama Nomor Underscore', '2026-03-10', '2028-03-10', 'Institusi', 'Pendidikan', 'tidak'],
+            // Baris 4 (TC-IMP-14 / BUG-004): tgl_mulai = 1900-01-01 -> harus Anomali
+            ['PT Mitra Tahun 1900', 'Nasional', 'Industri', 'MOU-1900-001', 'Kerjasama Tanggal 1900', '1900-01-01', '2028-03-10', 'Institusi', 'Pendidikan', 'ya'],
+        ]);
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'impor_bug004_') . '.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
+
+        $upload = new UploadedFile(
+            $tmpPath,
+            'impor_bug004.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+
+        $previewRes = $this->post('/api/modul-b/impor/pratinjau', [
+            'jenis' => 'MoU',
+            'file' => $upload,
+        ]);
+
+        @unlink($tmpPath);
+
+        $previewRes->assertStatus(201)
+            ->assertJsonPath('data.jumlah_baris', 3)
+            ->assertJsonPath('data.jumlah_valid', 1)
+            ->assertJsonPath('data.jumlah_anomali', 2)
+            ->assertJsonPath('data.baris.0.hasil', 'Valid')
+            ->assertJsonPath('data.baris.0.alasan', null)
+            ->assertJsonPath('data.baris.1.hasil', 'Anomali')
+            ->assertJsonPath('data.baris.2.hasil', 'Anomali');
+
+        $batchId = $previewRes->json('data.id');
+
+        // Eksekusi mode 'Semua' (seperti TC-IMP-29) memastikan baris NA jadi 'Perlu PDF' dan baris anomali jadi 'Belum lengkap' tanpa error
+        $execRes = $this->postJson("/api/modul-b/impor/{$batchId}/eksekusi", [
+            'mode_impor' => 'Semua',
+        ]);
+        $execRes->assertStatus(200)
+            ->assertJsonPath('data.status', 'Diimpor');
+
+        $naskahNaId = $execRes->json('data.baris.0.naskah_id');
+        $naskahUnderscoreId = $execRes->json('data.baris.1.naskah_id');
+        $naskah1900Id = $execRes->json('data.baris.2.naskah_id');
+
+        $this->assertDatabaseHas('naskah', [
+            'id' => $naskahNaId,
+            'nomor_dokumen' => 'MOU-NA-001',
+            'tgl_berakhir' => null,
+            'status' => 'Draft',
+            'label_draf' => 'Perlu PDF',
+        ]);
+        $this->assertDatabaseHas('naskah', [
+            'id' => $naskahUnderscoreId,
+            'nomor_dokumen' => null,
+            'status' => 'Draft',
+            'label_draf' => 'Belum lengkap',
+        ]);
+        $this->assertDatabaseHas('naskah', [
+            'id' => $naskah1900Id,
+            'tgl_mulai' => null,
+            'status' => 'Draft',
+            'label_draf' => 'Belum lengkap',
+        ]);
+    }
 }

@@ -40,7 +40,7 @@ class KontrakModulCController extends ModulBController
 
         $query->orderByDesc('id');
 
-        $perPage = max(1, min(200, (int) $request->query('per_page', 50)));
+        $perPage = $this->resolvePerPage($request, 50, 200);
         $paginator = $query->paginate($perPage);
 
         return $this->paginated(

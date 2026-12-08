@@ -17,7 +17,8 @@ class UpdateMitraRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->has('nama') && is_string($this->input('nama'))) {
-            $this->merge(['nama' => trim($this->input('nama'))]);
+            $normalized = preg_replace('/\s+/u', ' ', trim($this->input('nama')));
+            $this->merge(['nama' => $normalized ?? trim($this->input('nama'))]);
         }
     }
 
@@ -34,7 +35,10 @@ class UpdateMitraRequest extends FormRequest
                 function (string $attribute, mixed $value, \Closure $fail) use ($mitraId): void {
                     $exists = DB::table('mitra')
                         ->where('id', '!=', $mitraId)
-                        ->whereRaw('lower(btrim(nama)) = lower(btrim(?))', [(string) $value])
+                        ->whereRaw(
+                            "regexp_replace(lower(btrim(nama)), '\\s+', ' ', 'g') = regexp_replace(lower(btrim(?)), '\\s+', ' ', 'g')",
+                            [(string) $value]
+                        )
                         ->exists();
 
                     if ($exists) {
