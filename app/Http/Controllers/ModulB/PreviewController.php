@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ModulB;
 
 use App\Http\Controllers\Controller;
+use App\Livewire\ModulB\Admin\NaskahAdendumLivewire;
 use App\Livewire\ModulB\Admin\NaskahDetailLivewire;
 use App\Livewire\ModulB\Admin\NaskahFormLivewire;
 use App\Livewire\ModulB\Admin\NaskahImportLivewire;
@@ -40,6 +41,12 @@ class PreviewController extends Controller
     public function adminDraft(string $jenis, string $id)
     {
         return $this->page("Lanjutkan Draf {$id}", NaskahFormLivewire::getComponentName(), ['jenis' => $jenis, 'naskahId' => $id]);
+    }
+
+    /** Adendum naskah yang masih berlaku (Aktif / Akan berakhir). */
+    public function adminAddendum(string $jenis, string $id)
+    {
+        return $this->page("Adendum {$id}", NaskahAdendumLivewire::getComponentName(), ['jenis' => $jenis, 'naskahId' => $id]);
     }
 
     public function adminImport(string $jenis)
