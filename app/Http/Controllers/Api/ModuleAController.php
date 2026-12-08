@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Helper\ToolsHelper;
 use App\Http\Controllers\Controller;
+use App\Services\AuditLogService;
 use App\Services\ModuleADirectorySyncService;
 use App\Services\ModuleADashboardService;
 use Illuminate\Http\JsonResponse;
@@ -82,28 +83,19 @@ class ModuleAController extends Controller
             ], 502);
         }
 
-        $auditEntry = [
-            'user_id' => DB::table('users')->where('id', $auth->id ?? null)->value('id'),
-            'action' => 'directory.synced',
-            'ip_address' => $request->ip(),
-            'created_at' => now(),
-        ];
-        if (Schema::hasColumn('audit_logs', 'entity_name')) {
-            $auditEntry['entity_name'] = 'faculties,prodi';
-        } elseif (Schema::hasColumn('audit_logs', 'entity_affected')) {
-            $auditEntry['entity_affected'] = 'faculties,study_programs';
-        }
-        foreach (['old_value', 'new_value'] as $column) {
-            if (Schema::hasColumn('audit_logs', $column)) {
-                $auditEntry[$column] = null;
-            }
-        }
-        $auditIdType = Schema::getColumnType('audit_logs', 'id');
-        if (DB::getDriverName() === 'sqlite' || in_array($auditIdType, ['uuid', 'string', 'char', 'varchar'], true)) {
-            $auditEntry['id'] = (string) Str::uuid();
-        }
+        $entity = (! Schema::hasTable('prodi') && Schema::hasTable('study_programs'))
+            ? 'faculties,study_programs'
+            : 'faculties,prodi';
 
-        DB::table('audit_logs')->insert($auditEntry);
+        app(AuditLogService::class)->record(
+            $auth->id ?? null,
+            'directory.synced',
+            $entity,
+            'sync',
+            null,
+            $counts,
+            $request->ip(),
+        );
 
         return response()->json([
             'status' => 'success',
@@ -118,5 +110,47 @@ class ModuleAController extends Controller
             'status' => 'success',
             'data' => $dashboard->partnerMap(),
         ]);
+    }
+
+    public function storeManualStudyProgram(Request $request): JsonResponse
+    {
+        $auth = $request->attributes->get('auth');
+        if (! ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Hanya admin yang dapat menambahkan program studi manual.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'faculty_id' => 'required|exists:faculties,id',
+            'name' => 'required|string|max:150',
+            'abbreviation' => 'required|string|max:20',
+        ]);
+
+        $id = DB::table('study_programs')->insertGetId([
+            'sdi_prodi_id' => null,
+            'faculty_id' => $validated['faculty_id'],
+            'name' => trim($validated['name']),
+            'abbreviation' => strtoupper(trim($validated['abbreviation'])),
+            'source' => 'MANUAL',
+        ]);
+
+        $program = DB::table('study_programs')->where('id', $id)->first();
+
+        app(AuditLogService::class)->record(
+            $auth->id ?? null,
+            'PRODI_CREATE',
+            'study_programs',
+            (string) $id,
+            null,
+            (array) $program,
+            $request->ip(),
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $program,
+        ], 201);
     }
 }

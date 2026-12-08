@@ -16,6 +16,8 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
     const [peran, setPeran] = useState(account?.peran ?? '');
     const [akses, setAkses] = useState(account?.akses ?? '');
     const [scope, setScope] = useState(account?.scope ?? '');
+    const [termStart, setTermStart] = useState(account?.termStart ?? new Date().toISOString().slice(0, 10));
+    const [termEnd, setTermEnd] = useState(account?.termEnd ?? '');
     const [errors, setErrors] = useState({});
 
     const taken = useMemo(() => new Set(accounts.filter((item) => item.id !== account?.id).map((item) => item.email)), [accounts, account]);
@@ -37,13 +39,24 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
         if (!peran) next.peran = 'Pilih peran pengguna.';
         if (!akses) next.akses = 'Pilih hak akses.';
         if (needsScope(peran) && !scope) next.scope = 'Pilih cakupan data.';
+        if (!termStart) next.termStart = 'Tanggal mulai masa jabatan wajib diisi.';
+        if (termEnd && termStart && termEnd < termStart) next.termEnd = 'Tanggal berakhir harus sama atau setelah tanggal mulai.';
         if (Object.keys(next).length) return setErrors(next);
 
         const finalScope = needsScope(peran) ? scope : null;
         // Data lama (mis. jabatan "Kepala Biro Kerja Sama") dipertahankan bila peran & cakupan tidak berubah.
         const unchanged = editing && account.peran === peran && account.scope === finalScope;
         const described = unchanged ? { jabatan: account.jabatan, cakupan: account.cakupan } : describeAccess(peran, finalScope);
-        return onSave({ name: person.name, email: person.email, peran, scope: finalScope, akses, ...described });
+        return onSave({
+            name: person.name,
+            email: person.email,
+            peran,
+            scope: finalScope,
+            akses,
+            term_start: termStart,
+            term_end: termEnd || null,
+            ...described,
+        });
     };
 
     return (
@@ -131,6 +144,31 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
                         />
                     </Field>
                 ) : null}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Masa Jabatan Mulai" required error={errors.termStart}>
+                        <input
+                            type="date"
+                            value={termStart}
+                            onChange={(e) => {
+                                setTermStart(e.target.value);
+                                clearError('termStart');
+                            }}
+                            className="h-10 w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg focus:border-primary focus:ring-2 focus:ring-link/25 focus:outline-none"
+                        />
+                    </Field>
+                    <Field label="Masa Jabatan Berakhir" error={errors.termEnd}>
+                        <input
+                            type="date"
+                            value={termEnd}
+                            onChange={(e) => {
+                                setTermEnd(e.target.value);
+                                clearError('termEnd');
+                            }}
+                            className="h-10 w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg focus:border-primary focus:ring-2 focus:ring-link/25 focus:outline-none"
+                        />
+                    </Field>
+                </div>
             </form>
         </Dialog>
     );
