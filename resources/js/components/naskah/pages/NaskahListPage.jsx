@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import Icon from '../icons/Icon';
-import BackLink from './BackLink';
-import { useToast } from '../ui/Toast';
-import ActiveFilterBar, { describeFilters } from './ActiveFilterBar';
-import FilterPanel from './FilterPanel';
-import NaskahActionsMenu from './NaskahActionsMenu';
-import SaveToast from './SaveToast';
-import StatusChipTabs from './StatusChipTabs';
-import { clearFlash, deleteItem, loadItems, peekFlash } from './naskah-store';
-import { deleteNaskahFromApi } from '../../lib/modul-b-api';
-import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from './naskah-utils';
+import Icon from '../../icons/Icon';
+import { useToast } from '../../ui/Toast';
+import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
+import FilterPanel from '../list/FilterPanel';
+import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import SaveToast from '../shared/SaveToast';
+import StatusChipTabs from '../list/StatusChipTabs';
+import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
+import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
+import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from '../lib/naskah-utils';
+import BackLink from '../shared/BackLink';
 
 /**
  * Menu ⋮ daftar Admin, sama untuk MoU, PKS, dan IA (Figma KSDAS 403:1530 "MoU Admin Aksi Draf",
@@ -81,7 +81,7 @@ function ToolbarButton({ primary, children, onClick }) {
  * Daftar naskah Admin (Figma 2001:6/2001:44 dan state-nya). Saat ini dipakai untuk MoU;
  * dirancang agar PKS/IA cukup memakai `type` lain (TASK § 7 Langkah 3.6–3.7).
  */
-export default function NaskahListPage({ type, items: initialItems, asOf, options, detailBase, backHref = '/admin/dashboard', useApi = false }) {
+export default function NaskahListPage({ type, items: initialItems, asOf, options, detailBase, useApi = false }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     const [filterAnchor, setFilterAnchor] = useState(null);
@@ -162,10 +162,12 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     return (
         <div className="font-inter">
             <div className="flex items-start gap-2">
-                <BackLink href={backHref} label="Kembali ke Beranda" className="mt-px" />
                 <div className="min-w-0">
-                    <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
-                    <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar semua naskah {meta.code}. Data contoh dari Data Kerja Sama AMI TA 25/26 (rev IV).</p>
+                    <div className="flex items-center gap-1.5">
+                        <BackLink label="Kembali ke halaman sebelumnya" />
+                        <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
+                    </div>
+                    <p className="mt-[3px] pl-[30px] text-[12px] text-fg-subtle">Daftar semua naskah {meta.code}. Data contoh dari Data Kerja Sama AMI TA 25/26 (rev IV).</p>
                 </div>
             </div>
 

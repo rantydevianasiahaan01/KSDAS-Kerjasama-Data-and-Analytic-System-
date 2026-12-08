@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, size, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import NaskahIcon from './NaskahIcon';
+import NaskahIcon from '../shared/NaskahIcon';
 import { inputClass } from './FormControls';
-import { TYPE_META } from './naskah-utils';
+import { TYPE_META } from '../lib/naskah-utils';
 
 /**
  * Pilih naskah turunan yang sudah ada (Figma 2001:2419: "Doc-18 · PKS · Program magang mandiri").

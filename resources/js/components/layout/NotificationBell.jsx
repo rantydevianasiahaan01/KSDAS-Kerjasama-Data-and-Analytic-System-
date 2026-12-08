@@ -68,12 +68,12 @@ export default function NotificationBell({ notifications: initial }) {
                 ref={setReference}
                 type="button"
                 aria-label={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
-                className="relative inline-flex size-9 items-center justify-center rounded-control-sm text-icon hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+                className="relative inline-flex size-9 items-center justify-center rounded-control-sm text-(--modul-b-avatar) hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
                 {...getReferenceProps()}
             >
-                <Icon name="bell" size={21} />
+                <Icon name="bellModulB" size={16} />
                 {/* I-15: angka 4px di Figma tidak terbaca; cukup titik, jumlah dibacakan lewat aria-label. */}
-                {unread ? <span aria-hidden="true" className="absolute top-[5px] right-[6px] size-[7px] rounded-full bg-notify" /> : null}
+                {unread ? <span aria-hidden="true" className="absolute top-[8px] right-[9px] size-[6px] rounded-full bg-notify" /> : null}
             </button>
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>

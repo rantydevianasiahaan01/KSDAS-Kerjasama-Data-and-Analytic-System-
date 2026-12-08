@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
-import Icon from '../icons/Icon';
-import BackLink from './BackLink';
-import CompletenessCard from './CompletenessCard';
-import FakultasProdiPicker from './FakultasProdiPicker';
-import FileDropzone from './FileDropzone';
-import { Checkbox, CheckChip, DateInput, FormField, GroupField, RadioChip, SelectInput, TextInput } from './FormControls';
-import NaskahIcon from './NaskahIcon';
-import RelasiNaskahPicker from './RelasiNaskahPicker';
-import { deleteItem, nextId, saveItem, setFlash } from './naskah-store';
-import { deleteNaskahFromApi, saveNaskahToApi } from '../../lib/modul-b-api';
-import { formatShortDate, STATUS_META, TYPE_META } from './naskah-utils';
+import Icon from '../../icons/Icon';
+import BackLink from '../shared/BackLink';
+import CompletenessCard from '../form/CompletenessCard';
+import FakultasProdiPicker from '../form/FakultasProdiPicker';
+import FileDropzone from '../form/FileDropzone';
+import { Checkbox, CheckChip, DateInput, FormField, GroupField, RadioChip, SelectInput, TextInput } from '../form/FormControls';
+import NaskahIcon from '../shared/NaskahIcon';
+import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
+import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
+import { deleteNaskahFromApi, saveNaskahToApi } from '../../../lib/modul-b-api';
+import { formatShortDate, STATUS_META, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = [
     { id: 'pendidikan', label: 'Pendidikan' },
@@ -200,7 +200,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                 </a>{' '}
                 / {isDraft ? `${item.id} / Lanjutkan draf` : `Catat ${meta.code}`}
             </nav>
-            <div className="mt-1 flex items-center gap-2">
+            <div className="mt-1 flex items-center gap-1.5">
                 <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                 <h1 className="text-[25px] leading-[30px] font-bold text-fg">{isDraft ? `Lanjutkan Draf ${meta.code}` : `Catat ${meta.code}`}</h1>
             </div>

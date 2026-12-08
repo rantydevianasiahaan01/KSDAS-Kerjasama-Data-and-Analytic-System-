@@ -1,9 +1,9 @@
-import Icon from '../icons/Icon';
-import BackLink from './BackLink';
-import { useToast } from '../ui/Toast';
-import { formatDate } from '../../lib/format';
-import NaskahIcon from './NaskahIcon';
-import { formatShortDate, STATUS_META, statusOf, TYPE_META } from './naskah-utils';
+import Icon from '../../icons/Icon';
+import BackLink from '../shared/BackLink';
+import { useToast } from '../../ui/Toast';
+import { formatDate } from '../../../lib/format';
+import NaskahIcon from '../shared/NaskahIcon';
+import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = { pendidikan: 'Pendidikan', penelitian: 'Penelitian', pengabdian: 'Pengabdian' };
 const DASH = '—';
@@ -124,7 +124,7 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
 
             <div className="mt-1 flex items-start justify-between gap-6">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                         <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                         <h1 className="truncate text-[25px] leading-[30px] font-bold text-fg">{item.title || '(Judul belum diisi)'}</h1>
                     </div>

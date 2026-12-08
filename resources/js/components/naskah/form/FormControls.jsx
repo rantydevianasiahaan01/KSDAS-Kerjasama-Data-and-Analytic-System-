@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import NaskahIcon from './NaskahIcon';
+import NaskahIcon from '../shared/NaskahIcon';
 
 /** Kelas dasar input form Modul B (Figma 2001:1829: tinggi 36, radius 7, border tipis). */
 export const inputClass =

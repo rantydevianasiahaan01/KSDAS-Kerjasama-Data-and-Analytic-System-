@@ -1,7 +1,7 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
 import { adminProfile } from '../../../mocks/modul-b/peran';
-import NaskahListPage from '../../../components/naskah/NaskahListPage';
+import NaskahListPage from '../../../components/naskah/pages/NaskahListPage';
 
 /**
  * Modul B — Daftar naskah Admin (/admin/{mou,pks}). `type` dari mock (Fase 1) atau Livewire (Fase 2).
@@ -9,7 +9,7 @@ import NaskahListPage from '../../../components/naskah/NaskahListPage';
  */
 export default function AdminListPage({ type, layout, items, asOf, options, useApi = false }) {
     return (
-        <AppLayout sidebar="modul-b" role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             <NaskahListPage type={type} items={items} asOf={asOf} options={options} detailBase={`/admin/${type}`} useApi={useApi} />
         </AppLayout>
     );

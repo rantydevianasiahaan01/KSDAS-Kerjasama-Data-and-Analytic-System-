@@ -1,4 +1,4 @@
-import { daysUntil } from '../../lib/format';
+import { daysUntil } from '../../../lib/format';
 
 /** Batas "Akan berakhir" (Figma: "Akan berakhir ≤ 30 hari"). */
 export const EXPIRING_DAYS = 30;

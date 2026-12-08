@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { autoUpdate, FloatingFocusManager, FloatingOverlay, FloatingPortal, offset, shift, size, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import NaskahIcon, { MenuIcon } from './NaskahIcon';
-import { countFilters, EMPTY_FILTERS, INSTITUTION_ID, relationFilterFor, STATUS_META, STATUS_ORDER } from './naskah-utils';
+import NaskahIcon, { MenuIcon } from '../shared/NaskahIcon';
+import { countFilters, EMPTY_FILTERS, INSTITUTION_ID, relationFilterFor, STATUS_META, STATUS_ORDER } from '../lib/naskah-utils';
 
 /** Chip pilihan (Figma: chip abu; terpilih = navy dengan centang). */
 function ToggleChip({ selected, onClick, disabled, children }) {
