@@ -44,10 +44,13 @@ class KsdasAuthFlowTest extends TestCase
         $response->assertStatus(200)
             ->assertSee('Kerjasama Data Analytics System')
             ->assertSee('Biro Kerjasama Institut Teknologi Del')
+            ->assertSee('Institut Teknologi Del')
             ->assertSee('Masuk menggunakan akun SDI institusi atau akun Master Admin.')
             ->assertSee('Masuk dengan akun SDI')
             ->assertSee('Masukkan NIM (mis. 11S24039)')
             ->assertSee('Masukkan kata sandi')
+            ->assertSee('Disclaimer:')
+            ->assertSee('Personal information would be shared with the service if you proceed.')
             ->assertSee('login-livewire-v1.js');
     }
 

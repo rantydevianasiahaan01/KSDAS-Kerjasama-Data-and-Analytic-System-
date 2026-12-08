@@ -1,6 +1,17 @@
 <div class="flex min-h-screen min-w-[1280px]">
-    <aside class="flex min-h-screen w-[640px] shrink-0 flex-col justify-between bg-sidebar p-16 text-on-primary">
-        <div class="flex flex-col gap-6">
+    <aside class="relative isolate flex min-h-screen w-[54%] shrink-0 flex-col justify-between overflow-hidden bg-sidebar p-16 text-on-primary">
+        <div
+            aria-hidden="true"
+            class="absolute inset-0 bg-cover bg-center dark:hidden"
+            style="background-image: url('/images/ksdas/login-background.jpg'); background-position: 70% center"
+        ></div>
+        <div
+            aria-hidden="true"
+            class="absolute inset-0 hidden bg-cover bg-center dark:block"
+            style="background-image: url('/images/ksdas/login-background-dark.jpg'); background-position: 70% center"
+        ></div>
+        <div aria-hidden="true" class="absolute inset-0 bg-sidebar/55"></div>
+        <div class="relative z-10 flex flex-col gap-6">
             <span class="flex size-[72px] items-center justify-center rounded-tile bg-surface">
                 <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width="47" height="50" />
             </span>
@@ -9,15 +20,22 @@
                 <p class="font-inter text-[16px] leading-5 text-on-primary-muted">Sistem pengelolaan naskah kerja sama: MoU, PKS, dan IA.</p>
             </div>
         </div>
-        <p class="font-inter text-[14px] leading-[17px] text-on-primary-subtle">Biro Kerjasama Institut Teknologi Del</p>
+        <p class="relative z-10 font-inter text-[14px] leading-[17px] text-on-primary-subtle">Biro Kerjasama Institut Teknologi Del</p>
     </aside>
 
-    <main class="flex min-h-screen flex-1 items-center justify-center bg-bg px-6 py-10">
+    <main class="flex min-h-screen flex-1 items-start justify-center bg-surface px-10 py-[10vh]">
         <form
             wire:submit.prevent="submit"
-            class="flex w-[480px] flex-col gap-6 rounded-dialog border border-border-soft bg-surface p-10"
+            class="flex w-full max-w-[430px] flex-col gap-8"
             aria-labelledby="judul-masuk"
         >
+            <div class="flex items-center gap-3">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-white p-1">
+                    <img src="/images/ksdas/logo-del.jpg" alt="Lambang Institut Teknologi Del" class="size-full object-contain" />
+                </span>
+                <span class="font-inter text-[11px] font-semibold tracking-[0.08em] text-fg-label uppercase">Institut Teknologi Del</span>
+            </div>
+
             <div class="flex flex-col gap-2">
                 <h1 id="judul-masuk" class="text-[28px] leading-[35px] font-bold text-fg">
                     Masuk
@@ -56,7 +74,7 @@
                         required
                         autocomplete="username"
                         placeholder="Masukkan NIM (mis. 11S24039)"
-                        class="h-[46px] w-full rounded-control border @error('username') border-danger @else border-border-input @enderror bg-surface px-[15px] font-inter text-[14px] text-fg-ink placeholder:text-fg-muted focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30"
+                        class="h-[50px] w-full rounded-none border-x-0 border-t-0 border-b @error('username') border-danger @else border-border-input @enderror bg-transparent px-0 font-inter text-[14px] text-fg-ink placeholder:text-fg-muted focus:border-link focus:outline-none focus:ring-0"
                     />
                     @error('username')
                         <p class="font-inter text-[12px] text-danger-text">{{ $message }}</p>
@@ -77,9 +95,9 @@
                             required
                             autocomplete="current-password"
                             placeholder="Masukkan kata sandi"
-                            class="h-[46px] w-full rounded-control border @error('password') border-danger @else border-border-input @enderror bg-surface px-[15px] pr-11 font-inter text-[14px] text-fg-ink placeholder:text-fg-muted focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30"
+                            class="h-[50px] w-full rounded-none border-x-0 border-t-0 border-b @error('password') border-danger @else border-border-input @enderror bg-transparent px-0 pr-8 font-inter text-[14px] text-fg-ink placeholder:text-fg-muted focus:border-link focus:outline-none focus:ring-0"
                         />
-                        <div class="absolute inset-y-0 right-[15px] flex items-center">
+                        <div class="absolute inset-y-0 right-0 flex items-center">
                             <button
                                 type="button"
                                 x-on:click="visible = !visible"
@@ -107,7 +125,7 @@
             <button
                 type="submit"
                 wire:loading.attr="disabled"
-                class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-primary-border bg-primary px-5 font-inter text-[14px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60"
+                class="inline-flex h-[46px] min-w-[112px] self-end items-center justify-center gap-2 whitespace-nowrap rounded-control border border-primary-border bg-primary px-5 font-inter text-[14px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60"
             >
                 <span wire:loading.remove wire:target="submit">Masuk</span>
                 <span wire:loading wire:target="submit">Memproses...</span>
@@ -121,6 +139,11 @@
                     Masuk dengan akun SDI
                 </a>
             @endif
+
+            <div class="mt-4 flex flex-col gap-3 font-inter text-[14px] leading-5 text-fg">
+                <p class="font-semibold">Disclaimer:</p>
+                <p>Personal information would be shared with the service if you proceed. By sign-in, you agree to release your personal information to the service every time you access it.</p>
+            </div>
         </form>
     </main>
 </div>
