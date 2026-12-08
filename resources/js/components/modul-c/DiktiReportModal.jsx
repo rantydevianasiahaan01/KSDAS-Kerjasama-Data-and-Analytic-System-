@@ -21,7 +21,8 @@ const BUTTON_CLASS = 'px-[18px] font-inter text-[13px]';
  * Judul SemiBold 13 navy + ikon loader 16 (mask, warna token fg); bar 8 px putih → surface dengan isi navy → fg;
  * keterangan Regular 12 (#5f6672 → fg-subtle).
  * ASUMSI: BE menyusun laporan dalam satu panggilan tanpa progres, jadi persen ("65%") tidak ditampilkan dan bar
- * tak tentu (penuh + berdenyut, `role=progressbar` tanpa nilai).
+ * tak tentu (penuh + berdenyut, `role=progressbar` tanpa nilai). `report.progress` dari BE adalah kelengkapan isian
+ * laporan (bukan progres penyusunan), jadi ditampilkan di banner halaman laporan, bukan di bar ini.
  */
 function ProcessingCard({ programLabel, periodLabel }) {
     return (

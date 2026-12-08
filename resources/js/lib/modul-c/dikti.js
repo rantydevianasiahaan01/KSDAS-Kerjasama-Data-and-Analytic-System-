@@ -73,6 +73,19 @@ export const missingCellCount = (report) =>
 /** Jumlah naskah tanpa kategori Tridharma (baris bagian `belum_dikategorikan`). */
 export const uncategorizedCount = (report) => (report?.sections ?? []).find((section) => section.key === 'belum_dikategorikan')?.rows.length ?? 0;
 
+/**
+ * Kalimat kelengkapan isian dari `report.progress` BE (DiktiReportGenerator::progress: isian terisi ÷ seluruh isian,
+ * persen dibulatkan ke bawah): "Kelengkapan data 70% (14 dari 20 isian)." Kosong ('') bila BE tidak mengirim
+ * `progress` atau laporan tanpa isian. ASUMSI: kalimat ini tidak ada di desain (keputusan Panji 08/12: di banner kuning).
+ */
+export function completenessSentence(report) {
+    const progress = report?.progress;
+    if (!progress || !(Number(progress.total) > 0)) return '';
+    const number = (value) => Number(value).toLocaleString('id-ID');
+
+    return `Kelengkapan data ${number(progress.percent)}% (${number(progress.filled)} dari ${number(progress.total)} isian).`;
+}
+
 /** Label pilihan periode: "2025/2026 (TS, TS-1, TS-2)" (desain: "TS 2026 (TS, TS-1, TS-2)"; BE menghitung TS-2 s.d. TS). */
 export const periodOptionLabel = (year) => `${year.name} (TS, TS-1, TS-2)`;
 

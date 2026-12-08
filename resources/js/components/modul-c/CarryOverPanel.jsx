@@ -47,13 +47,13 @@ function StatusBadge({ status, label, withIcon = true }) {
 
 /**
  * ASUMSI: hapus sebelum PR ke main. Penanda data contoh (tidak ada di desain), gaya catatan kuning Modul C.
- * Tampil selama BE belum mengirim `carryover`.
+ * Tampil hanya di mode data contoh (tabel AMI belum ada di database, BE tidak mengirim `carryover`).
  */
 function SampleNotice() {
     return (
         <p role="note" className="flex flex-wrap items-center gap-2 text-[12px] leading-[normal] text-fg-subtle">
             <span className="inline-flex items-center rounded-[20px] bg-warning-soft px-2.5 py-1 text-[11.5px] font-semibold text-warning-icon">Data contoh</span>{' '}
-            Data carry-over belum dikirim BE; naskah di tab ini fiktif.
+            Tabel AMI belum tersedia di database; naskah di tab ini fiktif.
         </p>
     );
 }
@@ -164,14 +164,17 @@ function CarryOverTable({ rows, compact, academicYearName }) {
  * (admin) & 125:1485 (Kaprodi). Murni tampilan: status tiap naskah dari BE (kontrak `carryover` di
  * lib/modul-c/carryover.js); FE hanya menghitung jumlah per status, menyaring, dan menyusun keterangan.
  * - Lengkap (Admin Penuh): banner, 3 kartu ringkasan, filter (TA & prodi dari halaman + status), tabel 6 kolom.
- * - `compact` (peran lain): tabel 4 kolom tanpa filter/banner/kartu; baris Kedaluwarsa disembunyikan (keputusan Panji 07/12).
- * - `sample`: data contoh (BE belum mengirim) → badge "Data contoh". ASUMSI: hapus sebelum PR ke main.
+ * - `compact` (peran lain): tabel 4 kolom tanpa banner/kartu/filter status; baris Kedaluwarsa disembunyikan (keputusan
+ *   Panji 07/12). ASUMSI (keputusan Panji 08/12, tidak ada di desain 125:1485): bila halaman memberi `filters` (pengguna
+ *   dengan lebih dari satu prodi, mis. Dekan), baris "Filter:" berisi `filters` saja ditampilkan di atas tabel.
+ * - `sample`: data contoh (mode tanpa database) → badge "Data contoh". ASUMSI: hapus sebelum PR ke main.
  *
  * Props:
  * - data: { academicYear, previousAcademicYear, documents[] } | null = null   (null = belum ada data)
  * - sample: boolean = false
  * - compact: boolean = false
- * - filters: ReactNode = null      dropdown TA & prodi milik halaman (desain 106:2818 & 106:2825)
+ * - filters: ReactNode = null      dropdown milik halaman: TA & prodi (lengkap, desain 106:2818 & 106:2825);
+ *                                  prodi saja (compact, hanya bila pengguna punya lebih dari satu prodi)
  * - loading: boolean = false       data sedang dimuat ulang (tampilan meredup)
  *
  * Contoh: <CarryOverPanel data={carryover} sample={isSample} filters={<FilterDropdown … />} />
@@ -182,6 +185,7 @@ export default function CarryOverPanel({ data = null, sample = false, compact = 
     const counts = countByStatus(documents);
     const rows = visibleRows(documents, { compact, status: compact ? ALL_STATUS : status });
     const yearName = data?.academicYear ? amiYearLabel(data.academicYear) : 'AMI';
+    const showFilters = !compact || filters !== null;
 
     return (
         <div aria-busy={loading || undefined} className={`flex flex-col gap-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
@@ -196,11 +200,13 @@ export default function CarryOverPanel({ data = null, sample = false, compact = 
                     </div>
                 </>
             ) : null}
-            {!compact ? (
+            {showFilters ? (
                 <div className="flex flex-wrap items-center gap-2.5">
                     <span className="text-[12.5px] leading-[normal] font-semibold text-fg-label">Filter:</span>
                     {filters}
-                    <FilterDropdown label="Status carry-over" icon="status" widthClass="w-[190px]" options={statusOptions(counts)} value={status} onChange={setStatus} />
+                    {compact ? null : (
+                        <FilterDropdown label="Status carry-over" icon="status" widthClass="w-[190px]" options={statusOptions(counts)} value={status} onChange={setStatus} />
+                    )}
                 </div>
             ) : null}
             <section aria-label={`Naskah dihitung di ${yearName}`} className="flex flex-col gap-[14px] rounded-tile border border-border-soft bg-surface px-5 py-[18px]">

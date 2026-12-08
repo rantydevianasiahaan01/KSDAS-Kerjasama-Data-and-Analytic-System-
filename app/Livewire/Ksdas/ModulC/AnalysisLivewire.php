@@ -4,6 +4,7 @@ namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Services\ModulC\AmiCalculationService;
+use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,8 @@ use Throwable;
  *   academicYears     : [{ id, name, startDate, endDate }] tahun akademik untuk filter TA (S4-05)
  *   defaultAcademicYearId : TA berjalan (desain KSDAS: filter TA bawaan = TA berjalan); null bila belum ada TA
  *   provinces         : [{ kode, nama, latitude, longitude }] tabel provinsi (data rujukan publik) untuk peta pin mitra
+ *   canGenerateDikti  : boleh membuat Laporan Dikti (ModulCAccess: Admin & Kaprodi, AC US-2.14); false = tombol
+ *                       "Buat Laporan Dikti" nonaktif dengan alasan (S5-05)
  *   message           : pesan bila pengguna tidak boleh melihat data, selain itu null
  * Batas per peran dari ProdiScope: dekan = prodi di fakultasnya, kaprodi/dosen = prodinya.
  * Prodi & naskah di luar batas tidak dikirim ke browser.
@@ -89,6 +92,7 @@ class AnalysisLivewire extends RoleScopedLivewire
             'provinces' => Schema::hasTable('provinsi') ? DB::table('provinsi')->orderBy('kode')->get(['kode', 'nama', 'latitude', 'longitude'])
                 ->map(fn ($row) => ['kode' => $row->kode, 'nama' => $row->nama, 'latitude' => (float) $row->latitude, 'longitude' => (float) $row->longitude])
                 ->all() : [],
+            'canGenerateDikti' => app(ModulCAccess::class)->canGenerateDikti($this->actingUserId, $this->role),
             'message' => $scope->message($this->actingUserId),
         ];
     }

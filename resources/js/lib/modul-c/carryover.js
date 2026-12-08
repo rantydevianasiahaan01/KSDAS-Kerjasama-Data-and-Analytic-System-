@@ -4,8 +4,9 @@ import { formatShortDate } from './benefits';
  * Logika tampilan tab "Naskah Carry-over" (S5-03 sesi 3, US-3.1). Status tiap naskah SELALU dari BE; file ini hanya
  * menghitung jumlah baris per status, menyaring, dan menyusun teks.
  *
- * KONTRAK DATA yang dibutuhkan FE (untuk Dimas). Kunci `carryover` dikirim di AmiAnalysisLivewire::reactProps() DAN di
- * hasil muat(). Kunci tidak ada → FE memakai data contoh (badge "Data contoh"); `null` → keadaan kosong.
+ * KONTRAK DATA (dipenuhi BE 862d6de, AmiAnalysisService::carryover). Kunci `carryover` dikirim di
+ * AmiAnalysisLivewire::reactProps(), di hasil muat() (Admin), dan di hasil muatCarryover() (semua peran).
+ * Kunci tidak ada (mode data contoh tanpa database) → data contoh (badge "Data contoh"); `null` → keadaan kosong.
  *   carryover: {
  *     academicYear:         { id: int, name: string },          // TS yang dihitung, mis. { id: 3, name: '2025/2026' }
  *     previousAcademicYear: { id: int, name: string } | null,   // TS-1
@@ -39,8 +40,8 @@ export const CARRYOVER_STATUSES = Object.keys(CARRYOVER_STATUS);
 const HIDDEN_FOR_COMPACT = ['KEDALUWARSA'];
 
 /**
- * Sumber data tab: data BE bila kunci `carryover` dikirim (termasuk null = BE sudah ada tetapi kosong), selain itu
- * data contoh dari mock.
+ * Sumber data tab: data BE bila kunci `carryover` dikirim (termasuk null = belum ada data), selain itu data contoh
+ * dari mock (hanya saat tabel AMI belum ada di database, AmiAnalysisLivewire tidak mengirim kunci ini).
  * ASUMSI: hapus cadangan data contoh (`sampleCarryover`) sebelum PR ke main.
  */
 export function resolveCarryover({ carryover, sampleCarryover } = {}) {

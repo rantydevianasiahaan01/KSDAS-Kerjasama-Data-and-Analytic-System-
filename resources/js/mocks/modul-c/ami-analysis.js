@@ -154,9 +154,9 @@ const trendValues = { 1: null, 2: SAMPLE_PREVIOUS, 3: Object.fromEntries(formula
 const trendAchieved = { 1: null, 2: 3, 3: 4 };
 
 /**
- * ASUMSI: hapus sebelum PR ke main. Data carry-over CONTOH (fiktif) selama AmiAnalysisLivewire belum mengirim
- * `carryover` (kontrak di lib/modul-c/carryover.js). Dipakai juga saat terhubung database, dengan badge "Data contoh";
- * otomatis tidak dipakai begitu BE mengirim kunci `carryover`. Nama naskah & mitra fiktif; tanggal mengikuti aturan
+ * ASUMSI: hapus sebelum PR ke main. Data carry-over CONTOH (fiktif) untuk mode tanpa database (tabel AMI belum ada,
+ * AmiAnalysisLivewire tidak mengirim `carryover`), dengan badge "Data contoh". Saat terhubung database, BE (862d6de)
+ * selalu mengirim kunci `carryover`, jadi data ini tidak dipakai. Nama naskah & mitra fiktif; tanggal mengikuti aturan
  * kalkulasi BE (naskah dihitung bila masa berlakunya beririsan dengan TA 2025/2026 = Agu 2025 – Jul 2026).
  */
 const sampleCarryover = {

@@ -34,7 +34,7 @@ export function AccessNotice({ message }) {
  * - children: ReactNode            isi khusus Admin Penuh
  *
  * Contoh:
- *   <AmiRoleGuard allowed={canViewAchievement({ entities })} fallback={<CarryOverPanel />}>
+ *   <AmiRoleGuard allowed={canViewAchievement({ canViewCapaian, entities })} fallback={<CarryOverPanel compact />}>
  *       <SixIndicatorsScorecard indicators={detail.indicators} />
  *   </AmiRoleGuard>
  */

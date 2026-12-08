@@ -16,12 +16,11 @@ const TREND_CODE = 'IND-5';
 const OPERATORS = { '>=': '≥', '>': '>', '<=': '≤', '<': '<', '=': '=' };
 
 /**
- * Boleh melihat tab "Capaian Indikator" & "Tren Antar Tahun" (US-3.5: hanya Admin Penuh = WR3, Kabiro, Staf Biro).
- * 1. Bila BE mengirim izin (`canViewCapaian: boolean`), izin itu yang dipakai.
- * 2. ASUMSI (sementara, BE belum mengirim izin): boleh bila BE memberi pilihan entitas "Institusi", yaitu pengguna
- *    berlingkup penuh di ProdiScope (admin/wr). Kaprodi, dosen, dan dekan tidak mendapat "Institusi" → terkunci.
- *    Kunci akses harus juga di BE (Dimas): data capaian saat ini masih terkirim ke Kaprodi (props `detail`/`trend`
- *    dan aksi `muat`), dan peran lain di luar kaprodi/dosen/dekan (mis. auditor) ikut berlingkup penuh.
+ * Boleh melihat tab "Capaian Indikator" & "Tren Antar Tahun" (US-3.5: hanya Admin Penuh = WR3, Kabiro, Staf Biro;
+ * di database selalu berperan 'admin', kesepakatan Modul A 07/12).
+ * 1. Izin dari BE (`canViewCapaian: boolean`, AmiAnalysisLivewire → ModulCAccess::canViewCapaian). Kunci juga ada di BE:
+ *    non-admin tidak menerima `detail`/`trend`, dan `muat`/`bukti`/ekspor AMI menjawab 403.
+ * 2. Cadangan hanya untuk mode data contoh (mock, tanpa `canViewCapaian`): boleh bila ada pilihan entitas "Institusi".
  * Tidak memakai `role === 'admin'`: `role` hanya menandai tampilan admin/user dari route, bukan peran pengguna.
  */
 export function canViewAchievement({ canViewCapaian, entities = [] } = {}) {
@@ -207,13 +206,14 @@ const EVIDENCE_DOCUMENT_TYPE = 'IA';
 
 /**
  * Jenis naskah sumber satu entri bukti, dari data bukti():
- * - entri milik naskah itu sendiri (`documentId` = `document.id`) → `document.type`;
- * - entri dari naskah lain = IA turunan. ASUMSI: bukti() belum mengirim jenis naskah per entri; entri turunan dianggap
- *   IA karena BE (AmiAnalysisService::withActivities) hanya mengambil turunan berjenis IA. Minta Dimas mengirim jenis
- *   naskah sumber di setiap entri bukti().
+ * 1. `activity.naskahType` dikirim BE (862d6de) untuk setiap entri → itu yang dipakai.
+ * 2. Cadangan (data contoh tanpa `naskahType`): entri milik naskah itu sendiri (`documentId` = `document.id`) →
+ *    `document.type`; entri dari naskah lain = IA turunan (AmiAnalysisService::withActivities hanya mengambil turunan IA).
  * Tidak memakai `editable`: itu izin ubah, bukan jenis naskah.
  */
 export function activitySourceType(activity, document) {
+    if (typeof activity?.naskahType === 'string' && activity.naskahType !== '') return activity.naskahType;
+
     return Number(activity?.documentId) === Number(document?.id) ? (document?.type ?? null) : EVIDENCE_DOCUMENT_TYPE;
 }
 

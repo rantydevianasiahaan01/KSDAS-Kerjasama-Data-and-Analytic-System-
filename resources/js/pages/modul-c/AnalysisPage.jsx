@@ -62,6 +62,9 @@ function ResultBar({ selection, generatedAt, action }) {
     );
 }
 
+/** Alasan tombol Laporan Dikti mati untuk peran selain Admin & Kaprodi (sama dengan ModulCAccess::DIKTI_MESSAGE di BE). */
+const DIKTI_FORBIDDEN = 'Laporan Dikti hanya dapat dibuat oleh Admin atau Kaprodi.';
+
 /**
  * Tombol "Buat Laporan Dikti" (Figma KSDAS 126:2130): navy + ikon report 15 putih, Inter SemiBold 13, padding 10/18.
  * Memakai ui/Button primary md bersama (41 px, sudut 8; desain 36 px, sudut 9 → beda dicatat untuk UI/UX).
@@ -97,7 +100,7 @@ function DiktiReportButton({ onClick, disabledReason }) {
  */
 const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
 
-function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, provinces, defaultProgramIds, lockedProgramIds, exportUrl }) {
+function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, provinces, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
     const toast = useToast();
     // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
     // Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai prodi yang
@@ -137,9 +140,16 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
         return () => window.removeEventListener('pageshow', reset);
     }, []);
 
-    // US-2.14: semua peran yang boleh melihat hasil Analisis boleh membuat laporan (BE: ProdiScope membatasi prodi).
-    // Tanpa exportUrl = data mock, sehingga laporan dari database tidak bisa disusun.
-    const diktiBlocked = !exportUrl ? 'Laporan Dikti butuh data dari database.' : programs.length === 0 ? 'Tidak ada program studi yang bisa dilaporkan.' : '';
+    // US-2.14: hanya Admin & Kaprodi yang boleh membuat laporan (`canGenerateDikti` dari BE, ModulCAccess; BE juga
+    // menolak pratinjau & unduhan dengan 403). Prodi tetap dibatasi ProdiScope. Tanpa exportUrl = data mock, sehingga
+    // laporan dari database tidak bisa disusun.
+    const diktiBlocked = !exportUrl
+        ? 'Laporan Dikti butuh data dari database.'
+        : !canGenerateDikti
+          ? DIKTI_FORBIDDEN
+          : programs.length === 0
+            ? 'Tidak ada program studi yang bisa dilaporkan.'
+            : '';
 
     // Laporan disusun di halaman laporan (DiktiReportLivewire::pratinjau); modal menampilkan keadaan proses
     // selama browser berpindah halaman.
@@ -242,6 +252,8 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
  * - `academicYears`: [{ id, name, startDate, endDate }] pilihan filter TA; `defaultAcademicYearId`: TA berjalan (null = Semua periode).
  * - `provinces`: tabel provinsi [{ kode, nama, latitude, longitude }] untuk peta pin mitra (MapPinMitra).
+ * - `canGenerateDikti`: boolean dari BE (Admin & Kaprodi, US-2.14); false = tombol "Buat Laporan Dikti" nonaktif dengan
+ *   alasan. Bawaan true agar mode data contoh tetap memakai alasan "butuh data dari database".
  * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
  *   filter, grafik, dan tombol Export disembunyikan.
  */
@@ -258,6 +270,7 @@ export default function AnalysisPage({
     academicYears = [],
     defaultAcademicYearId = null,
     provinces = [],
+    canGenerateDikti = true,
     message = null,
 }) {
     const frame = layout ?? layoutByRole[role];
@@ -281,6 +294,7 @@ export default function AnalysisPage({
                     defaultProgramIds={defaultProgramIds}
                     lockedProgramIds={lockedProgramIds}
                     exportUrl={exportUrl}
+                    canGenerateDikti={canGenerateDikti}
                 />
             )}
         </AppLayout>

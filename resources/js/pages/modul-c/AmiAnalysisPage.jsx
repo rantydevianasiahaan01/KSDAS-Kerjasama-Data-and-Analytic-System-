@@ -122,6 +122,7 @@ function AmiAnalysisContent({
     detail: initialDetail,
     trend: initialTrend,
     carryover: initialCarryover,
+    canViewCapaian,
     exportUrl,
     sampleEvidence,
     sampleCarryover,
@@ -129,13 +130,14 @@ function AmiAnalysisContent({
     const toast = useToast();
     const getWire = useWire();
     const idPrefix = useId();
-    const allowed = canViewAchievement({ entities });
+    // Izin dari BE (ModulCAccess::canViewCapaian, Admin saja); cadangan entitas Institusi hanya untuk data contoh.
+    const allowed = canViewAchievement({ canViewCapaian, entities });
     const tabs = TABS.filter((tab) => allowed || !tab.restricted);
     const [tab, setTab] = useState(tabs[0].id);
     const [selected, setSelected] = useState(initialSelected ?? { entity: null, academicYearId: null });
     const [detail, setDetail] = useState(initialDetail);
     const [trend, setTrend] = useState(initialTrend);
-    // Data carry-over dari BE; `undefined` = BE belum mengirim kunci `carryover` → data contoh (lib/modul-c/carryover.js).
+    // Data carry-over dari BE; `undefined` = mode data contoh (kunci `carryover` tidak dikirim) → lib/modul-c/carryover.js.
     const [beCarryover, setBeCarryover] = useState(initialCarryover);
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -165,8 +167,9 @@ function AmiAnalysisContent({
     const carryover = resolveCarryover({ carryover: beCarryover, sampleCarryover });
 
     /**
-     * Ganti pilihan TA/entitas lalu minta data ke BE (AmiAnalysisLivewire::muat): detail (Capaian), trend (Tren), dan
-     * carryover bila BE sudah mengirimnya. Gagal = pilihan kembali seperti semula.
+     * Ganti pilihan TA/entitas lalu minta data ke BE. Admin: AmiAnalysisLivewire::muat → detail (Capaian), trend (Tren),
+     * carryover. Peran lain: muatCarryover → carryover saja (muat menjawab 403). Gagal = pilihan kembali seperti semula,
+     * pesan BE (termasuk 403) tampil di notifikasi.
      */
     const load = async (next) => {
         if (!live) return;
@@ -180,11 +183,11 @@ function AmiAnalysisContent({
         setSelected(next);
         setLoading(true);
         try {
-            const result = await wire.call('muat', next.entity, next.academicYearId);
+            const result = await wire.call(allowed ? 'muat' : 'muatCarryover', next.entity, next.academicYearId);
             if (request !== requestRef.current) return;
             if (result?.ok) {
                 setSelected(result.selected);
-                setDetail(result.detail);
+                if (result.detail !== undefined) setDetail(result.detail);
                 if (Array.isArray(result.trend)) setTrend(result.trend);
                 if (result.carryover !== undefined) setBeCarryover(result.carryover);
             } else {
@@ -203,8 +206,7 @@ function AmiAnalysisContent({
     /**
      * Buka drawer bukti satu indikator: AmiAnalysisLivewire::bukti(kode, entitas, TA) untuk pilihan filter saat ini.
      * Data contoh (tanpa database) memakai `sampleEvidence` dari mock. Jawaban lama diabaikan bila drawer sudah
-     * ditutup atau indikator lain dibuka. ASUMSI (Dimas): bukti() belum menolak peran selain Admin Penuh; di sini drawer
-     * hanya bisa dibuka dari tab Capaian yang hanya tampil untuk Admin Penuh.
+     * ditutup atau indikator lain dibuka. Drawer hanya ada di tab Capaian (Admin); BE juga menolak (403) peran lain.
      */
     const showEvidence = async (code, { retry = false } = {}) => {
         if (!retry) evidenceTriggerRef.current = document.activeElement;
@@ -240,8 +242,7 @@ function AmiAnalysisContent({
         window.requestAnimationFrame(() => trigger?.focus?.());
     };
 
-    // ASUMSI (Dimas): rute GET /modul-c/ekspor/ami belum menolak (403) peran selain Admin Penuh; di sini tombol hanya
-    // tampil untuk peran yang boleh melihat capaian (di dalam AmiRoleGuard).
+    // Tombol Ekspor hanya tampil di dalam AmiRoleGuard (Admin); rute GET /modul-c/ekspor/ami juga menolak (403) peran lain.
     const exportBlocked = !live ? 'Ekspor Excel butuh data dari database.' : !detail?.hasData ? 'Belum ada data AMI pada pilihan ini.' : '';
     const exportExcel = async () => {
         setExporting(true);
@@ -281,6 +282,9 @@ function AmiAnalysisContent({
     );
     const filterLabel = (text) => <span className="text-[12.5px] leading-[normal] font-semibold text-fg-label">{text}</span>;
     const busyClass = `transition-opacity ${loading ? 'opacity-60' : ''}`;
+    // Tampilan ringkas peran lain (desain 125:1485 tanpa filter). ASUMSI (keputusan Panji 08/12): pengguna dengan lebih
+    // dari satu prodi (mis. Dekan) mendapat dropdown prodi agar bisa melihat carry-over tiap prodi (muatCarryover).
+    const compactFilters = entities.length > 1 ? entityFilter('w-[210px]') : null;
 
     return (
         <div ref={contentRef} className="mt-[22px] flex flex-col gap-4 font-inter">
@@ -290,7 +294,10 @@ function AmiAnalysisContent({
             </div>
 
             <div id={`${idPrefix}-panel`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${tab}`} className="flex flex-col gap-4">
-                <AmiRoleGuard allowed={allowed} fallback={<CarryOverPanel compact data={carryover.data} sample={carryover.sample} />}>
+                <AmiRoleGuard
+                    allowed={allowed}
+                    fallback={<CarryOverPanel compact data={carryover.data} sample={carryover.sample} loading={loading} filters={compactFilters} />}
+                >
                     {tab === 'capaian' ? (
                         <>
                             {/* Filter (Figma 106:7156): jarak 24 dari tab; entitas 210 px, Ekspor di kanan. */}
@@ -409,8 +416,11 @@ function AmiAnalysisContent({
  * - formulas, entities [{ id: 'INSTITUSI'|uuid, label }], academicYears [{ id, name }], selected { entity, academicYearId },
  *   detail (6 indikator), trend (semua tahun), message (pesan bila pengguna tidak boleh melihat data),
  *   exportUrl (null = data contoh).
- * - carryover: belum dikirim BE (kontrak di lib/modul-c/carryover.js); selama tidak ada, tab Carry-over memakai
- *   `sampleCarryover` dari mock dengan badge "Data contoh" (ASUMSI: hapus sebelum PR ke main).
+ * - canViewCapaian: boolean dari BE (ModulCAccess, Admin saja). false → hanya tab Naskah Carry-over (ringkas);
+ *   BE tidak mengirim `detail`/`trend` dan menolak muat/bukti/ekspor AMI (403).
+ * - carryover: data tab Carry-over dari BE (kontrak di lib/modul-c/carryover.js); null = belum ada data. Hanya di mode
+ *   data contoh (kunci tidak dikirim) tab memakai `sampleCarryover` dari mock dengan badge "Data contoh"
+ *   (ASUMSI: hapus sebelum PR ke main).
  * - sampleEvidence: hanya dari mock, isi drawer bukti saat data contoh (tidak dipakai bila exportUrl ada).
  */
 export default function AmiAnalysisPage({
@@ -425,6 +435,7 @@ export default function AmiAnalysisPage({
     detail = null,
     trend = [],
     carryover,
+    canViewCapaian,
     message = null,
     exportUrl = null,
     sampleEvidence = {},
@@ -449,6 +460,7 @@ export default function AmiAnalysisPage({
                     detail={detail}
                     trend={trend}
                     carryover={carryover}
+                    canViewCapaian={canViewCapaian}
                     exportUrl={exportUrl}
                     sampleEvidence={sampleEvidence}
                     sampleCarryover={sampleCarryover}
