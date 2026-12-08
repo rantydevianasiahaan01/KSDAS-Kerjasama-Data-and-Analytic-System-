@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { formatDate } from '../../lib/format';
+import Icon from '../icons/Icon';
 import NaskahIcon from './NaskahIcon';
 import { STATUS_META, statusOf, TYPE_META } from './naskah-utils';
 
@@ -52,10 +53,12 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
     const children = detail?.children ?? [];
     const relationCount = [item.derivatives.pks ? `${item.derivatives.pks} PKS` : null, item.derivatives.ia ? `${item.derivatives.ia} IA` : null].filter(Boolean).join(' · ');
     const optionLabel = (list, id) => list.find((o) => o.id === id)?.label ?? DASH;
+    // Figma KSDAS 150:14465/14775: overlay hanya menutup area konten, sidebar tetap terlihat.
+    const sidebarWidth = typeof document === 'undefined' ? 0 : (document.getElementById('ksdas-sidebar')?.offsetWidth ?? 0);
 
     return (
         <FloatingPortal>
-            <FloatingOverlay lockScroll className="z-50 bg-(--modul-b-overlay-modal)">
+            <FloatingOverlay lockScroll className="z-50 bg-(--modul-b-overlay-modal)" style={{ left: sidebarWidth }}>
                 <FloatingFocusManager context={context}>
                     <div
                         ref={setFloating}
@@ -132,7 +135,6 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                                     <div key={`b${i}`} className="h-[3px] rounded-full bg-divider" style={{ width: `${w}%` }} />
                                                 ))}
                                             </div>
-                                            <p className="mt-6 text-[8px] text-fg-subtle">Pratinjau tiruan (Fase 1)</p>
                                         </div>
                                     ) : (
                                         <p className="mt-10 text-center text-[12px] text-fg-subtle">Belum ada berkas untuk dipratinjau.</p>
@@ -186,14 +188,18 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                     ))}
                                     {!children.length && type !== 'ia' ? <li className="py-1.5 pl-1 text-fg-subtle">{relationCount ? 'Rincian turunan belum tersedia di data contoh.' : 'Belum ada turunan.'}</li> : null}
                                 </ul>
-                                <button type="button" onClick={onRelationTree} className="mt-3 inline-flex items-center gap-1 text-[11.5px] font-bold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                <button type="button" onClick={onRelationTree} className="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                    <Icon name="orgChart" size={12} />
                                     Lihat pohon relasi lengkap →
                                 </button>
                             </section>
                         </div>
 
                         <footer className="flex items-center justify-between gap-4 border-t border-divider px-6 py-3">
-                            <p className="text-[11px] text-fg-subtle">ⓘ {download.note}</p>
+                            <p className="flex items-center gap-1.5 text-[11px] text-fg-subtle">
+                                {download.allowed ? <span aria-hidden="true">ⓘ</span> : <NaskahIcon name="lock" size={12} />}
+                                {download.note}
+                            </p>
                             <div className="flex gap-2">
                                 <button type="button" onClick={onClose} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                     Tutup

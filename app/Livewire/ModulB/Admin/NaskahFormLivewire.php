@@ -21,6 +21,11 @@ class NaskahFormLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
+        // Bawaan: data mock frontend (Fase 1). MODUL_B_USE_API=true untuk data PostgreSQL.
+        if (! config('modul-b.use_api')) {
+            return ($this->naskahId === '' ? ['type' => $this->jenis] : ['type' => $this->jenis, 'id' => $this->naskahId]);
+        }
+
         return app(FrontendDataService::class)->formProps($this->jenis, $this->naskahId);
     }
 }

@@ -327,6 +327,8 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                     institutionChip
                     lockedFakultasIds={role.lockedScope ? role.fakultasIds : null}
                     lockedNote={role.lockedScope ? `Terkunci sesuai cakupan Anda (${role.user.name}).` : null}
+                    yearIcon="calendar"
+                    yearHint={false}
                 />
             ) : null}
 

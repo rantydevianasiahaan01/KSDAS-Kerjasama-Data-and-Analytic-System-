@@ -19,6 +19,11 @@ class NaskahImportLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
+        // Bawaan: data mock frontend (Fase 1). MODUL_B_USE_API=true untuk data PostgreSQL.
+        if (! config('modul-b.use_api')) {
+            return ['type' => $this->jenis];
+        }
+
         return app(FrontendDataService::class)->importProps($this->jenis);
     }
 }
