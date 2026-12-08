@@ -72,7 +72,7 @@ export default function Sidebar({ groups, currentPath, collapsed, mobileOpen, on
                 } ${rail ? 'lg:w-[76px]' : 'lg:w-[264px]'}`}
             >
                 <div className={`flex items-center gap-3.5 pt-6 ${rail ? 'justify-center px-3' : 'px-[22px]'}`}>
-                    <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width={44} height={47} className="h-[47px] w-[44px] shrink-0 rounded-[3px] object-contain" />
+                    <img src="/images/ksdas/logo-del-sm.webp" alt="Logo Institut Teknologi Del" width={35} height={38} className="h-[38px] w-[35px] shrink-0 rounded-[3px] object-contain" />
                     {rail ? null : <p className="text-[16.5px] leading-[21px] font-bold">Kerja Sama Data &amp; Analytics System</p>}
                 </div>
 

@@ -76,7 +76,7 @@
     --ksdas-fg: #122b54;
     --ksdas-fg-ink: #000000;
     --ksdas-fg-muted: #4a5568;
-    --ksdas-fg-subtle: #64748b;
+    --ksdas-fg-subtle: #475569;
     --ksdas-fg-label: #263650;
     --ksdas-fg-body: #334155;
     --ksdas-link: #2f5fb3;
@@ -95,22 +95,22 @@
     --ksdas-divider: #eee9df;
 
     /* Status */
-    --ksdas-success: #1e8e5a;
-    --ksdas-success-strong: #16a34a;
-    --ksdas-danger: #c62828;
-    --ksdas-danger-strong: #ff3b3b;
-    --ksdas-danger-text: #dc2626;
+    --ksdas-success: #166534;
+    --ksdas-success-strong: #15803d;
+    --ksdas-danger: #b91c1c;
+    --ksdas-danger-strong: #b91c1c;
+    --ksdas-danger-text: #b91c1c;
     --ksdas-danger-soft: #fdecec;
     --ksdas-danger-icon-bg: #f8d4d4;
-    --ksdas-danger-badge: #c62828;
+    --ksdas-danger-badge: #b91c1c;
     --ksdas-info: #2f5fb3;
     --ksdas-info-track: #dce6f7;
-    --ksdas-warning: #b36b00;
-    --ksdas-warning-icon: #b36b00;
+    --ksdas-warning: #92400e;
+    --ksdas-warning-icon: #92400e;
     --ksdas-warning-soft: #fff6e3;
     --ksdas-warning-icon-bg: #ffe8b8;
-    --ksdas-attention: #ea580c;
-    --ksdas-notify: #dc2626;
+    --ksdas-attention: #c2410c;
+    --ksdas-notify: #b91c1c;
 
     /* Badge */
     --ksdas-badge-active-bg: #e3f4ea;
@@ -442,4 +442,8 @@ html.a11y-reduce-motion *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+}
+
+.leaflet-tile {
+    image-rendering: -webkit-optimize-contrast;
 }

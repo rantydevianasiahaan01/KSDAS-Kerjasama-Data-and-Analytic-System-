@@ -1,13 +1,15 @@
+import { lazy, Suspense } from 'react';
 import AdminKpiCard from '../../components/dashboard/AdminKpiCard';
 import AdminWelcomeBanner from '../../components/dashboard/AdminWelcomeBanner';
 import DocumentFlow from '../../components/dashboard/DocumentFlow';
 import DocumentTrendChart from '../../components/dashboard/DocumentTrendChart';
 import DocumentTypeBreakdown from '../../components/dashboard/DocumentTypeBreakdown';
 import MonthlyDocumentsChart from '../../components/dashboard/MonthlyDocumentsChart';
-import PartnerDistribution from '../../components/dashboard/PartnerDistribution';
 import ReminderList from '../../components/dashboard/ReminderList';
 import SpmiPanel from '../../components/dashboard/SpmiPanel';
 import AppLayout from '../../components/layout/AppLayout';
+
+const PartnerDistribution = lazy(() => import('../../components/dashboard/PartnerDistribution'));
 
 const EMPTY_STATS = {
     totalDocuments: 0,
@@ -102,7 +104,9 @@ export default function DashboardPage({ layout, stats, charts, reminders, remind
 
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                     <div className="lg:col-span-7">
-                        <PartnerDistribution mapData={partnerMap} className="h-full" />
+                        <Suspense fallback={<div className="h-[600px] rounded-tile border border-border-soft bg-surface p-6 text-[13px] text-fg-subtle">Memuat peta sebaran mitra...</div>}>
+                            <PartnerDistribution mapData={partnerMap} className="h-full" />
+                        </Suspense>
                     </div>
                     <div className="flex flex-col gap-5 lg:col-span-5">
                         <DocumentFlow steps={documentFlow ?? []} />

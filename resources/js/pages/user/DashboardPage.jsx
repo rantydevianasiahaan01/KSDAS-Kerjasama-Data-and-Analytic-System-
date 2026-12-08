@@ -1,9 +1,11 @@
+import { lazy, Suspense } from 'react';
 import GreetingHero from '../../components/dashboard/GreetingHero';
-import PartnerDistribution from '../../components/dashboard/PartnerDistribution';
 import QuickAccess from '../../components/dashboard/QuickAccess';
 import ReminderList from '../../components/dashboard/ReminderList';
 import StatCard from '../../components/dashboard/StatCard';
 import AppLayout from '../../components/layout/AppLayout';
+
+const PartnerDistribution = lazy(() => import('../../components/dashboard/PartnerDistribution'));
 
 const quickAccess = [
     { id: 'cari', title: 'Cari Naskah', subtitle: 'MoU / PKS / MoA', href: '/mou', icon: 'qaSearch', iconSize: 39 },
@@ -33,7 +35,9 @@ export default function DashboardPage({ layout, stats, reminders, remindersUpdat
                             <ReminderList title="Perlu Perhatian" items={reminders} updatedAt={remindersUpdatedAt} action={{ label: 'Lihat semua →', href: '/mou' }} className="min-h-[335px]" />
                             <QuickAccess items={quickAccess} />
                         </div>
-                        <PartnerDistribution mapData={partnerMap} />
+                        <Suspense fallback={<div className="h-[600px] rounded-tile border border-border-soft bg-surface p-6 text-[13px] text-fg-subtle">Memuat peta sebaran mitra...</div>}>
+                            <PartnerDistribution mapData={partnerMap} />
+                        </Suspense>
                     </div>
                 </div>
             </div>
