@@ -72,20 +72,26 @@ class NaskahController extends ModulBController
 
         $q = trim((string) $request->query('q', ''));
         if ($q !== '') {
-            $query->where(function ($sub) use ($q): void {
-                $sub->where('judul', 'ILIKE', '%' . $q . '%')
-                    ->orWhere('nomor_dokumen', 'ILIKE', '%' . $q . '%')
-                    ->orWhere('mitra_nama', 'ILIKE', '%' . $q . '%')
-                    ->orWhere('kode_dokumen', 'ILIKE', '%' . $q . '%')
-                    ->orWhereRaw('similarity(COALESCE(judul, \'\'), ?) > 0.2', [$q])
-                    ->orWhereRaw('similarity(COALESCE(nomor_dokumen, \'\'), ?) > 0.2', [$q])
-                    ->orWhereRaw('similarity(COALESCE(mitra_nama, \'\'), ?) > 0.2', [$q]);
+            $escapedLike = '%' . $this->escapeLike($q) . '%';
+            $hasAlnum = preg_match('/[[:alnum:]]/u', $q) === 1;
+
+            $query->where(function ($sub) use ($q, $escapedLike, $hasAlnum): void {
+                $sub->whereRaw("judul ILIKE ? ESCAPE '\\'", [$escapedLike])
+                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike])
+                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '\\'", [$escapedLike])
+                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike]);
+
+                if ($hasAlnum) {
+                    $sub->orWhereRaw('similarity(COALESCE(judul, \'\'), ?) > 0.2', [$q])
+                        ->orWhereRaw('similarity(COALESCE(nomor_dokumen, \'\'), ?) > 0.2', [$q])
+                        ->orWhereRaw('similarity(COALESCE(mitra_nama, \'\'), ?) > 0.2', [$q]);
+                }
             });
         }
 
         $query->orderByDesc('id');
 
-        $perPage = max(1, min(100, (int) $request->query('per_page', 15)));
+        $perPage = $this->resolvePerPage($request, 15, 100);
         $paginator = $query->paginate($perPage);
 
         return $this->paginated($paginator, NaskahResource::class, 'Daftar naskah berhasil diambil.');
@@ -139,10 +145,45 @@ class NaskahController extends ModulBController
     public function update(UpdateNaskahRequest $request, int $id): JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
+        $validated = $request->validated();
+
+        $viewRecord = VNaskah::find($naskah->id);
+        $statusTerkini = $viewRecord?->status_terkini ?? $naskah->status;
+
+        // 1. Nonaktif (termasuk yang sudah lewat tgl_berakhir / TC-STS-12): tidak boleh diedit, gunakan Perpanjang.
+        if ($statusTerkini === 'Nonaktif') {
+            return $this->error(
+                'Naskah berstatus Nonaktif tidak dapat diubah. Gunakan fitur Perpanjang.',
+                422
+            );
+        }
+
+        // 2. Aktif & Akan berakhir: boleh koreksi data entry (typo), tetapi dokumen PDF yang sudah TTD tidak boleh diganti lewat Edit.
+        if ($statusTerkini === 'Aktif') {
+            $mencobaGantiPdf = $request->hasFile('berkas_pdf')
+                || (
+                    array_key_exists('berkas_pdf_path', $validated)
+                    && $validated['berkas_pdf_path'] !== $naskah->berkas_pdf_path
+                );
+
+            if ($mencobaGantiPdf) {
+                return $this->error(
+                    'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.',
+                    422
+                );
+            }
+
+            if (isset($validated['status']) && $validated['status'] !== 'Aktif') {
+                return $this->error(
+                    'Status naskah Aktif tidak dapat diubah kembali menjadi ' . $validated['status'] . ' lewat Edit.',
+                    422
+                );
+            }
+        }
 
         $this->naskahService->update(
             $naskah,
-            $request->validated(),
+            $validated,
             $request->file('berkas_pdf'),
             $request->file('berkas_lampiran'),
         );

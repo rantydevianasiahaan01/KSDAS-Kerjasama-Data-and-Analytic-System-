@@ -79,4 +79,36 @@ class MitraApiTest extends ModulBTestCase
             ->assertStatus(422)
             ->assertJsonPath('success', false);
     }
+
+    public function test_duplikat_mitra_dengan_spasi_ganda_di_tengah_ditolak_bug_003(): void
+    {
+        $first = $this->postJson('/api/modul-b/mitra', [
+            'nama' => 'SQA Mitra 58357792',
+            'asal_mitra' => 'Nasional',
+            'bidang_mitra' => 'Industri',
+        ]);
+        $first->assertStatus(201)
+            ->assertJsonPath('data.nama', 'SQA Mitra 58357792');
+
+        // TC-MIT-04 / BUG-003: dua spasi di tengah harus dinormalisasi dan ditolak sebagai duplikat (422)
+        $this->postJson('/api/modul-b/mitra', [
+            'nama' => 'SQA  Mitra   58357792',
+            'asal_mitra' => 'Nasional',
+            'bidang_mitra' => 'Industri',
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        // Update mitra lain menjadi nama yang sama dengan spasi ganda juga ditolak (422)
+        $other = Mitra::firstOrFail();
+        $this->putJson("/api/modul-b/mitra/{$other->id}", [
+            'nama' => 'sqa   mitra  58357792',
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        // Pencarian mitra dengan karakter '%' tidak mengembalikan semua data
+        $this->getJson('/api/modul-b/mitra?q=%25&per_page=abc')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.per_page', 15)
+            ->assertJsonPath('meta.total', 0);
+    }
 }
