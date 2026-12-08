@@ -6,10 +6,12 @@ use App\Models\ModulB\Adendum;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\NaskahTridharma;
 use App\Models\ModulB\NaskahUnit;
+use App\Models\ModulB\VNaskah;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 class NaskahService
 {
@@ -183,6 +185,34 @@ class NaskahService
         ?UploadedFile $pdfFile = null,
         ?UploadedFile $lampiranFile = null
     ): Naskah {
+        $statusTerkini = VNaskah::find($naskah->id)?->status_terkini ?? $naskah->status;
+
+        if ($statusTerkini === 'Nonaktif') {
+            throw new UnprocessableEntityHttpException(
+                'Naskah berstatus Nonaktif tidak dapat diubah. Gunakan fitur Perpanjang.'
+            );
+        }
+
+        if ($statusTerkini === 'Aktif') {
+            $mencobaGantiPdf = $pdfFile !== null
+                || (
+                    array_key_exists('berkas_pdf_path', $data)
+                    && $data['berkas_pdf_path'] !== $naskah->berkas_pdf_path
+                );
+
+            if ($mencobaGantiPdf) {
+                throw new UnprocessableEntityHttpException(
+                    'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.'
+                );
+            }
+
+            if (isset($data['status']) && $data['status'] !== 'Aktif') {
+                throw new UnprocessableEntityHttpException(
+                    'Status naskah Aktif tidak dapat diubah kembali menjadi ' . $data['status'] . ' lewat Edit.'
+                );
+            }
+        }
+
         $newPdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : null;
         $newLampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : null;
         $oldPdfPath = $naskah->berkas_pdf_path;

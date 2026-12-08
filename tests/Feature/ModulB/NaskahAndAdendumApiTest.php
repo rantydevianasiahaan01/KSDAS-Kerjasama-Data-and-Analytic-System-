@@ -4,11 +4,107 @@ namespace Tests\Feature\ModulB;
 
 use App\Models\ModulB\Fakultas;
 use App\Models\ModulB\Mitra;
+use App\Models\ModulB\Naskah;
+use App\Models\ModulB\Pengguna;
 use App\Models\ModulB\Prodi;
 use Illuminate\Http\UploadedFile;
 
 class NaskahAndAdendumApiTest extends ModulBTestCase
 {
+    public function test_aturan_edit_naskah_berdasarkan_status_draft_aktif_dan_nonaktif(): void
+    {
+        $mitra = Mitra::firstOrFail();
+        $pengguna = Pengguna::firstOrFail();
+
+        $buat = function (string $judul, string $status, ?string $tglBerakhir) use ($mitra, $pengguna): Naskah {
+            return Naskah::create([
+                'jenis' => 'MoU',
+                'mitra_id' => $mitra->id,
+                'nomor_dokumen' => 'UPD/'.uniqid(),
+                'judul' => $judul,
+                'tgl_mulai' => now()->subYears(2)->toDateString(),
+                'tgl_berakhir' => $tglBerakhir,
+                'tingkat' => 'Institusi',
+                'berkas_pdf_path' => 'modul-b/naskah/pdf/asli-ttd.pdf',
+                'status' => $status,
+                'dibuat_oleh' => $pengguna->id,
+            ]);
+        };
+
+        // 1. Draft: boleh diedit metadata maupun unggah/ganti PDF
+        $draft = Naskah::create([
+            'jenis' => 'MoU',
+            'judul' => 'Judul Draft Lama',
+            'status' => 'Draft',
+            'label_draf' => 'Belum lengkap',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+        $this->putJson("/api/modul-b/naskah/{$draft->id}", ['judul' => 'Judul Draft Baru'])
+            ->assertStatus(200);
+        $this->assertDatabaseHas('naskah', ['id' => $draft->id, 'judul' => 'Judul Draft Baru']);
+
+        // 2. Aktif: BOLEH koreksi data entry / typo metadata di sistem (200 OK)
+        $aktif = $buat('Judul Aktif Typo', 'Aktif', now()->addYear()->toDateString());
+        $this->putJson("/api/modul-b/naskah/{$aktif->id}", [
+            'judul' => 'Judul Aktif Sudah Dikoreksi',
+            'penandatangan_itdel' => 'Rektor IT Del',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.judul', 'Judul Aktif Sudah Dikoreksi')
+            ->assertJsonPath('data.penandatangan_itdel', 'Rektor IT Del');
+        $this->assertDatabaseHas('naskah', [
+            'id' => $aktif->id,
+            'judul' => 'Judul Aktif Sudah Dikoreksi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/asli-ttd.pdf',
+        ]);
+
+        // 3. Akan berakhir (Aktif, sisa 10 hari): BOLEH koreksi data entry / typo metadata (200 OK)
+        $akanBerakhir = $buat('Judul Akan Berakhir Typo', 'Aktif', now()->addDays(10)->toDateString());
+        $this->putJson("/api/modul-b/naskah/{$akanBerakhir->id}", [
+            'judul' => 'Judul Akan Berakhir Dikoreksi',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.judul', 'Judul Akan Berakhir Dikoreksi');
+
+        // 4. Aktif mencoba mengganti dokumen PDF yang sudah TTD -> DITOLAK 422 (wajib lewat Adendum)
+        $pdfBaru = UploadedFile::fake()->create('ganti-ttd.pdf', 100, 'application/pdf');
+        $this->post("/api/modul-b/naskah/{$aktif->id}", [
+            '_method' => 'PUT',
+            'judul' => 'Coba Ganti PDF',
+            'berkas_pdf' => $pdfBaru,
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonFragment([
+                'message' => 'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.',
+            ]);
+        $this->assertDatabaseHas('naskah', [
+            'id' => $aktif->id,
+            'judul' => 'Judul Aktif Sudah Dikoreksi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/asli-ttd.pdf',
+        ]);
+
+        // 5. Aktif mencoba menurunkan status kembali ke Draft -> DITOLAK 422
+        $this->putJson("/api/modul-b/naskah/{$aktif->id}", [
+            'status' => 'Draft',
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertDatabaseHas('naskah', ['id' => $aktif->id, 'status' => 'Aktif']);
+
+        // 6a. Nonaktif fisik ditolak -> Perpanjang
+        $nonaktif = $buat('Judul Nonaktif', 'Nonaktif', now()->subDay()->toDateString());
+        $this->putJson("/api/modul-b/naskah/{$nonaktif->id}", ['judul' => 'Diubah'])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonFragment(['message' => 'Naskah berstatus Nonaktif tidak dapat diubah. Gunakan fitur Perpanjang.']);
+        $this->assertDatabaseHas('naskah', ['id' => $nonaktif->id, 'judul' => 'Judul Nonaktif']);
+
+        // 6b. Kedaluwarsa kemarin (status fisik masih Aktif, belum kena cron) ditolak -> Perpanjang (TC-STS-12)
+        $kedaluwarsa = $buat('Judul Kedaluwarsa', 'Aktif', now()->subDay()->toDateString());
+        $this->putJson("/api/modul-b/naskah/{$kedaluwarsa->id}", ['judul' => 'Diubah'])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonFragment(['message' => 'Naskah berstatus Nonaktif tidak dapat diubah. Gunakan fitur Perpanjang.']);
+        $this->assertDatabaseHas('naskah', ['id' => $kedaluwarsa->id, 'judul' => 'Judul Kedaluwarsa']);
+    }
+
     public function test_siklus_hidup_naskah_mou_pks_ia_perpanjangan_dan_adendum(): void
     {
         $mitra = Mitra::firstOrFail();
@@ -176,5 +272,56 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
         $this->deleteJson("/api/modul-b/naskah/{$perpanjanganId}")
             ->assertStatus(200)
             ->assertJsonPath('success', true);
+    }
+
+    public function test_pencarian_karakter_wildcard_dan_paginasi_per_page_huruf_bug_006_bug_007(): void
+    {
+        $mitra = Mitra::firstOrFail();
+        $pengguna = Pengguna::firstOrFail();
+
+        Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => '010/ITDEL/MOU/2026',
+            'judul' => 'Kerjasama Riset Tanpa Persen',
+            'status' => 'Draft',
+            'label_draf' => 'Belum lengkap',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+
+        $denganPersen = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => '011/ITDEL/MOU/2026',
+            'judul' => 'Beasiswa Potongan 50% Pendidikan',
+            'status' => 'Draft',
+            'label_draf' => 'Belum lengkap',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+
+        // BUG-006 (TC-EG-07): q=%25 ('%') hanya mengembalikan data yang benar-benar mengandung '%'
+        $this->getJson('/api/modul-b/naskah?q=%25&per_page=100')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $denganPersen->id);
+
+        // Karakter '_' juga dicari literal, bukan wildcard 1 karakter
+        $this->getJson('/api/modul-b/naskah?q=_&per_page=100')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.total', 0);
+
+        // BUG-007 (TC-EG-08): per_page=abc kembali ke bawaan 15 (bukan 1)
+        $this->getJson('/api/modul-b/naskah?per_page=abc')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.per_page', 15);
+
+        // Pastikan TC-CARI-10 (per_page=0 -> 1) dan TC-CARI-12 (per_page=101 -> 100) tetap lulus
+        $this->getJson('/api/modul-b/naskah?per_page=0')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.per_page', 1);
+
+        $this->getJson('/api/modul-b/naskah?per_page=101')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.per_page', 100);
     }
 }

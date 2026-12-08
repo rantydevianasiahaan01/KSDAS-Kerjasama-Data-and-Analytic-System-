@@ -25,15 +25,24 @@ class MitraController extends ModulBController
 
         $q = trim((string) $request->query('q', ''));
         if ($q !== '') {
-            $query->where(function ($sub) use ($q): void {
-                $sub->where('nama', 'ILIKE', '%' . $q . '%')
-                    ->orWhereRaw('similarity(nama, ?) > 0.2', [$q]);
-            })->orderByRaw('similarity(nama, ?) DESC', [$q]);
+            $escapedLike = '%' . $this->escapeLike($q) . '%';
+            $hasAlnum = preg_match('/[[:alnum:]]/u', $q) === 1;
+
+            $query->where(function ($sub) use ($q, $escapedLike, $hasAlnum): void {
+                $sub->whereRaw("nama ILIKE ? ESCAPE '\\'", [$escapedLike]);
+                if ($hasAlnum) {
+                    $sub->orWhereRaw('similarity(nama, ?) > 0.2', [$q]);
+                }
+            });
+
+            if ($hasAlnum) {
+                $query->orderByRaw('similarity(nama, ?) DESC', [$q]);
+            }
         }
 
         $query->orderBy('nama');
 
-        $perPage = max(1, min(100, (int) $request->query('per_page', 15)));
+        $perPage = $this->resolvePerPage($request, 15, 100);
         $paginator = $query->paginate($perPage);
 
         return $this->paginated($paginator, MitraResource::class, 'Daftar mitra berhasil diambil.');
