@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\ModulB;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 abstract class ModulBController extends Controller
 {
@@ -57,5 +58,33 @@ abstract class ModulBController extends Controller
         }
 
         return response()->json($payload, $status);
+    }
+
+    /**
+     * Normalisasi parameter per_page:
+     * - Jika kosong atau bukan bilangan bulat (mis. per_page=abc, BUG-007), kembalikan nilai bawaan ($default).
+     * - Jika bilangan bulat, batasi pada rentang 1..$max (menjaga TC-CARI-10..12 tetap sesuai).
+     */
+    protected function resolvePerPage(Request $request, int $default = 15, int $max = 100): int
+    {
+        $raw = $request->query('per_page');
+        if ($raw === null || $raw === '' || (! is_string($raw) && ! is_int($raw))) {
+            return $default;
+        }
+
+        $str = trim((string) $raw);
+        if (preg_match('/^-?\d+$/', $str) !== 1) {
+            return $default;
+        }
+
+        return max(1, min($max, (int) $str));
+    }
+
+    /**
+     * Escape karakter wildcard SQL LIKE/ILIKE (%, _, \) agar dicari sebagai karakter literal (BUG-006).
+     */
+    protected function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 }

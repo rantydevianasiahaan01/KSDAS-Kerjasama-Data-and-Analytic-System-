@@ -32,7 +32,7 @@ class ImporController extends ModulBController
 
         $query->orderByDesc('id');
 
-        $perPage = max(1, min(100, (int) $request->query('per_page', 15)));
+        $perPage = $this->resolvePerPage($request, 15, 100);
         $paginator = $query->paginate($perPage);
 
         return $this->paginated($paginator, ImporBatchResource::class, 'Daftar batch impor berhasil diambil.');
