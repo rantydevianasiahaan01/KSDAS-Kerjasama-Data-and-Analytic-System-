@@ -17,8 +17,10 @@ function reloadWith(changes) {
 
 /**
  * Pratinjau sementara komentar ketidaksesuaian (US-5.4); di desain, panel ada di halaman daftar naskah user (Modul B).
- * BE: NaskahCommentLivewire (kirim/ubah/hapus/tandaiDibaca). Naskah dipilih di panel (memuat ulang ?naskah=); pengguna
- * lewat ?sebagai= sampai login SSO dipakai. `documents` dikirim bila database siap; `maxLength` bila naskah juga dipilih.
+ * BE: NaskahCommentLivewire — kirim(isi, jenis?, bagian?), ubah(id, isi, jenis?, bagian?), hapus(id), tandaiDibaca(id),
+ * tindaklanjuti(id); penolakan membawa `status: 403` + `message` (tampil di toast). Naskah dipilih di panel (memuat ulang
+ * ?naskah=); pengguna lewat ?sebagai= sampai login SSO dipakai. `documents` dikirim bila database siap; `maxLength` bila
+ * naskah juga dipilih. `documentCommentable` false = naskah bukan MoU/PKS/IA (form disembunyikan).
  */
 export default function NaskahCommentsPage({
     layout,
@@ -27,7 +29,11 @@ export default function NaskahCommentsPage({
     title,
     documents = [],
     documentId = null,
+    documentCommentable = true,
     comments: initialComments = [],
+    jenisOptions = [],
+    bagianOptions = [],
+    statusLabels = {},
     viewer = null,
     canComment = false,
     commenters = [],
@@ -51,14 +57,14 @@ export default function NaskahCommentsPage({
 
     const replace = (id, comment) => setComments((current) => current.map((item) => (item.id === id ? comment : item)));
 
-    const submit = async (content) => {
-        const result = await call('kirim', content);
+    const submit = async (content, detail = {}) => {
+        const result = await call('kirim', content, detail.jenis ?? null, detail.bagian ?? null);
         if (result.ok) setComments((current) => [...current, result.comment]);
         return result;
     };
 
-    const update = async (id, content) => {
-        const result = await call('ubah', id, content);
+    const update = async (id, content, detail = {}) => {
+        const result = await call('ubah', id, content, detail.jenis ?? null, detail.bagian ?? null);
         if (result.ok) replace(id, result.comment);
         return result;
     };
@@ -71,6 +77,12 @@ export default function NaskahCommentsPage({
 
     const markRead = async (id) => {
         const result = await call('tandaiDibaca', id);
+        if (result.ok) replace(id, result.comment);
+        return result;
+    };
+
+    const followUp = async (id) => {
+        const result = await call('tindaklanjuti', id);
         if (result.ok) replace(id, result.comment);
         return result;
     };
@@ -100,7 +112,11 @@ export default function NaskahCommentsPage({
                     documents={documents}
                     documentId={documentId}
                     onSelectDocument={(id) => reloadWith({ naskah: String(id) })}
+                    commentable={documentCommentable !== false}
                     comments={comments}
+                    jenisOptions={jenisOptions}
+                    bagianOptions={bagianOptions}
+                    statusLabels={statusLabels}
                     viewerId={viewer?.id ?? null}
                     isAdmin={isAdmin}
                     canComment={live && canComment}
@@ -109,6 +125,7 @@ export default function NaskahCommentsPage({
                     onUpdate={update}
                     onDelete={remove}
                     onMarkRead={markRead}
+                    onFollowUp={followUp}
                 />
             </div>
         </AppLayout>
