@@ -223,18 +223,14 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.id', $pksId);
 
-        // 6. Perpanjangan MoU
-        $perpanjangRes = $this->postJson("/api/modul-b/naskah/{$draftId}/perpanjang", [
+        // 6. Perpanjangan pada naskah Aktif ditolak (khusus Nonaktif sesuai aturan PM)
+        $this->postJson("/api/modul-b/naskah/{$draftId}/perpanjang", [
             'nomor_dokumen' => '002/ITDEL/MOU/2027',
             'tgl_mulai' => now()->addDays(21)->toDateString(),
             'tgl_berakhir' => now()->addYears(3)->toDateString(),
             'status' => 'Draft',
-        ]);
-        $perpanjangRes->assertStatus(201)
-            ->assertJsonPath('data.perpanjangan_dari_id', $draftId)
-            ->assertJsonPath('data.status', 'Draft');
-
-        $perpanjanganId = $perpanjangRes->json('data.id');
+        ])->assertStatus(422)
+            ->assertJsonPath('success', false);
 
         // 7. Adendum pada naskah Aktif -> Sukses + Unduh PDF
         $pdfAdendum = UploadedFile::fake()->create('adendum-1.pdf', 80, 'application/pdf');
@@ -253,6 +249,39 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             ->assertJsonPath('meta.total', 1);
         $this->get("/api/modul-b/adendum/{$adendumId}/unduh-pdf")->assertStatus(200);
 
+        // 8. Naskah Nonaktif (habis masa berlaku) -> Adendum ditolak, Perpanjang sukses
+        $pdfNonaktif = UploadedFile::fake()->create('mou-lama.pdf', 90, 'application/pdf');
+        $nonaktifId = $this->post('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => '000/ITDEL/MOU/2023',
+            'judul' => 'MoU Lama Sudah Berakhir',
+            'tgl_mulai' => now()->subYears(3)->toDateString(),
+            'tgl_berakhir' => now()->subDay()->toDateString(),
+            'tingkat' => 'Institusi',
+            'status' => 'Nonaktif',
+            'berkas_pdf' => $pdfNonaktif,
+        ])->assertStatus(201)->json('data.id');
+
+        $pdfAdendumNonaktif = UploadedFile::fake()->create('adendum-nonaktif.pdf', 80, 'application/pdf');
+        $this->post("/api/modul-b/naskah/{$nonaktifId}/adendum", [
+            'nomor' => 'ADD-ERR/2026',
+            'tanggal' => now()->toDateString(),
+            'berkas_pdf' => $pdfAdendumNonaktif,
+        ])->assertStatus(422);
+
+        $perpanjangRes = $this->postJson("/api/modul-b/naskah/{$nonaktifId}/perpanjang", [
+            'nomor_dokumen' => '002/ITDEL/MOU/2027',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYears(3)->toDateString(),
+            'status' => 'Draft',
+        ]);
+        $perpanjangRes->assertStatus(201)
+            ->assertJsonPath('data.perpanjangan_dari_id', $nonaktifId)
+            ->assertJsonPath('data.status', 'Draft');
+
+        $perpanjanganId = $perpanjangRes->json('data.id');
+
         // Adendum pada naskah Draft -> Ditolak (422)
         $pdfAdendum2 = UploadedFile::fake()->create('adendum-2.pdf', 80, 'application/pdf');
         $this->post("/api/modul-b/naskah/{$perpanjanganId}/adendum", [
@@ -261,12 +290,15 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             'berkas_pdf' => $pdfAdendum2,
         ])->assertStatus(422);
 
-        // Detail MoU memuat anak, perpanjangan_berikutnya, dan adendum
+        // Detail MoU Aktif memuat anak & adendum; Detail MoU Nonaktif memuat perpanjangan_berikutnya
         $this->getJson("/api/modul-b/naskah/{$draftId}")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data.anak')
-            ->assertJsonCount(1, 'data.perpanjangan_berikutnya')
             ->assertJsonCount(1, 'data.adendum');
+
+        $this->getJson("/api/modul-b/naskah/{$nonaktifId}")
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data.perpanjangan_berikutnya');
 
         // Hapus naskah Draft perpanjangan -> Sukses
         $this->deleteJson("/api/modul-b/naskah/{$perpanjanganId}")
