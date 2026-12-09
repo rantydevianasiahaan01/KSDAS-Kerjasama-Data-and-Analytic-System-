@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GateController;
 use App\Http\Controllers\ModulC\LaporanTindakLanjutController;
 use App\Http\Controllers\ModulC\ModulCExportController;
+use App\Http\Controllers\ModulC\NaskahCommentController;
 use App\Http\Controllers\PreviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,9 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
         Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
         Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
+        // US-5.4: centang di lonceng notifikasi admin = komentar "Sudah Ditindaklanjuti".
+        Route::patch('/komentar/{commentId}/tindaklanjuti', [NaskahCommentController::class, 'followUp'])
+            ->name('komentar.tindaklanjuti');
     });
 
     Route::prefix('admin')->name('preview.admin.')->group(function () {

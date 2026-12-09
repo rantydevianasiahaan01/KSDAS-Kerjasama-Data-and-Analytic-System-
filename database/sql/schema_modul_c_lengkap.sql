@@ -11,7 +11,7 @@
 --   (migration 2026_12_02_000001 = master, 2026_12_02_000002 = Modul C v2,
 --    2026_12_02_000003 = status komentar S4-03, 2026_12_02_000004 = provinsi mitra S4-05,
 --    2026_12_04_000001 = target IND-5 > 0%, 2026_12_06_000001 = sumber hasil AMI S5-02,
---    2026_12_08_000001 = tindak lanjut komentar).
+--    2026_12_08_000001 = tindak lanjut komentar, 2026_12_09_000001 = comment_id notifikasi).
 --   Menjalankan file ini di atas master akan dilewati diam-diam karena
 --   memakai CREATE TABLE IF NOT EXISTS. Di database KOSONG file ini bisa
 --   dijalankan sendiri dan menghasilkan struktur yang sama.
@@ -21,7 +21,8 @@
 --   [S4-03]  kolom komentar ketidaksesuaian (migration 2026_12_02_000003)
 --   [S4-05]  lokasi mitra untuk peta dasbor (migration 2026_12_02_000004)
 --   [S5-02]  asal angka capaian AMI (migration 2026_12_06_000001)
---   [TL]     tindak lanjut komentar: dibaca/ditindaklanjuti admin (migration 2026_12_08_000001)
+--   [TL]     tindak lanjut komentar: dibaca/ditindaklanjuti admin (migration 2026_12_08_000001
+--            dan 2026_12_09_000001)
 --   tanpa label = sama persis dengan master
 --
 -- PEMETAAN VERSI 1 -> VERSI LENGKAP
@@ -113,6 +114,19 @@ CREATE TABLE IF NOT EXISTS academic_years (
     is_current BOOLEAN     DEFAULT FALSE,
     CHECK (end_date > start_date)
 );
+
+-- 6. NOTIFICATIONS (milik Modul A; Modul C menulis notifikasi komentar ketidaksesuaian)
+CREATE TABLE IF NOT EXISTS notifications (
+    id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID         REFERENCES users(id) ON DELETE CASCADE,
+    title      VARCHAR(100) NOT NULL,
+    message    TEXT         NOT NULL,
+    type       VARCHAR(50)  NOT NULL,       -- Modul C: KOMENTAR_BARU / KOMENTAR_DIBACA / KOMENTAR_DITINDAKLANJUTI
+    is_read    BOOLEAN      DEFAULT FALSE,
+    created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    comment_id UUID         NULL            -- [TL] komentar yang dirujuk (migration 2026_12_09_000001, sama dengan Modul A)
+);
+CREATE INDEX IF NOT EXISTS notifications_comment_id_index ON notifications(comment_id);   -- [TL]
 
 
 -- ==========================================================

@@ -250,6 +250,8 @@ class NaskahCommentTest extends TestCase
             $this->assertSame(NaskahCommentService::NOTIFY_NEW, $notifications[0]->type);
             $this->assertSame('dosen@uji.test melaporkan ketidaksesuaian pada PKS "PKS uji": Nama mitra keliru.', $notifications[0]->message);
             $this->assertFalse((bool) $notifications[0]->is_read);
+            // Lonceng admin butuh comment_id untuk tombol centang "Ditindaklanjuti".
+            $this->assertSame(CommentModel::sole()->id, $notifications[0]->comment_id);
         }
         // Pelapor dan pengguna lain tidak ikut diberi tahu.
         $this->assertSame(2, DB::table('notifications')->count());
@@ -310,6 +312,7 @@ class NaskahCommentTest extends TestCase
         $this->assertSame('Komentar Anda sudah ditindaklanjuti', $notifications[1]->title);
         $this->assertSame(NaskahCommentService::NOTIFY_FOLLOWED_UP, $notifications[1]->type);
         $this->assertSame('Komentar Anda pada PKS "PKS uji" sudah ditindaklanjuti admin.', $notifications[1]->message);
+        $this->assertSame([$comment->id, $comment->id], array_column($notifications, 'comment_id'));
 
         $owner = app(NaskahCommentService::class)->list($this->naskah, $this->dosen, false)[0];
         $this->assertFalse($owner['canEdit']);
@@ -324,6 +327,35 @@ class NaskahCommentTest extends TestCase
         $this->admin()->call('tindaklanjuti', $comment->id)->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti.'));
         $this->admin()->call('tandaiDibaca', $comment->id)->assertReturned($this->failsWith('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
         $this->assertCount(2, $this->notificationsFor($this->dosen));
+    }
+
+    public function test_ditindaklanjuti_menandai_terbaca_notifikasi_komentar_itu_di_semua_admin(): void
+    {
+        $adminKedua = $this->user('admin2@uji.test', 'admin');
+        $this->as($this->dosen)->call('kirim', 'Komentar pertama');
+        $this->as($this->kaprodi)->call('kirim', 'Komentar kedua');
+        [$pertama, $kedua] = CommentModel::orderBy('created_at')->orderBy('content')->get()->all();
+        DB::table('notifications')->where('comment_id', $kedua->id)->where('user_id', $adminKedua)->update(['is_read' => true]);
+
+        $this->admin()->call('tindaklanjuti', $pertama->id);
+
+        $unread = fn (string $commentId) => DB::table('notifications')
+            ->where('comment_id', $commentId)->where('type', NaskahCommentService::NOTIFY_NEW)->where('is_read', false)->count();
+        $this->assertSame(0, $unread($pertama->id));
+        $this->assertSame(1, $unread($kedua->id));   // komentar lain tidak tersentuh
+        // Notifikasi untuk pelapor tetap belum terbaca.
+        $this->assertFalse((bool) DB::table('notifications')->where('user_id', $this->dosen)->value('is_read'));
+    }
+
+    public function test_komentar_dihapus_pemilik_menutup_notifikasi_admin(): void
+    {
+        $this->as($this->dosen)->call('kirim', 'Salah ketik, akan dihapus');
+        $comment = CommentModel::sole();
+
+        $this->as($this->dosen)->call('hapus', $comment->id)->assertReturned(['ok' => true]);
+
+        $this->assertSame(1, DB::table('notifications')->where('comment_id', $comment->id)->count());
+        $this->assertSame(0, DB::table('notifications')->where('comment_id', $comment->id)->where('is_read', false)->count());
     }
 
     public function test_langsung_ditindaklanjuti_mengisi_waktu_dibaca(): void

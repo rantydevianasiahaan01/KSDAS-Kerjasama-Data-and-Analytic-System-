@@ -1,0 +1,178 @@
+<?php
+
+namespace Tests\Feature\ModulC;
+
+use App\Http\Controllers\ModulC\NaskahCommentController;
+use App\Models\CommentModel;
+use App\Services\ModulC\NaskahCommentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * US-5.4: admin menindaklanjuti komentar dari lonceng notifikasi
+ * (PATCH /modul-c/komentar/{id}/tindaklanjuti).
+ */
+class NaskahCommentFollowUpEndpointTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $dosen;
+
+    private string $adminUser;
+
+    private string $adminKedua;
+
+    private CommentModel $comment;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $naskah = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'tgl_mulai' => '2025-01-01'], 'naskah_id');
+        $this->dosen = $this->user('dosen@uji.test', 'dosen');
+        $this->adminUser = $this->user('admin@uji.test', 'admin');
+        $this->adminKedua = $this->user('admin2@uji.test', 'admin');
+
+        $this->comment = app(NaskahCommentService::class)->create($naskah, $this->dosen, 'Nama mitra keliru.');
+    }
+
+    private function user(string $email, string $role): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('users')->insert([
+            'id' => $id,
+            'email' => $email,
+            'password_hash' => 'x',
+            'role_id' => DB::table('roles')->where('name', $role)->value('id'),
+        ]);
+
+        return $id;
+    }
+
+    private function url(?string $commentId = null, ?string $sebagai = null): string
+    {
+        return route('modul-c.komentar.tindaklanjuti', array_filter([
+            'commentId' => $commentId ?? $this->comment->id,
+            'sebagai' => $sebagai,
+        ]));
+    }
+
+    private function unreadAdminNotifications(): int
+    {
+        return DB::table('notifications')
+            ->where('comment_id', $this->comment->id)
+            ->where('type', NaskahCommentService::NOTIFY_NEW)
+            ->where('is_read', false)
+            ->count();
+    }
+
+    public function test_admin_menindaklanjuti_dari_lonceng(): void
+    {
+        $this->assertSame(2, $this->unreadAdminNotifications());
+
+        $this->patchJson($this->url(sebagai: $this->adminUser))
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'changed' => true,
+                'comment' => ['id' => $this->comment->id, 'status' => 'DITINDAKLANJUTI', 'statusLabel' => 'Sudah Ditindaklanjuti', 'canFollowUp' => false],
+            ]);
+
+        $comment = $this->comment->refresh();
+        $this->assertSame(CommentModel::STATUS_DITINDAKLANJUTI, $comment->status);
+        $this->assertSame($this->adminUser, $comment->ditindaklanjuti_oleh);
+        // Notifikasi komentar ini di SEMUA admin ditandai terbaca.
+        $this->assertSame(0, $this->unreadAdminNotifications());
+        // Pelapor mendapat notifikasi "sudah ditindaklanjuti".
+        $this->assertSame(1, DB::table('notifications')
+            ->where('user_id', $this->dosen)->where('type', NaskahCommentService::NOTIFY_FOLLOWED_UP)
+            ->where('comment_id', $this->comment->id)->count());
+    }
+
+    public function test_menekan_ulang_tetap_berhasil_tanpa_notifikasi_ganda(): void
+    {
+        $this->patchJson($this->url(sebagai: $this->adminUser))->assertOk();
+        // Admin kedua masih punya notifikasi lama yang belum terbaca (mis. dibuat ulang oleh sinkronisasi).
+        DB::table('notifications')->where('user_id', $this->adminKedua)->update(['is_read' => false]);
+
+        $this->patchJson($this->url(sebagai: $this->adminKedua))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'changed' => false, 'comment' => ['status' => 'DITINDAKLANJUTI']]);
+
+        $this->assertSame($this->adminUser, $this->comment->refresh()->ditindaklanjuti_oleh);
+        $this->assertSame(0, $this->unreadAdminNotifications());
+        $this->assertSame(1, DB::table('notifications')->where('user_id', $this->dosen)->count());
+        // Hanya notifikasi admin yang ditutup; notifikasi pelapor tetap belum terbaca.
+        $this->assertFalse((bool) DB::table('notifications')->where('user_id', $this->dosen)->value('is_read'));
+    }
+
+    public function test_bukan_admin_ditolak_403(): void
+    {
+        $this->patchJson($this->url(sebagai: $this->dosen))
+            ->assertForbidden()
+            ->assertExactJson(['ok' => false, 'message' => NaskahCommentController::FORBIDDEN]);
+        // ?sebagai= yang tidak dikenal juga bukan admin.
+        $this->patchJson($this->url(sebagai: (string) Str::uuid()))->assertForbidden();
+        $this->patchJson($this->url(sebagai: 'bukan-uuid'))->assertForbidden();
+
+        $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
+        $this->assertSame(2, $this->unreadAdminNotifications());
+    }
+
+    public function test_komentar_tidak_ada_404(): void
+    {
+        $this->patchJson($this->url((string) Str::uuid(), $this->adminUser))
+            ->assertNotFound()
+            ->assertJson(['ok' => false, 'message' => 'Komentar tidak ditemukan.']);
+        $this->patchJson($this->url('bukan-uuid', $this->adminUser))->assertNotFound();
+    }
+
+    public function test_hanya_menerima_patch(): void
+    {
+        $this->getJson($this->url(sebagai: $this->adminUser))->assertStatus(405);
+        $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
+    }
+
+    public function test_pratinjau_tanpa_identitas_dianggap_admin(): void
+    {
+        $this->patchJson($this->url())->assertOk()->assertJson(['changed' => true]);
+
+        $this->assertNull($this->comment->refresh()->ditindaklanjuti_oleh);
+    }
+
+    public function test_memakai_pengguna_login_modul_a_bila_ada(): void
+    {
+        $call = function (object $auth): JsonResponse {
+            $request = Request::create($this->url(sebagai: $this->adminUser), 'PATCH');
+            $request->attributes->set('auth', $auth);
+
+            return app(NaskahCommentController::class)->followUp($request, $this->comment->id, app(NaskahCommentService::class));
+        };
+
+        // Login sebagai dosen: ?sebagai= admin diabaikan.
+        $this->assertSame(403, $call((object) ['id' => $this->dosen, 'roles' => ['Dosen']])->getStatusCode());
+        $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
+
+        // Admin menurut Modul A (roles berisi "Admin") walau perannya belum ada di tabel users.
+        $response = $call((object) ['id' => $this->adminKedua, 'roles' => ['Admin']]);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame($this->adminKedua, $this->comment->refresh()->ditindaklanjuti_oleh);
+    }
+
+    public function test_master_admin_modul_a_tanpa_akun_users_tetap_bisa(): void
+    {
+        $request = Request::create($this->url(), 'PATCH');
+        $request->attributes->set('auth', (object) ['id' => (string) Str::uuid(), 'roles' => ['Admin'], 'is_master_admin' => true]);
+
+        $response = app(NaskahCommentController::class)->followUp($request, $this->comment->id, app(NaskahCommentService::class));
+
+        $this->assertSame(200, $response->getStatusCode());
+        // Id di luar tabel users tidak dicatat (kolom ditindaklanjuti_oleh ber-FK ke users).
+        $this->assertNull($this->comment->refresh()->ditindaklanjuti_oleh);
+        $this->assertSame(CommentModel::STATUS_DITINDAKLANJUTI, $this->comment->status);
+    }
+}

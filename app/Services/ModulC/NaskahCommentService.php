@@ -4,6 +4,7 @@ namespace App\Services\ModulC;
 
 use App\Models\CommentModel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -21,9 +22,15 @@ use Illuminate\Support\Str;
  *
  * Notifikasi ditulis langsung ke tabel notifications (milik Modul A) lewat
  * notify(); ganti isinya bila INotificationContract dari Modul A sudah tersedia.
+ * Setiap notifikasi komentar menyimpan comment_id. Admin bisa menindaklanjuti
+ * langsung dari lonceng (PATCH /modul-c/komentar/{id}/tindaklanjuti); setelah
+ * ditindaklanjuti (atau komentar dihapus pemiliknya), notifikasi KOMENTAR_BARU
+ * komentar itu di semua admin ditandai terbaca.
  */
 class NaskahCommentService
 {
+    private ?bool $notificationsHaveCommentId = null;
+
     public const MAX_LENGTH = 2000;
 
     public const ADMIN_ROLE = 'admin';
@@ -165,6 +172,7 @@ class NaskahCommentService
                 'Komentar ketidaksesuaian baru',
                 $reporter.' melaporkan ketidaksesuaian pada '.$document.': '.Str::limit($content, 150),
                 self::NOTIFY_NEW,
+                $comment->id,
             );
 
             return $comment;
@@ -189,9 +197,17 @@ class NaskahCommentService
 
     public function delete(CommentModel $comment): bool
     {
-        return CommentModel::whereKey($comment->id)
-            ->whereIn('status', CommentModel::OPEN_STATUSES)
-            ->delete() === 1;
+        return DB::transaction(function () use ($comment) {
+            $deleted = CommentModel::whereKey($comment->id)
+                ->whereIn('status', CommentModel::OPEN_STATUSES)
+                ->delete() === 1;
+            if ($deleted) {
+                // Komentarnya sudah tidak ada; jangan biarkan admin menindaklanjuti dari lonceng.
+                $this->closeAdminNotifications($comment->id);
+            }
+
+            return $deleted;
+        });
     }
 
     /**
@@ -230,10 +246,30 @@ class NaskahCommentService
             'Komentar Anda sudah ditindaklanjuti',
             'sudah ditindaklanjuti admin',
             self::NOTIFY_FOLLOWED_UP,
-            fn () => CommentModel::whereKey($comment->id)
-                ->whereNull('dibaca_pada')
-                ->update(['dibaca_oleh' => $adminId, 'dibaca_pada' => $now]),
+            function () use ($comment, $adminId, $now) {
+                CommentModel::whereKey($comment->id)
+                    ->whereNull('dibaca_pada')
+                    ->update(['dibaca_oleh' => $adminId, 'dibaca_pada' => $now]);
+                $this->closeAdminNotifications($comment->id);
+            },
         );
+    }
+
+    /**
+     * Tandai terbaca notifikasi "komentar baru" satu komentar di semua admin.
+     * Mengembalikan jumlah notifikasi yang berubah (0 bila kolom comment_id belum ada).
+     */
+    public function closeAdminNotifications(string $commentId): int
+    {
+        if (! $this->notificationsHaveCommentId()) {
+            return 0;
+        }
+
+        return DB::table('notifications')
+            ->where('comment_id', $commentId)
+            ->where('type', self::NOTIFY_NEW)
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
     }
 
     /**
@@ -292,6 +328,7 @@ class NaskahCommentService
                     $title,
                     'Komentar Anda pada '.$this->document($comment->naskah_id).' '.$phrase.'.',
                     $type,
+                    $comment->id,
                 );
             }
 
@@ -306,13 +343,14 @@ class NaskahCommentService
      *
      * @param  list<string>  $userIds
      */
-    private function notify(array $userIds, string $title, string $message, string $type): void
+    private function notify(array $userIds, string $title, string $message, string $type, string $commentId): void
     {
         if ($userIds === []) {
             return;
         }
 
         $now = now();
+        $withCommentId = $this->notificationsHaveCommentId();
         DB::table('notifications')->insert(array_map(fn (string $userId) => [
             'user_id' => $userId,
             'title' => $title,
@@ -320,7 +358,14 @@ class NaskahCommentService
             'type' => $type,
             'is_read' => false,
             'created_at' => $now,
+            ...($withCommentId ? ['comment_id' => $commentId] : []),
         ], $userIds));
+    }
+
+    /** Kolom comment_id dibuat migrasi Modul C 2026_12_09_000001 (dan Modul A). */
+    private function notificationsHaveCommentId(): bool
+    {
+        return $this->notificationsHaveCommentId ??= Schema::hasColumn('notifications', 'comment_id');
     }
 
     /**
