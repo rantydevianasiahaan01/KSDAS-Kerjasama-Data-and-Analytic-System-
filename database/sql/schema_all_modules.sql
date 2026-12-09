@@ -1,3 +1,6 @@
+-- ARSIP (09/12/2026): file ini TIDAK lagi dijalankan migrasi. mitra/naskah/naskah_tridharma
+-- memakai rancangan Modul B; sisanya dipecah ke ksdas_base.sql dan ksdas_naskah_dependents.sql.
+-- Disimpan sebagai dokumen ERD S3-03 (lintas 3 kelompok).
 -- ==========================================================
 -- MASTER SCHEMA: SISTEM KSDAS (MODUL A, B, DAN C)
 -- ==========================================================

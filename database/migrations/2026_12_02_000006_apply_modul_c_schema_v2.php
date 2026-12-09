@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Penyesuaian Modul C di atas skema master, dari database/sql/schema_modul_c_v2.sql.
  * File SQL-nya idempoten, jadi aman di database yang sudah menjalankannya manual.
+ * Nomor 000006 (dulu 000002): harus berjalan setelah Modul B membuat naskah/mitra dan
+ * setelah 2026_12_02_000005_create_ksdas_naskah_dependents (penyelarasan skema 09/12/2026).
  */
 return new class extends Migration
 {
@@ -55,20 +57,10 @@ return new class extends Migration
             ALTER TABLE naskah_prodi DROP COLUMN IF EXISTS peran_prodi, DROP COLUMN IF EXISTS jumlah_partisipan;
             DROP INDEX IF EXISTS idx_naskah_prodi_prodi;
 
-            -- Gagal bila satu naskah sudah punya lebih dari satu tridharma (memang tidak muat di master).
-            ALTER TABLE naskah_tridharma DROP CONSTRAINT IF EXISTS naskah_tridharma_pkey;
-            ALTER TABLE naskah_tridharma ADD PRIMARY KEY (naskah_id);
-
-            ALTER TABLE naskah DROP CONSTRAINT IF EXISTS chk_naskah_parent;
-            ALTER TABLE naskah DROP CONSTRAINT IF EXISTS chk_naskah_jenis;
+            -- naskah, mitra, dan naskah_tridharma milik Modul B: hanya kolom/indeks tambahan Modul C yang dicabut.
             ALTER TABLE naskah
-                DROP COLUMN IF EXISTS parent_id, DROP COLUMN IF EXISTS is_pembelajaran_luar_kampus,
-                DROP COLUMN IF EXISTS is_tanpa_batas_waktu;
-            DROP INDEX IF EXISTS idx_naskah_mitra_id, idx_naskah_tgl_mulai, idx_naskah_tgl_berakhir;
-
-            ALTER TABLE mitra
-                DROP COLUMN IF EXISTS skala_wilayah, DROP COLUMN IF EXISTS kategori_mitra,
-                DROP COLUMN IF EXISTS nama_normalisasi;
+                DROP COLUMN IF EXISTS is_pembelajaran_luar_kampus, DROP COLUMN IF EXISTS is_tanpa_batas_waktu;
+            DROP INDEX IF EXISTS idx_naskah_tgl_mulai, idx_naskah_tgl_berakhir;
 
             ALTER TABLE prodi DROP COLUMN IF EXISTS kode, DROP COLUMN IF EXISTS jenjang, DROP COLUMN IF EXISTS is_active;
             SQL);
