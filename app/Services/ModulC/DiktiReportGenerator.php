@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  *   No | Lembaga Mitra | Tingkat | Judul Kegiatan Kerja Sama | Manfaat bagi PS |
  *   Waktu dan Durasi | Bukti Kerja Sama | Tahun Berakhir
  * Periode TS-2 s.d. TS: naskah prodi yang masa berlakunya beririsan dengan periode itu
- * (status "ditolak" tidak dimuat). Isian yang kosong ditandai "Data belum lengkap".
+ * (naskah Draft Modul B belum terbit, tidak dimuat). Isian yang kosong ditandai "Data belum lengkap".
  */
 class DiktiReportGenerator
 {
@@ -121,17 +121,21 @@ class DiktiReportGenerator
      */
     private function documents(string $prodiId, Carbon $start, Carbon $end): array
     {
-        $tridharma = DB::table('naskah_tridharma')->get(['naskah_id', 'tridharma'])->groupBy('naskah_id');
+        // Nilai tridharma Modul B (Pendidikan/Penelitian/PKM) dipetakan ke kunci SECTIONS.
+        $tridharma = DB::table('naskah_tridharma')->get(['naskah_id', 'tridharma'])
+            ->map(fn ($row) => (object) ['naskah_id' => (int) $row->naskah_id, 'tridharma' => NaskahModulB::tridharma($row->tridharma)])
+            ->groupBy('naskah_id');
 
         return DB::table('naskah as n')
-            ->join('naskah_prodi as np', 'np.naskah_id', '=', 'n.naskah_id')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->join('naskah_prodi as np', 'np.naskah_id', '=', 'n.id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->where('np.prodi_id', $prodiId)
-            ->whereRaw("LOWER(COALESCE(n.status_validasi, '')) <> 'ditolak'")
+            ->whereRaw(NaskahModulB::terbit())
             ->where('n.tgl_mulai', '<=', $end->toDateString())
             ->where(fn ($query) => $query->where('n.is_tanpa_batas_waktu', true)->orWhereNull('n.tgl_berakhir')->orWhere('n.tgl_berakhir', '>=', $start->toDateString()))
-            ->orderBy('n.tgl_mulai')->orderBy('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'm.nama', 'm.skala_wilayah'])
+            ->orderBy('n.tgl_mulai')->orderBy('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.nomor_dokumen as nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'm.nama',
+                DB::raw(NaskahModulB::skala().' as skala_wilayah')])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
                 'type' => $row->jenis,
@@ -142,7 +146,7 @@ class DiktiReportGenerator
                 'unlimited' => (bool) $row->is_tanpa_batas_waktu,
                 'partner' => $row->nama,
                 'scope' => $row->skala_wilayah,
-                'tridharma' => array_values(array_intersect(array_keys(self::SECTIONS), $tridharma->get($row->naskah_id, collect())->pluck('tridharma')->all())),
+                'tridharma' => array_values(array_intersect(array_keys(self::SECTIONS), $tridharma->get((int) $row->naskah_id, collect())->pluck('tridharma')->all())),
             ])
             ->all();
     }
@@ -159,23 +163,27 @@ class DiktiReportGenerator
             return [];
         }
 
-        $children = DB::table('naskah')->whereIn('parent_id', $ids)->whereIn('jenis', BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES)
-            ->whereRaw("LOWER(COALESCE(status_validasi, '')) <> 'ditolak'")->pluck('parent_id', 'naskah_id');
+        // IA turunan (anak/cucu; Modul B: MoU -> PKS -> IA) -> daftar naskah akar yang dimuat.
+        $roots = NaskahModulB::turunan($ids, BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES)
+            ->groupBy(fn ($row) => (int) $row->naskah_id)
+            ->map(fn ($rows) => $rows->pluck('akar_id')->map(fn ($id) => (int) $id)->unique()->all());
 
-        // Bukti di IA tampil di baris IA itu sendiri (bila IA dimuat) dan di baris naskah induknya.
+        // Bukti di IA tampil di baris IA itu sendiri (bila IA dimuat) dan di baris naskah leluhurnya.
         $listed = array_flip($ids);
         $result = [];
         BenefitModel::with('evidenceFiles')
-            ->whereIn('naskah_id', [...$ids, ...array_map('intval', array_keys($children->all()))])
+            ->whereIn('naskah_id', [...$ids, ...$roots->keys()->all()])
             ->orderBy('tanggal_manfaat')
             ->get()
-            ->each(function (BenefitModel $benefit) use (&$result, $children, $listed) {
-                if (isset($listed[$benefit->naskah_id])) {
-                    $result[$benefit->naskah_id][] = $benefit;
+            ->each(function (BenefitModel $benefit) use (&$result, $roots, $listed) {
+                $id = (int) $benefit->naskah_id;
+                if (isset($listed[$id])) {
+                    $result[$id][] = $benefit;
                 }
-                $parent = $children[$benefit->naskah_id] ?? null;
-                if ($parent !== null && isset($listed[(int) $parent])) {
-                    $result[(int) $parent][] = $benefit;
+                foreach ($roots->get($id, []) as $root) {
+                    if ($root !== $id && isset($listed[$root])) {
+                        $result[$root][] = $benefit;
+                    }
                 }
             });
 

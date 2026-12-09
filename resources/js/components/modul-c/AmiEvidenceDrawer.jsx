@@ -92,7 +92,8 @@ function DocumentCard({ document, indicatorLabel }) {
                     <dd className="mt-0.5 font-semibold text-fg">{formatDocumentPeriod(document)}</dd>
                 </div>
                 <div>
-                    <dt className="text-fg-subtle">Status validasi</dt>
+                    {/* ASUMSI (09/12): tabel naskah Modul B tidak punya status validasi, jadi yang tampil status naskah (Aktif/Nonaktif). */}
+                    <dt className="text-fg-subtle">Status naskah</dt>
                     <dd className="mt-0.5 font-semibold text-fg">{validation ?? '-'}</dd>
                 </div>
                 {document.mbkm ? (

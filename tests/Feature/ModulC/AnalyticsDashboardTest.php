@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -16,6 +17,7 @@ use Tests\TestCase;
  */
 class AnalyticsDashboardTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private string $if;
@@ -35,10 +37,10 @@ class AnalyticsDashboardTest extends TestCase
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
         $this->te = $this->prodi('S1-TE', 'S1 Teknik Elektro', $faculty);
 
-        $telkom = $this->mitra('PT Telekomunikasi', 'NASIONAL', 'INDUSTRI', '31', null);
-        $pemda = $this->mitra('Pemda Toba', 'LOKAL', 'PEMERINTAH', '12', null);
-        $osaka = $this->mitra('Osaka University', 'INTERNASIONAL', 'PENDIDIKAN', null, 'Jepang');
-        $tanpa = $this->mitra('Mitra Tanpa Lokasi', 'NASIONAL', null, null, 'Indonesia');
+        $telkom = $this->mitra('PT Telekomunikasi', 'Nasional', 'Industri', '31', null);
+        $pemda = $this->mitra('Pemda Toba', 'Lokal/Wilayah', 'Pemerintah', '12', null);
+        $osaka = $this->mitra('Osaka University', 'Internasional', 'Pendidikan', null, 'Jepang');
+        $tanpa = $this->mitra('Mitra Tanpa Lokasi', 'Nasional', null, null, 'Indonesia');
 
         $this->naskah('MoU', 'MoU Kerja Sama Jaringan', 'NO-001', $telkom, '2024-01-10', null, [$this->if, $this->si]);
         $this->naskah('PKS', 'PKS Magang Jaringan', 'NO-002', $telkom, '2025-03-01', '2026-07-01', [$this->if]);       // akan berakhir
@@ -61,16 +63,16 @@ class AnalyticsDashboardTest extends TestCase
         return $id;
     }
 
-    private function mitra(string $nama, string $skala, ?string $kategori, ?string $provinsi, ?string $negara): int
+    /** $asal & $bidang memakai nilai Modul B (asal_mitra, bidang_mitra). */
+    private function mitra(string $nama, string $asal, ?string $bidang, ?string $provinsi, ?string $negara): int
     {
-        return DB::table('mitra')->insertGetId(['nama' => $nama, 'skala_wilayah' => $skala, 'kategori_mitra' => $kategori,
-            'provinsi_kode' => $provinsi, 'negara' => $negara], 'mitra_id');
+        return $this->mitraUji($nama, $asal, $bidang, ['provinsi_kode' => $provinsi, 'negara' => $negara]);
     }
 
     private function naskah(string $jenis, string $judul, string $nomor, int $mitra, string $mulai, ?string $berakhir, array $prodi): void
     {
-        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => $judul, 'nomor' => $nomor, 'mitra_id' => $mitra,
-            'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir], 'naskah_id');
+        $id = $this->naskahUji(['jenis' => $jenis, 'judul' => $judul, 'nomor_dokumen' => $nomor, 'mitra_id' => $mitra,
+            'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }

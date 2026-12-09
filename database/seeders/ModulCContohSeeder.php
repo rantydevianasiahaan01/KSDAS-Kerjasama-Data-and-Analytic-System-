@@ -15,6 +15,10 @@ use Illuminate\Support\Str;
  * Sengaja tidak dipanggil DatabaseSeeder; jalankan manual:
  *   php artisan db:seed --class=ModulCContohSeeder
  * Aman dijalankan berulang: tiap bagian dilewati bila datanya sudah ada.
+ *
+ * Tabel naskah & mitra mengikuti rancangan Modul B (09/12): naskah contoh berstatus Aktif dengan
+ * nomor, tingkat Unit, path PDF contoh (berkas fiktif), dan pembuat dari tabel pengguna; IA berinduk PKS.
+ * Prodi pelaksana dicatat di dua tempat sampai disatukan (fase 2): naskah_unit (Modul B) dan naskah_prodi (Modul C).
  */
 class ModulCContohSeeder extends Seeder
 {
@@ -47,11 +51,12 @@ class ModulCContohSeeder extends Seeder
 
     public function run(): void
     {
+        // Fakultas, prodi Modul B, pengguna, dan mitra uji Modul B (idempoten).
+        $this->call(ModulBSeeder::class);
         $this->seedProdi();
         $this->seedAcademicYears();
         $this->seedNaskah();
         $this->seedMitraLokasi();
-        $this->seedNaskahProdi();
         $this->seedUsers();
         $this->seedComments();
     }
@@ -89,21 +94,6 @@ class ModulCContohSeeder extends Seeder
         DB::table('mitra')->where('nama', 'Mitra Contoh B')->whereNull('negara')->update(['negara' => 'Jepang']);
     }
 
-    /** Menghubungkan naskah contoh ke prodi (dilewati bila sudah terhubung). */
-    private function seedNaskahProdi(): void
-    {
-        $links = ['Naskah contoh MoU' => ['S1-IF', 'S1-SI'], 'Naskah contoh PKS' => ['S1-IF'], 'Naskah contoh IA (tanpa entri)' => ['D3-TI'], 'Naskah contoh IA Mitra A' => ['S1-IF']];
-        foreach ($links as $judul => $kodes) {
-            $naskahId = DB::table('naskah')->where('judul', $judul)->value('naskah_id');
-            if (! $naskahId || DB::table('naskah_prodi')->where('naskah_id', $naskahId)->exists()) {
-                continue;
-            }
-            foreach ($kodes as $kode) {
-                DB::table('naskah_prodi')->insert(['naskah_id' => $naskahId, 'prodi_id' => DB::table('prodi')->where('kode', $kode)->value('id')]);
-            }
-        }
-    }
-
     private function seedNaskah(): void
     {
         if (DB::table('mitra')->where('nama', 'Mitra Contoh A')->exists()) {
@@ -113,14 +103,17 @@ class ModulCContohSeeder extends Seeder
         }
 
         DB::transaction(function () {
-            $mitraA = $this->mitra('Mitra Contoh A', 'NASIONAL', 'INDUSTRI');
-            $mitraB = $this->mitra('Mitra Contoh B', 'INTERNASIONAL', 'PENDIDIKAN');
+            $mitraA = $this->mitra('Mitra Contoh A', 'Nasional', 'Industri');
+            $mitraB = $this->mitra('Mitra Contoh B', 'Internasional', 'Pendidikan');
 
-            $mou = $this->naskah('MoU', 'Naskah contoh MoU', $mitraA, '2025-01-15');
-            $pks = $this->naskah('PKS', 'Naskah contoh PKS', $mitraA, '2025-03-01', $mou);
-            $this->naskah('IA', 'Naskah contoh IA (tanpa entri)', $mitraB, '2025-06-10');
-            // S5-04: bukti kegiatan ditempatkan di naskah IA (turunan MoU Mitra A).
-            $ia = $this->naskah('IA', 'Naskah contoh IA Mitra A', $mitraA, '2025-04-01', $mou);
+            $mou = $this->naskah('MoU', 'Naskah contoh MoU', $mitraA, '2025-01-15', ['S1-IF', 'S1-SI']);
+            $pks = $this->naskah('PKS', 'Naskah contoh PKS', $mitraA, '2025-03-01', ['S1-IF'], $mou);
+            // Modul B: IA terbit wajib berinduk PKS, PKS berinduk MoU.
+            $mouB = $this->naskah('MoU', 'Naskah contoh MoU Mitra B', $mitraB, '2025-05-02', ['D3-TI']);
+            $pksB = $this->naskah('PKS', 'Naskah contoh PKS Mitra B', $mitraB, '2025-05-20', ['D3-TI'], $mouB);
+            $this->naskah('IA', 'Naskah contoh IA (tanpa entri)', $mitraB, '2025-06-10', ['D3-TI'], $pksB);
+            // S5-04: bukti kegiatan ditempatkan di naskah IA (cucu MoU Mitra A).
+            $ia = $this->naskah('IA', 'Naskah contoh IA Mitra A', $mitraA, '2025-04-01', ['S1-IF'], $pks);
 
             $magang = $this->benefit($ia, 'MAGANG', '2026-03-10', 'Contoh: lima mahasiswa mengikuti magang selama satu semester di Mitra Contoh A.');
             $this->link($magang, 'https://example.com/bukti-magang.pdf');
@@ -162,7 +155,7 @@ class ModulCContohSeeder extends Seeder
 
     private function seedComments(): void
     {
-        $pks = DB::table('naskah')->where('judul', 'Naskah contoh PKS')->value('naskah_id');
+        $pks = DB::table('naskah')->where('judul', 'Naskah contoh PKS')->value('id');
         if (! $pks || CommentModel::where('naskah_id', $pks)->exists()) {
             $this->command->info('Komentar contoh sudah ada atau naskah contoh belum ada, dilewati.');
 
@@ -194,25 +187,40 @@ class ModulCContohSeeder extends Seeder
         $this->command->info('Komentar contoh ditambahkan.');
     }
 
-    private function mitra(string $nama, string $skala, string $kategori): int
+    /** $asal & $bidang memakai nilai Modul B (mis. 'Nasional', 'Industri'). */
+    private function mitra(string $nama, string $asal, string $bidang): int
     {
-        return DB::table('mitra')->insertGetId([
-            'nama' => $nama,
-            'nama_normalisasi' => mb_strtolower($nama),
-            'skala_wilayah' => $skala,
-            'kategori_mitra' => $kategori,
-        ], 'mitra_id');
+        return DB::table('mitra')->insertGetId(['nama' => $nama, 'asal_mitra' => $asal, 'bidang_mitra' => $bidang]);
     }
 
-    private function naskah(string $jenis, string $judul, int $mitraId, string $mulai, ?int $parentId = null): int
+    /**
+     * Naskah terbit (Aktif) tingkat Unit; prodi pelaksana dicatat di naskah_unit dan naskah_prodi.
+     * Harus dipanggil di dalam transaksi: pemeriksaan naskah_unit Modul B berjalan saat commit.
+     *
+     * @param  list<string>  $prodiKodes  kode prodi yang sama di modul_b_prodi dan prodi (mis. S1-IF)
+     */
+    private function naskah(string $jenis, string $judul, int $mitraId, string $mulai, array $prodiKodes, ?int $indukId = null): int
     {
-        return DB::table('naskah')->insertGetId([
+        $id = DB::table('naskah')->insertGetId([
             'jenis' => $jenis,
-            'judul' => $judul,
+            'induk_id' => $indukId,
             'mitra_id' => $mitraId,
+            'nomor_dokumen' => 'CONTOH/'.strtoupper($jenis).'/'.str_pad((string) (DB::table('naskah')->count() + 1), 3, '0', STR_PAD_LEFT),
+            'judul' => $judul,
             'tgl_mulai' => $mulai,
-            'parent_id' => $parentId,
-        ], 'naskah_id');
+            'tingkat' => 'Unit',
+            'berkas_pdf_path' => 'contoh/naskah-contoh.pdf',
+            'status' => 'Aktif',
+            'dibuat_oleh' => DB::table('pengguna')->orderBy('id')->value('id'),
+        ]);
+
+        foreach ($prodiKodes as $kode) {
+            $unit = DB::table('modul_b_prodi')->where('kode', $kode)->first(['id', 'fakultas_id']);
+            DB::table('naskah_unit')->insert(['naskah_id' => $id, 'fakultas_id' => $unit->fakultas_id, 'prodi_id' => $unit->id]);
+            DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => DB::table('prodi')->where('kode', $kode)->value('id')]);
+        }
+
+        return $id;
     }
 
     private function benefit(int $naskahId, string $type, string $date, string $description): BenefitModel

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -18,13 +19,12 @@ use Tests\TestCase;
  */
 class NaskahCommentTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private int $naskah;
 
     private int $naskahLain;
-
-    private int $naskahMoa;
 
     private string $dosen;
 
@@ -36,10 +36,10 @@ class NaskahCommentTest extends TestCase
     {
         parent::setUp();
 
-        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
-        $this->naskah = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
-        $this->naskahLain = DB::table('naskah')->insertGetId(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
-        $this->naskahMoa = DB::table('naskah')->insertGetId(['jenis' => 'MoA', 'judul' => 'MoA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-03-01'], 'naskah_id');
+        $mitra = $this->mitraUji('Mitra Uji');
+        $this->naskah = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01']);
+        // Modul B: IA terbit berinduk PKS.
+        $this->naskahLain = $this->naskahUji(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01', 'induk_id' => $this->naskah]);
 
         $this->dosen = $this->user('dosen@uji.test', 'dosen');
         $this->kaprodi = $this->user('kaprodi@uji.test', 'kaprodi');
@@ -225,11 +225,11 @@ class NaskahCommentTest extends TestCase
 
     public function test_komentar_hanya_untuk_naskah_mou_pks_ia(): void
     {
-        $this->as($this->dosen, naskahId: $this->naskahMoa)->call('kirim', 'Isi')
-            ->assertReturned($this->failsWith('Komentar ketidaksesuaian hanya untuk naskah MoU, PKS, dan IA.'));
+        // Jenis lain (mis. MoA) tidak bisa tersimpan: tabel naskah Modul B hanya menerima MoU/PKS/IA.
+        $this->assertJenisNaskahDitolak('MoA');
         $this->assertSame(0, CommentModel::count());
 
-        $mou = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => 'MoU uji', 'tgl_mulai' => '2025-04-01'], 'naskah_id');
+        $mou = $this->naskahUji(['jenis' => 'MoU', 'judul' => 'MoU uji', 'tgl_mulai' => '2025-04-01']);
         foreach ([$mou, $this->naskah, $this->naskahLain] as $naskahId) {
             $this->as($this->dosen, naskahId: $naskahId)->call('kirim', 'Isi')->assertReturned(fn ($result) => $result['ok'] === true);
         }
@@ -476,9 +476,10 @@ class NaskahCommentTest extends TestCase
         // Pilihan naskah hanya MoU/PKS/IA.
         $this->assertSame(['IA uji', 'PKS uji'], array_column($dosen['documents'], 'title'));
 
-        $moa = $props($this->as($this->dosen, naskahId: $this->naskahMoa));
-        $this->assertFalse($moa['documentCommentable']);
-        $this->assertFalse($moa['canComment']);
+        // Naskah yang tidak ada tidak bisa dikomentari (MoA tidak mungkin ada di tabel naskah Modul B).
+        $unknown = $props($this->as($this->dosen, naskahId: 999999));
+        $this->assertFalse($unknown['documentCommentable']);
+        $this->assertFalse($unknown['canComment']);
         $this->assertSame('dosen@uji.test', $dosen['viewer']['email']);
         $this->assertEqualsCanonicalizing(['dosen@uji.test', 'kaprodi@uji.test'], array_column($dosen['commenters'], 'email'));
 

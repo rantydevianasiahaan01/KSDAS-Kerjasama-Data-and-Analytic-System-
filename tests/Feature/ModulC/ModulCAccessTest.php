@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use ReflectionClass;
 use ReflectionMethod;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
  */
 class ModulCAccessTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private int $ia;
@@ -33,8 +35,8 @@ class ModulCAccessTest extends TestCase
         parent::setUp();
         Storage::fake(BenefitEvidenceService::DISK);
 
-        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji', 'skala_wilayah' => 'NASIONAL'], 'mitra_id');
-        $this->ia = DB::table('naskah')->insertGetId(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-09-01'], 'naskah_id');
+        $mitra = $this->mitraUji('Mitra Uji', 'Nasional');
+        $this->ia = $this->naskahUji(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-09-01']);
         $this->year = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
     }
 

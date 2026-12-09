@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -15,6 +16,7 @@ use Tests\TestCase;
  */
 class AnalysisPageTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private string $if;
@@ -31,7 +33,7 @@ class AnalysisPageTest extends TestCase
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
         DB::table('prodi')->insert(['id' => (string) Str::uuid(), 'faculty_id' => $faculty, 'name' => 'Prodi Nonaktif', 'is_active' => false]);
 
-        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
+        $mitra = $this->mitraUji('Mitra Uji');
         $this->naskah('MoU', 'MoU bersama', $mitra, [$this->if, $this->si]);
         $this->naskah('PKS', 'PKS khusus SI', $mitra, [$this->si]);
     }
@@ -46,7 +48,7 @@ class AnalysisPageTest extends TestCase
 
     private function naskah(string $jenis, string $judul, int $mitra, array $prodi): void
     {
-        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
+        $id = $this->naskahUji(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01']);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }

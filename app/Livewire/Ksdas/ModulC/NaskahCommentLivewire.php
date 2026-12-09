@@ -352,11 +352,11 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     private function documents(): array
     {
         return DB::table('naskah as n')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->whereIn('n.jenis', NaskahCommentService::COMMENTABLE_TYPES)
             ->orderByDesc('n.tgl_mulai')
-            ->orderByDesc('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
+            ->orderByDesc('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
             ->map(fn ($row) => ['id' => (int) $row->naskah_id, 'type' => $row->jenis, 'title' => $row->judul, 'partner' => $row->nama ?? '-'])
             ->all();
     }

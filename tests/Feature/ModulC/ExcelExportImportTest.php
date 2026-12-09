@@ -15,6 +15,7 @@ use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
  */
 class ExcelExportImportTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private const HEADER = ['Kode Prodi', 'Tahun Akademik', 'Kerja Sama Internasional', 'Kerja Sama Nasional', 'Kerja Sama Lokal',
@@ -44,8 +46,8 @@ class ExcelExportImportTest extends TestCase
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
         $this->tahun = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31']);
 
-        $nasional = DB::table('mitra')->insertGetId(['nama' => 'Mitra Nasional', 'skala_wilayah' => 'NASIONAL'], 'mitra_id');
-        $intl = DB::table('mitra')->insertGetId(['nama' => '=HYPERLINK("http://contoh.test","klik")', 'skala_wilayah' => 'INTERNASIONAL'], 'mitra_id');
+        $nasional = $this->mitraUji('Mitra Nasional', 'Nasional');
+        $intl = $this->mitraUji('=HYPERLINK("http://contoh.test","klik")', 'Internasional');
         $this->naskah('MoU', 'MoU bersama', $nasional, '2024-01-10', null, [$this->if, $this->si]);
         $this->naskah('PKS', 'PKS informatika', $nasional, '2025-03-01', '2027-03-01', [$this->if]);
         $this->naskah('IA', 'IA sistem informasi', $intl, '2025-05-01', '2025-12-31', [$this->si]);
@@ -61,7 +63,7 @@ class ExcelExportImportTest extends TestCase
 
     private function naskah(string $jenis, string $judul, int $mitra, string $mulai, ?string $berakhir, array $prodi): void
     {
-        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir], 'naskah_id');
+        $id = $this->naskahUji(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }

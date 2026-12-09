@@ -47,12 +47,15 @@ class NaskahAnalyticsService
             ->get(['np.naskah_id', 'p.id', 'p.name'])
             ->groupBy('naskah_id');
 
+        // Tabel naskah/mitra milik Modul B (kunci id); kolom dipetakan lewat NaskahModulB. Draft tidak dihitung.
         return DB::table('naskah as n')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
+            ->whereRaw(NaskahModulB::terbit())
             ->orderBy('n.tgl_mulai')
-            ->orderBy('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'm.mitra_id', 'm.nama', 'm.skala_wilayah',
-                'm.kategori_mitra', 'm.provinsi_kode', 'm.negara'])
+            ->orderBy('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.nomor_dokumen as nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'm.id as mitra_id', 'm.nama',
+                DB::raw(NaskahModulB::skala().' as skala_wilayah'), DB::raw(NaskahModulB::kategori().' as kategori_mitra'),
+                'm.provinsi_kode', 'm.negara'])
             ->map(function ($row) use ($programs) {
                 $linked = $programs->get($row->naskah_id, collect());
 

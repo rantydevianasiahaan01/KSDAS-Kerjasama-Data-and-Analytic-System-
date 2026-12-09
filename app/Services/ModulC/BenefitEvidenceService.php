@@ -49,10 +49,10 @@ class BenefitEvidenceService
     public function documents(): array
     {
         return DB::table('naskah as n')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->orderByDesc('n.tgl_mulai')
-            ->orderByDesc('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
+            ->orderByDesc('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
                 'type' => $row->jenis,
@@ -82,7 +82,7 @@ class BenefitEvidenceService
 
     public function documentType(int $naskahId): ?string
     {
-        return $this->types[$naskahId] ??= DB::table('naskah')->where('naskah_id', $naskahId)->value('jenis');
+        return $this->types[$naskahId] ??= DB::table('naskah')->where('id', $naskahId)->value('jenis');
     }
 
     public function canHaveEvidence(?string $documentType): bool

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -18,6 +19,7 @@ use Tests\TestCase;
  */
 class AmiAnalysisTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private string $if;
@@ -45,8 +47,8 @@ class AmiAnalysisTest extends TestCase
         $this->y2425 = $this->year('2024/2025', '2024-08-01', '2025-07-31');
         $this->y2526 = $this->year('2025/2026', '2025-08-01', '2026-07-31', current: true);
 
-        $a = DB::table('mitra')->insertGetId(['nama' => 'PT A', 'nama_normalisasi' => 'pt a', 'skala_wilayah' => 'NASIONAL'], 'mitra_id');
-        $b = DB::table('mitra')->insertGetId(['nama' => 'Univ B', 'nama_normalisasi' => 'univ b', 'skala_wilayah' => 'INTERNASIONAL'], 'mitra_id');
+        $a = $this->mitraUji('PT A', 'Nasional');
+        $b = $this->mitraUji('Univ B', 'Internasional');
         $mouA = $this->naskah('MoU', 'MoU PT A', $a, '2024-09-01', '2027-09-01', [$this->if]);
         $this->naskah('PKS', 'PKS PT A', $a, '2025-09-01', '2026-09-01', [$this->if], $mouA);
         $this->naskah('MoU', 'MoU Univ B', $b, '2025-09-01', '2028-09-01', [$this->si]);
@@ -83,8 +85,8 @@ class AmiAnalysisTest extends TestCase
 
     private function naskah(string $jenis, string $judul, int $mitra, string $mulai, string $berakhir, array $prodi, ?int $parent = null): int
     {
-        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai,
-            'tgl_berakhir' => $berakhir, 'parent_id' => $parent], 'naskah_id');
+        $id = $this->naskahUji(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai,
+            'tgl_berakhir' => $berakhir, 'induk_id' => $parent]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }
@@ -175,12 +177,13 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame(['ok' => false, 'message' => 'Indikator tidak dikenal.'], $this->invoke($page, 'bukti', 'IND-9', 'INSTITUSI', $this->y2526));
     }
 
-    /** S5-04: bukti kegiatan di naskah IA ikut tampil di drawer, termasuk untuk MoU induknya. */
+    /** S5-04: bukti kegiatan di naskah IA ikut tampil di drawer, termasuk untuk MoU leluhurnya (Modul B: MoU -> PKS -> IA). */
     public function test_drawer_bukti_memuat_bukti_kegiatan_dari_ia_turunan(): void
     {
-        $mouB = (int) DB::table('naskah')->where('judul', 'MoU Univ B')->value('naskah_id');
-        $mitraB = (int) DB::table('naskah')->where('naskah_id', $mouB)->value('mitra_id');
-        $ia = $this->naskah('IA', 'IA Riset Univ B', $mitraB, '2025-10-01', '2026-10-01', [$this->si], $mouB);
+        $mouB = (int) DB::table('naskah')->where('judul', 'MoU Univ B')->value('id');
+        $mitraB = (int) DB::table('naskah')->where('id', $mouB)->value('mitra_id');
+        $pksB = $this->naskah('PKS', 'PKS Riset Univ B', $mitraB, '2025-09-15', '2026-10-01', [$this->si], $mouB);
+        $ia = $this->naskah('IA', 'IA Riset Univ B', $mitraB, '2025-10-01', '2026-10-01', [$this->si], $pksB);
         BenefitModel::create(['naskah_id' => $ia, 'benefit_type' => 'RISET', 'description' => 'Riset bersama', 'tanggal_manfaat' => '2026-01-15'])
             ->evidenceFiles()->create(['file_name' => 'Tautan', 'file_url' => 'https://example.com/riset.pdf', 'jenis_bukti' => 'BUKTI_PENDUKUNG', 'is_tautan' => true]);
 
@@ -218,10 +221,10 @@ class AmiAnalysisTest extends TestCase
 
     public function test_carryover_baru_terbawa_dan_kedaluwarsa(): void
     {
-        $a = (int) DB::table('mitra')->where('nama', 'PT A')->value('mitra_id');
+        $a = (int) DB::table('mitra')->where('nama', 'PT A')->value('id');
         $this->naskah('PKS', 'PKS Selesai 2025', $a, '2024-10-01', '2025-06-30', [$this->if]);
-        $this->naskah('PKS', 'PKS Ditolak', $a, '2025-09-01', '2026-09-01', [$this->if]);
-        DB::table('naskah')->where('judul', 'PKS Ditolak')->update(['status_validasi' => 'ditolak']);
+        $this->naskah('PKS', 'PKS Draft', $a, '2025-09-01', '2026-09-01', [$this->if]);
+        DB::table('naskah')->where('judul', 'PKS Draft')->update(['status' => 'Draft']);   // belum terbit, tidak dihitung
 
         $carryover = $this->invoke($this->page(), 'muatCarryover', $this->if, $this->y2526)['carryover'];
 

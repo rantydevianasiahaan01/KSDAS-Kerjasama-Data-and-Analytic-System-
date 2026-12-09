@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,7 @@ use Tests\TestCase;
  */
 class BerandaDrillDownTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private const RAW_OK = ['kerjasama_internasional' => 3, 'kerjasama_nasional' => 7, 'kerjasama_lokal' => 2, 'mitra_mbkm' => 4, 'total_mitra' => 20,
@@ -59,7 +61,7 @@ class BerandaDrillDownTest extends TestCase
             'dosenTanpa' => $this->user('dosen'),
         ];
 
-        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
+        $mitra = $this->mitraUji('Mitra Uji');
         $this->naskah('MoU IF', $mitra, [$this->if]);
         $this->naskah('PKS SI', $mitra, [$this->si]);
         $this->naskah('IA MR', $mitra, [$this->mr]);
@@ -99,7 +101,7 @@ class BerandaDrillDownTest extends TestCase
 
     private function naskah(string $judul, int $mitra, array $prodi): void
     {
-        $id = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
+        $id = $this->naskahUji(['jenis' => 'MoU', 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01']);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }
