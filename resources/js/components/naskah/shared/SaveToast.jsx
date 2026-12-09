@@ -29,7 +29,7 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
         // Figma 2001:4244: "7 MoU berhasil diimpor"
         imported: {
             title: `${flash.ids?.length ?? 0} ${code} berhasil diimpor`,
-            text: `Dari ${flash.file}: ${flash.valid} valid, ${flash.anomaly} Belum lengkap. Semua masuk sebagai Draft sampai PDF diunggah.`,
+            text: `Dari ${flash.file}: ${flash.valid} valid, ${flash.anomaly} Belum lengkap. Semua masuk sebagai Draft sampai PDF diunggah.${flash.skipped ? ` ${flash.skipped} baris dilewati karena sudah ada.` : ''}`,
             actions: ['Lihat riwayat impor'], // Rollback dihapus atas permintaan tim (9 Des 2026)
             tone: 'success',
         },

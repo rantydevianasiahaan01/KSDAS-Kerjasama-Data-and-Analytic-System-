@@ -104,14 +104,16 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         const info = downloadInfo(item);
         if (type === 'ia') return iaActionsFor(item, info);
         const actions = [
-            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: 'eye', onSelect: () => setViewing(item) },
-            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: 'orgChart', onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
+            // Ikon Figma KSDAS 594:38429 / 594:38706 (9 Des 2026): mata 17px, pohon relasi 16px, unduh 15px.
+            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', onSelect: () => setViewing(item) },
+            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', iconSize: 16, onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
         ];
         if (role.download !== 'none') {
             actions.push({
                 key: 'download',
                 label: 'Unduh Berkas', // Figma KSDAS 150:13976 (dulu "Unduh PDF")
-                icon: 'n:download',
+                icon: 'm:downloadBar',
+                iconSize: 15,
                 dividerBefore: true,
                 disabled: !info.allowed,
                 disabledHint: info.hint,

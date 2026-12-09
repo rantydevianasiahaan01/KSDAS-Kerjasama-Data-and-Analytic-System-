@@ -541,7 +541,17 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             return;
         }
 
-        const rows = confirm === 'all' ? sampleRows : validRows;
+        // Data mock: impor selalu memakai baris contoh yang sama. Baris yang sudah ada di daftar
+        // (nomor, judul, dan nama mitra sama) dilewati agar impor ulang tidak menggandakan naskah.
+        const picked = confirm === 'all' ? sampleRows : validRows;
+        const alreadyIn = (row) => allItems.some((item) => (item.documentNumber ?? '') === (row.documentNumber ?? '') && (item.title ?? '') === (row.title ?? '') && item.partner?.name === row.partner?.name);
+        const rows = picked.filter((row) => !alreadyIn(row));
+        const skipped = picked.length - rows.length;
+        if (!rows.length) {
+            toast.show(`Semua ${picked.length} baris di ${file.name} sudah ada di Daftar ${meta.code}. Tidak ada data baru yang diimpor.`);
+            setConfirm(null);
+            return;
+        }
         const taken = [...allItems];
         const ids = rows.map((row) => {
             const preferred = `Doc-${row.row}`;
@@ -574,7 +584,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             });
             return id;
         });
-        setFlash({ kind: 'imported', ids, file: file.name, valid: rows.filter((row) => !isAnomaly(row)).length, anomaly: rows.filter(isAnomaly).length });
+        setFlash({ kind: 'imported', ids, file: file.name, valid: rows.filter((row) => !isAnomaly(row)).length, anomaly: rows.filter(isAnomaly).length, skipped });
         window.location.assign(listHref);
     };
 

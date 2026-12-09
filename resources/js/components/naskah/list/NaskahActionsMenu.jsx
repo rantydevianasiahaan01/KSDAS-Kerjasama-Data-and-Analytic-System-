@@ -67,15 +67,18 @@ const SIZES = {
         descriptionTone: 'text-(--modul-b-menu-desc)',
         tone: { disabled: 'text-(--modul-b-menu-disabled)', danger: 'text-(--modul-b-menu-danger)', normal: 'text-fg' },
     },
+    // Menu User MoU/PKS 230px (Figma KSDAS 594:38429 dalam cakupan, 594:38706 luar cakupan; 9 Des 2026).
     md: {
-        panel: 'w-[250px] rounded-control-sm border-border-soft p-[5px] shadow-(--modul-b-shadow-menu)',
-        divider: <div role="separator" className="mx-2.5 my-[5px] h-px bg-divider" />,
+        panel: 'w-[230px] rounded-[8px] border-(--modul-b-menu-md-border) p-[5px] shadow-(--modul-b-shadow-menu)',
+        divider: <div role="separator" className="my-[5px] h-px bg-(--modul-b-menu-md-divider)" />,
         section: 'px-2.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.3px] text-fg-subtle uppercase',
-        item: 'gap-2.5 rounded-[6px] px-2.5 py-[7px]',
+        item: 'gap-2 rounded-[6px] px-2.5 py-[7px]',
+        hover: 'enabled:hover:bg-(--modul-b-menu-md-hover) focus-visible:bg-(--modul-b-menu-md-hover)',
+        iconSize: 17,
         label: 'text-[12.5px] leading-[15px]',
         description: 'mt-0.5 text-[10.5px] leading-[13px]',
-        descriptionTone: 'text-fg-subtle',
-        tone: { disabled: 'text-(--modul-b-disabled-fg)', danger: 'text-danger-text', normal: 'text-menu-fg' },
+        descriptionTone: 'text-(--modul-b-menu-md-desc)',
+        tone: { disabled: 'text-(--modul-b-disabled-fg)', danger: 'text-danger-text', normal: 'text-(--modul-b-header-name)' },
     },
     lg: {
         panel: 'w-[300px] rounded-[12px] border-(--modul-b-menu-border) py-1.5 shadow-(--modul-b-shadow-menu-lg)',
