@@ -13,23 +13,21 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
 import BackLink from '../shared/BackLink';
 
 /**
- * Menu ⋮ daftar Admin, sama untuk MoU, PKS, dan IA (Figma KSDAS 403:1530 "MoU Admin Aksi Draf",
- * 403:1721 "MoU aksi akan berakhir", 403:2026 "MoU aksi Nonaktif"; revisi tim 8 Des 2026):
- * - Draft: Lanjutkan draft, Hapus.
- * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Lihat detail.
- * - Nonaktif: Lihat detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
- * Adendum membuka form adendum (Figma 594:44554). Perpanjang membuka modal API bila `useApi` aktif; di data mock memberi toast.
- * IA punya menu sendiri (Figma KSDAS 594:34232 Draft, 594:34413 Aktif, 594:34585 Akan berakhir, 594:34797 Nonaktif; 9 Des 2026):
+ * Menu ⋮ daftar Admin, sama untuk MoU, PKS, dan IA (Figma KSDAS terbaru, 9 Des 2026):
+ * MoU 594:24927 Draf, 594:25511 Aktif, 594:25227 Akan berakhir, 594:25773 Nonaktif;
+ * PKS 594:29828, 594:30107, 594:30382, 594:30635; IA 594:34232, 594:34413, 594:34585, 594:34797.
  * - Draft: Lanjutkan Draft, Hapus.
- * - Aktif / Akan berakhir: Adendum, Edit, Lihat Detail.
- * - Nonaktif: Lihat Detail, Perpanjang.
- * Di semua status, di bawahnya ada bagian "Manfaat nyata & bukti asesor". Edit dan fitur bagian itu belum dibuat, jadi memberi toast.
+ * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Edit, Lihat Detail.
+ * - Nonaktif: Lihat Detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
+ * IA menambah bagian "Manfaat nyata & bukti asesor" di semua status.
+ * Adendum membuka form adendum (Figma 594:44554). Perpanjang membuka modal API bila `useApi` aktif; di data mock memberi toast.
+ * Edit dan fitur bagian Manfaat nyata belum dibuat, jadi memberi toast.
  */
 function actionsFor(status, handlers, type) {
-    if (type !== 'ia') return baseActionsFor(status, handlers);
+    if (type !== 'ia') return adminActionsFor(status, handlers);
     const notYet = (label) => () => handlers.onNotYet(label);
     return [
-        ...iaActionsFor(status, handlers),
+        ...adminActionsFor(status, handlers),
         { key: 'activity', label: 'Catat kegiatan / kunjungan', icon: 'm:calendar', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: notYet('Catat kegiatan / kunjungan') },
         { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, onSelect: notYet('Catat manfaat nyata') },
         { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: notYet('Unggah bukti dukung') },
@@ -37,7 +35,7 @@ function actionsFor(status, handlers, type) {
     ];
 }
 
-function iaActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum, onRenew }) {
+function adminActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum, onRenew }) {
     if (status === 'draft') {
         return [
             { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
@@ -51,23 +49,6 @@ function iaActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, o
     return [
         { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
         { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: () => onNotYet('Edit') },
-        { ...detail, dividerBefore: true },
-    ];
-}
-
-function baseActionsFor(status, { onDetail, onDelete, onAddendum, onRenew, onContinueDraft }) {
-    if (status === 'draft') {
-        return [
-            { key: 'draft', label: 'Lanjutkan draft', icon: 'edit', onSelect: onContinueDraft },
-            { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', dividerBefore: true, onSelect: onDelete },
-        ];
-    }
-    const detail = { key: 'detail', label: 'Lihat detail', icon: 'eye', onSelect: onDetail };
-    if (status === 'nonaktif') {
-        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onRenew }];
-    }
-    return [
-        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
         { ...detail, dividerBefore: true },
     ];
 }

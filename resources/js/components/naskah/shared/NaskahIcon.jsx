@@ -106,6 +106,12 @@ const paths18 = {
             <path d="M11.3333 6.66667L8 10L4.66667 6.66667M8 10V2" />
         </g>
     ),
+    /** Figma KSDAS 594:38444 unduh User MoU/PKS (kotak 15, vektor di 2.5/1.875), diskalakan ke grid 18. */
+    downloadBar: (
+        <g transform="scale(1.2) translate(2.5 1.875)" strokeWidth={1.25} strokeLinecap="butt" strokeLinejoin="miter">
+            <path d="M5 0V7.5M8.125 4.375L5 7.5L1.875 4.375M0 10H10" />
+        </g>
+    ),
     /** Figma KSDAS 594:42631 "icon/gift" (viewBox 16), diskalakan ke grid 18. */
     gift: (
         <g transform="scale(1.125)" strokeWidth={1.33333}>

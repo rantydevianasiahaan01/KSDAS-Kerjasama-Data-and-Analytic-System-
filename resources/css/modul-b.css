@@ -83,6 +83,12 @@
     --modul-b-menu-sm-danger: #c0392b;
     --modul-b-shadow-menu-sm: 0 12px 14px rgb(17 42 92 / 0.16);
 
+    /* Menu aksi User MoU/PKS 230px (Figma KSDAS 594:38429 dalam cakupan, 594:38706 luar cakupan) */
+    --modul-b-menu-md-border: #e3e2dc;
+    --modul-b-menu-md-hover: #eef1f8;
+    --modul-b-menu-md-desc: #9aa0a6;
+    --modul-b-menu-md-divider: #eeeeee;
+
     /* Menu aksi User IA 270px (Figma KSDAS 594:42603 dalam cakupan, 594:42795 luar cakupan) */
     --modul-b-shadow-menu-user: 0 10px 26px rgb(18 43 84 / 0.16);
 
