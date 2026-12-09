@@ -1,4 +1,4 @@
-import { MaskIcon } from '../icons/Icon';
+import MaskIcon from './MaskIcon';
 import { isMissing, sectionLabel, splitBukti, splitWaktu, tingkatColumn, TINGKAT_COLUMNS } from '../../lib/modul-c/dikti';
 import AssetIcon from './AssetIcon';
 import alertWarningSmallIcon from './icons/alert-warning-small.svg';

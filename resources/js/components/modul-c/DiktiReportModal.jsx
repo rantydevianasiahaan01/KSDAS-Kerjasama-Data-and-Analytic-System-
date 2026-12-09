@@ -1,4 +1,4 @@
-import { MaskIcon } from '../icons/Icon';
+import MaskIcon from './MaskIcon';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import SelectField from '../ui/SelectField';

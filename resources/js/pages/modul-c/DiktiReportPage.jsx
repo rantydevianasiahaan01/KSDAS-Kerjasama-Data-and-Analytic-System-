@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useWire } from '../../bridge/wire';
-import { MaskIcon } from '../../components/icons/Icon';
+import MaskIcon from '../../components/modul-c/MaskIcon';
 import AppLayout from '../../components/layout/AppLayout';
 import AssetIcon from '../../components/modul-c/AssetIcon';
 import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';

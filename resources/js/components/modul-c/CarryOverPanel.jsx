@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MaskIcon } from '../icons/Icon';
+import MaskIcon from './MaskIcon';
 import { documentCode } from '../../lib/modul-c/benefits';
 import {
     ALL_STATUS,

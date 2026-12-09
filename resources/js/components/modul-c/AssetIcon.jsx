@@ -1,6 +1,6 @@
 /**
  * Ikon SVG dari Figma KSDAS, dipakai apa adanya (mis. ProdiFilterBar, AnalyticSummaryCharts). Warnanya tetap seperti
- * di file SVG; untuk ikon satu warna yang harus ikut mode gelap, pakai MaskIcon (components/icons/Icon.jsx).
+ * di file SVG; untuk ikon satu warna yang harus ikut mode gelap, pakai MaskIcon (components/modul-c/MaskIcon.jsx).
  *
  * Props:
  * - icon: { src, box, width, height, left, top }

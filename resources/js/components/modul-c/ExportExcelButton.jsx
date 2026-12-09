@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { MaskIcon } from '../icons/Icon';
+import MaskIcon from './MaskIcon';
 import Button from '../ui/Button';
 import downloadIcon from './icons/download.svg';
 import exportIcon from './icons/export.svg';
