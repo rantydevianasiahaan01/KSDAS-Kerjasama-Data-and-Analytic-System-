@@ -37,7 +37,7 @@ return new class extends Migration
             -- 2. naskah
             CREATE TABLE naskah (
                 id BIGSERIAL PRIMARY KEY,
-                kode_dokumen VARCHAR(12) GENERATED ALWAYS AS ('DOC-' || lpad(id::text, 2, '0')) STORED NOT NULL UNIQUE,
+                kode_dokumen VARCHAR(16) GENERATED ALWAYS AS ('DOC-' || lpad(id::text, GREATEST(2, length(id::text)), '0')) STORED NOT NULL UNIQUE,
                 jenis VARCHAR(3) NOT NULL,
                 induk_id BIGINT NULL REFERENCES naskah(id) ON DELETE RESTRICT,
                 perpanjangan_dari_id BIGINT NULL REFERENCES naskah(id) ON DELETE RESTRICT,
