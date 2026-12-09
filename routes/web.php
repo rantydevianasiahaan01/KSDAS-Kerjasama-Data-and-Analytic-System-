@@ -37,6 +37,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     // Referensi design tokens untuk pengembangan UI.
     Route::get('/dev/tokens', [PreviewController::class, 'tokens'])->name('preview.tokens');
 
+    require __DIR__.'/modul-b.php'; // Modul B: naskah MoU, PKS, IA (Admin & User).
+
     Route::group(['middleware' => 'check.auth'], function () {
         Route::patch('/module-a/notifications/{notificationId}/read', [ModuleANotificationController::class, 'markRead'])
             ->name('module-a.notifications.read');

@@ -1,0 +1,437 @@
+<?php
+
+namespace App\Services\ModulB;
+
+use App\Models\ModulB\Adendum;
+use App\Models\ModulB\Naskah;
+use App\Models\ModulB\NaskahTridharma;
+use App\Models\ModulB\NaskahUnit;
+use App\Models\ModulB\VNaskah;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+
+class NaskahService
+{
+    /**
+     * Deteksi potensi duplikat berdasarkan:
+     * 1) (jenis, lower(nomor_dokumen))
+     * 2) (jenis, mitra_id, lower(judul), tgl_mulai)
+     */
+    public function cekDuplikat(array $criteria, ?int $excludeId = null): Collection
+    {
+        $jenis = $criteria['jenis'] ?? null;
+        $mitraId = $criteria['mitra_id'] ?? null;
+        $nomorDokumen = isset($criteria['nomor_dokumen']) ? trim((string) $criteria['nomor_dokumen']) : '';
+        $judul = isset($criteria['judul']) ? trim((string) $criteria['judul']) : '';
+        $tglMulai = $criteria['tgl_mulai'] ?? null;
+
+        if (! $jenis) {
+            return collect();
+        }
+
+        $hasNomor = $nomorDokumen !== '';
+        $hasKombinasiJudul = $mitraId !== null && $judul !== '' && ! empty($tglMulai);
+
+        if (! $hasNomor && ! $hasKombinasiJudul) {
+            return collect();
+        }
+
+        $query = Naskah::query()
+            ->with('mitra:id,nama')
+            ->where('jenis', $jenis)
+            ->when($excludeId !== null, fn ($q) => $q->where('id', '!=', $excludeId))
+            ->where(function ($sub) use ($hasNomor, $nomorDokumen, $hasKombinasiJudul, $mitraId, $judul, $tglMulai): void {
+                if ($hasNomor) {
+                    $sub->whereRaw('lower(nomor_dokumen) = lower(?)', [$nomorDokumen]);
+                }
+
+                if ($hasKombinasiJudul) {
+                    $method = $hasNomor ? 'orWhere' : 'where';
+                    $sub->{$method}(function ($combo) use ($mitraId, $judul, $tglMulai): void {
+                        $combo->where('mitra_id', $mitraId)
+                            ->whereRaw('lower(judul) = lower(?)', [$judul])
+                            ->whereDate('tgl_mulai', $tglMulai);
+                    });
+                }
+            });
+
+        return $query->orderBy('id')->get()->map(function (Naskah $row) use ($hasNomor, $nomorDokumen, $hasKombinasiJudul, $mitraId, $judul, $tglMulai): array {
+            $alasan = [];
+            if ($hasNomor && $row->nomor_dokumen !== null && mb_strtolower($row->nomor_dokumen) === mb_strtolower($nomorDokumen)) {
+                $alasan[] = 'Nomor dokumen sama pada jenis naskah yang sama';
+            }
+            if (
+                $hasKombinasiJudul
+                && (int) $row->mitra_id === (int) $mitraId
+                && $row->judul !== null
+                && mb_strtolower($row->judul) === mb_strtolower($judul)
+                && $row->tgl_mulai?->format('Y-m-d') === (string) $tglMulai
+            ) {
+                $alasan[] = 'Kombinasi jenis, mitra, judul, dan tanggal mulai sama';
+            }
+
+            return [
+                'id' => (int) $row->id,
+                'kode_dokumen' => $row->kode_dokumen,
+                'jenis' => $row->jenis,
+                'mitra_id' => $row->mitra_id ? (int) $row->mitra_id : null,
+                'mitra_nama' => $row->mitra?->nama,
+                'nomor_dokumen' => $row->nomor_dokumen,
+                'judul' => $row->judul,
+                'tgl_mulai' => $row->tgl_mulai?->format('Y-m-d'),
+                'status' => $row->status,
+                'alasan_cocok' => $alasan,
+            ];
+        });
+    }
+
+    /**
+     * Hitung label_draf otomatis bila status = Draft.
+     */
+    public function hitungLabelDraf(array $attrs, array $units): ?string
+    {
+        $status = $attrs['status'] ?? 'Draft';
+        if ($status !== 'Draft') {
+            return null;
+        }
+
+        $metadataLengkap = ! empty($attrs['mitra_id'])
+            && ! empty($attrs['nomor_dokumen'])
+            && ! empty($attrs['judul'])
+            && ! empty($attrs['tgl_mulai'])
+            && ! empty($attrs['tingkat']);
+
+        if (($attrs['jenis'] ?? null) === 'IA' && empty($attrs['induk_id'])) {
+            $metadataLengkap = false;
+        }
+
+        if (($attrs['tingkat'] ?? null) === 'Unit' && count($units) < 1) {
+            $metadataLengkap = false;
+        }
+
+        if (! $metadataLengkap) {
+            return 'Belum lengkap';
+        }
+
+        if (empty($attrs['berkas_pdf_path'])) {
+            return 'Perlu PDF';
+        }
+
+        return null;
+    }
+
+    public function create(
+        array $data,
+        int $penggunaId,
+        ?UploadedFile $pdfFile = null,
+        ?UploadedFile $lampiranFile = null
+    ): Naskah {
+        $pdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : ($data['berkas_pdf_path'] ?? null);
+        $lampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : ($data['berkas_lampiran_path'] ?? null);
+
+        $units = $this->normalizeUnits($data['units'] ?? []);
+        $tridharma = $this->normalizeTridharma($data['tridharma'] ?? []);
+
+        $status = $data['status'] ?? 'Draft';
+        $payload = [
+            'jenis' => $data['jenis'],
+            'induk_id' => $data['induk_id'] ?? null,
+            'perpanjangan_dari_id' => $data['perpanjangan_dari_id'] ?? null,
+            'mitra_id' => $data['mitra_id'] ?? null,
+            'nomor_dokumen' => isset($data['nomor_dokumen']) ? trim((string) $data['nomor_dokumen']) : null,
+            'judul' => isset($data['judul']) ? trim((string) $data['judul']) : null,
+            'tgl_mulai' => $data['tgl_mulai'] ?? null,
+            'tgl_berakhir' => $data['tgl_berakhir'] ?? null,
+            'tingkat' => $data['tingkat'] ?? null,
+            'is_magang' => (bool) ($data['is_magang'] ?? false),
+            'penandatangan_itdel' => $data['penandatangan_itdel'] ?? null,
+            'penandatangan_mitra' => $data['penandatangan_mitra'] ?? null,
+            'berkas_pdf_path' => $pdfPath,
+            'berkas_lampiran_path' => $lampiranPath,
+            'status' => $status,
+            'alasan_tetap_simpan' => $data['alasan_tetap_simpan'] ?? null,
+            'dibuat_oleh' => $penggunaId,
+        ];
+
+        $payload['label_draf'] = $status === 'Draft'
+            ? ($data['label_draf'] ?? $this->hitungLabelDraf($payload, $units))
+            : null;
+
+        try {
+            return DB::transaction(function () use ($payload, $units, $tridharma): Naskah {
+                $naskah = Naskah::create($payload);
+                $this->syncUnits($naskah->id, $units);
+                $this->syncTridharma($naskah->id, $tridharma);
+
+                return $naskah->refresh();
+            });
+        } catch (\Throwable $e) {
+            if ($pdfFile && $pdfPath) {
+                Storage::disk('local')->delete($pdfPath);
+            }
+            if ($lampiranFile && $lampiranPath) {
+                Storage::disk('local')->delete($lampiranPath);
+            }
+            throw $e;
+        }
+    }
+
+    public function update(
+        Naskah $naskah,
+        array $data,
+        ?UploadedFile $pdfFile = null,
+        ?UploadedFile $lampiranFile = null
+    ): Naskah {
+        $statusTerkini = VNaskah::find($naskah->id)?->status_terkini ?? $naskah->status;
+
+        if ($statusTerkini === 'Nonaktif') {
+            throw new UnprocessableEntityHttpException(
+                'Naskah berstatus Nonaktif tidak dapat diubah. Gunakan fitur Perpanjang.'
+            );
+        }
+
+        if ($statusTerkini === 'Aktif') {
+            $mencobaGantiPdf = $pdfFile !== null
+                || (
+                    array_key_exists('berkas_pdf_path', $data)
+                    && $data['berkas_pdf_path'] !== $naskah->berkas_pdf_path
+                );
+
+            if ($mencobaGantiPdf) {
+                throw new UnprocessableEntityHttpException(
+                    'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.'
+                );
+            }
+
+            if (isset($data['status']) && $data['status'] !== 'Aktif') {
+                throw new UnprocessableEntityHttpException(
+                    'Status naskah Aktif tidak dapat diubah kembali menjadi ' . $data['status'] . ' lewat Edit.'
+                );
+            }
+        }
+
+        $newPdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : null;
+        $newLampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : null;
+        $oldPdfPath = $naskah->berkas_pdf_path;
+        $oldLampiranPath = $naskah->berkas_lampiran_path;
+
+        $hasUnitsInput = array_key_exists('units', $data);
+        $hasTridharmaInput = array_key_exists('tridharma', $data);
+        $units = $hasUnitsInput
+            ? $this->normalizeUnits($data['units'] ?? [])
+            : $naskah->units()->get(['fakultas_id', 'prodi_id'])->map(fn ($u) => [
+                'fakultas_id' => (int) $u->fakultas_id,
+                'prodi_id' => $u->prodi_id !== null ? (int) $u->prodi_id : null,
+            ])->all();
+
+        // Jika tingkat diubah menjadi Institusi dan units tidak dikirim, bersihkan units
+        $targetTingkat = array_key_exists('tingkat', $data) ? $data['tingkat'] : $naskah->tingkat;
+        if ($targetTingkat === 'Institusi' && ! $hasUnitsInput) {
+            $units = [];
+            $hasUnitsInput = true;
+        }
+
+        $updatableFields = [
+            'induk_id',
+            'perpanjangan_dari_id',
+            'mitra_id',
+            'nomor_dokumen',
+            'judul',
+            'tgl_mulai',
+            'tgl_berakhir',
+            'tingkat',
+            'is_magang',
+            'penandatangan_itdel',
+            'penandatangan_mitra',
+            'berkas_pdf_path',
+            'berkas_lampiran_path',
+            'status',
+            'label_draf',
+            'alasan_tetap_simpan',
+        ];
+
+        $updates = [];
+        foreach ($updatableFields as $field) {
+            if (array_key_exists($field, $data)) {
+                $updates[$field] = $data[$field];
+            }
+        }
+
+        if ($newPdfPath !== null) {
+            $updates['berkas_pdf_path'] = $newPdfPath;
+        }
+        if ($newLampiranPath !== null) {
+            $updates['berkas_lampiran_path'] = $newLampiranPath;
+        }
+
+        // Gabungkan state akhir untuk menghitung label_draf otomatis
+        $merged = array_merge($naskah->only([
+            'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul',
+            'tgl_mulai', 'tingkat', 'berkas_pdf_path', 'status',
+        ]), $updates);
+
+        if (($merged['status'] ?? 'Draft') !== 'Draft') {
+            $updates['label_draf'] = null;
+        } elseif (! array_key_exists('label_draf', $data)) {
+            $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
+        }
+
+        try {
+            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data): Naskah {
+                $naskah->fill($updates);
+                $naskah->save();
+
+                if ($hasUnitsInput) {
+                    $this->syncUnits($naskah->id, $units);
+                }
+
+                if ($hasTridharmaInput) {
+                    $this->syncTridharma($naskah->id, $this->normalizeTridharma($data['tridharma'] ?? []));
+                }
+
+                return $naskah->refresh();
+            });
+        } catch (\Throwable $e) {
+            if ($newPdfPath !== null) {
+                Storage::disk('local')->delete($newPdfPath);
+            }
+            if ($newLampiranPath !== null) {
+                Storage::disk('local')->delete($newLampiranPath);
+            }
+            throw $e;
+        }
+
+        if ($newPdfPath !== null && $oldPdfPath && $oldPdfPath !== $newPdfPath) {
+            Storage::disk('local')->delete($oldPdfPath);
+        }
+        if ($newLampiranPath !== null && $oldLampiranPath && $oldLampiranPath !== $newLampiranPath) {
+            Storage::disk('local')->delete($oldLampiranPath);
+        }
+
+        return $updated;
+    }
+
+    public function perpanjang(
+        Naskah $sumber,
+        array $data,
+        int $penggunaId,
+        ?UploadedFile $pdfFile = null,
+        ?UploadedFile $lampiranFile = null
+    ): Naskah {
+        $sumber->loadMissing(['units', 'tridharma']);
+
+        $defaultUnits = $sumber->units->map(fn (NaskahUnit $u) => [
+            'fakultas_id' => (int) $u->fakultas_id,
+            'prodi_id' => $u->prodi_id !== null ? (int) $u->prodi_id : null,
+        ])->all();
+
+        $defaultTridharma = $sumber->tridharma->pluck('tridharma')->all();
+
+        $payload = array_merge([
+            'jenis' => $sumber->jenis,
+            'induk_id' => $sumber->induk_id,
+            'mitra_id' => $sumber->mitra_id,
+            'judul' => $sumber->judul,
+            'tingkat' => $sumber->tingkat,
+            'is_magang' => $sumber->is_magang,
+            'penandatangan_itdel' => $sumber->penandatangan_itdel,
+            'penandatangan_mitra' => $sumber->penandatangan_mitra,
+            'units' => $defaultUnits,
+            'tridharma' => $defaultTridharma,
+            'status' => 'Draft',
+        ], $data, [
+            'jenis' => $sumber->jenis,
+            'perpanjangan_dari_id' => $sumber->id,
+        ]);
+
+        return $this->create($payload, $penggunaId, $pdfFile, $lampiranFile);
+    }
+
+    public function createAdendum(
+        Naskah $naskah,
+        array $data,
+        int $penggunaId,
+        UploadedFile $pdfFile
+    ): Adendum {
+        $pdfPath = $this->storeFile($pdfFile, 'modul-b/adendum/pdf');
+
+        try {
+            return Adendum::create([
+                'naskah_id' => $naskah->id,
+                'nomor' => isset($data['nomor']) ? trim((string) $data['nomor']) : null,
+                'tanggal' => $data['tanggal'],
+                'keterangan' => $data['keterangan'] ?? null,
+                'berkas_pdf_path' => $pdfPath,
+                'dibuat_oleh' => $penggunaId,
+            ])->refresh();
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($pdfPath);
+            throw $e;
+        }
+    }
+
+    protected function storeFile(UploadedFile $file, string $directory): string
+    {
+        return $file->store($directory, 'local');
+    }
+
+    protected function normalizeUnits(array $units): array
+    {
+        $normalized = [];
+        $seen = [];
+
+        foreach ($units as $unit) {
+            if (! is_array($unit) || ! isset($unit['fakultas_id'])) {
+                continue;
+            }
+            $fakultasId = (int) $unit['fakultas_id'];
+            $prodiId = isset($unit['prodi_id']) && $unit['prodi_id'] !== '' ? (int) $unit['prodi_id'] : null;
+            $key = $fakultasId . ':' . ($prodiId ?? 'null');
+            if (! isset($seen[$key])) {
+                $seen[$key] = true;
+                $normalized[] = [
+                    'fakultas_id' => $fakultasId,
+                    'prodi_id' => $prodiId,
+                ];
+            }
+        }
+
+        return $normalized;
+    }
+
+    protected function normalizeTridharma(array $items): array
+    {
+        return array_values(array_unique(array_filter(
+            $items,
+            fn ($item) => is_string($item) && in_array($item, Naskah::TRIDHARMA_OPTIONS, true)
+        )));
+    }
+
+    protected function syncUnits(int $naskahId, array $units): void
+    {
+        NaskahUnit::where('naskah_id', $naskahId)->delete();
+
+        foreach ($units as $unit) {
+            NaskahUnit::create([
+                'naskah_id' => $naskahId,
+                'fakultas_id' => $unit['fakultas_id'],
+                'prodi_id' => $unit['prodi_id'],
+            ]);
+        }
+    }
+
+    protected function syncTridharma(int $naskahId, array $tridharma): void
+    {
+        NaskahTridharma::where('naskah_id', $naskahId)->delete();
+
+        foreach ($tridharma as $item) {
+            NaskahTridharma::create([
+                'naskah_id' => $naskahId,
+                'tridharma' => $item,
+            ]);
+        }
+    }
+}
