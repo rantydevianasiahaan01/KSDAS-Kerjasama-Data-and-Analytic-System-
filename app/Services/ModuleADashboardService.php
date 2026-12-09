@@ -382,18 +382,28 @@ class ModuleADashboardService
             return [];
         }
 
+        // comment_id: dipakai lonceng untuk notifikasi komentar ketidaksesuaian Modul C (US-5.4).
+        $columns = ['id', 'title', 'message', 'type', 'is_read', 'created_at'];
+        if (Schema::hasColumn('notifications', 'comment_id')) {
+            $columns[] = 'comment_id';
+        }
+
         return DB::table('notifications')
             ->where('user_id', $userId)
             ->orderByDesc('created_at')
             ->limit(20)
-            ->get(['id', 'title', 'message', 'type', 'is_read', 'created_at'])
+            ->get($columns)
             ->map(fn ($item) => [
                 'id' => $item->id,
+                'type' => $item->type,
+                'commentId' => $item->comment_id ?? null,
                 'actor' => ['id' => $userId, 'name' => 'Sistem'],
                 'action' => match ($item->type) {
                     'agreement_expiring', 'REMINDER_H30' => 'memberi pengingat untuk',
                     'NEW_COMMENT' => 'mengomentari',
                     'REPLY_COMMENT' => 'menanggapi komentar pada',
+                    // Modul C (US-5.4). ASUMSI teks: belum ada di desain.
+                    'KOMENTAR_BARU', 'KOMENTAR_DIBACA', 'KOMENTAR_DITINDAKLANJUTI' => 'memberi tahu:',
                     default => $item->type,
                 },
                 'target' => $item->title,
