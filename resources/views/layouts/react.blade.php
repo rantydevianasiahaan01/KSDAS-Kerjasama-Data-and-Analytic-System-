@@ -25,10 +25,13 @@
 
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
+    @livewireStyles
 </head>
 
 <body>
     @yield('content')
+
+    @livewireScripts
 </body>
 
 </html>
