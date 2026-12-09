@@ -356,4 +356,41 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             ->assertStatus(200)
             ->assertJsonPath('meta.per_page', 100);
     }
+
+    public function test_kode_dokumen_tidak_terpotong_untuk_id_tiga_digit_bug_017(): void
+    {
+        $mitra = Mitra::firstOrFail();
+
+        // Buat naskah dengan ID 11 (DOC-11) terlebih dahulu
+        \Illuminate\Support\Facades\DB::statement("SELECT setval('naskah_id_seq', 11, false)");
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'MoU ID 11',
+            'status' => 'Draft',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.id', 11)
+            ->assertJsonPath('data.kode_dokumen', 'DOC-11');
+
+        // Lompat sequence ke ID 110 -> dulu lpad('110', 2, '0') memotong jadi 'DOC-11' (409 conflict!)
+        \Illuminate\Support\Facades\DB::statement("SELECT setval('naskah_id_seq', 110, false)");
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'MoU ID 110',
+            'status' => 'Draft',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.id', 110)
+            ->assertJsonPath('data.kode_dokumen', 'DOC-110');
+
+        // Pastikan ID 111 juga menghasilkan DOC-111 tanpa konflik
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'MoU ID 111',
+            'status' => 'Draft',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.id', 111)
+            ->assertJsonPath('data.kode_dokumen', 'DOC-111');
+    }
 }
