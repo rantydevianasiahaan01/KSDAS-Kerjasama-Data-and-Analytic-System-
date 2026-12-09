@@ -114,14 +114,14 @@ class NaskahCommentService
 
     public function documentExists(int $naskahId): bool
     {
-        return DB::table('naskah')->where('naskah_id', $naskahId)->exists();
+        return DB::table('naskah')->where('id', $naskahId)->exists();
     }
 
     /** Naskah ada dan berjenis MoU/PKS/IA. */
     public function documentCommentable(int $naskahId): bool
     {
         return DB::table('naskah')
-            ->where('naskah_id', $naskahId)
+            ->where('id', $naskahId)
             ->whereIn('jenis', self::COMMENTABLE_TYPES)
             ->exists();
     }
@@ -384,7 +384,7 @@ class NaskahCommentService
     /** Contoh: PKS "Kerja sama magang". */
     private function document(?int $naskahId): string
     {
-        $row = DB::table('naskah')->where('naskah_id', $naskahId)->first(['jenis', 'judul']);
+        $row = DB::table('naskah')->where('id', $naskahId)->first(['jenis', 'judul']);
 
         return $row ? $row->jenis.' "'.$row->judul.'"' : 'naskah';
     }

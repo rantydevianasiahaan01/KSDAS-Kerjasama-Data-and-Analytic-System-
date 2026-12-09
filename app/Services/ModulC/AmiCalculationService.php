@@ -13,14 +13,14 @@ use Illuminate\Support\Str;
  *   - Naskah TS = naskah yang masa berlakunya beririsan dengan tahun akademik:
  *     tgl_mulai <= akhir TS dan (tanpa batas / tgl_berakhir kosong / tgl_berakhir >= awal TS).
  *     Naskah multi-tahun otomatis ikut dihitung di setiap TS (carry-over / retensi).
- *   - Naskah berstatus "ditolak" tidak dihitung; "menunggu" & "valid" dihitung.
+ *   - Hanya naskah terbit (status Modul B Aktif/Nonaktif); Draft tidak dihitung (NaskahModulB::terbit).
  *   - Dihitung per prodi (lewat naskah_prodi) dan untuk INSTITUSI (semua naskah, unik).
  *
  * Indikator (angka mentah yang sama dengan impor Excel S4-04):
- *   IND-1..3  jumlah naskah TS dengan mitra INTERNASIONAL / NASIONAL / LOKAL
- *   IND-4     mitra unik (nama_normalisasi) ber-naskah MBKM / seluruh mitra unik
+ *   IND-1..3  jumlah naskah TS dengan mitra INTERNASIONAL / NASIONAL / LOKAL (mitra.asal_mitra Modul B)
+ *   IND-4     mitra unik (nama dinormalisasi) ber-naskah MBKM / seluruh mitra unik
  *   IND-5     (jumlah naskah TS - jumlah naskah TS-1) / jumlah naskah TS-1; TS-1 = periode setahun sebelumnya
- *   IND-6     COUNT DISTINCT MoU TS yang punya turunan PKS/IA (parent_id) / COUNT DISTINCT MoU TS
+ *   IND-6     COUNT DISTINCT MoU TS yang punya turunan PKS/IA (naskah.induk_id) / COUNT DISTINCT MoU TS
  *
  * Hasil ditulis ke ami_results (sumber KALKULASI) + ami_result_documents (naskah yang dihitung),
  * dan carry-over ke document_year_carryovers. Menjalankan ulang aman: hasil lama ditimpa.
@@ -114,11 +114,12 @@ class AmiCalculationService
         $prodi = DB::table('naskah_prodi')->get(['naskah_id', 'prodi_id'])->groupBy('naskah_id');
 
         return DB::table('naskah as n')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
-            ->whereRaw("LOWER(COALESCE(n.status_validasi, '')) <> 'ditolak'")
-            ->orderBy('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'n.is_pembelajaran_luar_kampus',
-                'n.parent_id', 'm.mitra_id', 'm.nama', 'm.nama_normalisasi', 'm.skala_wilayah'])
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
+            ->whereRaw(NaskahModulB::terbit())
+            ->orderBy('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'n.is_pembelajaran_luar_kampus',
+                'n.induk_id as parent_id', 'm.id as mitra_id', 'm.nama', DB::raw(NaskahModulB::namaNormal().' as nama_normalisasi'),
+                DB::raw(NaskahModulB::skala().' as skala_wilayah')])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
                 'type' => $row->jenis,

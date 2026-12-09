@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -41,13 +42,12 @@ class ModulBPksPageWithComments extends ReactPageLivewire
  */
 class NaskahCommentSectionTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private int $pks;
 
     private int $mou;
-
-    private int $moa;
 
     private string $dosen;
 
@@ -59,10 +59,9 @@ class NaskahCommentSectionTest extends TestCase
     {
         parent::setUp();
 
-        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
-        $this->pks = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
-        $this->mou = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => 'MoU uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
-        $this->moa = DB::table('naskah')->insertGetId(['jenis' => 'MoA', 'judul' => 'MoA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-03-01'], 'naskah_id');
+        $mitra = $this->mitraUji('Mitra Uji');
+        $this->pks = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01']);
+        $this->mou = $this->naskahUji(['jenis' => 'MoU', 'judul' => 'MoU uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01']);
 
         $this->dosen = $this->user('dosen@uji.test', 'dosen');
         $this->kaprodi = $this->user('kaprodi@uji.test', 'kaprodi');
@@ -189,7 +188,7 @@ class NaskahCommentSectionTest extends TestCase
             ->assertReturned(fn ($result) => $result['errors']['content'] === 'Komentar maksimal '.NaskahCommentService::MAX_LENGTH.' karakter.');
         $page->call('komentarKirim', $this->pks, 'Isi', 'Bukan pilihan', 'Bukan pilihan')
             ->assertReturned(fn ($result) => isset($result['errors']['jenis'], $result['errors']['bagian']));
-        $page->call('komentarKirim', $this->moa, 'Isi')->assertReturned($fails('Komentar ketidaksesuaian hanya untuk naskah MoU, PKS, dan IA.'));
+        $this->assertJenisNaskahDitolak('MoA');   // jenis selain MoU/PKS/IA ditolak tabel naskah Modul B
         $page->call('komentarKirim', 999999, 'Isi')->assertReturned($fails('Naskah tidak ditemukan.'));
         $page->call('komentarKirim', 'bukan-angka', 'Isi')->assertReturned($fails('Naskah tidak ditemukan.'));
         $page->call('komentarUbah', 'bukan-uuid', 'Isi')->assertReturned($fails('Komentar tidak ditemukan.'));

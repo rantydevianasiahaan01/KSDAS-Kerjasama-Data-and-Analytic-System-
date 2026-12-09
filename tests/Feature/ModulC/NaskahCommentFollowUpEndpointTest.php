@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -42,6 +43,7 @@ class FakeCheckAuthMiddleware
  */
 class NaskahCommentFollowUpEndpointTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private string $dosen;
@@ -59,7 +61,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
         FakeCheckAuthMiddleware::$auth = null;
         $this->app->instance(CheckAuthMiddleware::class, new FakeCheckAuthMiddleware);
 
-        $naskah = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'tgl_mulai' => '2025-01-01'], 'naskah_id');
+        $naskah = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS uji', 'tgl_mulai' => '2025-01-01']);
         $this->dosen = $this->user('dosen@uji.test', 'dosen');
         $this->adminUser = $this->user('admin@uji.test', 'admin');
         $this->adminKedua = $this->user('admin2@uji.test', 'admin');

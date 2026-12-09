@@ -259,9 +259,19 @@ export function partnerScopeLabel(scope) {
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
 }
 
-/** Status validasi naskah (enum BE: menunggu/valid/ditolak) → teks singkat; nilai lain ditampilkan apa adanya. */
+/**
+ * Status naskah → teks singkat; nilai lain ditampilkan apa adanya.
+ * Sejak 09/12 BE mengirim status naskah Modul B (Draft/Aktif/Nonaktif); enum lama menunggu/valid/ditolak tetap dikenali (data mock).
+ */
 export function validationLabel(status) {
-    const labels = { menunggu: 'Menunggu validasi', valid: 'Tervalidasi', ditolak: 'Ditolak' };
+    const labels = {
+        draft: 'Draft',
+        aktif: 'Aktif',
+        nonaktif: 'Nonaktif',
+        menunggu: 'Menunggu validasi',
+        valid: 'Tervalidasi',
+        ditolak: 'Ditolak',
+    };
     if (!status) return null;
 
     return labels[String(status).toLowerCase()] ?? status;

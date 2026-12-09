@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,7 @@ use Tests\TestCase;
  */
 class BenefitEvidenceTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private int $ia;
@@ -31,9 +33,9 @@ class BenefitEvidenceTest extends TestCase
         parent::setUp();
         Storage::fake(BenefitEvidenceService::DISK);
 
-        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji', 'skala_wilayah' => 'NASIONAL'], 'mitra_id');
-        $this->mou = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => 'MoU uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
-        $this->ia = DB::table('naskah')->insertGetId(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
+        $mitra = $this->mitraUji('Mitra Uji', 'Nasional');
+        $this->mou = $this->naskahUji(['jenis' => 'MoU', 'judul' => 'MoU uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01']);
+        $this->ia = $this->naskahUji(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01']);
     }
 
     private function admin()
@@ -153,7 +155,7 @@ class BenefitEvidenceTest extends TestCase
                 && $result['errors'] === ['documentId' => 'Bukti kegiatan hanya dapat ditempatkan pada naskah IA.']);
 
         // S5-04: PKS juga tidak lagi menerima bukti kegiatan (sebelumnya boleh).
-        $pks = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => DB::table('mitra')->value('mitra_id'), 'tgl_mulai' => '2025-03-01'], 'naskah_id');
+        $pks = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => DB::table('mitra')->value('id'), 'tgl_mulai' => '2025-03-01']);
         $this->admin()->call('simpan', $this->input(['documentId' => $pks]))
             ->assertReturned(fn ($result) => $result['errors'] === ['documentId' => 'Bukti kegiatan hanya dapat ditempatkan pada naskah IA.']);
 

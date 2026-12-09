@@ -264,24 +264,24 @@ trait WithNaskahComments
         ));
 
         return DB::table('naskah as n')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->whereIn('n.jenis', $types !== [] ? $types : NaskahCommentService::COMMENTABLE_TYPES)
             ->orderByDesc('n.tgl_mulai')
-            ->orderByDesc('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
+            ->orderByDesc('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
             ->map(fn ($row) => ['id' => (int) $row->naskah_id, 'type' => $row->jenis, 'title' => $row->judul, 'partner' => $row->nama ?? '-'])
             ->all();
     }
 
     /**
-     * Tabel komentar & naskah versi Modul C (BE Dimas) sudah ada. Diperiksa per kolom karena modul lain
-     * bisa membuat tabel bernama sama dengan struktur berbeda (comments Modul A, naskah Modul B).
+     * Tabel komentar versi Modul C (BE Dimas) dan tabel naskah Modul B sudah ada. Diperiksa per kolom
+     * karena modul lain bisa membuat tabel bernama sama dengan struktur berbeda (comments Modul A).
      */
     private function naskahCommentsReady(): bool
     {
         try {
             return Schema::hasColumns('comments', ['naskah_id', 'status', 'jenis_ketidaksesuaian'])
-                && Schema::hasColumns('naskah', ['naskah_id', 'jenis', 'judul'])
+                && Schema::hasColumns('naskah', ['id', 'jenis', 'judul'])
                 && Schema::hasTable('mitra');
         } catch (Throwable) {
             return false;

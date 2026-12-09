@@ -89,7 +89,7 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
         $validator = Validator::make(
             [...$input, 'report' => $this->laporanPdf],
             [
-                'documentId' => ['required', 'integer', Rule::exists('naskah', 'naskah_id')],
+                'documentId' => ['required', 'integer', Rule::exists('naskah', 'id')],
                 ...$this->rules(),
             ],
             $this->messages(),

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 /**
@@ -17,14 +18,18 @@ use Tests\TestCase;
  * TS = 2025/2026 (2025-08-01 s.d. 2026-07-31), TS-1 = 2024/2025.
  *   #1 MoU  PT A (nasional)        2023-01-01 s.d. 2027-01-01  IF, SI   aktif TS & TS-1, carry-over
  *   #2 PKS  PT A, turunan #1       2025-09-01 s.d. 2026-09-01  IF
- *   #3 PKS  PT A (dobel), turunan #1, MBKM  2025-10-01, tanpa tgl berakhir  IF
+ *   #3 PKS  PT A, turunan #1, MBKM  2025-10-01, tanpa tgl berakhir  IF
  *   #4 MoU  Univ B (internasional) 2025-09-01, tanpa batas     SI
- *   #5 IA   Univ B, turunan #4, DITOLAK                         SI   tidak dihitung
+ *   #5 IA   Univ B, DRAFT (belum terbit)                        SI   tidak dihitung
  *   #6 MoU  CV C (lokal)           2022-01-01 s.d. 2025-06-30  IF   hanya TS-1
  *   #7 PKS  CV C                   2024-09-01 s.d. 2025-03-01  IF   hanya TS-1
+ *
+ * Tabel naskah/mitra Modul B (09/12): status_validasi "ditolak" diganti Draft; mitra dobel "PT. A" dihapus
+ * karena Modul B menolak nama mitra kembar (indeks unik lower(btrim(nama))). IA Draft boleh tanpa induk.
  */
 class AmiCalculationTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private string $if;
@@ -48,16 +53,15 @@ class AmiCalculationTest extends TestCase
         DB::table('academic_years')->insert(['name' => '2024/2025', 'start_date' => '2024-08-01', 'end_date' => '2025-07-31']);
         $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
 
-        $a = $this->mitra('PT A', 'pt a', 'NASIONAL');
-        $a2 = $this->mitra('PT. A', 'pt a', 'NASIONAL');
-        $b = $this->mitra('Univ B', 'univ b', 'INTERNASIONAL');
-        $c = $this->mitra('CV C', 'cv c', 'LOKAL');
+        $a = $this->mitraUji('PT A', 'Nasional');
+        $b = $this->mitraUji('Univ B', 'Internasional');
+        $c = $this->mitraUji('CV C', 'Lokal/Wilayah');
 
         $this->n[1] = $this->naskah('MoU', $a, '2023-01-01', '2027-01-01', [$this->if, $this->si]);
         $this->n[2] = $this->naskah('PKS', $a, '2025-09-01', '2026-09-01', [$this->if], parent: $this->n[1]);
-        $this->n[3] = $this->naskah('PKS', $a2, '2025-10-01', null, [$this->if], parent: $this->n[1], mbkm: true);
+        $this->n[3] = $this->naskah('PKS', $a, '2025-10-01', null, [$this->if], parent: $this->n[1], mbkm: true);
         $this->n[4] = $this->naskah('MoU', $b, '2025-09-01', null, [$this->si], unlimited: true);
-        $this->n[5] = $this->naskah('IA', $b, '2025-11-01', '2026-11-01', [$this->si], parent: $this->n[4], status: 'ditolak');
+        $this->n[5] = $this->naskah('IA', $b, '2025-11-01', '2026-11-01', [$this->si], status: 'Draft');
         $this->n[6] = $this->naskah('MoU', $c, '2022-01-01', '2025-06-30', [$this->if]);
         $this->n[7] = $this->naskah('PKS', $c, '2024-09-01', '2025-03-01', [$this->if]);
     }
@@ -70,15 +74,10 @@ class AmiCalculationTest extends TestCase
         return $id;
     }
 
-    private function mitra(string $nama, string $normal, string $skala): int
+    private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'Aktif'): int
     {
-        return DB::table('mitra')->insertGetId(['nama' => $nama, 'nama_normalisasi' => $normal, 'skala_wilayah' => $skala], 'mitra_id');
-    }
-
-    private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'menunggu'): int
-    {
-        $id = DB::table('naskah')->insertGetId(['jenis' => $jenis, 'judul' => "{$jenis} uji", 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir,
-            'parent_id' => $parent, 'is_pembelajaran_luar_kampus' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status_validasi' => $status], 'naskah_id');
+        $id = $this->naskahUji(['jenis' => $jenis, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir,
+            'induk_id' => $parent, 'is_pembelajaran_luar_kampus' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }
@@ -114,7 +113,7 @@ class AmiCalculationTest extends TestCase
         $this->assertSame(['id' => $this->ts, 'name' => '2025/2026'], $result['academicYear']);
         $this->assertSame(['INSTITUSI', 'S1-IF', 'S1-SI'], array_column($result['entities'], 'kode'));
 
-        // Institusi: naskah TS = #1 #2 #3 #4 (#5 ditolak, #6 #7 sudah berakhir). Mitra PT A dobel dihitung sekali.
+        // Institusi: naskah TS = #1 #2 #3 #4 (#5 Draft, #6 #7 sudah berakhir). Mitra PT A (3 naskah) dihitung sekali.
         $this->assertSame([
             'kerjasama_internasional' => 1, 'kerjasama_nasional' => 3, 'kerjasama_lokal' => 0,
             'total_mitra' => 2, 'mitra_mbkm' => 1, 'kerjasama_ts' => 4, 'kerjasama_ts_lalu' => 3,
@@ -168,7 +167,7 @@ class AmiCalculationTest extends TestCase
         $this->assertSame([$this->n[1], $this->n[4]], $documents(null, 'IND-6'));
         $this->assertSame([$this->n[3]], $documents(null, 'IND-4'));
         $this->assertSame([$this->n[1], $this->n[2], $this->n[3]], $documents($this->if, 'IND-5'));
-        $this->assertNotContains($this->n[5], $documents(null, 'IND-5'));   // ditolak
+        $this->assertNotContains($this->n[5], $documents(null, 'IND-5'));   // Draft
     }
 
     public function test_carry_over_dan_retensi_otomatis(): void
@@ -185,7 +184,7 @@ class AmiCalculationTest extends TestCase
         $this->assertSame(3, $result['carryovers']);   // 2 otomatis + 1 manual
 
         // #1 berakhir sebelum TS: carry-over otomatis hilang saat dihitung ulang; yang manual tetap.
-        DB::table('naskah')->where('naskah_id', $this->n[1])->update(['tgl_berakhir' => '2025-07-01']);
+        DB::table('naskah')->where('id', $this->n[1])->update(['tgl_berakhir' => '2025-07-01']);
         $again = $this->calculate();
         $this->assertSame([], $auto());
         $this->assertSame(1, $again['carryovers']);

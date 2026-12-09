@@ -150,12 +150,13 @@ class AmiAnalysisService
             ->orderBy('p.name')->get(['np.naskah_id', 'p.name'])->groupBy('naskah_id');
 
         $documents = DB::table('ami_result_documents as d')
-            ->join('naskah as n', 'n.naskah_id', '=', 'd.naskah_id')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->join('naskah as n', 'n.id', '=', 'd.naskah_id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->where('d.result_id', $result->id)
-            ->orderBy('n.tgl_mulai')->orderBy('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'n.status_validasi',
-                'n.is_pembelajaran_luar_kampus', 'n.parent_id', 'm.nama', 'm.skala_wilayah'])
+            ->orderBy('n.tgl_mulai')->orderBy('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.nomor_dokumen as nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu',
+                'n.status as status_validasi', 'n.is_pembelajaran_luar_kampus', 'n.induk_id as parent_id', 'm.nama',
+                DB::raw(NaskahModulB::skala().' as skala_wilayah')])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
                 'type' => $row->jenis,
@@ -177,7 +178,7 @@ class AmiAnalysisService
 
     /**
      * Tab "Naskah Carry-over" (US-3.1): status tiap naskah entitas pada satu TS.
-     * Aturan sama dengan AmiCalculationService (naskah "ditolak" tidak dihitung):
+     * Aturan sama dengan AmiCalculationService (naskah Draft tidak dihitung):
      *   BARU         aktif di TS dan dimulai di dalam TS
      *   TERBAWA      aktif di TS tetapi dimulai sebelum TS (carry-over otomatis)
      *   KEDALUWARSA  aktif di TS-1 tetapi sudah berakhir sebelum TS dimulai
@@ -205,14 +206,14 @@ class AmiAnalysisService
             ->whereNotNull('source_year_id')->pluck('source_year_id', 'naskah_id');
 
         $documents = DB::table('naskah as n')
-            ->leftJoin('mitra as m', 'm.mitra_id', '=', 'n.mitra_id')
+            ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->when($entity !== self::INSTITUSI, fn ($query) => $query->whereExists(fn ($exists) => $exists->from('naskah_prodi as np')
-                ->whereColumn('np.naskah_id', 'n.naskah_id')->where('np.prodi_id', $entity)))
-            ->whereRaw("LOWER(COALESCE(n.status_validasi, '')) <> 'ditolak'")
+                ->whereColumn('np.naskah_id', 'n.id')->where('np.prodi_id', $entity)))
+            ->whereRaw(NaskahModulB::terbit())
             ->where('n.tgl_mulai', '<=', $year->end_date)
             ->where(fn ($query) => $query->where('n.is_tanpa_batas_waktu', true)->orWhereNull('n.tgl_berakhir')->orWhere('n.tgl_berakhir', '>=', $prevStart))
-            ->orderBy('n.tgl_mulai')->orderBy('n.naskah_id')
-            ->get(['n.naskah_id', 'n.jenis', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'm.nama'])
+            ->orderBy('n.tgl_mulai')->orderBy('n.id')
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'm.nama'])
             ->map(function ($row) use ($start, $prevStart, $yearOf, $years, $sources) {
                 $begin = substr((string) $row->tgl_mulai, 0, 10);
                 $end = $row->tgl_berakhir !== null ? substr((string) $row->tgl_berakhir, 0, 10) : null;
@@ -267,16 +268,12 @@ class AmiAnalysisService
             return $documents;
         }
 
-        $children = DB::table('naskah')
-            ->whereIn('parent_id', $ids)
-            ->whereIn('jenis', BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES)
-            ->whereRaw("LOWER(COALESCE(status_validasi, '')) <> 'ditolak'")
-            ->get(['naskah_id', 'parent_id', 'judul', 'jenis'])
-            ->keyBy('naskah_id');
+        // Semua IA turunan (anak/cucu): di Modul B hierarkinya MoU -> PKS -> IA.
+        $children = NaskahModulB::turunan($ids, BenefitEvidenceService::EVIDENCE_DOCUMENT_TYPES);
 
         $benefits = app(BenefitEvidenceService::class);
         $entries = BenefitModel::with('evidenceFiles')
-            ->whereIn('naskah_id', [...$ids, ...$children->keys()->map(fn ($id) => (int) $id)->all()])
+            ->whereIn('naskah_id', [...$ids, ...$children->pluck('naskah_id')->map(fn ($id) => (int) $id)->unique()->all()])
             ->orderByDesc('tanggal_manfaat')
             ->get()
             ->groupBy('naskah_id');
@@ -285,7 +282,7 @@ class AmiAnalysisService
             // naskahId/naskahType/naskahTitle = naskah tempat bukti dicatat (naskah itu sendiri atau IA turunannya).
             $activities = $entries->get($document['id'], collect())
                 ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahId' => $document['id'], 'naskahType' => $document['type'], 'naskahTitle' => $document['title']]);
-            foreach ($children->where('parent_id', $document['id']) as $child) {
+            foreach ($children->where('akar_id', $document['id']) as $child) {
                 $activities = $activities->concat($entries->get($child->naskah_id, collect())
                     ->map(fn ($benefit) => [...$benefits->toEntry($benefit), 'naskahId' => (int) $child->naskah_id, 'naskahType' => $child->jenis, 'naskahTitle' => $child->judul]));
             }
