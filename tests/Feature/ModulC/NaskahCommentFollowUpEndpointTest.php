@@ -3,38 +3,17 @@
 namespace Tests\Feature\ModulC;
 
 use App\Http\Controllers\ModulC\NaskahCommentController;
-use App\Http\Middleware\CheckAuthMiddleware;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
-use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\FakeCheckAuthMiddleware;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
-
-/**
- * Pengganti CheckAuthMiddleware di tes (yang asli memanggil API SSO): mengisi attribute `auth`
- * dari $auth, atau mengalihkan ke halaman login bila belum login, sama seperti middleware asli.
- */
-class FakeCheckAuthMiddleware
-{
-    public static ?object $auth = null;
-
-    public function handle(Request $request, Closure $next): Response
-    {
-        if (self::$auth === null) {
-            return redirect()->route('auth.login');
-        }
-
-        $request->attributes->set('auth', self::$auth);
-
-        return $next($request);
-    }
-}
 
 /**
  * US-5.4: admin menindaklanjuti komentar dari lonceng notifikasi
@@ -44,6 +23,7 @@ class FakeCheckAuthMiddleware
 class NaskahCommentFollowUpEndpointTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private string $dosen;
@@ -58,8 +38,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
     {
         parent::setUp();
 
-        FakeCheckAuthMiddleware::$auth = null;
-        $this->app->instance(CheckAuthMiddleware::class, new FakeCheckAuthMiddleware);
+        $this->loginUji(null);
 
         $naskah = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS uji', 'tgl_mulai' => '2025-01-01']);
         $this->dosen = $this->user('dosen@uji.test', 'dosen');
@@ -80,12 +59,6 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
         ]);
 
         return $id;
-    }
-
-    /** Login sebagai pengguna di tabel users (peran dari tabel roles); null = belum login. */
-    private function loginAs(?string $userId, array $roles = []): void
-    {
-        FakeCheckAuthMiddleware::$auth = $userId === null ? null : (object) ['id' => $userId, 'roles' => $roles];
     }
 
     private function url(?string $commentId = null, ?string $sebagai = null): string
@@ -109,7 +82,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
     {
         $this->assertSame(2, $this->unreadAdminNotifications());
 
-        $this->loginAs($this->adminUser);
+        $this->loginUji($this->adminUser);
         $this->patchJson($this->url())
             ->assertOk()
             ->assertJson([
@@ -131,12 +104,12 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_menekan_ulang_tetap_berhasil_tanpa_notifikasi_ganda(): void
     {
-        $this->loginAs($this->adminUser);
+        $this->loginUji($this->adminUser);
         $this->patchJson($this->url())->assertOk();
         // Admin kedua masih punya notifikasi lama yang belum terbaca (mis. dibuat ulang oleh sinkronisasi).
         DB::table('notifications')->where('user_id', $this->adminKedua)->update(['is_read' => false]);
 
-        $this->loginAs($this->adminKedua);
+        $this->loginUji($this->adminKedua);
         $this->patchJson($this->url())
             ->assertOk()
             ->assertJson(['ok' => true, 'changed' => false, 'comment' => ['status' => 'DITINDAKLANJUTI']]);
@@ -150,7 +123,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_bukan_admin_ditolak_403_dan_sebagai_diabaikan(): void
     {
-        $this->loginAs($this->dosen);
+        $this->loginUji($this->dosen);
         $this->patchJson($this->url())
             ->assertForbidden()
             ->assertExactJson(['ok' => false, 'message' => NaskahCommentController::FORBIDDEN]);
@@ -158,7 +131,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
         $this->patchJson($this->url(sebagai: $this->adminUser))->assertForbidden();
 
         // Pengguna login yang tidak ada di tabel users dan tidak berperan Admin juga ditolak.
-        $this->loginAs((string) Str::uuid(), ['Dosen']);
+        $this->loginUji((string) Str::uuid(), ['Dosen']);
         $this->patchJson($this->url())->assertForbidden();
 
         $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
@@ -184,7 +157,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_komentar_tidak_ada_404(): void
     {
-        $this->loginAs($this->adminUser);
+        $this->loginUji($this->adminUser);
         $this->patchJson($this->url((string) Str::uuid()))
             ->assertNotFound()
             ->assertJson(['ok' => false, 'message' => 'Komentar tidak ditemukan.']);
@@ -193,7 +166,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_hanya_menerima_patch(): void
     {
-        $this->loginAs($this->adminUser);
+        $this->loginUji($this->adminUser);
         $this->getJson($this->url())->assertStatus(405);
         $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
     }

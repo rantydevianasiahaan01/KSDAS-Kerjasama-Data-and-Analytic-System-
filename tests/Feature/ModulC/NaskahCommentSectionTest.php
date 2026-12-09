@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ class ModulBPksPageWithComments extends ReactPageLivewire
 class NaskahCommentSectionTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private int $pks;
@@ -231,6 +233,7 @@ class NaskahCommentSectionTest extends TestCase
 
     public function test_route_halaman_komentar_admin_sudah_dihapus(): void
     {
+        $this->loginAdminUji();
         $this->get('/admin/komentar-naskah')->assertNotFound();
         $this->get('/komentar-naskah')->assertOk();
     }
