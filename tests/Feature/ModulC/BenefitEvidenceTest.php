@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
 class BenefitEvidenceTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private int $ia;
@@ -167,6 +169,7 @@ class BenefitEvidenceTest extends TestCase
     {
         $legacy = BenefitModel::create(['naskah_id' => $this->mou, 'benefit_type' => 'MAGANG', 'description' => 'Entri lama', 'tanggal_manfaat' => '2025-05-01']);
 
+        $this->loginAdminUji();
         $props = json_decode(html_entity_decode(Str::betweenFirst($this->get('/admin/bukti-manfaat')->getContent(), 'data-props="', '"')), true);
         $entry = collect($props['entries'])->firstWhere('id', $legacy->id);
         $this->assertFalse($entry['editable']);
@@ -263,12 +266,14 @@ class BenefitEvidenceTest extends TestCase
     {
         $this->createEntry(['description' => 'Entri dari database']);
 
+        $this->loginAdminUji();
         $this->get('/admin/bukti-manfaat')
             ->assertOk()
             ->assertSee('Entri dari database', false)
             ->assertSee('IA uji', false)
             ->assertSee('&quot;canEdit&quot;:true', false);
 
+        $this->loginUserUji();
         $this->get('/bukti-manfaat')
             ->assertOk()
             ->assertSee('&quot;canEdit&quot;:false', false);

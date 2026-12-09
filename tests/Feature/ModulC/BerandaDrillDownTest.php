@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -19,6 +20,7 @@ use Tests\TestCase;
 class BerandaDrillDownTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private const RAW_OK = ['kerjasama_internasional' => 3, 'kerjasama_nasional' => 7, 'kerjasama_lokal' => 2, 'mitra_mbkm' => 4, 'total_mitra' => 20,
@@ -234,6 +236,7 @@ class BerandaDrillDownTest extends TestCase
     public function test_lihat_detail_membuka_analisis_dengan_prodi_terpilih_sesuai_peran(): void
     {
         // Admin: prodi drill-down tercentang tapi tidak terkunci.
+        $this->loginAdminUji();
         $admin = $this->analysisProps('/admin/analisis?prodi[]='.$this->si);
         $this->assertSame([$this->si], $admin['defaultProgramIds']);
         $this->assertSame([], $admin['lockedProgramIds']);
@@ -243,6 +246,7 @@ class BerandaDrillDownTest extends TestCase
         $this->assertSame([], $this->analysisProps('/admin/analisis?prodi[]='.Str::uuid().'&prodi[]=x')['defaultProgramIds']);
 
         // Dekan: drill-down ke prodi di luar fakultas dikembalikan ke prodi fakultasnya.
+        $this->loginUserUji();
         $dekan = $this->analysisProps('/analisis?prodi[]='.$this->mr.'&sebagai='.$this->users['dekan']);
         $this->assertEqualsCanonicalizing([$this->if, $this->si], $dekan['defaultProgramIds']);
         $this->assertSame(['MoU IF', 'PKS SI'], array_column($dekan['documents'], 'title'));

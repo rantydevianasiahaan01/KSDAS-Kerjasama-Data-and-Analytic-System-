@@ -16,6 +16,7 @@ use Livewire\Livewire;
 use ReflectionClass;
 use ReflectionMethod;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
 class ModulCAccessTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private int $ia;
@@ -97,6 +99,7 @@ class ModulCAccessTest extends TestCase
 
     public function test_user_tetap_bisa_membaca_dan_mengunduh(): void
     {
+        $this->loginUserUji();
         $this->get('/bukti-manfaat')->assertOk();
         $this->get('/komentar-naskah?naskah='.$this->ia)->assertOk();
         $this->get('/analisis')->assertOk();

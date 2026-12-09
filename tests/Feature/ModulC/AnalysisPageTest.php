@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,7 @@ use Tests\TestCase;
 class AnalysisPageTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private string $if;
@@ -72,6 +74,7 @@ class AnalysisPageTest extends TestCase
 
     public function test_admin_menerima_semua_prodi_aktif_dan_naskah(): void
     {
+        $this->loginAdminUji();
         $props = $this->props('/admin/analisis');
 
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($props['programs'], 'name'));
@@ -83,6 +86,7 @@ class AnalysisPageTest extends TestCase
 
     public function test_kaprodi_hanya_menerima_prodi_dan_naskah_prodinya(): void
     {
+        $this->loginUserUji();
         $html = $this->get('/analisis?sebagai='.$this->kaprodi($this->if))->assertOk()->getContent();
         $props = json_decode(html_entity_decode(Str::betweenFirst($html, 'data-props="', '"')), true);
 
@@ -95,6 +99,7 @@ class AnalysisPageTest extends TestCase
 
     public function test_kaprodi_tanpa_prodi_tidak_menerima_data(): void
     {
+        $this->loginUserUji();
         $props = $this->props('/analisis?sebagai='.$this->kaprodi(null));
 
         $this->assertSame([], $props['programs']);
@@ -104,6 +109,7 @@ class AnalysisPageTest extends TestCase
 
     public function test_parameter_sebagai_yang_tidak_valid_diabaikan_dan_identitas_terkunci(): void
     {
+        $this->loginAdminUji();
         $this->assertCount(2, $this->props('/admin/analisis?sebagai=bukan-uuid')['documents']);
 
         $this->expectException(CannotUpdateLockedPropertyException::class);
