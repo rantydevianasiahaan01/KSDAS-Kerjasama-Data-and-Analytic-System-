@@ -62,7 +62,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         // Modul C S5-05: halaman Laporan Dikti, dibuka dari "Buat Laporan Dikti" di Analisis.
         Route::get('/analisis/laporan-dikti', [PreviewController::class, 'diktiReport'])->defaults('role', 'admin')->name('analysis.dikti-report');
         Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'admin')->name('benefit-evidence');
-        Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'admin')->name('naskah-comments');
+        // Modul C US-5.4: tidak ada halaman komentar admin; admin menindaklanjuti komentar dari notifikasi lonceng (09/12).
         // Modul C S5-03: /admin/spmi-ami = halaman SPMI & AMI; impor/ekspor data AMI (S4-04) pindah ke /admin/spmi-ami/impor.
         Route::get('/spmi-ami', [PreviewController::class, 'amiAnalysis'])->defaults('role', 'admin')->name('spmi-ami');
         Route::get('/spmi-ami/impor', [PreviewController::class, 'spmiAmi'])->defaults('role', 'admin')->name('spmi-ami.impor');

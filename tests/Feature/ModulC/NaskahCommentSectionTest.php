@@ -1,0 +1,238 @@
+<?php
+
+namespace Tests\Feature\ModulC;
+
+use App\Livewire\Ksdas\ModulC\Concerns\WithNaskahComments;
+use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
+use App\Livewire\ReactPageLivewire;
+use App\Models\CommentModel;
+use App\Services\ModulC\NaskahCommentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Halaman tiruan "daftar PKS Modul B" yang memasang paket WithNaskahComments
+ * persis seperti petunjuk di trait: use + 'naskahComments' => naskahCommentProps('pks').
+ */
+class ModulBPksPageWithComments extends ReactPageLivewire
+{
+    use WithNaskahComments;
+
+    protected function reactPage(): string
+    {
+        return 'modul-b/user/pks';
+    }
+
+    protected function reactProps(): array
+    {
+        return ['type' => 'pks', 'naskahComments' => $this->naskahCommentProps('pks')];
+    }
+}
+
+/**
+ * Paket pasang komentar ketidaksesuaian (UI-C10, US-5.4) untuk halaman MoU/PKS/IA Modul B:
+ * identitas dari login, hanya komentar milik sendiri, aturan sama dengan NaskahCommentLivewire.
+ */
+class NaskahCommentSectionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $pks;
+
+    private int $mou;
+
+    private int $moa;
+
+    private string $dosen;
+
+    private string $kaprodi;
+
+    private string $adminUser;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $mitra = DB::table('mitra')->insertGetId(['nama' => 'Mitra Uji'], 'mitra_id');
+        $this->pks = DB::table('naskah')->insertGetId(['jenis' => 'PKS', 'judul' => 'PKS uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01'], 'naskah_id');
+        $this->mou = DB::table('naskah')->insertGetId(['jenis' => 'MoU', 'judul' => 'MoU uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-02-01'], 'naskah_id');
+        $this->moa = DB::table('naskah')->insertGetId(['jenis' => 'MoA', 'judul' => 'MoA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-03-01'], 'naskah_id');
+
+        $this->dosen = $this->user('dosen@uji.test', 'dosen');
+        $this->kaprodi = $this->user('kaprodi@uji.test', 'kaprodi');
+        $this->adminUser = $this->user('admin@uji.test', 'admin');
+    }
+
+    private function user(string $email, string $role): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('users')->insert([
+            'id' => $id,
+            'email' => $email,
+            'password_hash' => 'x',
+            'role_id' => DB::table('roles')->where('name', $role)->value('id'),
+        ]);
+
+        return $id;
+    }
+
+    /** Buka halaman tiruan Modul B sebagai pengguna login. */
+    private function page(?string $userId)
+    {
+        $this->loginAs($userId);
+
+        return Livewire::test(ModulBPksPageWithComments::class);
+    }
+
+    /**
+     * Di aplikasi, CheckAuthMiddleware mengisi request attribute `auth`. Livewire::test membuat request
+     * baru tanpa middleware, jadi attribute diisi saat route cocok (pendaftar terakhir yang berlaku).
+     */
+    private function loginAs(?string $userId): void
+    {
+        Event::listen(RouteMatched::class, function (RouteMatched $event) use ($userId) {
+            $event->request->attributes->set('auth', $userId === null ? null : (object) ['id' => $userId]);
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function props($component): array
+    {
+        return json_decode(html_entity_decode(Str::between($component->html(), 'data-props="', '"')), true);
+    }
+
+    public function test_props_hanya_naskah_jenis_halaman_dan_identitas_dari_login(): void
+    {
+        $dosen = $this->props($this->page($this->dosen))['naskahComments'];
+        $this->assertTrue($dosen['ready']);
+        $this->assertSame(['PKS uji'], array_column($dosen['documents'], 'title'));
+        $this->assertSame('dosen@uji.test', $dosen['viewer']['email']);
+        $this->assertTrue($dosen['canComment']);
+        $this->assertSame(NaskahCommentService::MAX_LENGTH, $dosen['maxLength']);
+        $this->assertSame(NaskahCommentService::JENIS_OPTIONS, $dosen['jenisOptions']);
+        $this->assertSame(NaskahCommentService::BAGIAN_OPTIONS, $dosen['bagianOptions']);
+        $this->assertSame(NaskahCommentService::STATUS_LABELS, $dosen['statusLabels']);
+
+        $this->assertFalse($this->props($this->page($this->adminUser))['naskahComments']['canComment']);
+        $anonim = $this->props($this->page(null))['naskahComments'];
+        $this->assertNull($anonim['viewer']);
+        $this->assertFalse($anonim['canComment']);
+    }
+
+    public function test_tanpa_jenis_halaman_memuat_mou_pks_ia_saja(): void
+    {
+        $preview = Livewire::test(NaskahCommentLivewire::class, ['role' => 'user', 'title' => 'Komentar', 'actingUserId' => $this->dosen]);
+        $props = $this->props($preview)['naskahComments'];
+
+        $this->assertEqualsCanonicalizing(['PKS uji', 'MoU uji'], array_column($props['documents'], 'title'));
+        $this->assertSame('dosen@uji.test', $props['viewer']['email']);
+    }
+
+    public function test_kirim_muat_ubah_hapus_oleh_pemilik(): void
+    {
+        $page = $this->page($this->dosen);
+
+        $page->call('komentarKirim', $this->pks, '  Tanggal berakhir salah.  ', 'Lainnya', 'Masa berlaku')
+            ->assertReturned(fn ($result) => $result['ok'] === true
+                && $result['comment']['content'] === 'Tanggal berakhir salah.'
+                && $result['comment']['status'] === CommentModel::STATUS_MENUNGGU
+                && $result['comment']['statusLabel'] === 'Menunggu Konfirmasi'
+                && $result['comment']['jenis'] === 'Lainnya'
+                && $result['comment']['canEdit'] === true);
+
+        $comment = CommentModel::sole();
+        $this->assertSame($this->dosen, $comment->user_id);
+        $this->assertSame(1, DB::table('notifications')->where('user_id', $this->adminUser)->where('type', NaskahCommentService::NOTIFY_NEW)->count());
+
+        $page->call('komentarMuat', $this->pks)
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['documentId'] === $this->pks
+                && $result['commentable'] === true && array_column($result['comments'], 'id') === [$comment->id]);
+
+        $page->call('komentarUbah', $comment->id, 'Tanggal berakhir 2027.', null, null)
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['comment']['content'] === 'Tanggal berakhir 2027.'
+                && $result['comment']['jenis'] === null);
+
+        $page->call('komentarHapus', $comment->id)->assertReturned(['ok' => true]);
+        $this->assertSame(0, CommentModel::count());
+    }
+
+    public function test_komentar_orang_lain_tidak_terlihat_dan_ditolak_403(): void
+    {
+        $comment = app(NaskahCommentService::class)->create($this->pks, $this->dosen, 'Milik dosen');
+        $kaprodi = $this->page($this->kaprodi);
+
+        $kaprodi->call('komentarMuat', $this->pks)->assertReturned(fn ($result) => $result['ok'] === true && $result['comments'] === []);
+        $this->page(null)->call('komentarMuat', $this->pks)->assertReturned(fn ($result) => $result['comments'] === []);
+
+        $forbidden = fn (string $message) => fn ($result) => $result['ok'] === false && $result['status'] === 403 && $result['message'] === $message;
+        $kaprodi->call('komentarUbah', $comment->id, 'Diubah orang lain')->assertReturned($forbidden('Anda hanya dapat mengubah komentar milik sendiri.'));
+        $kaprodi->call('komentarHapus', $comment->id)->assertReturned($forbidden('Anda hanya dapat menghapus komentar milik sendiri.'));
+        $this->page($this->adminUser)->call('komentarKirim', $this->pks, 'Admin')->assertReturned($forbidden('Admin tidak dapat menambahkan komentar.'));
+
+        $this->assertSame('Milik dosen', $comment->refresh()->content);
+    }
+
+    public function test_isian_dan_naskah_divalidasi(): void
+    {
+        $page = $this->page($this->dosen);
+        $fails = fn (string $message) => fn ($result) => $result['ok'] === false && $result['message'] === $message && ! isset($result['status']);
+
+        $page->call('komentarKirim', $this->pks, '   ')
+            ->assertReturned(fn ($result) => $result['ok'] === false && $result['errors']['content'] === 'Komentar wajib diisi.');
+        $page->call('komentarKirim', $this->pks, str_repeat('a', NaskahCommentService::MAX_LENGTH + 1))
+            ->assertReturned(fn ($result) => $result['errors']['content'] === 'Komentar maksimal '.NaskahCommentService::MAX_LENGTH.' karakter.');
+        $page->call('komentarKirim', $this->pks, 'Isi', 'Bukan pilihan', 'Bukan pilihan')
+            ->assertReturned(fn ($result) => isset($result['errors']['jenis'], $result['errors']['bagian']));
+        $page->call('komentarKirim', $this->moa, 'Isi')->assertReturned($fails('Komentar ketidaksesuaian hanya untuk naskah MoU, PKS, dan IA.'));
+        $page->call('komentarKirim', 999999, 'Isi')->assertReturned($fails('Naskah tidak ditemukan.'));
+        $page->call('komentarKirim', 'bukan-angka', 'Isi')->assertReturned($fails('Naskah tidak ditemukan.'));
+        $page->call('komentarUbah', 'bukan-uuid', 'Isi')->assertReturned($fails('Komentar tidak ditemukan.'));
+        $this->page(null)->call('komentarKirim', $this->pks, 'Isi')->assertReturned($fails('Masuk terlebih dahulu untuk mengirim komentar.'));
+
+        $this->assertSame(0, CommentModel::count());
+    }
+
+    public function test_komentar_terkunci_setelah_ditindaklanjuti(): void
+    {
+        $service = app(NaskahCommentService::class);
+        $comment = $service->create($this->pks, $this->dosen, 'Akan ditindaklanjuti');
+        $service->followUp($comment, $this->adminUser);
+        $page = $this->page($this->dosen);
+
+        $page->call('komentarMuat', $this->pks)->assertReturned(fn ($result) => $result['comments'][0]['statusLabel'] === 'Sudah Ditindaklanjuti'
+            && $result['comments'][0]['canEdit'] === false && $result['comments'][0]['canDelete'] === false);
+        $page->call('komentarUbah', $comment->id, 'Ubah')
+            ->assertReturned(fn ($result) => $result['message'] === 'Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
+        $page->call('komentarHapus', $comment->id)
+            ->assertReturned(fn ($result) => $result['message'] === 'Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.');
+    }
+
+    public function test_identitas_tidak_bisa_diganti_dari_browser(): void
+    {
+        $page = $this->page($this->dosen);
+
+        try {
+            $page->set('naskahCommentUserId', $this->kaprodi);
+            $this->fail('naskahCommentUserId seharusnya terkunci.');
+        } catch (CannotUpdateLockedPropertyException) {
+            $this->addToAssertionCount(1);
+        }
+
+        // Hook mount trait bisa dipanggil dari browser, tetapi tidak menimpa identitas yang sudah ada.
+        $this->loginAs($this->kaprodi);
+        $page->call('mountWithNaskahComments');
+        $this->assertSame($this->dosen, $page->get('naskahCommentUserId'));
+    }
+
+    public function test_route_halaman_komentar_admin_sudah_dihapus(): void
+    {
+        $this->get('/admin/komentar-naskah')->assertNotFound();
+        $this->get('/komentar-naskah')->assertOk();
+    }
+}
