@@ -1,0 +1,104 @@
+/*
+ * Variabel warna Modul B (K-7 opsi b, TASK-MODUL-B_KSDAS.md).
+ * Hanya untuk peran yang TIDAK punya padanan di token bersama (resources/css/app.css).
+ * Sisanya memakai token bersama. File ini di-import hanya oleh halaman Modul B,
+ * dan dipakai lewat sintaks Tailwind v4: bg-(--modul-b-chip-bg), text-(--modul-b-draft-fg), dst.
+ * Nilai = Figma Modul B (docs/modul-b/DESIGN.md § 2.2). Figma B tidak punya frame dark (K-2).
+ */
+:root {
+    /* Chip status tidak aktif, pill turunan, chip filter */
+    --modul-b-chip-bg: #f7f6f2;
+    --modul-b-chip-border: #d9d8d2;
+    --modul-b-chip-fg: #333333;
+
+    /* Badge Nonaktif dan Draft */
+    --modul-b-nonaktif-bg: #e7e7ea;
+    --modul-b-nonaktif-fg: #55575e;
+    --modul-b-draft-bg: #fdf1d3;
+    --modul-b-draft-fg: #8a6510;
+
+    /* Teks dan aksi nonaktif (disabled) */
+    --modul-b-disabled-fg: #b3b5ba;
+
+    /* Sorot baris setelah simpan (Figma 2001:2630) dan simpan sebagai draf (2001:2892) */
+    --modul-b-row-new-bg: #f3f8f4;
+    --modul-b-row-new-bar: #2f7a47;
+    --modul-b-row-draft-bg: #fdf9ee;
+    --modul-b-row-draft-bar: #d9a72a;
+
+    /* Baris tabel yang menu aksinya sedang terbuka */
+    --modul-b-row-active: #f6f5f1;
+
+    /* Baris anomali di preview impor (Figma 2001:3709) */
+    --modul-b-anomaly-bg: #fdf7f6;
+
+    /* Overlay dan shadow modal (Figma 2001:3950) */
+    --modul-b-overlay-modal: rgb(20 28 50 / 0.45);
+    --modul-b-shadow-modal: 0 24px 60px rgb(0 0 0 / 0.3);
+
+    /* Banner akses Akreditator (Figma 2001:14244) */
+    --modul-b-banner-bg: #e9eefb;
+    --modul-b-banner-border: #c9d4f2;
+    --modul-b-banner-fg: #22346b;
+
+    /* Panel pratinjau PDF di drawer Lihat (Figma 2001:13327) */
+    --modul-b-preview-bg: #f1f0ec;
+
+    /* Panel Komentar Ketidaksesuaian (Figma 2001:15273, gaya berbeda: I-13) */
+    --modul-b-panel-bg: #fffdf9;
+    --modul-b-panel-border: #e8e2d4;
+    --modul-b-panel-input-border: #d9d3c4;
+    --modul-b-panel-button-border: #cfc8b8;
+    --modul-b-panel-fg: #12284f;
+    --modul-b-shadow-panel-komentar: 0 8px 24px rgb(18 41 79 / 0.14);
+
+    /* Callout peringatan kuning (Figma IA 2001:9647: "Perlu keputusan tim") */
+    --modul-b-callout-bg: #fffbe8;
+    --modul-b-callout-border: #d9b84a;
+    --modul-b-callout-fg: #7a3d10;
+
+    /* Overlay tipis saat panel filter terbuka */
+    --modul-b-overlay-filter: rgb(30 30 30 / 0.06);
+
+    /* Shadow menu aksi dan panel filter */
+    --modul-b-shadow-menu: 0 8px 24px rgb(0 0 0 / 0.12);
+    --modul-b-shadow-panel: 0 14px 34px rgb(0 0 0 / 0.14);
+
+    /* Komponen "Menu Aksi" 300px (Figma KSDAS 147:9269/9584/30746, menu PKS Admin) */
+    --modul-b-menu-border: #e6e5e2;
+    --modul-b-menu-desc: #8a8f99;
+    /* Header profil (Figma KSDAS 150:13759–13762) */
+    --modul-b-header-name: #1f2937;
+    --modul-b-header-sub: #6b7280;
+    --modul-b-avatar: #1c2a4f;
+    --modul-b-menu-danger: #c23434;
+    --modul-b-menu-disabled: #b0b4bb;
+    --modul-b-shadow-menu-lg: 0 10px 14px rgb(18 43 84 / 0.14);
+
+    /* Menu aksi 200px daftar Admin (Figma KSDAS 403:1530, 403:1721, 403:2026) */
+    --modul-b-menu-sm-border: #d9d3c6;
+    --modul-b-menu-sm-divider: #ece7dc;
+    --modul-b-menu-sm-hover: #eef2fa;
+    --modul-b-menu-sm-fg: #17304f;
+    --modul-b-menu-sm-danger: #c0392b;
+    --modul-b-shadow-menu-sm: 0 12px 14px rgb(17 42 92 / 0.16);
+
+    /* Adendum (Figma KSDAS 594:44554 form, 594:44734 terisi, 594:44925 detail riwayat) */
+    --modul-b-addendum-banner-bg: #eef1f8;
+    --modul-b-addendum-banner-border: #cfd6ea;
+    --modul-b-locked-bg: #f1f0ec;
+    --modul-b-locked-border: #d6d5cf;
+    --modul-b-locked-fg: #6b6f78;
+    --modul-b-changed-bg: #fffcf0;
+    --modul-b-changed-border: #c9a227;
+    --modul-b-changed-note: #8a6510;
+    --modul-b-old-value: #9aa0a6;
+    --modul-b-new-value: #2f7a47;
+    --modul-b-history-bg: #f7f9ff;
+    --modul-b-history-border: #9fb3e0;
+    --modul-b-addendum-pill-bg: #e3e8f5;
+    --modul-b-addendum-pill-fg: #2c3e75;
+    --modul-b-latest-bg: #e2f0e6;
+    --modul-b-latest-fg: #1e6b3a;
+    --modul-b-file-ok-bg: #f7fbf8;
+}

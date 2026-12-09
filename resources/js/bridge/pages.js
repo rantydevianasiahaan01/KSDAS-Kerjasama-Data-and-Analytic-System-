@@ -1,3 +1,5 @@
+import { modulBPages } from './pages-modul-b';
+
 /**
  * Registri halaman React. Kunci = nilai ReactPageLivewire::reactPage().
  * Halaman admin di pages/admin (route /admin/*), user di pages/user (route /*),
@@ -58,4 +60,5 @@ export const pages = {
         page: () => import('../pages/shared/PlaceholderPage.jsx'),
         mock: () => import('../mocks/layout.js'),
     },
+    ...modulBPages,
 };
