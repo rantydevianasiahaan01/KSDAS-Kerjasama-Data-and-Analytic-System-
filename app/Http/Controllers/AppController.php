@@ -2,29 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Livewire\HakAkses\HakAksesLivewire;
+use App\Helper\ToolsHelper;
 use App\Livewire\Profile\ProfileLivewire;
-use App\Livewire\Umum\BerandaLivewire;
 use Illuminate\Http\Request;
 
 class AppController extends Controller
 {
     public function umumBeranda(Request $request)
     {
-        return view('pages.app', [
-            'auth' => $request->attributes->get('auth'),
-            'title' => 'Beranda',
-            'livewire' => BerandaLivewire::getComponentName(),
-        ]);
+        $auth = $request->attributes->get('auth');
+        if (ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return redirect()->route('user.dashboard');
     }
 
     public function hakAkses(Request $request)
     {
-        return view('pages.app', [
-            'auth' => $request->attributes->get('auth'),
-            'title' => 'Hak Akses',
-            'livewire' => HakAksesLivewire::getComponentName(),
-        ]);
+        $auth = $request->attributes->get('auth');
+        if (ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])) {
+            return redirect()->route('admin.hak-akses');
+        }
+
+        return redirect()->route('user.dashboard');
     }
 
     public function profile(Request $request)

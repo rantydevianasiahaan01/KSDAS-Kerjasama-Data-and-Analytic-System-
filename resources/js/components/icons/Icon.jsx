@@ -29,14 +29,3 @@ export default function Icon({ name, size, className = '', title }) {
         </svg>
     );
 }
-
-/** Ikon PNG (Icons8 dari Figma) sebagai mask agar warnanya bisa mengikuti token. */
-export function MaskIcon({ src, width, height, className = '' }) {
-    return (
-        <span
-            aria-hidden="true"
-            className={`inline-block shrink-0 bg-current ${className}`}
-            style={{ width, height, maskImage: `url(${src})`, WebkitMaskImage: `url(${src})`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center' }}
-        />
-    );
-}

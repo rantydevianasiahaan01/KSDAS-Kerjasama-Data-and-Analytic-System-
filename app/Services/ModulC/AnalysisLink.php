@@ -19,7 +19,7 @@ class AnalysisLink
      */
     public function url(string $role, array $programIds = [], ?string $actingUserId = null): string
     {
-        $route = $role === 'admin' ? 'preview.admin.analysis' : 'preview.user.analysis';
+        $route = $role === 'admin' ? 'admin.analysis' : 'user.analysis';
         $query = array_filter([
             'prodi' => $programIds,
             'sebagai' => $actingUserId,

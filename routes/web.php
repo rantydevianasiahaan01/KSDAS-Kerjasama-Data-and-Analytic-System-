@@ -1,11 +1,19 @@
 <?php
 
+use App\Http\Controllers\Api\ModuleAController;
 use App\Http\Controllers\AppController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DocumentModuleAController;
 use App\Http\Controllers\GateController;
+use App\Http\Controllers\GuideController;
+use App\Http\Controllers\HakAksesController;
+use App\Http\Controllers\KsdasController;
 use App\Http\Controllers\ModulC\LaporanTindakLanjutController;
 use App\Http\Controllers\ModulC\ModulCExportController;
+use App\Http\Controllers\ModulC\ModulCPageController;
 use App\Http\Controllers\ModulC\NaskahCommentController;
+use App\Http\Controllers\ModuleANotificationController;
+use App\Http\Controllers\OrgStructureController;
 use App\Http\Controllers\PreviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,16 +22,18 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         return redirect()->route('app.beranda');
     })->name('/');
 
-    Route::group(['prefix' => 'sso'], function () {
-        Route::get('/callback', [AuthController::class, 'ssoCallback'])->name('sso.callback');
-    });
+    Route::get('/login', function () {
+        return redirect()->route('auth.login');
+    })->name('login');
+
+    Route::get('/national-partnerships', function () {
+        return view('pages.national-partnerships');
+    })->name('national-partnerships');
 
     Route::group(['prefix' => 'auth'], function () {
-        Route::get('/login/redirect/{redirectToken}', [AuthController::class, 'loginRedirect'])->name('auth.login.redirect');
-        Route::get('/register', [AuthController::class, 'register'])->name('auth.register');
         Route::get('/login', [AuthController::class, 'login'])->name('auth.login');
-        Route::get('/login/qrcode', [AuthController::class, 'loginQRCode'])->name('auth.login.qrcode');
-        Route::get('/totp', [AuthController::class, 'totp'])->name('auth.totp');
+        Route::get('/openid/login', [AuthController::class, 'oidcLogin'])->name('auth.openid.login');
+        Route::get('/openid/callback', [AuthController::class, 'oidcCallback'])->name('auth.openid.callback');
         Route::get('/logout', [AuthController::class, 'logout'])->name('auth.logout');
     });
 
@@ -32,9 +42,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/terms', [AppController::class, 'terms'])->name('legal.terms');
     });
 
-    // Fase 1 (frontend React + mock): preview tanpa auth dan tanpa database.
+    // Referensi design tokens untuk pengembangan UI.
     Route::get('/dev/tokens', [PreviewController::class, 'tokens'])->name('preview.tokens');
-    Route::get('/login', [PreviewController::class, 'login'])->name('preview.login');
 
     // Modul C (US-2.15): unduh PDF laporan tindak lanjut. Pindahkan ke grup check.auth saat SSO dipakai.
     Route::get('/modul-c/laporan/{evidenceId}/unduh', [LaporanTindakLanjutController::class, 'download'])
@@ -50,35 +59,14 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
     });
 
-    Route::prefix('admin')->name('preview.admin.')->group(function () {
-        Route::get('/dashboard', [PreviewController::class, 'adminDashboard'])->name('dashboard');
-        Route::get('/hak-akses', [PreviewController::class, 'hakAkses'])->name('hak-akses');
-        Route::get('/riwayat', [PreviewController::class, 'riwayat'])->name('riwayat');
-        Route::get('/struktur-organisasi', [PreviewController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');
-        Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
-        // Modul C S5-05: halaman Laporan Dikti, dibuka dari "Buat Laporan Dikti" di Analisis.
-        Route::get('/analisis/laporan-dikti', [PreviewController::class, 'diktiReport'])->defaults('role', 'admin')->name('analysis.dikti-report');
-        Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'admin')->name('benefit-evidence');
-        // Modul C US-5.4: tidak ada halaman komentar admin; admin menindaklanjuti komentar dari notifikasi lonceng (09/12).
-        // Modul C S5-03: /admin/spmi-ami = halaman SPMI & AMI; impor/ekspor data AMI (S4-04) pindah ke /admin/spmi-ami/impor.
-        Route::get('/spmi-ami', [PreviewController::class, 'amiAnalysis'])->defaults('role', 'admin')->name('spmi-ami');
-        Route::get('/spmi-ami/impor', [PreviewController::class, 'spmiAmi'])->defaults('role', 'admin')->name('spmi-ami.impor');
-        Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis')->defaults('role', 'admin')->name('placeholder');
-    });
-
-    Route::name('preview.user.')->group(function () {
-        Route::get('/dashboard', [PreviewController::class, 'userDashboard'])->name('dashboard');
-        Route::get('/struktur-organisasi', [PreviewController::class, 'strukturOrganisasi'])->defaults('role', 'user')->name('struktur-organisasi');
-        Route::get('/analisis', [PreviewController::class, 'analysis'])->defaults('role', 'user')->name('analysis');
-        Route::get('/analisis/laporan-dikti', [PreviewController::class, 'diktiReport'])->defaults('role', 'user')->name('analysis.dikti-report');
-        Route::get('/bukti-manfaat', [PreviewController::class, 'benefitEvidence'])->defaults('role', 'user')->name('benefit-evidence');
-        Route::get('/komentar-naskah', [PreviewController::class, 'naskahComments'])->defaults('role', 'user')->name('naskah-comments');
-        // Modul C S5-03: halaman SPMI & AMI user (didaftarkan sebelum placeholder agar tidak tertangkap {slug}).
-        Route::get('/spmi-ami', [PreviewController::class, 'amiAnalysis'])->defaults('role', 'user')->name('spmi-ami');
-        Route::get('/{slug}', [PreviewController::class, 'placeholder'])->where('slug', 'mou|pks|ia|analisis|spmi-ami|petunjuk')->defaults('role', 'user')->name('placeholder');
-    });
+    require __DIR__.'/modul-b.php'; // Modul B: naskah MoU, PKS, IA (Admin & User).
 
     Route::group(['middleware' => 'check.auth'], function () {
+        Route::patch('/module-a/notifications/{notificationId}/read', [ModuleANotificationController::class, 'markRead'])
+            ->name('module-a.notifications.read');
+        Route::patch('/module-a/theme', [ModuleANotificationController::class, 'updateTheme'])
+            ->name('module-a.theme.update');
+
         Route::group(['prefix' => 'app'], function () {
             Route::get('/beranda', [AppController::class, 'umumBeranda'])->name('app.beranda');
             Route::get('/hak-akses', [AppController::class, 'hakAkses'])->name('app.hak-akses');
@@ -93,5 +81,66 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         // Wajib login (identitas dari check.auth, tanpa ?sebagai=): hanya admin, selain itu 403.
         Route::patch('/modul-c/komentar/{commentId}/tindaklanjuti', [NaskahCommentController::class, 'followUp'])
             ->name('modul-c.komentar.tindaklanjuti');
+
+        Route::get('/panduan-sop/attachments/{attachmentId}/download', [GuideController::class, 'downloadAttachment'])
+            ->name('panduan-sop.attachments.download');
+        Route::get('/documents/{id}/download/{format}', [DocumentModuleAController::class, 'download'])
+            ->where('format', 'pdf|excel')
+            ->name('documents.download');
+        Route::post('/documents/{id}/comments', [DocumentModuleAController::class, 'storeComment'])
+            ->name('documents.comments.store');
+
+        // Halaman setelah login: frontend React dibungkus Livewire dengan backend Laravel.
+        // Admin di /admin/* (resources/js/pages/admin), user di /* (resources/js/pages/user).
+        Route::prefix('admin')->name('admin.')->group(function () {
+            Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
+            Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
+            Route::post('/hak-akses/accounts', [HakAksesController::class, 'store'])->name('hak-akses.store');
+            Route::put('/hak-akses/accounts/{id}', [HakAksesController::class, 'update'])->name('hak-akses.update');
+            Route::patch('/hak-akses/accounts/{id}/status', [HakAksesController::class, 'toggleStatus'])->name('hak-akses.toggle-status');
+            Route::delete('/hak-akses/accounts/{id}', [HakAksesController::class, 'destroy'])->name('hak-akses.destroy');
+            Route::put('/hak-akses/password', [HakAksesController::class, 'updatePassword'])->name('hak-akses.password');
+            Route::post('/study-programs', [ModuleAController::class, 'storeManualStudyProgram'])->name('study-programs.store');
+            Route::get('/riwayat', [KsdasController::class, 'riwayat'])->name('riwayat');
+            Route::get('/struktur-organisasi', [KsdasController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');
+            Route::put('/struktur-organisasi/units/{unitId}', [OrgStructureController::class, 'updateUnit'])->name('struktur-organisasi.units.update');
+            Route::post('/struktur-organisasi/signatories', [OrgStructureController::class, 'storeSignatory'])->name('struktur-organisasi.signatories.store');
+            Route::put('/struktur-organisasi/signatories/{id}', [OrgStructureController::class, 'updateSignatory'])->name('struktur-organisasi.signatories.update');
+            Route::get('/panduan-sop', [KsdasController::class, 'panduanSop'])->defaults('role', 'admin')->name('panduan-sop');
+            Route::post('/panduan-sop/guides', [GuideController::class, 'store'])->name('panduan-sop.guides.store');
+            Route::put('/panduan-sop/guides/{id}', [GuideController::class, 'update'])->name('panduan-sop.guides.update');
+            Route::patch('/panduan-sop/guides/{id}/status', [GuideController::class, 'toggleStatus'])->name('panduan-sop.guides.status');
+            Route::delete('/panduan-sop/guides/{id}', [GuideController::class, 'destroy'])->name('panduan-sop.guides.destroy');
+            Route::post('/panduan-sop/guides/{id}/attachments', [GuideController::class, 'storeAttachment'])->name('panduan-sop.guides.attachments.store');
+            Route::delete('/panduan-sop/attachments/{attachmentId}', [GuideController::class, 'destroyAttachment'])->name('panduan-sop.attachments.destroy');
+            Route::patch('/comments/{commentId}/decision', [DocumentModuleAController::class, 'decideComment'])->name('comments.decision');
+            // Modul C: halaman Analisis, Bukti Manfaat, SPMI & AMI (sebelum placeholder agar tidak tertangkap {slug}).
+            // Nama route memakai awalan preview.admin./preview.user. karena dipakai AnalysisLink.
+            Route::group([], function () {
+                Route::get('/analisis', [ModulCPageController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
+                Route::get('/analisis/laporan-dikti', [ModulCPageController::class, 'diktiReport'])->defaults('role', 'admin')->name('analysis.dikti-report');
+                Route::get('/bukti-manfaat', [ModulCPageController::class, 'benefitEvidence'])->defaults('role', 'admin')->name('benefit-evidence');
+                // US-5.4: tidak ada halaman komentar admin; admin menindaklanjuti dari notifikasi lonceng.
+                Route::get('/spmi-ami', [ModulCPageController::class, 'amiAnalysis'])->defaults('role', 'admin')->name('spmi-ami');
+                Route::get('/spmi-ami/impor', [ModulCPageController::class, 'spmiAmi'])->defaults('role', 'admin')->name('spmi-ami.impor');
+            });
+            Route::get('/{slug}', [KsdasController::class, 'documents'])->where('slug', 'mou|pks|ia')->defaults('role', 'admin')->name('documents');
+        });
+
+        Route::name('user.')->group(function () {
+            Route::get('/dashboard', [KsdasController::class, 'userDashboard'])->name('dashboard');
+            Route::get('/struktur-organisasi', [KsdasController::class, 'strukturOrganisasi'])->defaults('role', 'user')->name('struktur-organisasi');
+            Route::get('/panduan-sop', [KsdasController::class, 'panduanSop'])->defaults('role', 'user')->name('panduan-sop');
+            // Modul C: halaman user (sebelum placeholder).
+            Route::group([], function () {
+                Route::get('/analisis', [ModulCPageController::class, 'analysis'])->defaults('role', 'user')->name('analysis');
+                Route::get('/analisis/laporan-dikti', [ModulCPageController::class, 'diktiReport'])->defaults('role', 'user')->name('analysis.dikti-report');
+                Route::get('/bukti-manfaat', [ModulCPageController::class, 'benefitEvidence'])->defaults('role', 'user')->name('benefit-evidence');
+                Route::get('/komentar-naskah', [ModulCPageController::class, 'naskahComments'])->defaults('role', 'user')->name('naskah-comments');
+                Route::get('/spmi-ami', [ModulCPageController::class, 'amiAnalysis'])->defaults('role', 'user')->name('spmi-ami');
+            });
+            Route::get('/{slug}', [KsdasController::class, 'documents'])->where('slug', 'mou|pks|ia')->defaults('role', 'user')->name('documents');
+            Route::get('/{slug}', [KsdasController::class, 'placeholder'])->where('slug', 'petunjuk')->defaults('role', 'user')->name('placeholder');
+        });
     });
 });
