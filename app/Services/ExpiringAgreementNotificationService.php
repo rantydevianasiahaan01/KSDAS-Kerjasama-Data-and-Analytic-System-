@@ -53,8 +53,10 @@ class ExpiringAgreementNotificationService
             }
         }
 
-        // 2. Legacy naskah table support
-        if (Schema::hasTable('naskah')) {
+        // 2. Legacy naskah table support (naskah versi ERD lama: status_validasi + dibuat_oleh UUID users).
+        // Tabel naskah kini mengikuti Modul B (status Draft/Aktif/Nonaktif, dibuat_oleh = id pengguna BIGINT),
+        // jadi jalur ini dilewati; pengingat H-30 tetap berjalan lewat tabel documents di atas.
+        if (Schema::hasTable('naskah') && Schema::hasColumns('naskah', ['naskah_id', 'status_validasi'])) {
             DB::table('naskah')
                 ->where('status_validasi', 'valid')
                 ->whereDate('tgl_mulai', '<=', $today)
