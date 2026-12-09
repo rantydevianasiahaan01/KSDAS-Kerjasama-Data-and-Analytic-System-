@@ -7,9 +7,9 @@
 --
 -- CARA PAKAI
 --   Cukup: php artisan migrate
---   (dijalankan oleh migration 2026_12_02_000002_apply_modul_c_schema_v2,
---    setelah 2026_12_02_000001_create_ksdas_master_schema).
---   Manual lewat psql/pgAdmin juga bisa: master dulu, lalu file ini.
+--   (dijalankan oleh migration 2026_12_02_000006_apply_modul_c_schema_v2,
+--    setelah ksdas_base.sql, tabel Modul B, dan ksdas_naskah_dependents.sql).
+--   Manual lewat psql/pgAdmin juga bisa dengan urutan yang sama.
 --   Aman dijalankan berulang kali.
 --   Butuh PostgreSQL 15 atau lebih baru (UNIQUE NULLS NOT DISTINCT).
 --   Jangan mengedit file ini setelah di-merge; ubah skema lewat migration baru.
@@ -23,8 +23,17 @@
 -- PEMETAAN VERSI 1 -> VERSI 2
 --   prodi (prodi_id VARCHAR)        -> prodi (id UUID) + kolom kode, jenjang, is_active
 --   pengguna                        -> users
---   mitra (mitra_id UUID)           -> mitra (mitra_id BIGINT) + skala_wilayah, dst.
---   naskah (naskah_id UUID)         -> naskah (naskah_id BIGINT) + parent_id, dst.
+--   mitra (mitra_id UUID)           -> mitra Modul B (id BIGINT); skala = asal_mitra
+--   naskah (naskah_id UUID)         -> naskah Modul B (id BIGINT); induk = induk_id
+--
+-- PENYELARASAN DENGAN MODUL B (09/12/2026)
+--   mitra & naskah memakai rancangan Modul B. Kolom Modul C yang sudah punya padanan
+--   di Modul B tidak ditambahkan lagi:
+--     mitra.skala_wilayah    -> mitra.asal_mitra   ('Internasional' | 'Nasional' | 'Lokal/Wilayah')
+--     mitra.kategori_mitra   -> mitra.bidang_mitra
+--     mitra.nama_normalisasi -> lower(btrim(mitra.nama))  (indeks unik Modul B)
+--     naskah.parent_id       -> naskah.induk_id
+--   Pemetaannya ada di app/Services/ModulC/NaskahModulB.php.
 --   naskah_prodi                    -> naskah_prodi + peran_prodi, jumlah_partisipan
 --   kegiatan_hasil                  -> benefits (+ tanggal_manfaat) + evidence_files
 --   ami_capaian (1 baris, 6 kolom)  -> ami_results (1 baris per indikator) + ami_indicators
@@ -57,51 +66,24 @@ ALTER TABLE prodi
     ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 
 -- 1.2 MITRA (Modul B) -------------------------------------------------
--- Indikator AMI 1-3 menghitung kerja sama per skala wilayah.
--- Indikator 4 butuh nama mitra yang dinormalisasi agar tidak terhitung ganda.
-ALTER TABLE mitra
-    ADD COLUMN IF NOT EXISTS skala_wilayah    VARCHAR(20)
-        CONSTRAINT chk_mitra_skala CHECK (skala_wilayah IN ('INTERNASIONAL', 'NASIONAL', 'LOKAL')),
-    ADD COLUMN IF NOT EXISTS kategori_mitra   VARCHAR(30)
-        CONSTRAINT chk_mitra_kategori CHECK (kategori_mitra IN
-            ('PENDIDIKAN', 'INDUSTRI', 'PEMERINTAH', 'ORGANISASI', 'LEMBAGA', 'YAYASAN', 'UMKM')),
-    ADD COLUMN IF NOT EXISTS nama_normalisasi VARCHAR(255);
-
-CREATE INDEX IF NOT EXISTS idx_mitra_skala_wilayah    ON mitra (skala_wilayah);
-CREATE INDEX IF NOT EXISTS idx_mitra_nama_normalisasi ON mitra (nama_normalisasi);
+-- Tidak ada kolom tambahan: skala (IND 1-3), kategori, dan nama normal memakai
+-- kolom Modul B (lihat PENYELARASAN di atas). Lokasi mitra: 2026_12_02_000004_add_provinsi_to_mitra.
 
 -- 1.3 NASKAH (Modul B) ------------------------------------------------
--- parent_id                   : Indikator 6, MoU yang ditindaklanjuti PKS/IA.
+-- Induk naskah (IND-6) memakai naskah.induk_id milik Modul B.
+-- Dua kolom di bawah belum punya padanan di Modul B (fase 2: diisi lewat formulir Modul B):
 -- is_pembelajaran_luar_kampus : Indikator 4, mitra MBKM.
 -- is_tanpa_batas_waktu        : membedakan "tanpa batas" dari "tanggal belum diisi"
 --                               saat tgl_berakhir NULL.
 ALTER TABLE naskah
-    ADD COLUMN IF NOT EXISTS parent_id BIGINT REFERENCES naskah (naskah_id) ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS is_pembelajaran_luar_kampus BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN IF NOT EXISTS is_tanpa_batas_waktu        BOOLEAN NOT NULL DEFAULT FALSE;
 
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_naskah_parent') THEN
-        ALTER TABLE naskah
-            ADD CONSTRAINT chk_naskah_parent CHECK (parent_id IS NULL OR parent_id <> naskah_id);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_naskah_jenis') THEN
-        ALTER TABLE naskah
-            ADD CONSTRAINT chk_naskah_jenis CHECK (jenis IN ('LoI', 'MoU', 'MoA', 'PKS', 'CA', 'IA'));
-    END IF;
-END $$;
-
-CREATE INDEX IF NOT EXISTS idx_naskah_parent_id    ON naskah (parent_id);
-CREATE INDEX IF NOT EXISTS idx_naskah_mitra_id     ON naskah (mitra_id);
 CREATE INDEX IF NOT EXISTS idx_naskah_tgl_mulai    ON naskah (tgl_mulai);     -- hitung TS & tren
 CREATE INDEX IF NOT EXISTS idx_naskah_tgl_berakhir ON naskah (tgl_berakhir);  -- carry-over
 
 -- 1.4 NASKAH_TRIDHARMA (Modul B) --------------------------------------
--- PERBAIKAN: di master, primary key hanya naskah_id sehingga satu naskah
--- cuma bisa punya SATU tridharma. Dijadikan (naskah_id, tridharma).
-ALTER TABLE naskah_tridharma DROP CONSTRAINT IF EXISTS naskah_tridharma_pkey;
-ALTER TABLE naskah_tridharma ADD PRIMARY KEY (naskah_id, tridharma);
+-- Tidak diubah: primary key Modul B sudah (naskah_id, tridharma).
 
 -- 1.5 NASKAH_PRODI (Modul B) ------------------------------------------
 -- Detail keterlibatan prodi untuk US-2.12.
@@ -162,22 +144,22 @@ ALTER TABLE ami_indicators
 INSERT INTO ami_indicators (code, name, description, formula_note, unit, target_value, target_operator, sort_order) VALUES
     ('IND-1', 'Kerja sama internasional',
         'Jumlah kerja sama dengan mitra berskala internasional pada TS.',
-        'COUNT naskah, mitra.skala_wilayah = INTERNASIONAL', 'jumlah', 2, '>=', 1),
+        'COUNT naskah, mitra.asal_mitra = Internasional', 'jumlah', 2, '>=', 1),
     ('IND-2', 'Kerja sama nasional',
         'Jumlah kerja sama dengan mitra berskala nasional pada TS.',
-        'COUNT naskah, mitra.skala_wilayah = NASIONAL', 'jumlah', 6, '>=', 2),
+        'COUNT naskah, mitra.asal_mitra = Nasional', 'jumlah', 6, '>=', 2),
     ('IND-3', 'Kerja sama wilayah/lokal',
         'Jumlah kerja sama dengan mitra berskala lokal pada TS.',
-        'COUNT naskah, mitra.skala_wilayah = LOKAL', 'jumlah', 2, '>=', 3),
+        'COUNT naskah, mitra.asal_mitra = Lokal/Wilayah', 'jumlah', 2, '>=', 3),
     ('IND-4', 'Persentase mitra MBKM',
         'Persentase mitra yang terlibat pembelajaran di luar kampus.',
-        'mitra unik (nama_normalisasi) dengan naskah.is_pembelajaran_luar_kampus / seluruh mitra unik x 100', 'persen', 17, '>=', 4),
+        'mitra unik (nama dinormalisasi) dengan naskah.is_pembelajaran_luar_kampus / seluruh mitra unik x 100', 'persen', 17, '>=', 4),
     ('IND-5', 'Tren kerja sama aktif',
         'Pertumbuhan jumlah kerja sama aktif dibanding TS sebelumnya.',
         '(jumlah TS - jumlah TS-1) / jumlah TS-1 x 100', 'persen', 0, '>=', 5),
     ('IND-6', 'Persentase MoU ditindaklanjuti',
         'Persentase MoU yang memiliki turunan PKS/IA.',
-        'MoU yang menjadi naskah.parent_id dari PKS/IA / seluruh MoU x 100', 'persen', 45, '>=', 6)
+        'MoU yang menjadi naskah.induk_id dari PKS/IA / seluruh MoU x 100', 'persen', 45, '>=', 6)
 ON CONFLICT (code) DO UPDATE SET
     name            = EXCLUDED.name,
     description     = EXCLUDED.description,
