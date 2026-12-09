@@ -109,7 +109,7 @@ export function parentText(item) {
 }
 
 /** Keterangan menu "Lihat pohon relasi" (Figma: MoU "MoU → PKS → IA", PKS "MoU induk → PKS → IA", IA "MoU → PKS induk → IA"). */
-export const RELATION_TREE_HINT = { mou: 'MoU → PKS → IA', pks: 'MoU induk → PKS → IA', ia: 'MoU → PKS induk → IA' };
+export const RELATION_TREE_HINT = { mou: 'MoU → PKS → IA', pks: 'MoU → PKS → IA', ia: 'MoU → PKS induk → IA' };
 
 /** "s.d. 20 Okt 2029", "s.d. selesai penelitian" (teks asli Excel, IA 2001:8797), atau "s.d. —". */
 export function endLabel(item) {

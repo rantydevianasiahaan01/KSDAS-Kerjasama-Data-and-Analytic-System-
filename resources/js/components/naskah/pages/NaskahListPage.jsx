@@ -18,8 +18,43 @@ import BackLink from '../shared/BackLink';
  * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Lihat detail.
  * - Nonaktif: Lihat detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
  * Adendum membuka form adendum (Figma 594:44554); Perpanjang belum punya halaman, jadi memberi toast.
+ * IA punya menu sendiri (Figma KSDAS 594:34232 Draft, 594:34413 Aktif, 594:34585 Akan berakhir, 594:34797 Nonaktif; 9 Des 2026):
+ * - Draft: Lanjutkan Draft, Hapus.
+ * - Aktif / Akan berakhir: Adendum, Edit, Lihat Detail.
+ * - Nonaktif: Lihat Detail, Perpanjang.
+ * Di semua status, di bawahnya ada bagian "Manfaat nyata & bukti asesor". Edit dan fitur bagian itu belum dibuat, jadi memberi toast.
  */
-function actionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum }) {
+function actionsFor(status, handlers, type) {
+    if (type !== 'ia') return baseActionsFor(status, handlers);
+    const notYet = (label) => () => handlers.onNotYet(label);
+    return [
+        ...iaActionsFor(status, handlers),
+        { key: 'activity', label: 'Catat kegiatan / kunjungan', icon: 'm:calendar', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: notYet('Catat kegiatan / kunjungan') },
+        { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, onSelect: notYet('Catat manfaat nyata') },
+        { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: notYet('Unggah bukti dukung') },
+        { key: 'trace', label: 'Telusur bukti asesor', icon: 'm:route', feature: true, onSelect: notYet('Telusur bukti asesor') },
+    ];
+}
+
+function iaActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum }) {
+    if (status === 'draft') {
+        return [
+            { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
+            { key: 'delete', label: 'Hapus', icon: 'm:trashLine', tone: 'danger', dividerBefore: true, onSelect: onDelete },
+        ];
+    }
+    const detail = { key: 'detail', label: 'Lihat Detail', icon: '/images/ksdas/menu-eye.png', iconSize: 17, minor: true, onSelect: onDetail };
+    if (status === 'nonaktif') {
+        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: () => onNotYet('Perpanjang') }];
+    }
+    return [
+        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
+        { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: () => onNotYet('Edit') },
+        { ...detail, dividerBefore: true },
+    ];
+}
+
+function baseActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum }) {
     if (status === 'draft') {
         return [
             { key: 'draft', label: 'Lanjutkan draft', icon: 'edit', onSelect: onContinueDraft },
@@ -317,7 +352,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                         <td className="px-2 text-right">
                                             <NaskahActionsMenu
                                                 label={`Aksi untuk ${item.id}`}
-                                                actions={actionsFor(status, handlers(item))}
+                                                actions={actionsFor(status, handlers(item), type)}
                                                 size="sm"
                                                 onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
                                         </td>

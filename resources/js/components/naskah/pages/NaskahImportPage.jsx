@@ -413,7 +413,6 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
                                 </div>
                             ))}
                         </dl>
-                        <p className="mt-2.5 text-[10.5px] text-fg-subtle">ⓘ Impor bisa dibatalkan lewat Rollback di Riwayat impor.</p>
                         <div className="mt-4 flex justify-end gap-2">
                             <button type="button" onClick={onCancel} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                 Batal
