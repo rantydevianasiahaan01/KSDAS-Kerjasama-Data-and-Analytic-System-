@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import Icon from '../icons/Icon';
 
+const toneClass = { danger: 'text-danger-text', success: 'text-success' };
+
 /**
  * Tombol ⋮ + popover aksi baris (frame #5, "Ubah" / "Hapus").
- * `actions`: [{ key, label, icon, tone?: 'danger', onSelect }]
+ * `actions`: [{ key, label, icon, tone?: 'danger' | 'success', onSelect }]
  */
 export default function RowActionsMenu({ label, actions }) {
     const [open, setOpen] = useState(false);
@@ -32,17 +34,19 @@ export default function RowActionsMenu({ label, actions }) {
             </button>
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>
-                    <div ref={setFloating} style={floatingStyles} {...getFloatingProps()} className="z-50 flex w-[132px] flex-col rounded-control-sm border border-border-menu bg-surface p-1 shadow-popover">
+                    <div ref={setFloating} style={floatingStyles} {...getFloatingProps()} className="z-50 flex min-w-[156px] flex-col rounded-control-sm border border-border-menu bg-surface p-1 shadow-popover">
                         {actions.map((action) => (
                             <button
                                 key={action.key}
                                 type="button"
                                 role="menuitem"
+                                disabled={Boolean(action.disabled)}
                                 onClick={() => {
+                                    if (action.disabled) return;
                                     setOpen(false);
-                                    action.onSelect();
+                                    action.onSelect?.();
                                 }}
-                                className={`flex h-8 items-center gap-2.5 rounded-[6px] px-3 text-left text-[13px] leading-none font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted ${action.tone === 'danger' ? 'text-danger-text' : 'text-menu-fg'}`}
+                                className={`flex h-8 items-center gap-2.5 rounded-[6px] px-3 text-left text-[13px] leading-none font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent ${toneClass[action.tone] ?? 'text-menu-fg'}`}
                             >
                                 {action.icon ? <Icon name={action.icon} size={14} /> : null}
                                 {action.label}

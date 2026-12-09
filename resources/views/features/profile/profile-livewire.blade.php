@@ -5,7 +5,7 @@
             <div class="row align-items-center">
                 <div class="col-9">
                     <h4 class="fw-semibold mb-8">
-                        <i class="ti ti-settings"></i>
+                        <x-ti-icon name="settings" />
                         Pengaturan Akun
                     </h4>
                     <nav aria-label="breadcrumb">
@@ -27,14 +27,14 @@
     {{-- Konten --}}
     <div class="card mt-3">
         <div class="card-header bg-info-subtle">
-            <h4 class="mb-0"><i class="ti ti-user"></i>&nbsp;Umum</h4><span>Perbarui informasi umum akun Anda</span>
+            <h4 class="mb-0"><x-ti-icon name="user" />&nbsp;Umum</h4><span>Perbarui informasi umum akun Anda</span>
         </div>
         <div class="card-body px-4 py-3">
             <ul class="list-group">
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <i class="ti ti-id"></i><strong class="ms-2">ID</strong><br />
+                            <x-ti-icon name="id" /><strong class="ms-2">ID</strong><br />
                             <small class="text-muted">{{ $auth->id }}</small>
                         </div>
                         <div></div>
@@ -45,7 +45,7 @@
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <i class="ti ti-brand-whatsapp"></i><strong class="ms-2">Whatsapp</strong><br />
+                            <x-ti-icon name="brand-whatsapp" /><strong class="ms-2">Whatsapp</strong><br />
                             <small class="text-muted">{{ $auth->whatsapp ?? '[!] Belum ditambahkan' }}</small>
                         </div>
                         <div>
@@ -60,7 +60,7 @@
 
             <ul class="list-group mt-3">
                 <li class="list-group-item">
-                    <i class="ti ti-photo"></i>
+                    <x-ti-icon name="photo" />
                     <strong class="ms-2">Foto Profil</strong>
                 </li>
                 <li class="list-group-item">
@@ -88,7 +88,7 @@
     <div class="card mt-3">
         <div class="card-header bg-info-subtle">
             <h4 class="mb-0">
-                <i class="ti ti-lock"></i>&nbsp;
+                <x-ti-icon name="lock" />&nbsp;
                 Pribadi
             </h4>
             <span>
@@ -100,7 +100,7 @@
                 <li class="list-group-item">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <i class="ti ti-key"></i><strong class="ms-2">Kata Sandi</strong><br />
+                            <x-ti-icon name="key" /><strong class="ms-2">Kata Sandi</strong><br />
                             <small class="text-muted">
                                 Terakhir diperbarui:
                                 {{ date('d F Y - H:i', strtotime($auth->password_updated_at ?? '-')) }}
@@ -121,7 +121,7 @@
     <div class="card mt-3">
         <div class="card-header bg-info-subtle">
             <h4 class="mb-0">
-                <i class="ti ti-settings"></i>
+                <x-ti-icon name="settings" />
                 &nbsp;Lainnya
             </h4>
             <span>
@@ -134,7 +134,7 @@
                     <li class="list-group-item">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="text-danger">
-                                <i class="ti ti-trash"></i>
+                                <x-ti-icon name="trash" />
                                 <strong class="ms-2">
                                     Hapus Akun Saya
                                 </strong>

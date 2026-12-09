@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Auth;
 
-use App\Helper\ConstHelper;
+use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Api\UserApi;
+use App\Models\HakAksesModel;
+use App\Services\OidcService;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 class LoginLivewire extends Component
@@ -13,6 +16,10 @@ class LoginLivewire extends Component
     use WithComponentNameHelper;
 
     public $globalErrorMessage = '';
+
+    public $username = '';
+
+    public $password = '';
 
     public function rendered()
     {
@@ -23,6 +30,10 @@ class LoginLivewire extends Component
     {
         $this->globalErrorMessage = ToolsHelper::getErrorMessage();
 
+        if (session('ksdas_master_admin_id')) {
+            return redirect()->route('app.beranda');
+        }
+
         $authToken = ToolsHelper::getAuthToken();
         if (!empty($authToken)) {
             $this->setup($authToken);
@@ -31,12 +42,8 @@ class LoginLivewire extends Component
 
     public function render()
     {
-        $urlLoginSSO = config('sdi.sso_authorize_url') . '?' . http_build_query([
-            'client_id' => config('sdi.sso_client_id'),
-        ]);
-
         $data = [
-            'urlLoginSSO' => $urlLoginSSO,
+            'oidcEnabled' => OidcService::configured(),
         ];
 
         return view('features.auth.login-livewire', $data);
@@ -55,45 +62,51 @@ class LoginLivewire extends Component
 
         $response = UserApi::getMe($authToken);
         if ($response->status != 'success') {
-            return redirect()->route('auth.totp');
+            ToolsHelper::setAuthToken('');
+            $this->dispatch('invalidAuthToken');
+            return;
         }
 
         return redirect()->route('app.beranda');
     }
 
-    // Data Submit
-    public $systemId;
-    public $info;
-    public $username;
-    public $password;
-
     public function submit()
     {
-        // Reset error bag sebelum validasi
         $this->resetErrorBag();
 
-        // Validasi input
         $this->validate([
-            'systemId' => 'required|string|max:50',
-            'info' => 'required|string|max:255',
-            'username' => 'required|string|max:50',
+            'username' => 'required|string|max:100',
             'password' => 'required|string',
         ]);
 
-        $response = UserApi::postLogin(
-            $this->systemId,
-            config('app.name'),
-            $this->info,
-            $this->username,
-            $this->password
-        );
+        if (DemoAuthHelper::attempt($this->username, $this->password)) {
+            return redirect()->route('app.beranda');
+        }
 
-        if (!isset($response->data->token)) {
-            $this->addError('username', $response->message ?? 'Gagal login, silakan coba lagi.');
+        if (! Schema::hasTable('m_hak_akses') || ! Schema::hasColumn('m_hak_akses', 'is_master_admin')) {
+            $this->addError('username', 'Tabel Master Admin belum dimigrasi.');
             return;
         }
 
-        ToolsHelper::setAuthToken($response->data->token);
-        $this->dispatch('saveAuthToken', authToken: $response->data->token);
+        $key = strtolower(trim((string) $this->username));
+
+        $record = HakAksesModel::query()
+            ->where('is_master_admin', true)
+            ->where('status', 'active')
+            ->where(function ($q) use ($key) {
+                $q->whereRaw('LOWER(nim) = ?', [$key])
+                    ->orWhereRaw('LOWER(username) = ?', [$key]);
+            })
+            ->first();
+
+        if (! $record || ! $record->verifyPassword((string) $this->password)) {
+            $this->addError('username', 'NIM/username atau kata sandi Master Admin tidak valid.');
+            return;
+        }
+
+        session()->regenerate();
+        session(['ksdas_master_admin_id' => $record->id]);
+
+        return redirect()->route('app.beranda');
     }
 }

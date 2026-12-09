@@ -40,3 +40,16 @@ Artisan::command('ami:hitung {tahun? : Nama tahun akademik, mis. 2025/2026}', fu
 // Dijalankan setiap hari agar capaian AMI & carry-over mengikuti data naskah terbaru.
 // Di server perlu cron: * * * * * php artisan schedule:run
 Schedule::command('ami:hitung')->dailyAt('01:00')->withoutOverlapping();
+
+Schedule::command('module-a:notify-expiring-agreements')
+    ->dailyAt('08:00')
+    ->withoutOverlapping();
+
+// Modul B — Job harian pembaruan status naskah kedaluwarsa (Aktif -> Nonaktif)
+Artisan::command('modul-b:perbarui-status-naskah', function () {
+    $result = DB::selectOne('SELECT fn_perbarui_status_naskah() AS jumlah');
+    $jumlah = (int) ($result->jumlah ?? 0);
+    $this->info("Berhasil memperbarui {$jumlah} naskah menjadi Nonaktif.");
+})->purpose('Menjalankan fn_perbarui_status_naskah() untuk memperbarui status naskah yang kedaluwarsa');
+
+Schedule::command('modul-b:perbarui-status-naskah')->dailyAt('00:05');

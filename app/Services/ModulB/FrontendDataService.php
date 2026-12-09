@@ -1,0 +1,383 @@
+<?php
+
+namespace App\Services\ModulB;
+
+use App\Models\ModulB\Fakultas;
+use App\Models\ModulB\Mitra;
+use App\Models\ModulB\Naskah;
+use App\Models\ModulB\VNaskah;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Menjembatani data PostgreSQL Modul B ke bentuk props yang dibutuhkan
+ * komponen React di resources/js/pages/modul-b/ dan resources/js/components/naskah/.
+ */
+class FrontendDataService
+{
+    private const JENIS_MAP = [
+        'mou' => 'MoU',
+        'pks' => 'PKS',
+        'ia' => 'IA',
+    ];
+
+    private const ORIGIN_TO_FE = [
+        'Internasional' => 'internasional',
+        'Nasional' => 'nasional',
+        'Lokal/Wilayah' => 'lokal',
+    ];
+
+    private const TRIDHARMA_TO_FE = [
+        'Pendidikan' => 'pendidikan',
+        'Penelitian' => 'penelitian',
+        'PKM' => 'pengabdian',
+    ];
+
+    public function listProps(string $jenisSlug): array
+    {
+        $jenis = $this->normalizeJenis($jenisSlug);
+        $records = $this->loadNaskahByJenis($jenis);
+
+        return [
+            'type' => $jenisSlug,
+            'asOf' => now()->toDateString(),
+            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'options' => $this->buildOptions(),
+            'useApi' => true,
+        ];
+    }
+
+    public function detailProps(string $jenisSlug, string $naskahId): array
+    {
+        $jenis = $this->normalizeJenis($jenisSlug);
+        $records = $this->loadNaskahByJenis($jenis);
+        $resolvedId = $this->resolveKodeDokumen($records, $naskahId);
+
+        $details = [];
+        foreach ($records as $row) {
+            $details[$row->kode_dokumen] = $this->mapDetail($row);
+        }
+
+        return [
+            'type' => $jenisSlug,
+            'id' => $resolvedId,
+            'asOf' => now()->toDateString(),
+            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'details' => $details,
+            'parents' => $this->loadParentItems(),
+            'options' => $this->buildOptions(),
+            'useApi' => true,
+        ];
+    }
+
+    public function formProps(string $jenisSlug, string $naskahId = ''): array
+    {
+        $jenis = $this->normalizeJenis($jenisSlug);
+        $records = $this->loadNaskahByJenis($jenis);
+
+        $details = [];
+        $draftInfo = [];
+        foreach ($records as $row) {
+            $details[$row->kode_dokumen] = $this->mapDetail($row);
+            if ($row->status === 'Draft') {
+                $draftInfo[$row->kode_dokumen] = [
+                    'by' => $row->pembuat?->nama ?? 'Admin',
+                    'at' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
+                ];
+            }
+        }
+
+        $props = [
+            'type' => $jenisSlug,
+            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'details' => $details,
+            'draftInfo' => $draftInfo,
+            'relationCandidates' => $this->loadRelationCandidates($jenis),
+            'options' => $this->buildOptions(),
+            'useApi' => true,
+        ];
+
+        if ($naskahId !== '') {
+            $props['id'] = $this->resolveKodeDokumen($records, $naskahId);
+        }
+
+        return $props;
+    }
+
+    public function importProps(string $jenisSlug): array
+    {
+        $jenis = $this->normalizeJenis($jenisSlug);
+        $records = $this->loadNaskahByJenis($jenis);
+
+        return [
+            'type' => $jenisSlug,
+            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'options' => $this->buildOptions(),
+            'useApi' => true,
+        ];
+    }
+
+    public function userListProps(string $jenisSlug, string $peran): array
+    {
+        $jenis = $this->normalizeJenis($jenisSlug);
+        $records = $this->loadNaskahByJenis($jenis)
+            ->filter(fn (VNaskah $row) => $row->status !== 'Draft')
+            ->values();
+
+        $details = [];
+        foreach ($records as $row) {
+            $details[$row->kode_dokumen] = $this->mapDetail($row);
+        }
+
+        return [
+            'type' => $jenisSlug,
+            'role' => $peran,
+            'asOf' => now()->toDateString(),
+            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'details' => $details,
+            'parents' => $this->loadParentItems(),
+            'options' => $this->buildOptions(),
+            'useApi' => true,
+        ];
+    }
+
+    protected function normalizeJenis(string $slug): string
+    {
+        return self::JENIS_MAP[strtolower($slug)] ?? 'MoU';
+    }
+
+    protected function loadNaskahByJenis(string $jenis)
+    {
+        return VNaskah::query()
+            ->with([
+                'units.fakultas',
+                'units.prodi',
+                'tridharma',
+                'induk',
+                'anak',
+                'adendum',
+                'pembuat',
+            ])
+            ->where('jenis', $jenis)
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    protected function loadParentItems(): array
+    {
+        return VNaskah::query()
+            ->with(['units.fakultas', 'units.prodi', 'induk', 'anak'])
+            ->whereIn('jenis', ['MoU', 'PKS'])
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (VNaskah $row) => $this->mapItem($row))
+            ->values()
+            ->all();
+    }
+
+    protected function loadRelationCandidates(string $jenis): array
+    {
+        $targetJenis = match ($jenis) {
+            'MoU' => ['PKS', 'IA'],
+            'PKS' => ['MoU', 'IA'],
+            'IA' => ['PKS', 'MoU'],
+            default => ['MoU', 'PKS', 'IA'],
+        };
+
+        return Naskah::query()
+            ->with('induk:id,kode_dokumen')
+            ->whereIn('jenis', $targetJenis)
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Naskah $n): array {
+                $startYear = $n->tgl_mulai?->format('Y');
+                $endYear = $n->tgl_berakhir?->format('Y');
+                $period = $startYear && $endYear ? "{$startYear}–{$endYear}" : ($startYear ?? '—');
+
+                return [
+                    'id' => $n->kode_dokumen,
+                    'dbId' => (int) $n->id,
+                    'type' => strtolower($n->jenis),
+                    'title' => $n->judul ?? '(Tanpa judul)',
+                    'period' => $period,
+                    'isDraft' => $n->status === 'Draft',
+                    'parentId' => $n->induk?->kode_dokumen,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    protected function resolveKodeDokumen($records, string $naskahId): string
+    {
+        if (ctype_digit($naskahId)) {
+            $found = $records->firstWhere('id', (int) $naskahId);
+            if ($found) {
+                return $found->kode_dokumen;
+            }
+        }
+
+        return $naskahId;
+    }
+
+    protected function mapItem(VNaskah $row): array
+    {
+        $fakultasIds = [];
+        $prodiIds = [];
+
+        foreach ($row->units as $unit) {
+            if ($unit->fakultas) {
+                $fakCode = strtolower($unit->fakultas->kode);
+                if (! in_array($fakCode, $fakultasIds, true)) {
+                    $fakultasIds[] = $fakCode;
+                }
+            }
+            if ($unit->prodi) {
+                $prodiCode = strtolower($unit->prodi->kode);
+                if (! in_array($prodiCode, $prodiIds, true)) {
+                    $prodiIds[] = $prodiCode;
+                }
+            }
+        }
+
+        $pksCount = $row->anak->where('jenis', 'PKS')->count();
+        $iaCount = $row->anak->where('jenis', 'IA')->count();
+
+        $flags = [];
+        if ($row->label_draf === 'Perlu PDF') {
+            $flags[] = 'perlu-pdf';
+        } elseif ($row->label_draf === 'Belum lengkap') {
+            $flags[] = 'belum-lengkap';
+        }
+
+        $item = [
+            'id' => $row->kode_dokumen,
+            'dbId' => (int) $row->id,
+            'type' => strtolower($row->jenis),
+            'documentNumber' => $row->nomor_dokumen,
+            'title' => $row->judul ?? '',
+            'partner' => [
+                'id' => $row->mitra_id ? (int) $row->mitra_id : null,
+                'name' => $row->mitra_nama ?? '',
+                'origin' => $row->asal_mitra ? (self::ORIGIN_TO_FE[$row->asal_mitra] ?? strtolower($row->asal_mitra)) : null,
+                'field' => $row->bidang_mitra ? strtolower($row->bidang_mitra) : null,
+            ],
+            'startDate' => $row->tgl_mulai?->format('Y-m-d'),
+            'endDate' => $row->tgl_berakhir?->format('Y-m-d'),
+            'scope' => [
+                'institutionLevel' => $row->tingkat === 'Institusi',
+                'fakultasIds' => $fakultasIds,
+                'prodiIds' => $prodiIds,
+            ],
+            'derivatives' => [
+                'pks' => $pksCount,
+                'ia' => $iaCount,
+            ],
+            'isDraft' => $row->status === 'Draft',
+            'validationStatus' => null,
+            'flags' => $flags,
+        ];
+
+        if ($row->induk) {
+            $item['parentId'] = $row->induk->kode_dokumen;
+            $item['parentDbId'] = (int) $row->induk->id;
+            $item['parentType'] = strtolower($row->induk->jenis);
+        }
+
+        return $item;
+    }
+
+    protected function mapDetail(VNaskah $row): array
+    {
+        $triDharma = $row->tridharma
+            ->map(fn ($t) => self::TRIDHARMA_TO_FE[$t->tridharma] ?? strtolower($t->tridharma))
+            ->values()
+            ->all();
+
+        $pdf = null;
+        if ($row->berkas_pdf_path) {
+            $sizeBytes = Storage::disk('local')->exists($row->berkas_pdf_path)
+                ? Storage::disk('local')->size($row->berkas_pdf_path)
+                : 0;
+            $pdf = [
+                'name' => basename($row->berkas_pdf_path),
+                'sizeBytes' => $sizeBytes,
+                'uploadedAt' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
+                'downloadUrl' => url("/api/modul-b/naskah/{$row->id}/unduh-pdf"),
+            ];
+        }
+
+        $history = [
+            [
+                'title' => $row->status === 'Draft' ? 'Disimpan sebagai draf' : "Dicatat, status {$row->status}",
+                'actor' => $row->pembuat?->nama ?? 'Admin',
+                'at' => $row->dibuat_pada?->toIso8601String(),
+            ],
+        ];
+
+        foreach ($row->adendum as $add) {
+            $history[] = [
+                'title' => 'Adendum ' . ($add->nomor ?: "#{$add->id}") . ' ditambahkan',
+                'actor' => 'Admin',
+                'at' => $add->dibuat_pada?->toIso8601String(),
+            ];
+        }
+
+        $children = $row->anak->map(fn (Naskah $child) => [
+            'id' => $child->kode_dokumen,
+            'dbId' => (int) $child->id,
+            'type' => strtolower($child->jenis),
+            'title' => $child->judul ?? '(Tanpa judul)',
+            'startDate' => $child->tgl_mulai?->format('Y-m-d'),
+            'endDate' => $child->tgl_berakhir?->format('Y-m-d'),
+            'isDraft' => $child->status === 'Draft',
+        ])->values()->all();
+
+        return [
+            'triDharma' => $triDharma ?: null,
+            'internship' => (bool) $row->is_magang,
+            'signatoryItDel' => $row->penandatangan_itdel,
+            'signatoryPartner' => $row->penandatangan_mitra,
+            'pdf' => $pdf,
+            'completeness' => null,
+            'history' => $history,
+            'children' => $children,
+        ];
+    }
+
+    protected function buildOptions(): array
+    {
+        $fakultas = Fakultas::query()
+            ->with(['prodi' => fn ($q) => $q->orderBy('id')])
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Fakultas $f) => [
+                'id' => strtolower($f->kode),
+                'dbId' => (int) $f->id,
+                'code' => strtoupper($f->kode),
+                'name' => $f->nama,
+                'prodi' => $f->prodi->map(fn ($p) => [
+                    'id' => strtolower($p->kode),
+                    'dbId' => (int) $p->id,
+                    'fakultasDbId' => (int) $p->fakultas_id,
+                    'label' => $p->nama,
+                ])->values()->all(),
+            ])->values()->all();
+
+        $bidangMitra = array_map(
+            fn (string $label) => ['id' => strtolower($label), 'label' => $label, 'dbValue' => $label],
+            Mitra::BIDANG_OPTIONS
+        );
+
+        $asalMitra = [
+            ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
+            ['id' => 'nasional', 'label' => 'Nasional', 'dbValue' => 'Nasional'],
+            ['id' => 'lokal', 'label' => 'Lokal/Wilayah', 'dbValue' => 'Lokal/Wilayah'],
+        ];
+
+        return [
+            'fakultas' => $fakultas,
+            'bidangMitra' => $bidangMitra,
+            'asalMitra' => $asalMitra,
+        ];
+    }
+}

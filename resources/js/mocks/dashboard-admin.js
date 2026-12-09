@@ -1,39 +1,56 @@
 import { notifications } from './notifications';
-import { partnerRegions } from './partner-distribution';
 import { adminUser } from './session';
 
 /**
- * Props halaman Beranda Admin (/admin/dashboard).
- * Fase 2: dikirim dari Ksdas\Admin\DashboardLivewire::reactProps() dengan bentuk yang sama.
+ * Fallback props Beranda Admin (/admin/dashboard) saat data belum dimuat.
+ * Semua angka bernilai nol agar tidak menampilkan data palsu saat database masih kosong.
  */
 export default {
     layout: { user: adminUser, notifications },
     stats: {
-        activeAgreements: 128,
-        expiredAgreements: 9,
-        activePics: 42,
-        expiringAgreements: 9,
+        activeAgreements: 0,
+        expiredAgreements: 0,
+        activePics: 0,
+        expiringAgreements: 0,
+        totalDocuments: 0,
+        uploadedToday: 0,
+        uploadedThisMonth: 0,
+        pendingValidation: 0,
+        rejectedDocuments: 0,
+        validDocuments: 0,
+        totalFiles: 0,
+        totalPartners: 0,
+        totalActivities: 0,
     },
-    // I-7: Figma menampilkan "PKS dengan Pemda Toba" dua kali; mock memakai item unik.
-    reminders: [
-        { id: 1, title: 'MoU dengan PT Umalo', endDate: '2026-12-11', picName: 'Budi S.' },
-        { id: 2, title: 'PKS dengan Pemda Toba', endDate: '2026-12-20', picName: 'Rina A.' },
-        { id: 3, title: 'IA dengan Pemda Toba', endDate: '2026-12-20', picName: 'Rina A.' },
-    ],
-    remindersUpdatedAt: '2026-11-11T04:21:00Z',
+    charts: {
+        dailyUploads: [],
+        documentsByType: [
+            { code: 'LoI', label: 'Letter of Intent', count: 0 },
+            { code: 'MoU', label: 'Memorandum of Understanding', count: 0 },
+            { code: 'MoA', label: 'Memorandum of Agreement', count: 0 },
+            { code: 'PKS', label: 'Perjanjian Kerja Sama', count: 0 },
+            { code: 'CA', label: 'Collaboration Agreement', count: 0 },
+            { code: 'IA', label: 'Implementation Agreement', count: 0 },
+        ],
+        monthlyDocuments: [],
+        validationSummary: { valid: 0, pending: 0, rejected: 0 },
+    },
+    reminders: [],
+    remindersUpdatedAt: null,
     documentFlow: [
-        { code: 'MoU', name: 'Memorandum of Understanding' },
-        { code: 'PKS', name: 'Perjanjian Kerja Sama' },
-        { code: 'IA', name: 'Implementation Agreement' },
+        { code: 'MoU', name: 'Memorandum of Understanding', count: 0 },
+        { code: 'PKS', name: 'Perjanjian Kerja Sama', count: 0 },
+        { code: 'IA', name: 'Implementation Agreement', count: 0 },
     ],
-    partnerRegions,
+    partnerRegions: [],
+    partnerMap: { tileUrl: '', attribution: '', markers: [] },
     spmi: {
-        amiAchievement: 64.3,
-        standardsMet: 14,
-        standardsTotal: 16,
-        openFindings: 2,
-        findingSeverity: 'Minor',
-        nextEvaluationDate: '2026-12-15',
+        amiAchievement: 0,
+        standardsMet: 0,
+        standardsTotal: 0,
+        openFindings: 0,
+        findingSeverity: 'Belum ada data',
+        nextEvaluationDate: null,
         detailHref: '/admin/analisis',
     },
 };
