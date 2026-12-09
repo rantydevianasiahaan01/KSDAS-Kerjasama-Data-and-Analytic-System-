@@ -30,7 +30,7 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
         imported: {
             title: `${flash.ids?.length ?? 0} ${code} berhasil diimpor`,
             text: `Dari ${flash.file}: ${flash.valid} valid, ${flash.anomaly} Belum lengkap. Semua masuk sebagai Draft sampai PDF diunggah.`,
-            actions: ['Lihat riwayat impor', 'Rollback'],
+            actions: ['Lihat riwayat impor'], // Rollback dihapus atas permintaan tim (9 Des 2026)
             tone: 'success',
         },
     };

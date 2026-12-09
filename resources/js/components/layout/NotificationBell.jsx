@@ -72,8 +72,7 @@ export default function NotificationBell({ notifications: initial }) {
                 {...getReferenceProps()}
             >
                 <Icon name="bellModulB" size={16} />
-                {/* I-15: angka 4px di Figma tidak terbaca; cukup titik, jumlah dibacakan lewat aria-label. */}
-                {unread ? <span aria-hidden="true" className="absolute top-[8px] right-[9px] size-[6px] rounded-full bg-notify" /> : null}
+                {/* Figma KSDAS halaman MODUL B: lonceng tanpa titik merah. Jumlah belum dibaca hanya dibacakan lewat aria-label. */}
             </button>
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>

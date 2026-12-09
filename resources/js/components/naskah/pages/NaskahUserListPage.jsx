@@ -102,6 +102,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
 
     const actionsFor = (item) => {
         const info = downloadInfo(item);
+        if (type === 'ia') return iaActionsFor(item, info);
         const actions = [
             { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: 'eye', onSelect: () => setViewing(item) },
             { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: 'orgChart', onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
@@ -117,6 +118,35 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                 onSelect: () => toast.show(`Unduh ${item.id}: simulasi Fase 1 (berkas belum tersedia).`),
             });
         }
+        return actions;
+    };
+
+    /**
+     * Menu User IA (Figma KSDAS 594:42603 dalam cakupan, 594:42795 luar cakupan; 9 Des 2026):
+     * Lihat, Lihat pohon relasi, Unduh PDF (luar cakupan: abu-abu + gembok + "Hanya untuk Fakultas …"),
+     * lalu bagian "Manfaat nyata & bukti asesor" (hanya lihat). Fitur bagian itu belum didesain, jadi memberi toast.
+     */
+    const iaActionsFor = (item, info) => {
+        const codes = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id)).map((fak) => fak.code);
+        const actions = [
+            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', iconSize: 17, onSelect: () => setViewing(item) },
+            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
+        ];
+        if (role.download !== 'none') {
+            actions.push({
+                key: 'download',
+                label: 'Unduh PDF',
+                description: info.allowed ? null : `Hanya untuk ${codes.length ? `Fakultas ${codes.join(' & ')}` : 'pemilik naskah'}`,
+                icon: 'm:downloadLine',
+                disabled: !info.allowed,
+                disabledHint: info.hint,
+                onSelect: () => toast.show(`Unduh ${item.id}: simulasi Fase 1 (berkas belum tersedia).`),
+            });
+        }
+        actions.push(
+            { key: 'benefit', label: 'Lihat kegiatan & manfaat nyata', description: 'Hanya lihat', icon: 'm:gift', dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: () => toast.show('Kegiatan & manfaat nyata: halaman ini belum didesain.') },
+            { key: 'trace', label: 'Telusur bukti asesor', description: 'Naskah → kegiatan → manfaat → bukti', icon: 'm:route', onSelect: () => toast.show('Telusur bukti asesor: halaman ini belum didesain.') },
+        );
         return actions;
     };
 
@@ -286,7 +316,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                                     ),
                                     actions: (
                                         <td key="actions" className="px-2 text-right">
-                                            <NaskahActionsMenu label={`Aksi untuk ${item.id}`} actions={actionsFor(item)} onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
+                                            <NaskahActionsMenu label={`Aksi untuk ${item.id}`} actions={actionsFor(item)} size={type === 'ia' ? 'user' : 'md'} onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
                                         </td>
                                     ),
                                 };
