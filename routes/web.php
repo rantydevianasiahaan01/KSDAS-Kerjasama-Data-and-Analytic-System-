@@ -48,9 +48,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
         Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
         Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
-        // US-5.4: centang di lonceng notifikasi admin = komentar "Sudah Ditindaklanjuti".
-        Route::patch('/komentar/{commentId}/tindaklanjuti', [NaskahCommentController::class, 'followUp'])
-            ->name('komentar.tindaklanjuti');
     });
 
     Route::prefix('admin')->name('preview.admin.')->group(function () {
@@ -91,5 +88,10 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::group(['prefix' => 'gate'], function () {
             Route::get('/tutorial/{id}', [GateController::class, 'tutorial'])->name('gate.tutorial');
         });
+
+        // Modul C US-5.4: centang di lonceng notifikasi admin = komentar "Sudah Ditindaklanjuti".
+        // Wajib login (identitas dari check.auth, tanpa ?sebagai=): hanya admin, selain itu 403.
+        Route::patch('/modul-c/komentar/{commentId}/tindaklanjuti', [NaskahCommentController::class, 'followUp'])
+            ->name('modul-c.komentar.tindaklanjuti');
     });
 });

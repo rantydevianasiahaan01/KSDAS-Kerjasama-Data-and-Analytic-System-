@@ -21,12 +21,12 @@ use Illuminate\Support\Str;
  *
  * Respons:
  *   200 { ok: true, changed: bool, comment }
- *   403 { ok: false, message }   bukan admin
+ *   403 { ok: false, message }   bukan admin, atau tidak ada pengguna login
  *   404 { ok: false, message }   komentar tidak ada (mis. sudah dihapus pelapor)
+ * Belum login: route berada di grup check.auth, jadi dialihkan ke halaman login sebelum sampai sini.
  *
- * Identitas: pengguna login (attribute "auth" dari check.auth Modul A) bila ada;
- * Fase 1 tanpa login memakai ?sebagai=<uuid>, dan tanpa keduanya = pratinjau admin
- * (sama seperti endpoint Modul C lain). Pindahkan route ke grup check.auth saat SSO dipakai.
+ * Identitas HANYA dari pengguna login (attribute "auth" dari check.auth). Tidak ada ?sebagai=
+ * dan tidak ada "tanpa identitas = admin", karena endpoint ini mengubah data (Panji, 09/12, izin Dimas).
  */
 class NaskahCommentController extends Controller
 {
@@ -63,24 +63,16 @@ class NaskahCommentController extends Controller
     private function actor(Request $request, NaskahCommentService $service): array
     {
         $auth = $request->attributes->get('auth');
-        if (is_object($auth) && isset($auth->id) && is_string($auth->id)) {
-            $user = $service->user($auth->id);
-            $roles = array_map(fn ($role) => strtolower((string) $role), (array) ($auth->roles ?? []));
-            $isAdmin = ! empty($auth->is_master_admin)
-                || in_array(NaskahCommentService::ADMIN_ROLE, $roles, true)
-                || ($user['role'] ?? null) === NaskahCommentService::ADMIN_ROLE;
-
-            return [$isAdmin, $user['id'] ?? null];
+        if (! is_object($auth) || ! isset($auth->id) || ! is_scalar($auth->id)) {
+            return [false, null];   // tanpa pengguna login: ditolak
         }
 
-        $sebagai = $request->query('sebagai');
-        if ($sebagai === null) {
-            return [true, null];   // pratinjau admin Fase 1
-        }
+        $user = $service->user((string) $auth->id);
+        $roles = array_map(fn ($role) => strtolower((string) $role), (array) ($auth->roles ?? []));
+        $isAdmin = ! empty($auth->is_master_admin)
+            || in_array(NaskahCommentService::ADMIN_ROLE, $roles, true)
+            || ($user['role'] ?? null) === NaskahCommentService::ADMIN_ROLE;
 
-        $user = is_string($sebagai) ? $service->user($sebagai) : null;
-        $isAdmin = ($user['role'] ?? null) === NaskahCommentService::ADMIN_ROLE;
-
-        return [$isAdmin, $isAdmin ? $user['id'] : null];
+        return [$isAdmin, $user['id'] ?? null];
     }
 }
