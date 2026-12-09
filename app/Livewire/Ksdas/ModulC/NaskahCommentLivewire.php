@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Ksdas\ModulC;
 
+use App\Livewire\Ksdas\ModulC\Concerns\WithNaskahComments;
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
@@ -29,6 +30,11 @@ use Throwable;
  *
  * jenis & bagian harus salah satu dari props jenisOptions/bagianOptions (boleh kosong).
  *
+ * FE (Panji, 09/12): halaman pratinjau /komentar-naskah memakai paket pasang WithNaskahComments
+ * (prop `naskahComments` + aksi komentarMuat/komentarKirim/komentarUbah/komentarHapus), sama
+ * seperti yang akan dipasang di halaman MoU/PKS/IA Modul B. Pengguna = ?sebagai= (commentViewerId()).
+ * Halaman admin /admin/komentar-naskah dihapus: admin menindaklanjuti dari notifikasi lonceng.
+ *
  * Setiap aksi mengembalikan:
  *   berhasil : { ok: true, comment }   (hapus: { ok: true })
  *   gagal    : { ok: false, message, errors: { content?|jenis?|bagian?: pesan } }
@@ -36,6 +42,8 @@ use Throwable;
  */
 class NaskahCommentLivewire extends RoleScopedLivewire
 {
+    use WithNaskahComments;
+
     private const LOCKED_EDIT = 'Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.';
 
     private const LOCKED_DELETE = 'Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.';
@@ -64,6 +72,7 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     protected function reactProps(): array
     {
         $props = parent::reactProps();
+        $props['naskahComments'] = $this->naskahCommentProps();
 
         if (! $this->databaseReady()) {
             return $props;
@@ -72,6 +81,8 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         // FE (Panji, S4-03): daftar naskah untuk pilihan "Naskah" di form komentar (desain Figma KSDAS 105:6913).
         // Hanya dibaca; aksi & aturan komentar tidak berubah. Ikut dikirim saat naskah belum dipilih.
         $props['documents'] = $this->documents();
+        // FE (Panji, 09/12): pilihan "Berkomentar sebagai" juga saat naskah belum dipilih (naskah dipilih di panel tanpa reload).
+        $props['commenters'] = app(NaskahCommentService::class)->commenters();
 
         if ($this->naskahId === null) {
             return $props;
@@ -231,6 +242,12 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         return $updated
             ? ['ok' => true, 'comment' => $service->toEntry($updated, null, true)]
             : $this->fail('Komentar sudah ditindaklanjuti.');
+    }
+
+    /** Paket pasang WithNaskahComments di halaman pratinjau: pengguna contoh dari ?sebagai=, bukan login. */
+    protected function commentViewerId(): ?string
+    {
+        return $this->actingUserId;
     }
 
     /** Fase 1: admin preview belum punya akun, jadi biasanya null. */

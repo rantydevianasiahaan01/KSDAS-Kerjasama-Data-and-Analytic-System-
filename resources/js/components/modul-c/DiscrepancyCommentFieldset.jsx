@@ -1,11 +1,9 @@
 import { useId, useRef, useState } from 'react';
-import { initialOf } from '../../lib/format';
 import {
     DEFAULT_MAX_COMMENT_LENGTH,
     documentOptionLabel,
     documentTypeLabel,
     formatCommentTime,
-    formatReportedTime,
     optionLabel,
     statusOf,
     textLength,
@@ -20,12 +18,10 @@ import SelectField from '../ui/SelectField';
 import { useToast } from '../ui/Toast';
 import AssetIcon from './AssetIcon';
 import msgIcon from './icons/comment-msg.svg';
-import replyIcon from './icons/comment-reply.svg';
 import infoSmallIcon from './icons/info-small.svg';
 
 const ICONS = {
     msg: { src: msgIcon, box: 18, width: 18, height: 18 },
-    reply: { src: replyIcon, box: 18, width: 18, height: 18 },
     info: { src: infoSmallIcon, box: 14, width: 14, height: 14 },
 };
 
@@ -46,7 +42,7 @@ function followUpNotes(comment) {
     ].filter(Boolean);
 }
 
-/** Kepala kartu (Figma 105:6914 / 1:4980): ikon 18 di kotak 32, judul Bold 15, subjudul 11,5. */
+/** Kepala kartu (Figma 105:6914): ikon 18 di kotak 32, judul Bold 15, subjudul 11,5. */
 function CardHeader({ icon, titleId, title, subtitle, aside = null }) {
     return (
         <div className="flex items-center gap-2.5">
@@ -81,7 +77,7 @@ function StatusPill({ status, label = null }) {
 }
 
 /**
- * Chip jenis + "Bagian: …" (Figma KSDAS 1:4997): chip #e3e9f6/#12284f → surface-selected/fg, Plus Jakarta SemiBold 11,
+ * Chip jenis + "Bagian: …" (gaya Figma KSDAS 1:4997): chip #e3e9f6/#12284f → surface-selected/fg, Plus Jakarta SemiBold 11,
  * padding 8/3, jarak 6; "Bagian" Regular 11 #6b7280 → fg-subtle. Tidak tampil bila keduanya kosong.
  */
 function ReportChips({ comment, options }) {
@@ -182,7 +178,7 @@ function CommentTextarea({ label, value, onChange, maxLength, error, disabled = 
 }
 
 /**
- * Pilihan naskah (Figma 105:6930). Memilih naskah = halaman dimuat ulang untuk naskah itu (BE mengunci naskah per halaman).
+ * Pilihan naskah (Figma 105:6930). Memilih naskah memanggil onSelectDocument (NaskahCommentSection memuat komentarnya).
  * `typeLabel` = 'PKS' di halaman daftar PKS → "Naskah PKS" / "Pilih naskah PKS" (desain); '' → "Naskah" / "Pilih naskah".
  */
 function DocumentSelect({ documents, documentId, onSelect, typeLabel }) {
@@ -394,51 +390,13 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
     );
 }
 
-/** Blok laporan pengguna (Figma 1:4990): inisial, pengirim, waktu lapor, chip jenis + bagian (1:4997), isi. */
-function ReportBlock({ comment, options, aside = null }) {
-    const name = comment.author?.email ?? 'Pengguna';
-    const notes = followUpNotes(comment);
-
-    return (
-        <div className="flex flex-col gap-2.5 rounded-control bg-bg p-3.5 leading-normal">
-            <div className="flex items-center gap-2.5">
-                <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-[12px] font-bold text-on-primary">
-                    {initialOf(name)}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="truncate text-[12px] font-semibold text-fg">
-                        {name}
-                        {comment.author?.role ? <span className="font-normal text-fg-subtle"> · {comment.author.role}</span> : null}
-                    </p>
-                    <p className="text-[11px] text-fg-subtle">
-                        {formatReportedTime(comment.createdAt)}
-                        {comment.isEdited ? ' · diubah' : ''}
-                    </p>
-                </div>
-                {aside}
-            </div>
-            <ReportChips comment={comment} options={options} />
-            <p className="text-[12.5px] leading-[18px] break-words whitespace-pre-line text-fg">{comment.content}</p>
-            {notes.length ? (
-                <div className="flex flex-col gap-0.5 text-[11px] text-fg-subtle">
-                    {notes.map((note) => (
-                        <p key={note.key}>
-                            {note.label} · {formatCommentTime(note.at)}
-                        </p>
-                    ))}
-                </div>
-            ) : null}
-        </div>
-    );
-}
-
 /**
- * UI-C10 DiscrepancyCommentFieldset (US-5.4): komentar ketidaksesuaian naskah (Figma KSDAS: user 363:6555 / 105:6913,
- * kartu admin 1:4979). Data lewat props, aksi lewat callback; bisa dipasang Modul B di daftar/detail naskah.
- * User: form (naskah + jenis + bagian + komentar) + riwayat komentar miliknya (ASUMSI: riwayat tidak ada di desain,
- * dipertahankan). Admin: daftar laporan naskah itu + tombol "Tandai dibaca" / "Ditindaklanjuti" (arahan PM 08/12, modal
- * Status/Tanggapan Admin tidak dipakai; ASUMSI: gaya tombol & warna pil Dibaca belum ada di desain).
- * AC US-5.4 resmi belum ada; perilaku mengikuti BE NaskahCommentLivewire.
+ * UI-C10 DiscrepancyCommentFieldset (US-5.4): komentar ketidaksesuaian sisi user (Figma KSDAS 363:6555 / 105:6913), dipasang
+ * di bawah tabel halaman daftar MoU, PKS, dan IA (Modul B). Data lewat props, aksi lewat callback. Cara pasang paling mudah:
+ * NaskahCommentSection (pages/modul-c) + trait PHP WithNaskahComments, yang sudah menyambungkan semua aksi ke BE.
+ * Isi: form (naskah + jenis + bagian + komentar) + riwayat komentar milik pengguna (ASUMSI: riwayat tidak ada di desain,
+ * dipertahankan). Admin tidak memakai panel ini: komentar ditindaklanjuti dari notifikasi lonceng (arahan Panji 09/12;
+ * halaman admin /admin/komentar-naskah dihapus). AC US-5.4 di Product Backlog: Menunggu Konfirmasi → Sudah Ditindaklanjuti.
  *
  * Props:
  * - documentType: 'MoU'|'PKS'|'IA' (atau 'mou'|'pks'|'ia') | null = null   jenis halaman tempat panel dipasang (daftar MoU,
@@ -446,23 +404,23 @@ function ReportBlock({ comment, options, aside = null }) {
  *     Kosong/tidak dikenal → teks umum "Naskah" (mis. halaman pratinjau yang memuat semua jenis).
  * - documents: { id, type, title, partner }[] = []   pilihan naskah (BE: hanya MoU/PKS/IA)
  * - documentId: number|null = null                   naskah yang sedang dibuka
- * - onSelectDocument(id)                              dipanggil saat naskah lain dipilih (halaman memuat ulang)
+ * - onSelectDocument(id)                              dipanggil saat naskah lain dipilih
  * - commentable: boolean = true    false = naskah terpilih tidak bisa dikomentari (bukan MoU/PKS/IA) → form disembunyikan
  * - comments: { id, author: { id, email, role }|null, content, jenis, bagian, status: 'MENUNGGU'|'DIBACA'|'DITINDAKLANJUTI',
- *     statusLabel, createdAt, isEdited, readAt, followedUpAt, canEdit, canDelete, canMarkRead, canFollowUp }[] = []
- *     (bentuk NaskahCommentService::toEntry)
+ *     statusLabel, createdAt, isEdited, readAt, followedUpAt, canEdit, canDelete }[] = []   (bentuk NaskahCommentService::toEntry)
+ * - loading: boolean = false       true = komentar naskah terpilih sedang dimuat
+ * - notice: string = ''            diisi = panel belum bisa dipakai (mis. database belum siap); teks ini tampil, form disembunyikan
  * - jenisOptions / bagianOptions: (string | { value, label })[] = []   pilihan dropdown dari BE; kosong = field disembunyikan
  * - statusLabels: { [status]: label } = {}   label status dari BE (cadangan bila komentar tidak membawa `statusLabel`)
- * - viewerId: string|null = null   pengguna yang melihat; user hanya melihat komentar miliknya
- * - isAdmin: boolean = false
- * - canComment: boolean = false    false = form nonaktif (admin, baca saja, pengguna belum dipilih)
+ * - viewerId: string|null = null   pengguna yang melihat; hanya komentar miliknya yang tampil
+ * - canComment: boolean = false    false = form nonaktif (belum login, admin, baca saja)
  * - maxLength: number = 2000
- * - onSubmit(content, { jenis, bagian }) / onUpdate(id, content, { jenis, bagian }) / onDelete(id) / onMarkRead(id) / onFollowUp(id)
+ * - onSubmit(content, { jenis, bagian }) / onUpdate(id, content, { jenis, bagian }) / onDelete(id)
  *     → Promise<{ ok: boolean, comment?, message?, status?, errors?: { content?, jenis?, bagian? } }>
  *
- * Contoh (halaman daftar PKS Modul B): <DiscrepancyCommentFieldset documentType="PKS" documents={docs} documentId={12}
+ * Contoh (tanpa NaskahCommentSection): <DiscrepancyCommentFieldset documentType="PKS" documents={docs} documentId={12}
  *   onSelectDocument={buka} comments={comments} jenisOptions={jenis} bagianOptions={bagian} viewerId={viewer.id}
- *   canComment onSubmit={kirim} ... />
+ *   canComment onSubmit={kirim} onUpdate={ubah} onDelete={hapus} />
  */
 export default function DiscrepancyCommentFieldset({
     documentType = null,
@@ -471,27 +429,24 @@ export default function DiscrepancyCommentFieldset({
     onSelectDocument = () => {},
     commentable = true,
     comments = [],
+    loading = false,
+    notice = '',
     jenisOptions = [],
     bagianOptions = [],
     statusLabels = {},
     viewerId = null,
-    isAdmin = false,
     canComment = false,
     maxLength = DEFAULT_MAX_COMMENT_LENGTH,
     onSubmit = unavailable,
     onUpdate = unavailable,
     onDelete = unavailable,
-    onMarkRead = unavailable,
-    onFollowUp = unavailable,
 }) {
     const toast = useToast();
     const boundsRef = useRef(null);
     const titleId = useId();
     const historyId = useId();
     const [deleting, setDeleting] = useState(null);
-    const [busyId, setBusyId] = useState(null);
-    const shown = documentId ? visibleComments(comments, { viewerId, isAdmin }) : [];
-    const document = documents.find((item) => item.id === documentId) ?? null;
+    const shown = documentId ? visibleComments(comments, viewerId) : [];
     const options = { jenis: toOptions(jenisOptions), bagian: toOptions(bagianOptions) };
     const labels = statusLabels ?? {};
 
@@ -509,60 +464,6 @@ export default function DiscrepancyCommentFieldset({
     const noun = typeLabel ? `naskah ${typeLabel}` : 'naskah';
     const select = <DocumentSelect documents={documents} documentId={documentId} onSelect={onSelectDocument} typeLabel={typeLabel} />;
 
-    if (isAdmin) {
-        const act = async (action, comment, success) => {
-            setBusyId(comment.id);
-            notify(await action(comment.id), success);
-            setBusyId(null);
-        };
-
-        return (
-            <section ref={boundsRef} aria-labelledby={titleId} className={cardClass}>
-                <CardHeader
-                    icon="reply"
-                    titleId={titleId}
-                    title="Tanggapi Komentar Ketidaksesuaian"
-                    subtitle={document ? `Doc-${document.id} · ${document.title}` : 'Pilih naskah untuk melihat laporan ketidaksesuaian.'}
-                />
-                <hr className="border-border-soft" />
-                <div className="grid grid-cols-2 gap-4">{select}</div>
-                {!documentId ? null : shown.length === 0 ? (
-                    <p className="py-6 text-center text-[12.5px] leading-normal text-fg-subtle">Belum ada komentar untuk naskah ini.</p>
-                ) : (
-                    <ul aria-label="Laporan ketidaksesuaian" className="flex flex-col gap-3">
-                        {shown.map((comment) => {
-                            const busy = busyId === comment.id;
-
-                            return (
-                                <li key={comment.id}>
-                                    <ReportBlock
-                                        comment={comment}
-                                        options={options}
-                                        aside={
-                                            <div className="flex shrink-0 items-center gap-2.5">
-                                                <StatusPill status={comment.status} label={comment.statusLabel || labels[comment.status]} />
-                                                {comment.canMarkRead ? (
-                                                    <Button variant="ghost" disabled={busy} onClick={() => act(onMarkRead, comment, 'Komentar ditandai dibaca.')}>
-                                                        Tandai dibaca
-                                                    </Button>
-                                                ) : null}
-                                                {comment.canFollowUp ? (
-                                                    <Button disabled={busy} aria-busy={busy || undefined} onClick={() => act(onFollowUp, comment, 'Komentar ditandai sudah ditindaklanjuti.')}>
-                                                        Ditindaklanjuti
-                                                    </Button>
-                                                ) : null}
-                                            </div>
-                                        }
-                                    />
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-            </section>
-        );
-    }
-
     const disabledReason = !documentId ? `Pilih ${noun} terlebih dahulu.` : !canComment ? 'Komentar belum dapat dikirim.' : '';
     const formHidden = documentId !== null && commentable === false;
 
@@ -578,7 +479,11 @@ export default function DiscrepancyCommentFieldset({
                     aside={<NotificationNote />}
                 />
                 <hr className="border-border-soft" />
-                {formHidden ? (
+                {notice ? (
+                    <p role="status" className="rounded-control bg-surface-muted px-4 py-3 text-[12.5px] leading-normal text-fg-muted">
+                        {notice}
+                    </p>
+                ) : formHidden ? (
                     <>
                         <div className="grid grid-cols-2 gap-4">{select}</div>
                         {/* ASUMSI: teks catatan (desain tidak menunjukkan keadaan ini). */}
@@ -599,12 +504,16 @@ export default function DiscrepancyCommentFieldset({
 
             {/* ASUMSI: riwayat komentar milik pengguna tidak ada di desain; dipertahankan (keputusan Panji 07/12) agar komentar
                 yang dikirim bisa dilihat, diubah, atau dihapus selama BE mengizinkan. */}
-            {documentId ? (
-                <section aria-labelledby={historyId} className={cardClass}>
+            {documentId && !notice ? (
+                <section aria-labelledby={historyId} aria-busy={loading || undefined} className={cardClass}>
                     <h3 id={historyId} className="text-[13.5px] leading-normal font-bold text-fg">
-                        Komentar Anda untuk naskah ini ({shown.length})
+                        Komentar Anda untuk naskah ini{loading ? '' : ` (${shown.length})`}
                     </h3>
-                    {shown.length === 0 ? (
+                    {loading ? (
+                        <p role="status" className="py-4 text-center text-[12.5px] leading-normal text-fg-subtle">
+                            Memuat komentar…
+                        </p>
+                    ) : shown.length === 0 ? (
                         <p className="py-4 text-center text-[12.5px] leading-normal text-fg-subtle">Anda belum mengirim komentar untuk naskah ini.</p>
                     ) : (
                         <ul aria-label="Riwayat komentar" className="flex flex-col">

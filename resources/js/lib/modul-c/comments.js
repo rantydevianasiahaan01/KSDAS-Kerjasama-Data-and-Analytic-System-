@@ -68,19 +68,10 @@ export function formatCommentTime(value) {
     return `${day} · ${time}`;
 }
 
-/** "Dilaporkan 1 Des 2026, 08.40" (Figma KSDAS 1:4996), WIB. */
-export function formatReportedTime(value) {
-    if (!value) return '';
-    const date = new Date(value);
-    const day = new Intl.DateTimeFormat('id-ID', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric' }).format(date);
-    const time = new Intl.DateTimeFormat('id-ID', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
-    return `Dilaporkan ${day}, ${time}`;
-}
-
 /** Panjang seperti mb_strlen di BE (emoji dihitung satu). */
 export const textLength = (text) => [...text].length;
 
-/** Pesan sama dengan NaskahCommentLivewire; null berarti valid. */
+/** Pesan sama dengan BE (NaskahCommentLivewire / WithNaskahComments); null berarti valid. */
 export function validateComment(content, maxLength = DEFAULT_MAX_COMMENT_LENGTH) {
     const text = content.trim();
     if (!text) return 'Komentar wajib diisi.';
@@ -89,10 +80,10 @@ export function validateComment(content, maxLength = DEFAULT_MAX_COMMENT_LENGTH)
 }
 
 /**
- * User hanya melihat komentar miliknya (desain: "Komentar yang Anda kirim untuk naskah ini"); admin melihat semua.
- * Terbaru di atas, seperti desain Riwayat Komentar.
+ * Pengguna hanya melihat komentar miliknya (desain: "Komentar yang Anda kirim untuk naskah ini"; BE juga hanya mengirim
+ * komentar milik sendiri). Terbaru di atas, seperti desain Riwayat Komentar.
  */
-export function visibleComments(comments, { viewerId = null, isAdmin = false } = {}) {
-    const shown = isAdmin ? comments : comments.filter((comment) => viewerId !== null && comment.author?.id === viewerId);
+export function visibleComments(comments, viewerId = null) {
+    const shown = comments.filter((comment) => viewerId !== null && comment.author?.id === viewerId);
     return [...shown].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
 }
