@@ -31,7 +31,7 @@ const MOCK_DOWNLOAD = 'Unduhan laporan butuh data dari database.';
 
 /**
  * Kepala halaman (Figma KSDAS 145:2232): breadcrumb Medium 12,5 abu, judul Bold 22 navy, keterangan Regular 13 abu.
- * Breadcrumb "Analisis" = tautan kembali ke halaman Analisis (ikut ?sebagai pratinjau).
+ * Breadcrumb "Analisis" = tautan kembali ke halaman Analisis.
  */
 function PageHeader({ report, backUrl, actions }) {
     const title = report ? `Laporan Kerja Sama Tridharma — ${report.prodi.name}` : 'Laporan Kerja Sama Tridharma';
@@ -305,7 +305,7 @@ function ReportContent({ programs, academicYears, downloadUrl, sampleReport }) {
 /**
  * Halaman Laporan Dikti Modul C (US-2.14, S5-05, UI-C06), Figma KSDAS 145:2217 (frame 145:1979/145:2423 bernama
  * "Drill-down Indikator", isinya Laporan Dikti). Dibuka dari tombol "Buat Laporan Dikti" di bar hasil Analisis:
- * alamat <Analisis>/laporan-dikti?prodi=&tahun_akademik=[&sebagai=].
+ * alamat <Analisis>/laporan-dikti?prodi=&tahun_akademik=.
  * Alur: modal proses selama DiktiReportLivewire::pratinjau berjalan → laporan (tab tabel 1.a–1.c, banner sel kosong +
  * kelengkapan data, Unduh PDF dari `pdfUrl` & Unduh .xlsx dari `downloadUrl` hasil pratinjau). Pratinjau gagal / alamat
  * tanpa parameter → modal isian (pilih ulang).

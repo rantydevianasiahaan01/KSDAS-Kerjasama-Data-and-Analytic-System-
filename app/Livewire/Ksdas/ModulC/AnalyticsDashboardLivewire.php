@@ -40,7 +40,7 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
     #[Locked]
     public string $role = 'admin';
 
-    /** Fase 1: user contoh (preview). Saat SSO dipakai, isi dari pengguna login. */
+    /** Pengguna login yang dibatasi ProdiScope; null = tidak dibatasi (admin). */
     #[Locked]
     public ?string $actingUserId = null;
 
@@ -152,9 +152,9 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         $dashboard = app(DashboardAnalyticsService::class)->dashboard($documents, $filter, now(), $names);
         $link = app(AnalysisLink::class);
 
-        $dashboard['detailUrl'] = $link->url($this->role, $filter['programIds'], $this->actingUserId);
+        $dashboard['detailUrl'] = $link->url($this->role, $filter['programIds']);
         foreach ($dashboard['tabs'] as $index => $tab) {
-            $dashboard['tabs'][$index]['detailUrl'] = $link->url($this->role, [$tab['programId']], $this->actingUserId);
+            $dashboard['tabs'][$index]['detailUrl'] = $link->url($this->role, [$tab['programId']]);
         }
 
         return $dashboard;
@@ -171,9 +171,9 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         $chart = app(AmiService::class)->chart($allowed, $academicYearId);
         $link = app(AnalysisLink::class);
 
-        $chart['detailUrl'] = $link->url($this->role, $allowed !== null && count($allowed) === 1 ? $allowed : [], $this->actingUserId);
+        $chart['detailUrl'] = $link->url($this->role, $allowed !== null && count($allowed) === 1 ? $allowed : []);
         foreach ($chart['byProdi'] as $index => $prodi) {
-            $chart['byProdi'][$index]['detailUrl'] = $link->url($this->role, [$prodi['prodiId']], $this->actingUserId);
+            $chart['byProdi'][$index]['detailUrl'] = $link->url($this->role, [$prodi['prodiId']]);
         }
 
         return $chart;
