@@ -206,7 +206,7 @@ export default function EvidenceUploadModal({ entries = [], initialEntryId = nul
                     </div>
                 ) : null}
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                     <div>
                         {/* ASUMSI: jenis bukti tidak bisa dipilih; BE menyimpan PDF sebagai laporan tindak lanjut dan tautan sebagai tautan eksternal. */}
                         <p className={labelClass}>Jenis bukti</p>
@@ -215,7 +215,7 @@ export default function EvidenceUploadModal({ entries = [], initialEntryId = nul
                         </p>
                     </div>
                     {/* ASUMSI: "Tanggal dokumen" disembunyikan, BE belum menyimpan tanggal per berkas. */}
-                    <div className="col-span-2">
+                    <div className="col-span-2 max-sm:col-span-1">
                         <SelectField
                             label="Ditautkan ke *"
                             value={options.find((option) => option.entry.id === entryId)?.label ?? ''}
@@ -228,7 +228,7 @@ export default function EvidenceUploadModal({ entries = [], initialEntryId = nul
                         <FieldError message={errors.entry} />
                     </div>
                     {/* ASUMSI: "Nomor dokumen" disembunyikan, belum ada kolomnya di BE. */}
-                    <div className="col-span-2">
+                    <div className="col-span-2 max-sm:col-span-1">
                         <label htmlFor={`${formId}-link`} className={labelClass}>
                             Atau tambahkan tautan eksternal <span className="font-normal text-fg-subtle">(opsional)</span>
                         </label>
