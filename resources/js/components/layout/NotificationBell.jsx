@@ -50,7 +50,7 @@ export function NotificationPanel({ notifications, onRead, readError }) {
     const now = useClock(60_000);
 
     return (
-        <div className="flex max-h-[371px] w-[377px] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
+        <div className="flex max-h-[371px] w-[377px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
             <h2 className="flex h-[34px] shrink-0 items-center border-b-2 border-border px-[13px] text-[15px] leading-none font-bold text-fg-ink">Notification</h2>
             {readError ? <p role="alert" className="border-b border-border px-3 py-2 text-xs text-danger">{readError}</p> : null}
             {notifications.length ? (
