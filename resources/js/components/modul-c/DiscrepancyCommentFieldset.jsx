@@ -45,11 +45,11 @@ function followUpNotes(comment) {
 /** Kepala kartu (Figma 105:6914): ikon 18 di kotak 32, judul Bold 15, subjudul 11,5. */
 function CardHeader({ icon, titleId, title, subtitle, aside = null }) {
     return (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 max-sm:flex-wrap">
             <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-control-sm bg-surface-selected">
                 <AssetIcon icon={ICONS[icon]} />
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-normal">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-normal max-sm:basis-[calc(100%-42px)]">
                 <h2 id={titleId} className="text-[15px] font-bold text-fg">
                     {title}
                 </h2>
@@ -136,7 +136,7 @@ function DetailSelects({ options, value, onChange }) {
 
     if (fields.length === 0) return null;
 
-    return <div className={`grid min-w-0 gap-4 ${fields.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>{fields}</div>;
+    return <div className={`grid min-w-0 gap-4 ${fields.length === 2 ? 'grid-cols-2 max-sm:grid-cols-1' : 'grid-cols-1'}`}>{fields}</div>;
 }
 
 /** Textarea + hitungan karakter (maks dari BE) + pesan error. */
@@ -232,7 +232,7 @@ function CommentForm({ documentSelect, options, maxLength, disabledReason, onSub
 
     return (
         <form onSubmit={submit} noValidate aria-label="Kirim komentar ketidaksesuaian" className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                 {documentSelect}
                 <DetailSelects options={options} value={detail} onChange={setDetail} />
             </div>
@@ -485,7 +485,7 @@ export default function DiscrepancyCommentFieldset({
                     </p>
                 ) : formHidden ? (
                     <>
-                        <div className="grid grid-cols-2 gap-4">{select}</div>
+                        <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">{select}</div>
                         {/* ASUMSI: teks catatan (desain tidak menunjukkan keadaan ini). */}
                         <p role="status" className="rounded-control bg-surface-muted px-4 py-3 text-[12.5px] leading-normal text-fg-muted">
                             Komentar ketidaksesuaian hanya untuk naskah MoU, PKS, atau IA.
