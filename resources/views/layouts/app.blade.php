@@ -12,7 +12,6 @@
 
     <!-- Core Css -->
     <link rel="stylesheet" href="/assets/css/styles.css" />
-    <link rel="stylesheet" href="/assets/vendor/icons-webfont-3.34.0/dist/tabler-icons.min.css" />
 
     {{-- SweetAlert2 --}}
     <link rel="stylesheet" href="/assets/vendor/node_modules/sweetalert2/dist/sweetalert2.min.css" />
@@ -67,7 +66,7 @@
                     </a>
                     <a href="javascript:void(0)"
                         class="sidebartoggler ms-auto text-decoration-none fs-5 d-block d-xl-none">
-                        <i class="ti ti-x"></i>
+                        <x-ti-icon name="x" />
                     </a>
                 </div>
 
@@ -100,7 +99,7 @@
                         <ul class="navbar-nav">
                             <li class="nav-item nav-icon-hover-bg rounded-circle ms-n2">
                                 <a class="nav-link sidebartoggler" id="headerCollapse" href="javascript:void(0)">
-                                    <i class="ti ti-menu-2"></i>
+                                    <x-ti-icon name="menu-2" />
                                 </a>
                             </li>
 
@@ -120,7 +119,7 @@
                         <a class="navbar-toggler nav-icon-hover-bg rounded-circle p-0 mx-0 border-0"
                             href="javascript:void(0)" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                             aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                            <i class="ti ti-dots fs-7"></i>
+                            <x-ti-icon name="dots" class="fs-7" />
                         </a>
                         <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
                             <div class="d-flex align-items-center justify-content-between">
@@ -128,15 +127,15 @@
                                     class="nav-link nav-icon-hover-bg rounded-circle mx-0 ms-n1 d-flex d-lg-none align-items-center justify-content-center"
                                     type="button" data-bs-toggle="offcanvas" data-bs-target="#mobilenavbar"
                                     aria-controls="offcanvasWithBothOptions">
-                                    <i class="ti ti-align-justified fs-7"></i>
+                                    <x-ti-icon name="align-justified" class="fs-7" />
                                 </a>
                                 <ul class="navbar-nav flex-row ms-auto align-items-center justify-content-center">
                                     <li class="nav-item nav-icon-hover-bg rounded-circle">
                                         <a class="nav-link moon dark-layout" href="javascript:void(0)">
-                                            <i class="ti ti-moon moon"></i>
+                                            <x-ti-icon name="moon" class="moon" />
                                         </a>
                                         <a class="nav-link sun light-layout" href="javascript:void(0)">
-                                            <i class="ti ti-sun sun"></i>
+                                            <x-ti-icon name="sun" class="sun" />
                                         </a>
                                     </li>
 
@@ -166,7 +165,7 @@
                                                         <h5 class="mb-1 fs-3">{{ $auth->name }}</h5>
                                                         <span class="mb-1 d-block">{{ $auth->alias }}</span>
                                                         <p class="mb-0 d-flex align-items-center gap-1">
-                                                            <i class="ti ti-tag fs-4"></i>
+                                                            <x-ti-icon name="tag" class="fs-4" />
                                                             {{ $auth->username }}
                                                         </p>
                                                     </div>
@@ -176,7 +175,7 @@
                                                         class="py-8 px-7 mt-8 d-flex align-items-center no-hover">
                                                         <span
                                                             class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6">
-                                                            <i class="ti ti-settings" style="font-size: 18px;"></i>
+                                                            <x-ti-icon name="settings" style="font-size: 18px;" />
                                                         </span>
                                                         <div class="w-100 ps-2">
                                                             <h6 class="fs-3 mb-1 fw-semibold lh-base no-hover">
@@ -248,7 +247,7 @@
 
     <div id="btnScrollTop" class="scroll-top">
         <button class="btn btn-sm btn-outline-info">
-            <i class="ti ti-chevron-up"></i>
+            <x-ti-icon name="chevron-up" />
         </button>
     </div>
 

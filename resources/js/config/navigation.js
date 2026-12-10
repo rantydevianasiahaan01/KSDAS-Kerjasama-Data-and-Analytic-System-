@@ -1,14 +1,17 @@
 /**
- * Menu sidebar (I-1: satu konfigurasi terlengkap per peran).
- * icon: { vector: nama di icon-paths } atau { mask: path PNG Icons8 dari Figma }.
+ * Menu sidebar per peran (dokumen admin.pdf hlm. 1). Grup tanpa `title` tampil tanpa judul.
+ * icon: { vector: nama di icon-paths } | { ui: nama di UiIcon }.
  */
-const naskahIcon = { mask: '/images/ksdas/nav-naskah.png', width: 27, height: 27 };
-const analisisIcon = { mask: '/images/ksdas/nav-analisis.png', width: 27, height: 26 };
-const strukturIcon = { mask: '/images/ksdas/nav-struktur.png', width: 25, height: 26 };
+const naskahIcon = { vector: 'navNaskah', size: 22 };
+const analisisIcon = { vector: 'navAnalisis', size: 22 };
+const berandaIcon = { vector: 'home', size: 22 };
+const strukturIcon = { vector: 'orgChart', size: 22 };
+const panduanIcon = { ui: 'compass', size: 22 };
+const hakAksesIcon = { vector: 'navHakAkses', size: 23 };
 
 export const navigation = {
     admin: [
-        { title: 'Umum', items: [{ label: 'Beranda', href: '/admin/dashboard', icon: { vector: 'home', size: 25 } }] },
+        { items: [{ label: 'Beranda', href: '/admin/dashboard', icon: berandaIcon }] },
         {
             title: 'Naskah Kerjasama',
             items: [
@@ -17,18 +20,24 @@ export const navigation = {
                 { label: 'IA', href: '/admin/ia', icon: naskahIcon },
             ],
         },
+        { title: 'Analisis & Mutu', items: [{ label: 'Analisis', href: '/admin/analisis', icon: analisisIcon }] },
         {
-            title: 'Admin',
+            title: 'Informasi & Dokumen',
             items: [
-                { label: 'Hak Akses', href: '/admin/hak-akses', icon: { mask: '/images/ksdas/nav-hak-akses.png', width: 26, height: 28 } },
-                { label: 'Analisis', href: '/admin/analisis', icon: analisisIcon },
-                { label: 'Struktur Organisasi & Dokumen', href: '/admin/struktur-organisasi', icon: strukturIcon, compact: true },
-                { label: 'Riwayat', href: '/admin/riwayat', icon: { vector: 'history', size: 28 } },
+                { label: 'Struktur Organisasi', href: '/admin/struktur-organisasi', icon: strukturIcon },
+                { label: 'Panduan & SOP', href: '/admin/panduan-sop', icon: panduanIcon },
+            ],
+        },
+        {
+            title: 'Administrasi',
+            items: [
+                { label: 'Hak Akses', href: '/admin/hak-akses', icon: hakAksesIcon },
+                { label: 'Riwayat', href: '/admin/riwayat', icon: { vector: 'history', size: 24 } },
             ],
         },
     ],
     user: [
-        { title: 'Umum', items: [{ label: 'Beranda', href: '/dashboard', icon: { vector: 'home', size: 25 } }] },
+        { items: [{ label: 'Beranda', href: '/dashboard', icon: berandaIcon }] },
         {
             title: 'Naskah Kerjasama',
             items: [
@@ -38,18 +47,23 @@ export const navigation = {
             ],
         },
         {
-            title: 'Analisis',
+            title: 'Analisis & Mutu',
             items: [
                 { label: 'Analisis', href: '/analisis', icon: analisisIcon },
                 { label: 'SPMI & AMI', href: '/spmi-ami', icon: analisisIcon },
             ],
         },
         {
-            // I-3: typo "Organiasi" di Figma diperbaiki.
-            title: 'Struktur Organisasi & Dokumen',
-            items: [{ label: 'Struktur Organisasi & Dokumen', href: '/struktur-organisasi', icon: strukturIcon, compact: true }],
+            title: 'Informasi & Dokumen',
+            items: [
+                { label: 'Struktur Organisasi', href: '/struktur-organisasi', icon: strukturIcon },
+                { label: 'Panduan & SOP', href: '/panduan-sop', icon: panduanIcon },
+            ],
         },
     ],
 };
 
-export const LOGOUT_HREF = '/login';
+export const LOGOUT_HREF = '/auth/logout';
+
+/** Beranda tiap peran, dipakai breadcrumb di header. */
+export const HOME_HREF = { admin: '/admin/dashboard', user: '/dashboard' };

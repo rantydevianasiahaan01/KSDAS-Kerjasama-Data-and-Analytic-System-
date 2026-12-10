@@ -47,7 +47,7 @@
                             @enderror
                             <div class="text-center mt-3">
                                 <button type="submit" class="btn btn-primary">
-                                    <i class="ti ti-device-floppy"></i>
+                                    <x-ti-icon name="device-floppy" />
                                     Simpan
                                 </button>
                             </div>
