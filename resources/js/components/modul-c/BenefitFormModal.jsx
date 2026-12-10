@@ -117,7 +117,7 @@ export default function BenefitFormModal({ entry = null, document, onSubmit, onC
                         {document.type} {documentCode(document)} · {document.title} · {document.partner}
                     </p>
                 ) : null}
-                <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4 max-sm:grid-cols-1">
                     <div>
                         <SelectField
                             label="Kategori manfaat *"
@@ -129,7 +129,7 @@ export default function BenefitFormModal({ entry = null, document, onSubmit, onC
                         <FieldError message={errors.type} />
                     </div>
                     {/* ASUMSI: "Kegiatan terkait" disembunyikan, BE belum punya data kegiatan (KGT). */}
-                    <div className="col-span-2">
+                    <div className="col-span-2 max-sm:col-span-1">
                         <Field
                             label="Uraian manfaat *"
                             value={form.description}
