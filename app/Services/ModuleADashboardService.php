@@ -18,11 +18,8 @@ class ModuleADashboardService
     private const NASKAH_TERBIT = ['Aktif', 'Nonaktif'];
 
     private const CANONICAL_DOCUMENT_TYPES = [
-        'LoI' => 'Letter of Intent',
         'MoU' => 'Memorandum of Understanding',
-        'MoA' => 'Memorandum of Agreement',
         'PKS' => 'Perjanjian Kerja Sama',
-        'CA' => 'Collaboration Agreement',
         'IA' => 'Implementation Agreement',
     ];
 
@@ -232,12 +229,42 @@ class ModuleADashboardService
 
         $today = now()->toDateString();
         $hasNaskah = Schema::hasTable('naskah');
+        $hasProvinsi = Schema::hasTable('provinsi') && Schema::hasColumn('mitra', 'provinsi_kode');
 
         $query = DB::table('mitra')
-            ->where('aktif', true)
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->select(['id as mitra_id', 'nama', 'alamat', 'negara', 'latitude', 'longitude']);
+            ->where('mitra.aktif', true);
+
+        if ($hasProvinsi) {
+            $query->leftJoin('provinsi', 'provinsi.kode', '=', 'mitra.provinsi_kode')
+                ->where(function ($q) {
+                    $q->where(function ($coords) {
+                        $coords->whereNotNull('mitra.latitude')->whereNotNull('mitra.longitude');
+                    })->orWhere(function ($provCoords) {
+                        $provCoords->whereNotNull('provinsi.latitude')->whereNotNull('provinsi.longitude');
+                    });
+                })
+                ->select([
+                    'mitra.id as mitra_id',
+                    'mitra.nama',
+                    'mitra.alamat',
+                    'mitra.negara',
+                    DB::raw('COALESCE(mitra.latitude, provinsi.latitude) as resolved_latitude'),
+                    DB::raw('COALESCE(mitra.longitude, provinsi.longitude) as resolved_longitude'),
+                    'provinsi.nama as provinsi_nama',
+                ]);
+        } else {
+            $query->whereNotNull('mitra.latitude')
+                ->whereNotNull('mitra.longitude')
+                ->select([
+                    'mitra.id as mitra_id',
+                    'mitra.nama',
+                    'mitra.alamat',
+                    'mitra.negara',
+                    'mitra.latitude as resolved_latitude',
+                    'mitra.longitude as resolved_longitude',
+                    DB::raw('NULL as provinsi_nama'),
+                ]);
+        }
 
         if ($hasNaskah) {
             $query->selectSub(
@@ -256,20 +283,21 @@ class ModuleADashboardService
         }
 
         $markers = $query
-            ->orderBy('nama')
+            ->orderBy('mitra.nama')
             ->get()
             ->map(function ($mitra) {
                 $country = trim((string) ($mitra->negara ?? ''));
                 $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
+                $address = $mitra->alamat ?: ($mitra->provinsi_nama ? 'Provinsi ' . $mitra->provinsi_nama : null);
 
                 return [
                     'id' => $mitra->mitra_id,
                     'name' => $mitra->nama,
-                    'address' => $mitra->alamat,
+                    'address' => $address,
                     'country' => $country ?: 'Indonesia',
                     'scope' => $isDomestic ? 'indonesia' : 'international',
-                    'latitude' => (float) $mitra->latitude,
-                    'longitude' => (float) $mitra->longitude,
+                    'latitude' => (float) $mitra->resolved_latitude,
+                    'longitude' => (float) $mitra->resolved_longitude,
                     'activeAgreements' => (int) $mitra->active_agreements,
                 ];
             })
