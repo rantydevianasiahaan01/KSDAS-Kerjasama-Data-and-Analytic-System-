@@ -7,24 +7,19 @@ namespace App\Services\ModulC;
  *
  *   admin -> /admin/analisis, peran lain -> /analisis
  *   ?prodi[]=<uuid>  prodi yang langsung tercentang (drill-down)
- *   ?sebagai=<uuid>  user contoh pratinjau, dibawa agar batas peran tetap sama
  *
- * Halaman Analisis tetap menyaring prodi itu dengan ProdiScope, jadi alamat
- * yang diubah tangan tidak membuka data di luar hak pengguna.
+ * Halaman Analisis tetap menyaring prodi itu dengan ProdiScope (pengguna login),
+ * jadi alamat yang diubah tangan tidak membuka data di luar hak pengguna.
  */
 class AnalysisLink
 {
     /**
      * @param  list<string>  $programIds
      */
-    public function url(string $role, array $programIds = [], ?string $actingUserId = null): string
+    public function url(string $role, array $programIds = []): string
     {
         $route = $role === 'admin' ? 'admin.analysis' : 'user.analysis';
-        $query = array_filter([
-            'prodi' => $programIds,
-            'sebagai' => $actingUserId,
-        ], fn ($value) => $value !== null && $value !== []);
 
-        return route($route, $query, false);
+        return route($route, $programIds === [] ? [] : ['prodi' => $programIds], false);
     }
 }

@@ -3,6 +3,8 @@ import { ALL } from './analytics';
 /** Nama file cadangan bila server tidak mengirim nama di header Content-Disposition. */
 const FALLBACK_NAME = 'analisis-kerjasama.xlsx';
 
+const SESSION_EXPIRED = 'Sesi login berakhir. Muat ulang halaman lalu masuk kembali.';
+
 /**
  * Alamat ekspor Excel naskah sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, S4-04 + TA/status S4-05).
  * `prodi[]` = UUID prodi terpilih; `tahun_akademik` = id TA; jenis/tahun/status "Semua" & TA kosong tidak dikirim (= tanpa filter).
@@ -52,6 +54,10 @@ export async function downloadExcel(url, fallbackName = FALLBACK_NAME) {
         throw new Error('Tidak dapat terhubung ke server. Coba lagi.');
     }
     if (!response.ok) throw new Error(await errorMessage(response));
+    // Rute unduhan wajib login: sesi habis = dialihkan ke halaman login (HTML 200), bukan berkas.
+    if (response.redirected || (response.headers.get('Content-Type') ?? '').includes('text/html')) {
+        throw new Error(SESSION_EXPIRED);
+    }
 
     const name = fileNameFrom(response.headers.get('Content-Disposition'), fallbackName);
     const href = URL.createObjectURL(await response.blob());

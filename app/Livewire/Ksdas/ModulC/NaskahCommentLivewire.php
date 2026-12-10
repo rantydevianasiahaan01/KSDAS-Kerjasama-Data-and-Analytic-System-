@@ -32,7 +32,7 @@ use Throwable;
  *
  * FE (Panji, 09/12): halaman pratinjau /komentar-naskah memakai paket pasang WithNaskahComments
  * (prop `naskahComments` + aksi komentarMuat/komentarKirim/komentarUbah/komentarHapus), sama
- * seperti yang akan dipasang di halaman MoU/PKS/IA Modul B. Pengguna = ?sebagai= (commentViewerId()).
+ * seperti yang akan dipasang di halaman MoU/PKS/IA Modul B. Pengguna = pengguna login (commentViewerId()).
  * Halaman admin /admin/komentar-naskah dihapus: admin menindaklanjuti dari notifikasi lonceng.
  *
  * Setiap aksi mengembalikan:
@@ -58,8 +58,8 @@ class NaskahCommentLivewire extends RoleScopedLivewire
     public ?int $naskahId = null;
 
     /**
-     * Pengguna yang sedang berkomentar. Fase 1: dipilih dari user contoh di
-     * halaman preview. Saat SSO dipakai, isi dari pengguna yang login.
+     * Pengguna yang sedang berkomentar = pengguna login (diisi ModulCPageController).
+     * Dikunci agar tidak bisa diganti dari browser.
      */
     #[Locked]
     public ?string $actingUserId = null;
@@ -81,9 +81,6 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         // FE (Panji, S4-03): daftar naskah untuk pilihan "Naskah" di form komentar (desain Figma KSDAS 105:6913).
         // Hanya dibaca; aksi & aturan komentar tidak berubah. Ikut dikirim saat naskah belum dipilih.
         $props['documents'] = $this->documents();
-        // FE (Panji, 09/12): pilihan "Berkomentar sebagai" juga saat naskah belum dipilih (naskah dipilih di panel tanpa reload).
-        $props['commenters'] = app(NaskahCommentService::class)->commenters();
-
         if ($this->naskahId === null) {
             return $props;
         }
@@ -99,7 +96,6 @@ class NaskahCommentLivewire extends RoleScopedLivewire
             'comments' => $service->list($this->naskahId, $viewer['id'] ?? null, $this->isAdmin()),
             'viewer' => $viewer,
             'canComment' => $commentable && $this->canComment($viewer),
-            'commenters' => $service->commenters(),
             'maxLength' => NaskahCommentService::MAX_LENGTH,
             'jenisOptions' => NaskahCommentService::JENIS_OPTIONS,
             'bagianOptions' => NaskahCommentService::BAGIAN_OPTIONS,
@@ -244,13 +240,13 @@ class NaskahCommentLivewire extends RoleScopedLivewire
             : $this->fail('Komentar sudah ditindaklanjuti.');
     }
 
-    /** Paket pasang WithNaskahComments di halaman pratinjau: pengguna contoh dari ?sebagai=, bukan login. */
+    /** Paket pasang WithNaskahComments di halaman pratinjau: pengguna login dari ModulCPageController. */
     protected function commentViewerId(): ?string
     {
         return $this->actingUserId;
     }
 
-    /** Fase 1: admin preview belum punya akun, jadi biasanya null. */
+    /** Admin login yang tercatat di tabel users dengan peran admin; selain itu null. */
     private function adminId(NaskahCommentService $service): ?string
     {
         $viewer = $this->viewer($service);

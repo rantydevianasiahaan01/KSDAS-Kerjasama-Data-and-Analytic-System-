@@ -86,8 +86,8 @@ class AnalysisPageTest extends TestCase
 
     public function test_kaprodi_hanya_menerima_prodi_dan_naskah_prodinya(): void
     {
-        $this->loginUserUji();
-        $html = $this->get('/analisis?sebagai='.$this->kaprodi($this->if))->assertOk()->getContent();
+        $this->loginUji($this->kaprodi($this->if));
+        $html = $this->get('/analisis')->assertOk()->getContent();
         $props = json_decode(html_entity_decode(Str::betweenFirst($html, 'data-props="', '"')), true);
 
         $this->assertSame([$this->if], array_column($props['programs'], 'id'));
@@ -99,18 +99,25 @@ class AnalysisPageTest extends TestCase
 
     public function test_kaprodi_tanpa_prodi_tidak_menerima_data(): void
     {
-        $this->loginUserUji();
-        $props = $this->props('/analisis?sebagai='.$this->kaprodi(null));
+        $this->loginUji($this->kaprodi(null));
+        $props = $this->props('/analisis');
 
         $this->assertSame([], $props['programs']);
         $this->assertSame([], $props['documents']);
         $this->assertSame('Akun kaprodi belum terhubung ke prodi.', $props['message']);
     }
 
-    public function test_parameter_sebagai_yang_tidak_valid_diabaikan_dan_identitas_terkunci(): void
+    public function test_parameter_sebagai_diabaikan_identitas_dari_login_dan_terkunci(): void
     {
+        $kaprodiTanpaProdi = $this->kaprodi(null);
+
+        // Admin tidak bisa "menyamar": ?sebagai= lama tidak lagi membatasi.
         $this->loginAdminUji();
-        $this->assertCount(2, $this->props('/admin/analisis?sebagai=bukan-uuid')['documents']);
+        $this->assertCount(2, $this->props('/admin/analisis?sebagai='.$kaprodiTanpaProdi)['documents']);
+
+        // Kaprodi tetap dibatasi prodinya sendiri walau ?sebagai= menunjuk pengguna lain.
+        $this->loginUji($this->kaprodi($this->if));
+        $this->assertSame([$this->if], array_column($this->props('/analisis?sebagai='.$kaprodiTanpaProdi)['programs'], 'id'));
 
         $this->expectException(CannotUpdateLockedPropertyException::class);
         Livewire::test(AnalysisLivewire::class, ['role' => 'user', 'title' => 'Analisis', 'actingUserId' => $this->kaprodi($this->if)])

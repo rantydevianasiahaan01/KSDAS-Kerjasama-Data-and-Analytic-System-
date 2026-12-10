@@ -39,7 +39,7 @@ class AnalysisLivewire extends RoleScopedLivewire
     #[Locked]
     public string $role = 'admin';
 
-    /** Fase 1: user contoh dari ?sebagai= (preview). Saat SSO dipakai, isi dari pengguna login. */
+    /** Pengguna login (halaman user); null di halaman admin = tidak dibatasi. */
     #[Locked]
     public ?string $actingUserId = null;
 

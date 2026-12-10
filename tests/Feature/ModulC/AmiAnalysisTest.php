@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,7 @@ use Tests\TestCase;
 class AmiAnalysisTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private string $if;
@@ -215,7 +217,8 @@ class AmiAnalysisTest extends TestCase
             $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin.'];
             $this->assertSame($forbidden, $this->invoke($this->page($userId), 'muat', $entity, $this->y2526), $role);
             $this->assertSame($forbidden, $this->invoke($this->page($userId), 'bukti', 'IND-6', $entity, $this->y2526), $role);
-            $this->get('/modul-c/ekspor/ami?sebagai='.$userId)->assertStatus(403);
+            $this->loginUji($userId);
+            $this->get('/modul-c/ekspor/ami')->assertStatus(403);
         }
     }
 
