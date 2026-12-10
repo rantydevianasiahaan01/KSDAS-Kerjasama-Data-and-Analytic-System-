@@ -167,7 +167,7 @@ return new class extends Migration
                 v_fakultas_id INTEGER;
             BEGIN
                 IF NEW.prodi_id IS NOT NULL THEN
-                    SELECT fakultas_id INTO v_fakultas_id FROM prodi WHERE id = NEW.prodi_id;
+                    SELECT fakultas_id INTO v_fakultas_id FROM modul_b_prodi WHERE id = NEW.prodi_id;
                     IF NOT FOUND THEN
                         RAISE EXCEPTION 'Prodi dengan id % tidak ditemukan.', NEW.prodi_id;
                     END IF;
@@ -347,7 +347,7 @@ return new class extends Migration
                         )
                         FROM naskah_unit nu
                         INNER JOIN fakultas f ON f.id = nu.fakultas_id
-                        LEFT JOIN prodi pr ON pr.id = nu.prodi_id
+                        LEFT JOIN modul_b_prodi pr ON pr.id = nu.prodi_id
                         WHERE nu.naskah_id = vn.id
                     ),
                     '[]'::jsonb

@@ -1,24 +1,31 @@
 import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
-import { MaskIcon } from '../icons/Icon';
+import { initialsOf } from '../../lib/format';
+import { useToast } from '../ui/Toast';
+import ChangePasswordDialog from './ChangePasswordDialog';
 
-const roleLabels = { admin: 'Administrator', user: 'Pengguna' };
+const roleSubtitles = { admin: 'Admin Kerja Sama', user: 'Pengguna' };
 
-/**
- * Nama + avatar di header. Menu-nya belum didesain di Figma; berisi tautan keluar,
- * memakai gaya dropdown yang sudah ada. Mode gelap dihapus (permintaan tim 8 Des 2026).
- */
+/** Profil di header (nama, peran, avatar inisial) + menu akun. Tema diatur lewat ThemeToggle. */
 export default function UserMenu({ user, logoutHref }) {
     const [open, setOpen] = useState(false);
-    const { refs: { setReference, setFloating }, floatingStyles, context } = useFloating({
+    const [passwordOpen, setPasswordOpen] = useState(false);
+    const toast = useToast();
+    const {
+        refs: { setReference, setFloating },
+        floatingStyles,
+        context,
+    } = useFloating({
         open,
         onOpenChange: setOpen,
         placement: 'bottom-end',
         strategy: 'fixed',
-        middleware: [offset(12), flip({ padding: 8 }), shift({ padding: 8 })],
+        middleware: [offset(10), flip({ padding: 8 }), shift({ padding: 8 })],
         whileElementsMounted: autoUpdate,
     });
     const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'menu' })]);
+    const subtitle = user.subtitle ?? roleSubtitles[user.role] ?? user.role;
+    const isMasterAdmin = Boolean(user?.isMasterAdmin);
 
     return (
         <>
@@ -26,39 +33,63 @@ export default function UserMenu({ user, logoutHref }) {
                 ref={setReference}
                 type="button"
                 aria-label={`Menu akun ${user.name}`}
-                className="inline-flex items-center gap-[22px] rounded-control-sm py-1 pl-1 text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+                className="inline-flex items-center gap-2.5 rounded-control-sm py-1 pl-1 text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
                 {...getReferenceProps()}
             >
-                {user.initials ? (
-                    // Varian Modul B (Figma KSDAS 150:13759–13762): nama + keterangan + avatar inisial.
-                    <span className="flex items-center gap-2 font-inter">
-                        <span className="flex flex-col items-end text-right">
-                            <span className="text-[13px] leading-[15.6px] font-bold text-(--modul-b-header-name)">{user.name}</span>
-                            {user.subtitle ? <span className="text-[11px] leading-[13.2px] text-(--modul-b-header-sub)">{user.subtitle}</span> : null}
-                        </span>
-                        <span aria-hidden="true" className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-(--modul-b-avatar) text-[11px] font-bold text-white">
-                            {user.initials}
-                        </span>
-                    </span>
-                ) : (
-                    <>
-                        <span className="text-[14px] leading-none font-bold">{user.name}</span>
-                        <MaskIcon src="/images/ksdas/avatar-default.png" width={30} height={30} className="text-icon" />
-                    </>
-                )}
+                <span className="flex flex-col items-end max-md:hidden">
+                    <span className="text-[13px] leading-4 font-bold">{user.name}</span>
+                    <span className="text-[10.5px] leading-3.5 text-fg-subtle">{subtitle}</span>
+                </span>
+                <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-on-primary">
+                    {initialsOf(user.name)}
+                </span>
             </button>
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>
-                    <div ref={setFloating} style={floatingStyles} {...getFloatingProps()} className="z-50 flex w-[220px] flex-col gap-0.5 rounded-control-sm border border-border-menu bg-surface p-1 shadow-menu">
+                    <div
+                        ref={setFloating}
+                        style={floatingStyles}
+                        {...getFloatingProps()}
+                        className="z-50 flex w-[220px] flex-col gap-0.5 rounded-control-sm border border-border-menu bg-surface p-1 shadow-menu"
+                    >
                         <div className="px-3 pt-2 pb-2.5">
                             <p className="text-[13px] font-bold text-fg">{user.name}</p>
-                            <p className="mt-0.5 text-[11px] text-fg-muted">{user.subtitle ?? roleLabels[user.role] ?? user.role}</p>
+                            <p className="mt-0.5 text-[11px] text-fg-muted">{subtitle}</p>
                         </div>
-                        <a href={logoutHref} role="menuitem" className="flex h-9 items-center rounded-[6px] px-3 text-[12px] text-danger-text outline-none hover:bg-surface-muted focus-visible:bg-surface-muted">
+                        {isMasterAdmin ? (
+                            <>
+                                <div className="my-1 border-t border-divider" role="separator" />
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setOpen(false);
+                                        setPasswordOpen(true);
+                                    }}
+                                    className="flex h-9 w-full items-center rounded-[6px] px-3 text-left text-[12px] font-medium text-fg outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+                                >
+                                    Ubah Password
+                                </button>
+                            </>
+                        ) : null}
+                        <a
+                            href={logoutHref}
+                            role="menuitem"
+                            className="flex h-9 items-center rounded-[6px] px-3 text-[12px] text-danger-text outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+                        >
                             Keluar
                         </a>
                     </div>
                 </FloatingFocusManager>
+            ) : null}
+            {passwordOpen ? (
+                <ChangePasswordDialog
+                    onClose={() => setPasswordOpen(false)}
+                    onSaved={(msg) => {
+                        setPasswordOpen(false);
+                        toast.show(msg);
+                    }}
+                />
             ) : null}
         </>
     );

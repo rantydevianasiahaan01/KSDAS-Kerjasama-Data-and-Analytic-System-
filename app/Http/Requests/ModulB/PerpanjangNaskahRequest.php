@@ -34,7 +34,7 @@ class PerpanjangNaskahRequest extends FormRequest
             'alasan_tetap_simpan' => ['nullable', 'string'],
             'units' => ['sometimes', 'array'],
             'units.*.fakultas_id' => ['required', 'integer', 'exists:fakultas,id'],
-            'units.*.prodi_id' => ['nullable', 'integer', 'exists:prodi,id'],
+            'units.*.prodi_id' => ['nullable', 'integer', 'exists:modul_b_prodi,id'],
             'tridharma' => ['sometimes', 'array'],
             'tridharma.*' => ['string', Rule::in(Naskah::TRIDHARMA_OPTIONS)],
         ];

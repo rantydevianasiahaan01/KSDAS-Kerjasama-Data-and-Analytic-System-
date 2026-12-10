@@ -39,12 +39,24 @@ export default function ReminderList({ title, items, updatedAt, action, classNam
             <div className="px-1">
                 <PanelHeader id={titleId} title={title} action={action} />
             </div>
-            <ul className="mt-[18px] flex flex-col gap-2.5">
-                {items.map((item) => (
-                    <ReminderItem key={item.id} item={item} now={now} />
-                ))}
-            </ul>
-            <p className="mt-auto pt-[14px] text-[12px] leading-none text-fg-muted">Diperbarui otomatis · terakhir {formatTimeWib(updatedAt)}</p>
+            {items.length === 0 ? (
+                <div className="mt-[18px] flex flex-1 flex-col items-center justify-center gap-2 rounded-item border border-dashed border-border bg-surface-muted/40 px-4 py-10 text-center">
+                    <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
+                        <Icon name="clock" size={18} />
+                    </span>
+                    <p className="text-[13.5px] font-semibold text-fg">Belum ada pengingat aktif</p>
+                    <p className="text-[12px] text-fg-muted">Belum ada naskah yang mendekati masa berakhir.</p>
+                </div>
+            ) : (
+                <ul className="mt-[18px] flex flex-col gap-2.5">
+                    {items.map((item) => (
+                        <ReminderItem key={item.id} item={item} now={now} />
+                    ))}
+                </ul>
+            )}
+            <p className="mt-auto pt-[14px] text-[12px] leading-none text-fg-muted">
+                Diperbarui otomatis · terakhir {updatedAt ? formatTimeWib(updatedAt) : '-'}
+            </p>
         </Panel>
     );
 }

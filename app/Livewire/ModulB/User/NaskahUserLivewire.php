@@ -2,6 +2,7 @@
 
 namespace App\Livewire\ModulB\User;
 
+use App\Livewire\Ksdas\ModulC\Concerns\WithNaskahComments;
 use App\Livewire\ReactPageLivewire;
 use App\Services\ModulB\FrontendDataService;
 
@@ -10,6 +11,9 @@ use App\Services\ModulB\FrontendDataService;
  */
 class NaskahUserLivewire extends ReactPageLivewire
 {
+    // Modul C (UI-C10, US-5.4): panel komentar ketidaksesuaian di bawah daftar naskah (dipasang Modul C atas izin Modul B, 09/12).
+    use WithNaskahComments;
+
     public string $jenis = 'mou';
 
     public string $peran = 'dekan';
@@ -23,9 +27,12 @@ class NaskahUserLivewire extends ReactPageLivewire
     {
         // Bawaan: data mock frontend (Fase 1). MODUL_B_USE_API=true untuk data PostgreSQL.
         if (! config('modul-b.use_api')) {
-            return ['type' => $this->jenis, 'role' => $this->peran];
+            return ['type' => $this->jenis, 'role' => $this->peran, 'naskahComments' => $this->naskahCommentProps($this->jenis)];
         }
 
-        return app(FrontendDataService::class)->userListProps($this->jenis, $this->peran);
+        return [
+            ...app(FrontendDataService::class)->userListProps($this->jenis, $this->peran),
+            'naskahComments' => $this->naskahCommentProps($this->jenis),
+        ];
     }
 }
