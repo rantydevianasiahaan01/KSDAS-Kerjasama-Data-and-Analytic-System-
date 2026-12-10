@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
 import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
@@ -28,7 +28,6 @@ import {
 import { spmiPageUrl } from '../../lib/modul-c/ami';
 import { reportPageUrl } from '../../lib/modul-c/dikti';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
-import { partnerMap } from '../../lib/modul-c/partnerMap';
 
 /**
  * Judul & subjudul (Figma KSDAS 363:7906). Judul dari PreviewController ("Analisis & Pelaporan").
@@ -131,7 +130,7 @@ function SpmiPageLink() {
  */
 const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
 
-function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, provinces, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
+function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, partnerMap, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
     const toast = useToast();
     // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
     // Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai prodi yang
@@ -151,7 +150,8 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
     const partners = applied ? topPartners(documents, applied.filter) : [];
     const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
     const contribution = applied ? programContribution(documents, applied.filter, programs) : [];
-    const locations = applied ? partnerMap(filterDocuments(documents, applied.filter), provinces) : null;
+    // Di-memo agar peta (Leaflet) tidak melompat ke tampilan awal setiap kali halaman dirender ulang (mis. toast).
+    const mapDocuments = useMemo(() => (applied ? filterDocuments(documents, applied.filter) : []), [documents, applied]);
 
     // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
     // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
@@ -246,9 +246,9 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
                     </div>
                     {/* `key` = waktu Generate, agar "Tampilkan semua" kembali ringkas setiap hasil baru. */}
                     <MultiProdiContributionTab key={applied.generatedAt.getTime()} items={crossProgram.items} total={crossProgram.total} />
-                    {/* ASUMSI: peta pin mitra (revisi klien S3) tidak ada di desain KSDAS; diletakkan paling bawah agar urutan
-                        bagian yang didesain tidak berubah. */}
-                    <MapPinMitra provinces={locations.provinces} countries={locations.countries} unmapped={locations.unmapped} />
+                    {/* Peta sebaran mitra = peta Beranda (keputusan Panji 10/12). ASUMSI: posisinya tidak ada di desain Analisis
+                        KSDAS; diletakkan paling bawah agar urutan bagian yang didesain tidak berubah. */}
+                    <MapPinMitra mapData={partnerMap} documents={mapDocuments} />
                 </>
             ) : (
                 <WaitingForGenerate />
@@ -282,7 +282,7 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
  * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
  * - `academicYears`: [{ id, name, startDate, endDate }] pilihan filter TA; `defaultAcademicYearId`: TA berjalan (null = Semua periode).
- * - `provinces`: tabel provinsi [{ kode, nama, latitude, longitude }] untuk peta pin mitra (MapPinMitra).
+ * - `partnerMap`: { tileUrl, attribution, markers[] } pin peta sebaran mitra, sama dengan Beranda (MapPinMitra).
  * - `canGenerateDikti`: boolean dari BE (Admin & Kaprodi, US-2.14); false = tombol "Buat Laporan Dikti" nonaktif dengan
  *   alasan. Bawaan true agar mode data contoh tetap memakai alasan "butuh data dari database".
  * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
@@ -300,7 +300,7 @@ export default function AnalysisPage({
     exportUrl = null,
     academicYears = [],
     defaultAcademicYearId = null,
-    provinces = [],
+    partnerMap = null,
     canGenerateDikti = true,
     message = null,
 }) {
@@ -321,7 +321,7 @@ export default function AnalysisPage({
                     documents={documents}
                     academicYears={academicYears}
                     defaultAcademicYear={defaultAcademicYear}
-                    provinces={provinces}
+                    partnerMap={partnerMap}
                     defaultProgramIds={defaultProgramIds}
                     lockedProgramIds={lockedProgramIds}
                     exportUrl={exportUrl}

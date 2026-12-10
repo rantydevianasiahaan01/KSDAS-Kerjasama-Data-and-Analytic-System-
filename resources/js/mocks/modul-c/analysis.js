@@ -27,8 +27,8 @@ const PARTNER_CATEGORIES = {
 };
 
 /**
- * Lokasi mitra fiktif per `partnerId` untuk peta pin: `province` = kode tabel provinsi, `country` = negara mitra luar negeri.
- * Mitra 9 sengaja tanpa lokasi agar catatan "mitra belum berlokasi" ikut teruji.
+ * Lokasi mitra fiktif per `partnerId` untuk peta sebaran mitra: `province` = kode tabel provinsi, `country` = negara mitra
+ * luar negeri. Mitra 9 sengaja tanpa lokasi: tidak punya pin (sama dengan Beranda).
  */
 const PARTNER_LOCATIONS = {
     1: { province: '31', country: null },
@@ -42,7 +42,7 @@ const PARTNER_LOCATIONS = {
     9: { province: null, country: null },
 };
 
-/** Provinsi yang dipakai mock (nama & koordinat ibu kota, sama dengan tabel `provinsi`). */
+/** Provinsi yang dipakai mock (nama & koordinat ibu kota, sama dengan tabel `provinsi`); dipakai untuk pin mitra dalam negeri. */
 const provinces = [
     { kode: '12', nama: 'Sumatera Utara', latitude: 3.595196, longitude: 98.672226 },
     { kode: '31', nama: 'DKI Jakarta', latitude: -6.208763, longitude: 106.845599 },
@@ -119,6 +119,36 @@ const documents = [
     { id: 16, type: 'IA', title: 'Naskah contoh 16', partnerId: 8, partnerScope: 'nasional', startDate: '2024-10-07', endDate: '2026-10-07', programIds: [P.teknologiKomputer] },
 ];
 
+/** Koordinat ibu kota negara (data publik) untuk pin mitra luar negeri fiktif. */
+const COUNTRY_COORDINATES = { Jepang: [35.6762, 139.6503], Belanda: [52.3676, 4.9041] };
+
+/**
+ * Pin peta sebaran mitra, bentuk sama dengan `partnerMap` dari AnalysisLivewire (= ModuleADashboardService::partnerMap,
+ * peta Beranda). `activeAgreements` dihitung ulang di halaman sesuai hasil Generate.
+ */
+const partnerMap = {
+    tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    markers: Object.entries(PARTNER_LOCATIONS).flatMap(([id, location]) => {
+        const province = provinces.find((item) => item.kode === location.province);
+        const coordinates = province ? [province.latitude, province.longitude] : COUNTRY_COORDINATES[location.country];
+        if (!coordinates) return [];
+
+        return [
+            {
+                id: Number(id),
+                name: PARTNER_NAMES[id],
+                address: province ? `Provinsi ${province.nama}` : null,
+                country: location.country ?? 'Indonesia',
+                scope: province ? 'indonesia' : 'international',
+                latitude: coordinates[0],
+                longitude: coordinates[1],
+                activeAgreements: 0,
+            },
+        ];
+    }),
+};
+
 /**
  * `defaultProgramIds`: prodi yang otomatis tercentang (prodi sendiri saat Kaprodi login, dari sesi login/BE).
  * `lockedProgramIds`: prodi yang tidak boleh dilepas (Kaprodi/dosen). Kosong = semua prodi sesuai otorisasi.
@@ -138,7 +168,7 @@ export default {
     lockedProgramIds: [],
     academicYears,
     defaultAcademicYearId: 3,
-    provinces,
+    partnerMap,
     // Data mock tidak ada di database, jadi tombol Export dimatikan (Livewire mengirim alamatnya bila DB siap).
     exportUrl: null,
 };
