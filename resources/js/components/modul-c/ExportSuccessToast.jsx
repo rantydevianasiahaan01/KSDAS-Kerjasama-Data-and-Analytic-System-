@@ -36,15 +36,15 @@ export default function ExportSuccessToast({ result = null, onClose = () => {}, 
     }, [result, autoHideMs]);
 
     return (
-        <div aria-live="polite" className="pointer-events-none fixed top-[55px] right-[75px] z-[60]">
+        <div aria-live="polite" className="pointer-events-none fixed top-[55px] right-[75px] z-[60] max-sm:right-3 max-sm:left-3">
             {result ? (
                 <div
                     role="status"
-                    className="pointer-events-auto flex w-[396px] items-start gap-3 overflow-hidden rounded-tile border border-border-soft bg-surface px-4 py-3.5 font-inter shadow-popover"
+                    className="pointer-events-auto flex w-[396px] max-w-full items-start gap-3 overflow-hidden rounded-tile border border-border-soft bg-surface px-4 py-3.5 font-inter shadow-popover"
                 >
                     <AssetIcon icon={{ src: checkIcon, box: 22, width: 22, height: 22 }} />
                     {/* Tinggi baris "normal" (bawaan font), sama dengan Figma; bukan leading-normal Tailwind (1,5). */}
-                    <div className="flex w-[300px] min-w-0 flex-col gap-1 leading-[normal]">
+                    <div className="flex w-[300px] min-w-0 flex-col gap-1 leading-[normal] max-sm:w-auto max-sm:flex-1">
                         <p className="text-[14px] font-bold text-fg">Berkas berhasil diunduh</p>
                         {/* Nama file dari server (BE); hanya teks, tidak bisa diklik karena file sudah terunduh. */}
                         <p className="text-[12.5px] font-semibold break-all text-link">{result.fileName}</p>

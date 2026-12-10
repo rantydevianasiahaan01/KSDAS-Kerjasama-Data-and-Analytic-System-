@@ -53,7 +53,7 @@ function ResultBar({ selection, generatedAt, action }) {
     const shortened = selection.full !== selection.label;
 
     return (
-        <div className="flex items-center gap-2 font-inter">
+        <div className="flex items-center gap-2 font-inter max-lg:flex-wrap">
             <p
                 aria-live="polite"
                 title={shortened ? selection.full : undefined}
@@ -240,7 +240,7 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
                     />
                     <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
                     {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri) + "Mitra Kerja Sama Teratas" (kanan). */}
-                    <div className="grid grid-cols-2 items-start gap-4">
+                    <div className="grid grid-cols-2 items-start gap-4 max-md:grid-cols-1">
                         <ProgramContributionPanel items={contribution} />
                         <TopPartnersPanel partners={partners} />
                     </div>
