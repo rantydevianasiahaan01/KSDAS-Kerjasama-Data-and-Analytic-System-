@@ -59,53 +59,55 @@ function EvidenceFileTable({ entry }) {
     }
 
     return (
-        <table className="w-full table-fixed border-collapse leading-[normal]">
-            <caption className="sr-only">Berkas bukti manfaat {entry.description}</caption>
-            <colgroup>
-                <col className="w-[324px]" />
-                <col className="w-[174px]" />
-                <col className="w-[134px]" />
-                <col />
-            </colgroup>
-            <thead>
-                <tr className="border-b border-border-soft">
-                    {['Berkas', 'Jenis bukti', 'Tanggal', 'Aksi'].map((header) => (
-                        <th key={header} scope="col" className={headClass}>
-                            {header}
-                        </th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {files.map((file) => (
-                    <tr key={file.key} className="border-b border-border-soft align-middle">
-                        <td className="px-3 py-3.5">
-                            <p className="truncate text-[12.5px] font-semibold text-fg" title={file.name}>
-                                {file.name}
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] text-fg-subtle">{file.kind === 'LAPORAN' ? formatFileSize(file.size) || 'PDF' : 'tautan eksternal'}</p>
-                        </td>
-                        <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{evidenceKindLabel(file.kind)}</td>
-                        <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{entry.date ? formatShortDate(entry.date) : '-'}</td>
-                        <td className="px-3 py-3.5">
-                            {file.kind === 'TAUTAN' ? (
-                                <a href={file.url} target="_blank" rel="noopener noreferrer" className={actionClass}>
-                                    <AssetIcon icon={ICONS.view} />
-                                    Lihat
-                                    <span className="sr-only">{file.name} (tab baru)</span>
-                                </a>
-                            ) : (
-                                <a href={file.url} download={file.name} className={actionClass}>
-                                    <AssetIcon icon={ICONS.download} />
-                                    Unduh
-                                    <span className="sr-only">{file.name}</span>
-                                </a>
-                            )}
-                        </td>
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] table-fixed border-collapse leading-[normal]">
+                <caption className="sr-only">Berkas bukti manfaat {entry.description}</caption>
+                <colgroup>
+                    <col className="w-[324px]" />
+                    <col className="w-[174px]" />
+                    <col className="w-[134px]" />
+                    <col />
+                </colgroup>
+                <thead>
+                    <tr className="border-b border-border-soft">
+                        {['Berkas', 'Jenis bukti', 'Tanggal', 'Aksi'].map((header) => (
+                            <th key={header} scope="col" className={headClass}>
+                                {header}
+                            </th>
+                        ))}
                     </tr>
-                ))}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {files.map((file) => (
+                        <tr key={file.key} className="border-b border-border-soft align-middle">
+                            <td className="px-3 py-3.5">
+                                <p className="truncate text-[12.5px] font-semibold text-fg" title={file.name}>
+                                    {file.name}
+                                </p>
+                                <p className="mt-0.5 text-[11.5px] text-fg-subtle">{file.kind === 'LAPORAN' ? formatFileSize(file.size) || 'PDF' : 'tautan eksternal'}</p>
+                            </td>
+                            <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{evidenceKindLabel(file.kind)}</td>
+                            <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{entry.date ? formatShortDate(entry.date) : '-'}</td>
+                            <td className="px-3 py-3.5">
+                                {file.kind === 'TAUTAN' ? (
+                                    <a href={file.url} target="_blank" rel="noopener noreferrer" className={actionClass}>
+                                        <AssetIcon icon={ICONS.view} />
+                                        Lihat
+                                        <span className="sr-only">{file.name} (tab baru)</span>
+                                    </a>
+                                ) : (
+                                    <a href={file.url} download={file.name} className={actionClass}>
+                                        <AssetIcon icon={ICONS.download} />
+                                        Unduh
+                                        <span className="sr-only">{file.name}</span>
+                                    </a>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     );
 }
 

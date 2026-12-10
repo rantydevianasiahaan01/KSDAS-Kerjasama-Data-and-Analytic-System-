@@ -63,7 +63,7 @@ function Field({ label, value, hint, children }) {
     return (
         <div className="min-w-0">
             <dt className="text-[11px] text-fg-subtle">{label}</dt>
-            <dd className="mt-[3px] text-[12.5px] font-bold text-menu-fg">{children ?? value ?? DASH}</dd>
+            <dd className="mt-[3px] text-[12.5px] font-bold break-words text-menu-fg">{children ?? value ?? DASH}</dd>
             {hint ? <dd className="mt-[3px] text-[10.5px] leading-[13px] text-fg-subtle">{hint}</dd> : null}
         </div>
     );
@@ -223,8 +223,8 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                 / {item.id}
             </nav>
 
-            <div className="mt-1 flex items-start justify-between gap-6">
-                <div className="min-w-0">
+            <div className="mt-1 flex items-start justify-between gap-6 max-md:flex-col max-md:gap-3">
+                <div className="min-w-0 max-md:w-full">
                     <div className="flex items-center gap-1.5">
                         <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                         <h1 className="truncate text-[25px] leading-[30px] font-bold text-fg">{item.title || '(Judul belum diisi)'}</h1>
@@ -273,28 +273,28 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                 </div>
             ) : null}
 
-            <div className="mt-6 grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+            <div className="mt-6 grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4 max-md:grid-cols-1">
                 <div className="flex min-w-0 flex-col gap-4">
                     <Card title={`Informasi ${meta.code}`} aside={latestAddendum ? `data terbaru (setelah Adendum ke-${latestAddendum.number})` : '12 kolom, sama dengan template impor'}>
                         <SectionLabel>Naskah</SectionLabel>
-                        <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-4">
+                        <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-4 max-sm:grid-cols-2">
                             <Field label="Nomor dokumen" value={item.documentNumber} hint="Dari kolom No.Kerjasama" />
                             <Field label="Tanggal mulai" value={item.startDate ? formatDate(item.startDate) : null} />
                             <Field label="Berlaku s.d." value={item.endDate ? formatDate(item.endDate) : (item.endDateText ?? null)} hint={addenda.length ? 'Tidak berubah oleh adendum' : item.startDate && item.endDate ? durationLabel(item.startDate, item.endDate) : null} />
-                            <div className="col-span-3">
+                            <div className="col-span-3 max-sm:col-span-2">
                                 <Field label="Judul dokumen" value={item.title} />
                             </div>
                         </dl>
 
                         <SectionLabel>Mitra</SectionLabel>
-                        <dl className="mt-3 grid grid-cols-3 gap-x-4">
+                        <dl className="mt-3 grid grid-cols-3 gap-x-4 max-sm:grid-cols-2 max-sm:gap-y-4">
                             <Field label="Nama mitra" value={item.partner.name} />
                             <Field label="Asal mitra" value={options.asalMitra.find((o) => o.id === item.partner.origin)?.label} hint={options.asalMitra.map((o) => o.label).join(' · ')} />
                             <Field label="Bidang mitra" value={options.bidangMitra.find((o) => o.id === item.partner.field)?.label} hint={options.bidangMitra.map((o) => o.label).join(' · ')} />
                         </dl>
 
                         <SectionLabel>Cakupan</SectionLabel>
-                        <dl className="mt-3 grid grid-cols-3 gap-x-4">
+                        <dl className="mt-3 grid grid-cols-3 gap-x-4 max-sm:grid-cols-2 max-sm:gap-y-4">
                             <Field label="Fakultas / Prodi" value={item.scope.institutionLevel ? 'Tingkat institusi' : selectedFakultas.map((fak) => fak.code).join(', ') || null} hint={item.scope.institutionLevel ? 'Semua fakultas' : prodiText || null} />
                             <Field label="Tri Dharma" hint="Boleh lebih dari satu">
                                 {detail?.triDharma?.length ? (

@@ -151,13 +151,13 @@ function StatusBar({ summary }) {
 export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCaption = 'Semua jenis', showYearChart = false, showPartnerCharts = false }) {
     return (
         <div className="flex flex-col gap-5 font-inter">
-            <section aria-label="Ringkasan naskah" className="flex gap-4">
+            <section aria-label="Ringkasan naskah" className="flex gap-4 max-sm:grid max-sm:grid-cols-2">
                 {CARDS.map((card) => (
                     <SummaryCard key={card.key} card={card} value={summary[card.key] ?? 0} caption={card.caption ?? totalCaption} />
                 ))}
             </section>
 
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-4 max-md:flex-col max-md:items-stretch">
                 <ChartPanel id="grafik-jenis" title="Jumlah Naskah per Jenis">
                     <BarList label="Naskah per jenis" items={summary.byType} />
                 </ChartPanel>
@@ -170,7 +170,7 @@ export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCa
                 Gaya mengikuti "Jumlah Naskah per Jenis"; hitungan per naskah sama dengan BE (byCategory/byScope).
                 Judul "Skop" = istilah revisi klien untuk skala wilayah mitra; perlu dicek UI/UX & SA. */}
             {showPartnerCharts ? (
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-4 max-md:flex-col max-md:items-stretch">
                     <ChartPanel id="grafik-bidang" title="Naskah per Bidang Mitra">
                         <BarList label="Naskah per bidang mitra" items={summary.byCategory ?? []} />
                     </ChartPanel>
