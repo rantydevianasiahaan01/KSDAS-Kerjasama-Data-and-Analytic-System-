@@ -54,7 +54,9 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
     const relationCount = [item.derivatives.pks ? `${item.derivatives.pks} PKS` : null, item.derivatives.ia ? `${item.derivatives.ia} IA` : null].filter(Boolean).join(' · ');
     const optionLabel = (list, id) => list.find((o) => o.id === id)?.label ?? DASH;
     // Figma KSDAS 150:14465/14775: overlay hanya menutup area konten, sidebar tetap terlihat.
-    const sidebarWidth = typeof document === 'undefined' ? 0 : (document.getElementById('ksdas-sidebar')?.offsetWidth ?? 0);
+    // Di bawah 1024 px sidebar berupa laci tersembunyi (lebarnya tetap terbaca), jadi overlay menutup seluruh layar.
+    const sidebar = typeof document === 'undefined' ? null : document.getElementById('ksdas-sidebar');
+    const sidebarWidth = sidebar && window.matchMedia('(min-width: 1024px)').matches ? sidebar.offsetWidth : 0;
 
     return (
         <FloatingPortal>
@@ -64,7 +66,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                         ref={setFloating}
                         aria-labelledby={titleId}
                         {...getFloatingProps()}
-                        className="absolute inset-y-0 right-0 flex w-[min(1000px,calc(100vw-80px))] flex-col bg-surface font-inter shadow-(--modul-b-shadow-modal)"
+                        className="absolute inset-y-0 right-0 flex w-[min(1000px,calc(100vw-80px))] flex-col max-sm:w-[calc(100vw-24px)] bg-surface font-inter shadow-(--modul-b-shadow-modal)"
                     >
                         <header className="flex items-start justify-between gap-4 border-b border-divider px-6 py-4">
                             <div className="min-w-0">
@@ -83,7 +85,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                             </button>
                         </header>
 
-                        <div className="grid min-h-0 flex-1 grid-cols-[56%_44%]">
+                        <div className="grid min-h-0 flex-1 grid-cols-[56%_44%] max-md:grid-cols-1 max-md:grid-rows-2">
                             {/* Pratinjau PDF: tiruan halaman pertama (Fase 1 belum memuat berkas asli). */}
                             <section aria-label="Pratinjau PDF" className="flex min-h-0 flex-col bg-(--modul-b-preview-bg)">
                                 <div className="flex items-center justify-between px-5 py-3 text-[11px] text-fg-subtle">
@@ -105,7 +107,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                 </div>
                                 <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
                                     {detail?.pdf ? (
-                                        <div className="mx-auto w-[330px] bg-surface px-6 py-7 text-center shadow-(--modul-b-shadow-menu)">
+                                        <div className="mx-auto w-[330px] max-w-full bg-surface px-6 py-7 text-center shadow-(--modul-b-shadow-menu)">
                                             {page === 1 ? (
                                                 <>
                                                     <p className="text-[9.5px] font-bold text-menu-fg">{HEADINGS[type]}</p>
