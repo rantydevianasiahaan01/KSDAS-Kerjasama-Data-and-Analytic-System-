@@ -11,8 +11,9 @@ use Illuminate\Support\Str;
  *   Capaian 6 indikator AMI (kartu, tren, drawer bukti, ekspor AMI) : admin saja
  *   Laporan akreditasi Dikti (pratinjau, Excel, PDF)                : admin & kaprodi (AC US-2.14)
  *
- * Peran pengguna dari tabel users (Fase 1: user contoh ?sebagai=). Tanpa pengguna, dipakai
- * peran tampilan route pratinjau ('admin' untuk /admin/..., selain itu bukan admin).
+ * Peran pengguna login dari tabel users. Admin login dikirim tanpa id (LoginUser::scopeUserId),
+ * sehingga dipakai peran route ('admin' untuk /admin/... dan admin login, selain itu bukan admin).
+ * Bagian 2 (menunggu Modul A): peran Hak Akses (kaprodi/dekan + scope) dipetakan ke users.
  *
  * Kesepakatan dengan Modul A (07/12/2026), karena tabel users tidak menyimpan jabatan
  * dan memang tidak akan menyimpannya (di luar scope):

@@ -89,29 +89,19 @@ export function completenessSentence(report) {
 /** Label pilihan periode: "2025/2026 (TS, TS-1, TS-2)" (desain: "TS 2026 (TS, TS-1, TS-2)"; BE menghitung TS-2 s.d. TS). */
 export const periodOptionLabel = (year) => `${year.name} (TS, TS-1, TS-2)`;
 
-/** Parameter `sebagai` (pengguna contoh pratinjau, sebelum SSO) dibawa ke halaman berikutnya. */
-export function actingParam(search) {
-    return new URLSearchParams(search ?? '').get('sebagai');
-}
-
 /**
- * Alamat halaman laporan dari halaman Analisis: `<path Analisis>/laporan-dikti?prodi=&tahun_akademik=[&sebagai=]`.
- * `location` = window.location (atau objek { pathname, search } saat diuji).
+ * Alamat halaman laporan dari halaman Analisis: `<path Analisis>/laporan-dikti?prodi=&tahun_akademik=`.
+ * `location` = window.location (atau objek { pathname } saat diuji). Identitas dari login, bukan dari alamat.
  */
 export function reportPageUrl(location, { prodiId, academicYearId }) {
     const params = new URLSearchParams({ prodi: prodiId, tahun_akademik: String(academicYearId) });
-    const acting = actingParam(location.search);
-    if (acting) params.set('sebagai', acting);
 
     return `${location.pathname.replace(/\/+$/, '')}/${REPORT_SEGMENT}?${params.toString()}`;
 }
 
 /** Alamat kembali ke halaman Analisis dari halaman laporan (breadcrumb, Batal). */
 export function analysisPageUrl(location) {
-    const path = location.pathname.replace(/\/+$/, '').replace(new RegExp(`/${REPORT_SEGMENT}$`), '') || '/';
-    const acting = actingParam(location.search);
-
-    return acting ? `${path}?${new URLSearchParams({ sebagai: acting }).toString()}` : path;
+    return location.pathname.replace(/\/+$/, '').replace(new RegExp(`/${REPORT_SEGMENT}$`), '') || '/';
 }
 
 /** Prodi & TA dari alamat halaman laporan; nilai yang tidak sah = null (BE tetap memeriksa ulang). */
