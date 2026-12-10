@@ -233,108 +233,110 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                     </p>
                 </div>
 
-                <table className="mt-2 w-full table-fixed border-collapse">
-                    <caption className="sr-only">Daftar {meta.code}</caption>
-                    <colgroup>
-                        {columns.map((column) => (
-                            <col key={column.key} style={{ width: column.width }} />
-                        ))}
-                    </colgroup>
-                    <thead>
-                        <tr className="h-[30px] border-b border-divider">
+                <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[640px] table-fixed border-collapse">
+                        <caption className="sr-only">Daftar {meta.code}</caption>
+                        <colgroup>
                             {columns.map((column) => (
-                                <th key={column.key} scope="col" className={`px-2 text-[11px] font-normal text-fg-subtle ${column.align === 'right' ? 'text-right' : 'text-left'}`}>
-                                    {column.label}
-                                </th>
+                                <col key={column.key} style={{ width: column.width }} />
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.length ? (
-                            rows.map((item) => {
-                                const status = statusOf(item, asOf);
-                                const derivatives = derivativeLabel(item);
-                                const left = daysLeft(item, asOf);
-                                return (
-                                    <tr
-                                        key={item.id}
-                                        className={`h-[52px] border-b border-divider last:border-b-0 ${
-                                            activeRow === item.id
-                                                ? 'bg-(--modul-b-row-active)'
-                                                : highlightIds.includes(item.id)
-                                                  ? highlightDraft
-                                                      ? 'bg-(--modul-b-row-draft-bg) shadow-[inset_3px_0_0_var(--modul-b-row-draft-bar)]'
-                                                      : 'bg-(--modul-b-row-new-bg) shadow-[inset_3px_0_0_var(--modul-b-row-new-bar)]'
-                                                  : ''
-                                        }`}
-                                    >
-                                        <td className="px-2 text-[12px] font-bold text-menu-fg">{item.id}</td>
-                                        <td className="px-2">
-                                            <span className="inline-flex h-4 items-center rounded-full bg-flow-pill-bg px-2 text-[10px] font-bold text-flow-pill-fg">{meta.code}</span>
-                                        </td>
-                                        <td className="px-2">
-                                            <span className="flex items-center gap-1.5">
-                                                <span className="truncate text-[12.5px] font-bold text-fg" title={item.title}>
-                                                    {item.title || '(Judul belum diisi)'}
-                                                </span>
-                                                {highlightIds.includes(item.id) ? <span className="shrink-0 rounded-full bg-badge-active-bg px-1.5 text-[10px] font-bold text-fg-subtle">Baru</span> : null}
-                                                {(item.flags ?? []).map((flag) => (
-                                                    <span key={flag} className={`shrink-0 rounded-full px-1.5 text-[10px] font-bold ${FLAG_META[flag]?.tone ?? ''}`}>
-                                                        {FLAG_META[flag]?.label ?? flag}
+                        </colgroup>
+                        <thead>
+                            <tr className="h-[30px] border-b border-divider">
+                                {columns.map((column) => (
+                                    <th key={column.key} scope="col" className={`px-2 text-[11px] font-normal text-fg-subtle ${column.align === 'right' ? 'text-right' : 'text-left'}`}>
+                                        {column.label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.length ? (
+                                rows.map((item) => {
+                                    const status = statusOf(item, asOf);
+                                    const derivatives = derivativeLabel(item);
+                                    const left = daysLeft(item, asOf);
+                                    return (
+                                        <tr
+                                            key={item.id}
+                                            className={`h-[52px] border-b border-divider last:border-b-0 ${
+                                                activeRow === item.id
+                                                    ? 'bg-(--modul-b-row-active)'
+                                                    : highlightIds.includes(item.id)
+                                                      ? highlightDraft
+                                                          ? 'bg-(--modul-b-row-draft-bg) shadow-[inset_3px_0_0_var(--modul-b-row-draft-bar)]'
+                                                          : 'bg-(--modul-b-row-new-bg) shadow-[inset_3px_0_0_var(--modul-b-row-new-bar)]'
+                                                      : ''
+                                            }`}
+                                        >
+                                            <td className="px-2 text-[12px] font-bold text-menu-fg">{item.id}</td>
+                                            <td className="px-2">
+                                                <span className="inline-flex h-4 items-center rounded-full bg-flow-pill-bg px-2 text-[10px] font-bold text-flow-pill-fg">{meta.code}</span>
+                                            </td>
+                                            <td className="px-2">
+                                                <span className="flex items-center gap-1.5">
+                                                    <span className="truncate text-[12.5px] font-bold text-fg" title={item.title}>
+                                                        {item.title || '(Judul belum diisi)'}
                                                     </span>
-                                                ))}
-                                            </span>
-                                            <span className="mt-0.5 block truncate text-[11.5px] text-fg-subtle" title={item.partner.name}>
-                                                {item.partner.name}
-                                            </span>
-                                        </td>
-                                        <td className="px-2">
-                                            {type !== 'mou' ? (
-                                                <span className={`text-[11.5px] ${item.parentId ? 'font-bold text-menu-fg' : 'text-fg-subtle'}`}>{parentText(item)}</span>
-                                            ) : derivatives.length ? (
-                                                <span className="flex flex-wrap gap-1">
-                                                    {derivatives.map((text) => (
-                                                        <span key={text} className="inline-flex h-[19px] items-center rounded-full border border-(--modul-b-chip-border) bg-(--modul-b-chip-bg) px-2 text-[11.5px] font-bold text-(--modul-b-chip-fg)">
-                                                            {text}
+                                                    {highlightIds.includes(item.id) ? <span className="shrink-0 rounded-full bg-badge-active-bg px-1.5 text-[10px] font-bold text-fg-subtle">Baru</span> : null}
+                                                    {(item.flags ?? []).map((flag) => (
+                                                        <span key={flag} className={`shrink-0 rounded-full px-1.5 text-[10px] font-bold ${FLAG_META[flag]?.tone ?? ''}`}>
+                                                            {FLAG_META[flag]?.label ?? flag}
                                                         </span>
                                                     ))}
                                                 </span>
-                                            ) : (
-                                                <span className="text-[11.5px] text-fg-subtle">Belum ada</span>
-                                            )}
-                                        </td>
-                                        <td className="px-2">
-                                            <span className="block text-[12px] font-bold text-menu-fg">{endLabel(item)}</span>
-                                            {!item.startDate ? (
-                                                <span className="mt-0.5 block text-[11.5px] text-danger">Tanggal belum diisi</span>
-                                            ) : status === 'akan-berakhir' ? (
-                                                <span className="mt-0.5 block text-[11.5px] font-bold text-warning">sisa {left} hari</span>
-                                            ) : (
-                                                <span className="mt-0.5 block text-[11.5px] text-fg-subtle">mulai {formatShortDate(item.startDate)}</span>
-                                            )}
-                                        </td>
-                                        <td className="px-2">
-                                            <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
-                                        </td>
-                                        <td className="px-2 text-right">
-                                            <NaskahActionsMenu
-                                                label={`Aksi untuk ${item.id}`}
-                                                actions={actionsFor(status, handlers(item))}
-                                                size="sm"
-                                                onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
-                                        </td>
-                                    </tr>
-                                );
-                            })
-                        ) : (
-                            <tr>
-                                <td colSpan={columns.length} className="px-4 py-10 text-center text-[12.5px] text-fg-subtle">
-                                    Tidak ada {meta.code} yang cocok dengan pencarian atau filter.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+                                                <span className="mt-0.5 block truncate text-[11.5px] text-fg-subtle" title={item.partner.name}>
+                                                    {item.partner.name}
+                                                </span>
+                                            </td>
+                                            <td className="px-2">
+                                                {type !== 'mou' ? (
+                                                    <span className={`text-[11.5px] ${item.parentId ? 'font-bold text-menu-fg' : 'text-fg-subtle'}`}>{parentText(item)}</span>
+                                                ) : derivatives.length ? (
+                                                    <span className="flex flex-wrap gap-1">
+                                                        {derivatives.map((text) => (
+                                                            <span key={text} className="inline-flex h-[19px] items-center rounded-full border border-(--modul-b-chip-border) bg-(--modul-b-chip-bg) px-2 text-[11.5px] font-bold text-(--modul-b-chip-fg)">
+                                                                {text}
+                                                            </span>
+                                                        ))}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[11.5px] text-fg-subtle">Belum ada</span>
+                                                )}
+                                            </td>
+                                            <td className="px-2">
+                                                <span className="block text-[12px] font-bold text-menu-fg">{endLabel(item)}</span>
+                                                {!item.startDate ? (
+                                                    <span className="mt-0.5 block text-[11.5px] text-danger">Tanggal belum diisi</span>
+                                                ) : status === 'akan-berakhir' ? (
+                                                    <span className="mt-0.5 block text-[11.5px] font-bold text-warning">sisa {left} hari</span>
+                                                ) : (
+                                                    <span className="mt-0.5 block text-[11.5px] text-fg-subtle">mulai {formatShortDate(item.startDate)}</span>
+                                                )}
+                                            </td>
+                                            <td className="px-2">
+                                                <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
+                                            </td>
+                                            <td className="px-2 text-right">
+                                                <NaskahActionsMenu
+                                                    label={`Aksi untuk ${item.id}`}
+                                                    actions={actionsFor(status, handlers(item))}
+                                                    size="sm"
+                                                    onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            ) : (
+                                <tr>
+                                    <td colSpan={columns.length} className="px-4 py-10 text-center text-[12.5px] text-fg-subtle">
+                                        Tidak ada {meta.code} yang cocok dengan pencarian atau filter.
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             <SaveToast

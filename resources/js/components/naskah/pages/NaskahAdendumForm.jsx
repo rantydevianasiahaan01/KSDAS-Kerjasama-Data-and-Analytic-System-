@@ -193,7 +193,7 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
             </div>
 
             <form className="mt-[30px]" onSubmit={save} noValidate>
-                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4 max-md:grid-cols-1">
                     <Card title={`Data ${meta.code}`} aside="terisi data lama">
                         <div className="grid grid-cols-2 gap-x-3.5 gap-y-[13px]">
                             <FormField label="Jenis Dokumen">{(props) => <LockedValue {...props}>{meta.code}</LockedValue>}</FormField>
