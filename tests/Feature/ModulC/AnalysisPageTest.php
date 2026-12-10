@@ -3,6 +3,7 @@
 namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
+use App\Services\ModuleADashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -105,6 +106,29 @@ class AnalysisPageTest extends TestCase
         $this->assertSame([], $props['programs']);
         $this->assertSame([], $props['documents']);
         $this->assertSame('Akun kaprodi belum terhubung ke prodi.', $props['message']);
+    }
+
+    public function test_peta_sebaran_mitra_sama_dengan_beranda_dan_ikut_batas_prodi(): void
+    {
+        $medan = $this->mitraUji('Mitra Medan', kolom: ['provinsi_kode' => '12']);
+        $tokyo = $this->mitraUji('Mitra Tokyo', kolom: ['negara' => 'Jepang', 'latitude' => 35.6762, 'longitude' => 139.6503]);
+        $this->naskah('PKS', 'PKS IF Medan', $medan, [$this->if]);
+        $this->naskah('PKS', 'PKS SI Tokyo', $tokyo, [$this->si]);
+
+        // Admin: pin sama dengan Beranda (koordinat mitra, atau titik tengah provinsi bila koordinat kosong).
+        // "Mitra Uji" tidak punya koordinat & provinsi, jadi tanpa pin (sama dengan Beranda).
+        $this->loginAdminUji();
+        $markers = collect($this->props('/admin/analisis')['partnerMap']['markers'])->keyBy('name');
+        $this->assertEqualsCanonicalizing(['Mitra Medan', 'Mitra Tokyo'], $markers->keys()->all());
+        $beranda = collect(app(ModuleADashboardService::class)->partnerMap()['markers'])->keyBy('name');
+        foreach (['Mitra Medan', 'Mitra Tokyo'] as $name) {
+            $this->assertEquals([$beranda[$name]['latitude'], $beranda[$name]['longitude'], $beranda[$name]['scope']],
+                [$markers[$name]['latitude'], $markers[$name]['longitude'], $markers[$name]['scope']], $name);
+        }
+
+        // Kaprodi IF: hanya pin mitra dari naskah prodinya (mitra prodi lain tidak dikirim ke browser).
+        $this->loginUji($this->kaprodi($this->if));
+        $this->assertSame(['Mitra Medan'], array_column($this->props('/analisis')['partnerMap']['markers'], 'name'));
     }
 
     public function test_parameter_sebagai_diabaikan_identitas_dari_login_dan_terkunci(): void

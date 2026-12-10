@@ -7,6 +7,7 @@ use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
+use App\Services\ModuleADashboardService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
@@ -24,7 +25,9 @@ use Throwable;
  *   exportUrl         : alamat ekspor Excel (route modul-c.ekspor.naskah, S4-04)
  *   academicYears     : [{ id, name, startDate, endDate }] tahun akademik untuk filter TA (S4-05)
  *   defaultAcademicYearId : TA berjalan (desain KSDAS: filter TA bawaan = TA berjalan); null bila belum ada TA
- *   provinces         : [{ kode, nama, latitude, longitude }] tabel provinsi (data rujukan publik) untuk peta pin mitra
+ *   partnerMap        : { tileUrl, attribution, markers[] } peta sebaran mitra, SAMA dengan Beranda: pin dari
+ *                       ModuleADashboardService::partnerMap() (Modul A, hanya dipanggil), dibatasi ke mitra dari
+ *                       naskah yang boleh dilihat pengguna. Angka per pin dihitung ulang di React sesuai filter.
  *   canGenerateDikti  : boleh membuat Laporan Dikti (ModulCAccess: Admin & Kaprodi, AC US-2.14); false = tombol
  *                       "Buat Laporan Dikti" nonaktif dengan alasan (S5-05)
  *   message           : pesan bila pengguna tidak boleh melihat data, selain itu null
@@ -89,9 +92,7 @@ class AnalysisLivewire extends RoleScopedLivewire
             // Alamat relatif agar unduhan selalu ke host yang sama dengan halaman.
             'exportUrl' => route('modul-c.ekspor.naskah', [], false),
             ...$this->academicYearProps(),
-            'provinces' => Schema::hasTable('provinsi') ? DB::table('provinsi')->orderBy('kode')->get(['kode', 'nama', 'latitude', 'longitude'])
-                ->map(fn ($row) => ['kode' => $row->kode, 'nama' => $row->nama, 'latitude' => (float) $row->latitude, 'longitude' => (float) $row->longitude])
-                ->all() : [],
+            'partnerMap' => $this->partnerMap($documents),
             'canGenerateDikti' => app(ModulCAccess::class)->canGenerateDikti($this->actingUserId, $this->role),
             'message' => $scope->message($this->actingUserId),
         ];
@@ -102,6 +103,32 @@ class AnalysisLivewire extends RoleScopedLivewire
      *
      * @return array{academicYears: list<array<string, mixed>>, defaultAcademicYearId: ?int}
      */
+    /**
+     * Peta sebaran mitra dengan aturan Beranda (Modul A): mitra aktif, koordinat mitra atau titik tengah provinsinya.
+     * Hanya pin mitra dari naskah yang boleh dilihat (kaprodi tidak menerima mitra prodi lain); pin provinsi lama
+     * Modul A (tabel partnerships, id "prov-…") tidak terkait naskah sehingga tidak ikut.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return array{tileUrl: string, attribution: string, markers: list<array<string, mixed>>}
+     */
+    private function partnerMap(array $documents): array
+    {
+        $partnerIds = [];
+        foreach ($documents as $document) {
+            if ($document['partnerId'] !== null) {
+                $partnerIds[$document['partnerId']] = true;
+            }
+        }
+
+        $map = app(ModuleADashboardService::class)->partnerMap();
+        $map['markers'] = array_values(array_filter(
+            $map['markers'] ?? [],
+            fn (array $marker) => is_numeric($marker['id'] ?? null) && isset($partnerIds[(int) $marker['id']]),
+        ));
+
+        return $map;
+    }
+
     private function academicYearProps(): array
     {
         if (! Schema::hasTable('academic_years')) {
