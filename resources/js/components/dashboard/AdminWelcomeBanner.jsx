@@ -38,7 +38,7 @@ export default function AdminWelcomeBanner({ name = 'Admin', expiringCount = 0, 
                             Selamat Datang di Sistem KSDAS IT Del
                         </h1>
                         <p className="mt-1 text-sm leading-relaxed text-on-primary-muted">
-                            Panel ringkasan unggahan naskah kerja sama (LoI, MoU, MoA, PKS, CA, IA), status validasi, dan sebaran mitra.
+                            Panel ringkasan unggahan naskah kerja sama (MoU, PKS, IA), status validasi, dan sebaran mitra.
                         </p>
                         <p className="mt-1.5 text-xs leading-relaxed text-on-primary-muted sm:text-sm">
                             Tercatat <strong className="text-highlight">{formattedTotal} dokumen</strong> naskah di sistem ·{' '}
