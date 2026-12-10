@@ -1,36 +1,67 @@
-import Panel from './Panel';
+import UiIcon from '../icons/UiIcon';
+import Panel, { PanelHeader } from './Panel';
 
-/*
- * Posisi dari Figma (panel 499×247), dinyatakan dalam % lebar panel
- * agar diagram ikut menyempit di layar 1280px.
- */
-const pct = (px) => `${(px / 499) * 100}%`;
-const nodes = [
-    { left: pct(18), top: 19, width: pct(134), className: 'rounded-control bg-flow-node', pill: 'bg-flow-pill-bg text-flow-pill-fg', text: 'text-flow-node-fg' },
-    { left: pct(176), top: 87, width: pct(143), className: 'rounded-tile border-[3px] border-flow-soft bg-flow-card', pill: 'bg-flow-pill-bg text-flow-pill-fg', text: 'text-flow-pill-fg' },
-    { left: pct(343), top: 158, width: pct(143), className: 'rounded-tile bg-flow-soft', pill: 'bg-flow-ia-pill-bg text-flow-ia-pill-fg', text: 'text-flow-soft-fg' },
-];
-const connectors = [
-    { left: pct(84), top: 85, width: 2, height: 34 },
-    { left: pct(84), top: 118, width: pct(92), height: 2 },
-    { left: pct(247), top: 152, width: 2, height: 39 },
-    { left: pct(247), top: 190, width: pct(96), height: 2 },
+const STEP_STYLES = [
+    {
+        card: 'bg-flow-node border border-transparent',
+        pill: 'bg-flow-pill-bg text-flow-pill-fg',
+        text: 'text-flow-node-fg',
+        count: 'bg-white/15 text-on-primary',
+    },
+    {
+        card: 'bg-flow-card border-2 border-flow-soft',
+        pill: 'bg-flow-pill-bg text-flow-pill-fg',
+        text: 'text-fg',
+        count: 'bg-surface-muted text-fg',
+    },
+    {
+        card: 'bg-flow-soft border border-transparent',
+        pill: 'bg-flow-ia-pill-bg text-flow-ia-pill-fg',
+        text: 'text-flow-soft-fg',
+        count: 'bg-surface/80 text-flow-soft-fg',
+    },
 ];
 
-/** Diagram alur dokumen MoU → PKS → IA (Beranda Admin). */
-export default function DocumentFlow({ steps }) {
+const numberFormat = new Intl.NumberFormat('id-ID');
+
+/** Diagram alur dokumen MoU → PKS → IA responsif dan terbaca pada skala teks besar. */
+export default function DocumentFlow({ steps = [] }) {
+    const items = (Array.isArray(steps) ? steps : []).slice(0, STEP_STYLES.length);
+
     return (
-        <Panel aria-label="Alur dokumen kerja sama" className="relative h-[247px] overflow-hidden">
-            {connectors.map((line, index) => (
-                <span key={index} aria-hidden="true" className="absolute rounded-full bg-connector" style={line} />
-            ))}
-            <ol className="contents">
-                {steps.slice(0, nodes.length).map((step, index) => {
-                    const node = nodes[index];
+        <Panel aria-labelledby="doc-flow-title" className="p-5 sm:p-6">
+            <PanelHeader
+                id="doc-flow-title"
+                title="Alur Dokumen Kerja Sama"
+                subtitle="Tahapan MoU → PKS → IA beserta jumlah naskah"
+            />
+
+            <ol className="mt-4 flex flex-col gap-2.5">
+                {items.map((step, index) => {
+                    const style = STEP_STYLES[index] ?? STEP_STYLES[1];
+                    const count = typeof step.count === 'number' ? step.count : 0;
+
                     return (
-                        <li key={step.code} className={`absolute flex h-[66px] flex-col items-center justify-center gap-1.5 px-1.5 ${node.className}`} style={{ left: node.left, top: node.top, width: node.width }}>
-                            <span className={`rounded-full px-2.5 py-0.5 font-inter text-[11px] leading-[14px] font-semibold ${node.pill}`}>{step.code}</span>
-                            <span className={`text-center font-inter text-[8px] leading-4 ${node.text}`}>{step.name}</span>
+                        <li key={step.code} className="flex flex-col gap-2">
+                            <div className={`flex items-center justify-between gap-3 rounded-tile px-4 py-3 ${style.card}`}>
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <span className={`inline-flex min-w-[44px] justify-center rounded-full px-2.5 py-0.5 font-inter text-xs font-semibold ${style.pill}`}>
+                                        {step.code}
+                                    </span>
+                                    <span className={`truncate text-xs font-medium sm:text-sm ${style.text}`} title={step.name}>
+                                        {step.name}
+                                    </span>
+                                </div>
+                                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${style.count}`}>
+                                    {numberFormat.format(count)} naskah
+                                </span>
+                            </div>
+
+                            {index < items.length - 1 ? (
+                                <div aria-hidden="true" className="flex justify-center text-connector">
+                                    <UiIcon name="chevronDown" size={16} />
+                                </div>
+                            ) : null}
                         </li>
                     );
                 })}

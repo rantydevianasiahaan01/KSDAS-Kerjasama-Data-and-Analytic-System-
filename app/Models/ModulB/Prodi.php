@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Prodi extends Model
 {
-    protected $table = 'prodi';
+    protected $table = 'modul_b_prodi';
 
     public $timestamps = false;
 

@@ -68,3 +68,16 @@ export function formatRelative(value, now = new Date()) {
 export function initialOf(name) {
     return (name || '?').trim().charAt(0).toUpperCase();
 }
+
+/**
+ * Dua huruf avatar dari nama depan & belakang: "Ranty Deviana Siahaan, S.Kom." → "RS", "Admin" → "AD".
+ * Gelar depan (Dr., Prof.), singkatan bertitik ("E."), dan gelar setelah koma diabaikan.
+ */
+export function initialsOf(name) {
+    const words = (name || '?')
+        .split(',')[0]
+        .split(/\s+/)
+        .filter((word) => /^[a-z]{2,}$/i.test(word) && !/^(dr|prof|ir|drs)$/i.test(word));
+    if (words.length >= 2) return `${words[0][0]}${words.at(-1)[0]}`.toUpperCase();
+    return (words[0] ?? '?').slice(0, 2).toUpperCase();
+}

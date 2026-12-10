@@ -30,16 +30,18 @@ class KurikulumApi
 
     // getInformasiUmumProdi
     // example-json: .examples\kurikulum-services\get-informasi-umum-prodi.json
-    public static function getInformasiUmumProdi($authToken)
+    public static function getInformasiUmumProdi($authToken, $withFakultas = 'false')
     {
-        $data = [];
+        $data = [
+            'with_fakultas' => $withFakultas,
+        ];
 
         return self::sendRequest('get', '/informasi-umum/prodi', $data, $authToken);
     }
 
     // getInformasiUmumFakultas
     // example-json: .examples\kurikulum-services\get-informasi-umum-fakultas.json
-    public static function getInformasiUmumFakultas($authToken, $withProdi)
+    public static function getInformasiUmumFakultas($authToken, $withProdi = 'false')
     {
         // $withProdi = string "true" or "false"
         $data = [

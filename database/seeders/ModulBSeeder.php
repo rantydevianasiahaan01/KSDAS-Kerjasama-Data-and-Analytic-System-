@@ -37,7 +37,7 @@ class ModulBSeeder extends Seeder
         ];
 
         foreach ($prodiList as $p) {
-            DB::table('prodi')->upsert([
+            DB::table('modul_b_prodi')->upsert([
                 'fakultas_id' => $fakultasMap[$p['fakultas_kode']],
                 'kode' => $p['kode'],
                 'nama' => $p['nama'],

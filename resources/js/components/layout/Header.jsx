@@ -1,34 +1,31 @@
+import Icon from '../icons/Icon';
+import AccessibilityMenu from './AccessibilityMenu';
+import Breadcrumb from './Breadcrumb';
 import NotificationBell from './NotificationBell';
+import ThemeToggle from './ThemeToggle';
 import UserMenu from './UserMenu';
 
-/**
- * Header sticky: hamburger (collapse sidebar), lonceng notifikasi, nama + avatar.
- * Ukuran mengikuti Figma KSDAS halaman MODUL B (mis. 552:35461): tinggi 60px dengan pusat
- * di y 30; hamburger 18px tiga garis tipis (stroke 1,65px) rata kiri dengan konten.
- */
-function MenuLines() {
+/** Header sticky: hamburger, breadcrumb, saklar tema, lonceng notifikasi, profil. */
+export default function Header({ user, notifications, homeHref, title, sidebarOpen, onToggleSidebar, logoutHref }) {
     return (
-        <svg viewBox="0 0 18 18" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65">
-            <path d="M3 5.33H15M3 9.83H15M3 14.33H15" />
-        </svg>
-    );
-}
-
-export default function Header({ user, notifications, sidebarCollapsed, onToggleSidebar, logoutHref }) {
-    return (
-        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between bg-bg">
-            <button
-                type="button"
-                onClick={onToggleSidebar}
-                aria-controls="ksdas-sidebar"
-                aria-expanded={!sidebarCollapsed}
-                aria-label={sidebarCollapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
-                title={sidebarCollapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
-                className="-ml-1.5 inline-flex size-[30px] items-center justify-center rounded-control-sm text-(--modul-b-avatar) hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
-            >
-                <MenuLines />
-            </button>
-            <div className="flex items-center gap-[18px]">
+        <header className="sticky top-0 z-30 -mx-4 flex h-[64px] items-center justify-between gap-3 bg-bg/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 xl:-mx-8 xl:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+                <button
+                    type="button"
+                    onClick={onToggleSidebar}
+                    aria-controls="ksdas-sidebar"
+                    aria-expanded={sidebarOpen}
+                    aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
+                    title={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-control-sm text-icon hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+                >
+                    <Icon name="menu" size={18} />
+                </button>
+                <Breadcrumb homeHref={homeHref} title={title} />
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
+                <AccessibilityMenu />
+                <ThemeToggle />
                 <NotificationBell notifications={notifications} />
                 <UserMenu user={user} logoutHref={logoutHref} />
             </div>
