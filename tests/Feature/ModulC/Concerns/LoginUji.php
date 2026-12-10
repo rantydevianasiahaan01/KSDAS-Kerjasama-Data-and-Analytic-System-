@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
  * login tes hanya mendapat 302 ke halaman login. Bentuk data login sama dengan attribute `auth`
  * dari CheckAuthMiddleware (id, roles, akses).
  *
- * Catatan: data yang tampil (prodi, naskah) masih ditentukan ?sebagai= sampai SSO dipakai;
- * login di sini hanya membuka pintu halaman (admin untuk /admin/*, siapa saja untuk halaman user).
+ * Identitas Modul C hanya dari login ini (LoginUser): roles admin = tidak dibatasi; selain itu
+ * $userId dicari di tabel users (peran & prodi/fakultas) untuk membatasi data. Rute unduhan
+ * Modul C (/modul-c/ekspor/..., laporan-dikti, laporan/{id}/unduh) juga wajib login.
  */
 trait LoginUji
 {

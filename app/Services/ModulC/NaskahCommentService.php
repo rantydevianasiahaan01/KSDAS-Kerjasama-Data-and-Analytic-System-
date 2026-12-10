@@ -96,22 +96,6 @@ class NaskahCommentService
         return $row ? ['id' => $row->id, 'email' => $row->email, 'role' => $row->role] : null;
     }
 
-    /**
-     * Pengguna non-admin yang bisa dipilih di halaman preview (sampai SSO dipakai).
-     *
-     * @return list<array{id: string, email: string, role: string|null}>
-     */
-    public function commenters(): array
-    {
-        return DB::table('users as u')
-            ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
-            ->where(fn ($query) => $query->whereNull('r.name')->orWhere('r.name', '<>', self::ADMIN_ROLE))
-            ->orderBy('u.email')
-            ->get(['u.id', 'u.email', 'r.name as role'])
-            ->map(fn ($row) => ['id' => $row->id, 'email' => $row->email, 'role' => $row->role])
-            ->all();
-    }
-
     public function documentExists(int $naskahId): bool
     {
         return DB::table('naskah')->where('id', $naskahId)->exists();

@@ -16,8 +16,8 @@ use Illuminate\Support\Str;
  *   kaprodi, dosen   : prodinya sendiri            -> allowed = [uuid]
  *   belum terhubung ke prodi/fakultas              -> allowed = [] + message
  *
- * Fase 1 pengguna berasal dari user contoh (?sebagai=); saat SSO dipakai,
- * cukup kirim id pengguna login.
+ * Id = pengguna login non-admin (LoginUser::scopeUserId); admin dikirim null.
+ * Pengguna login yang belum tercatat di tabel users belum dibatasi (Bagian 2, menunggu Modul A).
  */
 class ProdiScope
 {

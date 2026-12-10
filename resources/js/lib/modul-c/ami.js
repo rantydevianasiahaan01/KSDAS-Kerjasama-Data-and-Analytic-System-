@@ -1,6 +1,5 @@
 import { formatUpdatedAt } from './analytics';
 import { formatShortDate } from './benefits';
-import { actingParam } from './dikti';
 
 /**
  * Logika tampilan halaman SPMI & AMI (S5-03, US-3.1/3.2/3.5/3.6). Angka & status tercapai SELALU dari BE
@@ -32,15 +31,11 @@ export function canViewAchievement({ canViewCapaian, entities = [] } = {}) {
 
 /**
  * Alamat halaman SPMI & AMI dari halaman Analisis (tombol "Lihat SPMI & AMI →", Figma KSDAS 363:8189):
- * `/admin/analisis` → `/admin/spmi-ami`, `/analisis` → `/spmi-ami`. `location` = window.location (atau { pathname, search }).
- * Parameter pratinjau `sebagai` ikut dibawa agar peran contoh tetap sama.
+ * `/admin/analisis` → `/admin/spmi-ami`, `/analisis` → `/spmi-ami`. `location` = window.location (atau { pathname }).
  * ASUMSI: prodi & TA hasil Generate tidak dibawa (desain tidak menunjukkannya; halaman SPMI memakai pilihannya sendiri).
  */
 export function spmiPageUrl(location) {
-    const path = `${location.pathname.replace(/\/+$/, '').replace(/\/analisis$/, '')}/spmi-ami`;
-    const acting = actingParam(location.search);
-
-    return acting ? `${path}?${new URLSearchParams({ sebagai: acting }).toString()}` : path;
+    return `${location.pathname.replace(/\/+$/, '').replace(/\/analisis$/, '')}/spmi-ami`;
 }
 
 const numberFormat = (fractionDigits, signed = false) =>

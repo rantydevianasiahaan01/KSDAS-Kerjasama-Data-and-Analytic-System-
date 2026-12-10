@@ -209,7 +209,7 @@ trait WithNaskahComments
         return ['ok' => true];
     }
 
-    /** ID pengguna yang berkomentar. Halaman pratinjau Modul C menimpanya dengan pengguna contoh (?sebagai=). */
+    /** ID pengguna login yang berkomentar. Halaman pratinjau Modul C menimpanya dengan id login dari ModulCPageController. */
     protected function commentViewerId(): ?string
     {
         return $this->naskahCommentUserId;

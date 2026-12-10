@@ -481,7 +481,8 @@ class NaskahCommentTest extends TestCase
         $this->assertFalse($unknown['documentCommentable']);
         $this->assertFalse($unknown['canComment']);
         $this->assertSame('dosen@uji.test', $dosen['viewer']['email']);
-        $this->assertEqualsCanonicalizing(['dosen@uji.test', 'kaprodi@uji.test'], array_column($dosen['commenters'], 'email'));
+        // Pilihan "Berkomentar sebagai" sudah dihapus: identitas hanya dari login.
+        $this->assertArrayNotHasKey('commenters', $dosen);
 
         // Komentar orang lain tidak dikirim ke browser sama sekali.
         $kaprodiPage = $this->as($this->kaprodi);
