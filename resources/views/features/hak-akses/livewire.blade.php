@@ -5,7 +5,7 @@
         <div class="card-header">
             <div class="d-flex">
                 <div class="flex-fill">
-                    <h3><i class="ti ti-lock"></i> Hak Akses</h3>
+                    <h3><x-ti-icon name="lock" /> Hak Akses</h3>
                 </div>
                 <div>
                     <div class="input-group">
@@ -16,7 +16,7 @@
                                 wire:loading.attr="disabled" wire:target="prepareAdd">
                                 <span wire:loading wire:target="prepareAdd"
                                     class="spinner-border spinner-border-sm me-1"></span>
-                                <i wire:loading.remove wire:target="prepareAdd" class="ti ti-plus"></i>
+                                <x-ti-icon name="plus" wire:loading.remove wire:target="prepareAdd" />
                                 Tambah
                             </button>
                         @endif
@@ -39,7 +39,7 @@
                         </td>
                         <td>
                             @foreach (explode(',', (string) $akses->akses) as $hak)
-                                <div><i class="ti ti-minus"></i> {{ $hak }}</div>
+                                <div><x-ti-icon name="minus" /> {{ $hak }}</div>
                             @endforeach
                         </td>
                         <td>
@@ -51,7 +51,7 @@
                                         wire:loading.attr="disabled"
                                         wire:target="{{ $rowTarget }}">
                                         <span wire:loading.remove wire:target="{{ $rowTarget }}">
-                                            <i class="ti ti-dots-vertical"></i>
+                                            <x-ti-icon name="dots-vertical" />
                                         </span>
                                         <span wire:loading wire:target="{{ $rowTarget }}"
                                             class="spinner-border spinner-border-sm" role="status"
@@ -63,7 +63,7 @@
                                                 wire:click.prevent="prepareEdit('{{ $akses->id }}')"
                                                 wire:loading.class="disabled"
                                                 wire:target="{{ $rowTarget }}">
-                                                <i class="ti ti-edit me-2"></i> Ubah
+                                                <x-ti-icon name="edit" class="me-2" /> Ubah
                                             </a>
                                         </li>
                                         <li>
@@ -71,7 +71,7 @@
                                                 wire:click.prevent="prepareDelete('{{ $akses->id }}')"
                                                 wire:loading.class="disabled"
                                                 wire:target="{{ $rowTarget }}">
-                                                <i class="ti ti-trash me-2"></i> Hapus
+                                                <x-ti-icon name="trash" class="me-2" /> Hapus
                                             </a>
                                         </li>
                                     </ul>

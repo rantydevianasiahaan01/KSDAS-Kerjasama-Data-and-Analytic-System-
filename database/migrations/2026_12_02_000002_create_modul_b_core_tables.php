@@ -102,7 +102,7 @@ return new class extends Migration
                 id BIGSERIAL PRIMARY KEY,
                 naskah_id BIGINT NOT NULL REFERENCES naskah(id) ON DELETE CASCADE,
                 fakultas_id INTEGER NOT NULL REFERENCES fakultas(id) ON DELETE RESTRICT,
-                prodi_id INTEGER NULL REFERENCES prodi(id) ON DELETE RESTRICT
+                prodi_id INTEGER NULL REFERENCES modul_b_prodi(id) ON DELETE RESTRICT
             );
 
             CREATE INDEX idx_naskah_unit_naskah_id ON naskah_unit (naskah_id);

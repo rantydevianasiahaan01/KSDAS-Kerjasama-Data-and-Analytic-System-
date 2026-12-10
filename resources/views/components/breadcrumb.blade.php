@@ -7,7 +7,7 @@
                         @if ($key != 'Home')
                             {{ $key }}
                         @else
-                            <i class="ti ti-home fs-4 mt-1"></i>
+                            <x-ti-icon name="home" class="fs-4 mt-1" />
                         @endif
                     </a>
                 </li>

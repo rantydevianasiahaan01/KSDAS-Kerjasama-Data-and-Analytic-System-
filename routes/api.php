@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ApiDelcomController;
+use App\Http\Controllers\Api\ModuleAController;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['prefix' => 'sso'], function () {
@@ -12,6 +13,12 @@ Route::group(['prefix' => 'sso'], function () {
 Route::get('/aplikasi/{judul}', [ApiDelcomController::class, 'getAplikasiByJudul']);
 
 Route::group(['middleware' => 'api.check.auth'], function () {
+    Route::prefix('module-a')->group(function () {
+        Route::get('/directory', [ModuleAController::class, 'directory']);
+        Route::post('/directory/sync', [ModuleAController::class, 'syncDirectory']);
+        Route::get('/map/partners', [ModuleAController::class, 'partnerMap']);
+    });
+
     Route::post('/check-url', [ApiDelcomController::class, 'postCheckUrl']);
 
     Route::group(['prefix' => 'kursus'], function () {

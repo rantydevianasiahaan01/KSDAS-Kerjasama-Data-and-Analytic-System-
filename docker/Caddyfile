@@ -22,6 +22,13 @@
 :8000 {
 	root * /app/public
 	encode zstd br gzip
+
+	@hashed_assets path /build/assets/*
+	header @hashed_assets Cache-Control "public, max-age=31536000, immutable"
+
+	@static_images path /images/* /img/*
+	header @static_images Cache-Control "public, max-age=2592000"
+
 	php_server {
 		request_body_timeout 10m
 	}

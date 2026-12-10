@@ -7,8 +7,9 @@ import { WireProvider } from './wire';
  * Mount setiap halaman React yang dirender oleh komponen Livewire pembungkus
  * (resources/views/components/react-page.blade.php).
  *
- * Props akhir = mock (Fase 1) ditimpa props dari Livewire per kunci, sehingga
- * di Fase 2 data asli cukup dikirim lewat ReactPageLivewire::reactProps().
+ * Props akhir = mock ditimpa props dari Livewire per kunci (dengan penggabungan
+ * bertingkat untuk `layout` agar `notifications` tetap aman bila backend baru
+ * mengirim `layout.user`).
  */
 export function mountReactPages(scope = document) {
     scope.querySelectorAll('[data-react-page]').forEach(async (element) => {
@@ -24,7 +25,17 @@ export function mountReactPages(scope = document) {
 
         const serverProps = JSON.parse(element.dataset.props || '{}');
         const [{ default: Page }, mock] = await Promise.all([entry.page(), entry.mock ? entry.mock() : { default: {} }]);
-        const props = { ...mock.default, ...(Array.isArray(serverProps) ? {} : serverProps) };
+        const mockData = mock.default ?? {};
+        const serverData = Array.isArray(serverProps) ? {} : serverProps;
+        const fallbackLayout = mockData.layout ?? mockData.layoutByRole?.[serverData.role ?? mockData.role];
+
+        const props = {
+            ...mockData,
+            ...serverData,
+            ...(serverData.layout || fallbackLayout
+                ? { layout: { ...(fallbackLayout ?? {}), ...(serverData.layout ?? {}) } }
+                : {}),
+        };
 
         createRoot(element).render(
             <StrictMode>

@@ -26,7 +26,7 @@ return new class extends Migration
                 nama VARCHAR(100) NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS prodi (
+            CREATE TABLE IF NOT EXISTS modul_b_prodi (
                 id SERIAL PRIMARY KEY,
                 fakultas_id INTEGER NOT NULL REFERENCES fakultas(id) ON DELETE RESTRICT,
                 kode VARCHAR(10) NOT NULL UNIQUE,
@@ -40,7 +40,7 @@ return new class extends Migration
         // Stub Modul A tidak di-drop secara paksa di produksi bila dipakai modul lain;
         // hanya dibersihkan saat rollback penuh Modul B pada environment kosong.
         DB::unprepared(<<<'SQL'
-            DROP TABLE IF EXISTS prodi;
+            DROP TABLE IF EXISTS modul_b_prodi;
             DROP TABLE IF EXISTS fakultas;
             DROP TABLE IF EXISTS pengguna;
         SQL);
