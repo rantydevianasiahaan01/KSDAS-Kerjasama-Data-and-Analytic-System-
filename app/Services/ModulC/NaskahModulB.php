@@ -32,7 +32,7 @@ final class NaskahModulB
     public static function skala(string $mitra = 'm'): string
     {
         return "CASE {$mitra}.asal_mitra WHEN 'Internasional' THEN 'INTERNASIONAL'"
-            ." WHEN 'Nasional' THEN 'NASIONAL' WHEN 'Lokal/Wilayah' THEN 'LOKAL' END";
+            ." WHEN 'Nasional' THEN 'NASIONAL' WHEN 'Lokal/Wilayah' THEN 'LOKAL' WHEN 'Lokal' THEN 'LOKAL' END";
     }
 
     /** bidang_mitra Modul B ('Industri') => kategori Modul C ('INDUSTRI'). */
