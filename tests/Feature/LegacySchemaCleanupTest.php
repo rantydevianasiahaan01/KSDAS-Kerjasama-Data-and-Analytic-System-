@@ -26,6 +26,16 @@ class LegacySchemaCleanupTest extends TestCase
             'naskah_fakultas',
             'refresh_tokens',
             'personal_access_tokens',
+            'study_programs',
+            'documents',
+            'document_comments',
+            'comment_replies',
+            'reminder_logs',
+            'provinces',
+            'partnerships',
+            'm_hak_akses',
+            'org_structures',
+            'signatories',
         ];
 
         foreach ($legacyTables as $table) {
@@ -63,5 +73,44 @@ class LegacySchemaCleanupTest extends TestCase
         $this->assertFalse(Schema::hasTable('import_batch'));
         $this->assertFalse(Schema::hasTable('kegiatan'));
         $this->assertFalse(Schema::hasTable('personal_access_tokens'));
+    }
+
+    public function test_duplicate_cleanup_migration_can_be_reversed(): void
+    {
+        $migration = require database_path('migrations/2026_12_11_000006_drop_unused_duplicate_tables.php');
+
+        $migration->down();
+
+        foreach ([
+            'study_programs',
+            'documents',
+            'document_comments',
+            'comment_replies',
+            'reminder_logs',
+            'provinces',
+            'partnerships',
+            'm_hak_akses',
+            'org_structures',
+            'signatories',
+        ] as $table) {
+            $this->assertTrue(Schema::hasTable($table), "Rollback table {$table} must be restored.");
+        }
+
+        $migration->up();
+
+        foreach ([
+            'study_programs',
+            'documents',
+            'document_comments',
+            'comment_replies',
+            'reminder_logs',
+            'provinces',
+            'partnerships',
+            'm_hak_akses',
+            'org_structures',
+            'signatories',
+        ] as $table) {
+            $this->assertFalse(Schema::hasTable($table), "Cleanup table {$table} must be removed.");
+        }
     }
 }
