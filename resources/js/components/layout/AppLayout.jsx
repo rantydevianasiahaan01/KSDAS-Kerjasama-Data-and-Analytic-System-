@@ -29,10 +29,21 @@ export default function AppLayout({ role, user, notifications, title, mainRef, c
 
     useEffect(() => {
         if (!mobileOpen) return undefined;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         const onKey = (event) => event.key === 'Escape' && setDrawerOpen(false);
         window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', onKey);
+        };
     }, [mobileOpen]);
+
+    useEffect(() => {
+        if (!desktop) return undefined;
+        const timer = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 520);
+        return () => window.clearTimeout(timer);
+    }, [collapsed, desktop]);
 
     const toggleSidebar = () => (desktop ? setCollapsed((value) => !value) : setDrawerOpen(!mobileOpen));
 
@@ -42,7 +53,7 @@ export default function AppLayout({ role, user, notifications, title, mainRef, c
                 Lewati ke konten
             </a>
             <div className="flex min-h-screen bg-bg">
-                <Sidebar groups={navigation[role]} currentPath={currentPath} collapsed={collapsed} mobileOpen={mobileOpen} onCloseMobile={() => setDrawerOpen(false)} logoutHref={LOGOUT_HREF} />
+                <Sidebar groups={navigation[role]} currentPath={currentPath} collapsed={collapsed} mobileOpen={mobileOpen} desktop={desktop} onCloseMobile={() => setDrawerOpen(false)} logoutHref={LOGOUT_HREF} />
                 <div className="min-w-0 flex-1 px-4 sm:px-6 xl:px-8">
                     <Header
                         user={user}
