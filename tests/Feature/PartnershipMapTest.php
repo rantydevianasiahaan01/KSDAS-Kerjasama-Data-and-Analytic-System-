@@ -3,11 +3,9 @@
 namespace Tests\Feature;
 
 use App\Livewire\PartnershipMap;
-use App\Models\Partnership;
-use App\Models\Province;
-use Database\Seeders\PartnershipSeeder;
 use Database\Seeders\ProvinceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -18,16 +16,18 @@ class PartnershipMapTest extends TestCase
     public function test_national_partnerships_route_renders_map_with_seeded_data(): void
     {
         $this->seed(ProvinceSeeder::class);
-        $prov = Province::where('name', 'DKI Jakarta')->firstOrFail();
-        Partnership::create([
-            'province_id' => $prov->id,
-            'institution_name' => 'PT Pertamina (Persero)',
-            'expiry_date' => '2027-06-15',
-            'is_active' => true,
+        DB::table('mitra')->insert([
+            'nama' => 'ITB National Active Partnership',
+            'asal_mitra' => 'Nasional',
+            'bidang_mitra' => 'Pendidikan',
+            'provinsi_kode' => '31',
+            'aktif' => true,
+            'dibuat_pada' => now(),
+            'diubah_pada' => now(),
         ]);
 
-        $this->assertSame(38, Province::count());
-        $this->assertSame(1, Partnership::count());
+        $this->assertSame(38, DB::table('provinsi')->count());
+        $this->assertSame(1, DB::table('mitra')->count());
 
         $this->get('/national-partnerships')
             ->assertOk()
@@ -38,30 +38,75 @@ class PartnershipMapTest extends TestCase
 
     public function test_partnership_map_sorts_expiry_asc_with_nulls_last_and_excludes_inactive(): void
     {
-        $prov = Province::create([
-            'name' => 'DKI Jakarta',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
+        $activeMitraId = DB::table('mitra')->insertGetId([
+            'nama' => 'PT Pertamina (Persero)',
+            'asal_mitra' => 'Nasional',
+            'provinsi_kode' => '31',
+            'aktif' => true,
+            'dibuat_pada' => now(),
+            'diubah_pada' => now(),
+        ]);
+        $unlimitedMitraId = DB::table('mitra')->insertGetId([
+            'nama' => 'BMKG',
+            'asal_mitra' => 'Nasional',
+            'provinsi_kode' => '31',
+            'aktif' => true,
+            'dibuat_pada' => now(),
+            'diubah_pada' => now(),
+        ]);
+        $inactiveMitraId = DB::table('mitra')->insertGetId([
+            'nama' => 'Mitra Nonaktif',
+            'asal_mitra' => 'Nasional',
+            'provinsi_kode' => '31',
+            'aktif' => false,
+            'dibuat_pada' => now(),
+            'diubah_pada' => now(),
+        ]);
+        $penggunaId = DB::table('pengguna')->insertGetId([
+            'nama' => 'Pengguna Peta',
+            'peran' => 'Admin',
         ]);
 
-        Partnership::create([
-            'province_id' => $prov->id,
-            'institution_name' => 'BMKG',
-            'expiry_date' => null,
-            'expiry_note' => 'Unlimited',
-            'is_active' => true,
-        ]);
-        Partnership::create([
-            'province_id' => $prov->id,
-            'institution_name' => 'PT Pertamina (Persero)',
-            'expiry_date' => '2027-06-15',
-            'is_active' => true,
-        ]);
-        Partnership::create([
-            'province_id' => $prov->id,
-            'institution_name' => 'Mitra Nonaktif',
-            'expiry_date' => '2026-01-01',
-            'is_active' => false,
+        DB::table('naskah')->insert([
+            [
+                'jenis' => 'PKS',
+                'mitra_id' => $activeMitraId,
+                'nomor_dokumen' => 'PETA/PKS/2027',
+                'judul' => 'PT Pertamina (Persero)',
+                'tgl_mulai' => '2026-01-01',
+                'tgl_berakhir' => '2027-06-15',
+                'tingkat' => 'Institusi',
+                'berkas_pdf_path' => 'uji/peta-2027.pdf',
+                'status' => 'Aktif',
+                'dibuat_oleh' => $penggunaId,
+                'is_tanpa_batas_waktu' => false,
+            ],
+            [
+                'jenis' => 'MoU',
+                'mitra_id' => $unlimitedMitraId,
+                'nomor_dokumen' => 'PETA/MOU/UNLIMITED',
+                'judul' => 'BMKG',
+                'tgl_mulai' => '2026-01-01',
+                'tgl_berakhir' => null,
+                'tingkat' => 'Institusi',
+                'berkas_pdf_path' => 'uji/peta-unlimited.pdf',
+                'status' => 'Aktif',
+                'dibuat_oleh' => $penggunaId,
+                'is_tanpa_batas_waktu' => true,
+            ],
+            [
+                'jenis' => 'PKS',
+                'mitra_id' => $inactiveMitraId,
+                'nomor_dokumen' => 'PETA/PKS/INACTIVE',
+                'judul' => 'Mitra Nonaktif',
+                'tgl_mulai' => '2025-01-01',
+                'tgl_berakhir' => '2026-01-01',
+                'tingkat' => 'Institusi',
+                'berkas_pdf_path' => 'uji/peta-inactive.pdf',
+                'status' => 'Aktif',
+                'dibuat_oleh' => $penggunaId,
+                'is_tanpa_batas_waktu' => false,
+            ],
         ]);
 
         $component = Livewire::test(PartnershipMap::class);

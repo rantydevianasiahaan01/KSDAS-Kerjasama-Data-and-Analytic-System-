@@ -75,6 +75,105 @@ class CrossModuleSyncService
     }
 
     /**
+     * Sinkronkan identitas autentikasi eksternal ke users dan kembalikan
+     * record hak akses canonical yang dipakai seluruh middleware.
+     */
+    public function syncExternalAuth(object $auth): ?HakAksesModel
+    {
+        if (
+            ! Schema::hasTable('users')
+            || ! Schema::hasColumns('users', ['nim', 'username', 'sso_user_id', 'is_active', 'is_master_admin'])
+        ) {
+            return null;
+        }
+
+        $rawUserId = isset($auth->id) ? (string) $auth->id : '';
+        $userId = Str::isUuid($rawUserId) ? $rawUserId : null;
+        $nim = ! empty($auth->nim) ? trim((string) $auth->nim) : null;
+        $username = ! empty($auth->username) ? trim((string) $auth->username) : null;
+        $name = ! empty($auth->name) ? trim((string) $auth->name) : ($username ?? $nim ?? 'Pengguna SDI');
+        $email = ! empty($auth->email) ? trim((string) $auth->email) : null;
+
+        if (! $userId && ! $nim && ! $username) {
+            return null;
+        }
+
+        $record = HakAksesModel::query()
+            ->where(function ($query) use ($userId, $nim, $username) {
+                if ($userId) {
+                    $query->orWhere('id', $userId)
+                        ->orWhere('sso_user_id', $userId);
+                }
+                if ($nim) {
+                    $query->orWhereRaw('LOWER(nim) = ?', [strtolower($nim)]);
+                }
+                if ($username) {
+                    $query->orWhereRaw('LOWER(username) = ?', [strtolower($username)])
+                        ->orWhereRaw('LOWER(nim) = ?', [strtolower($username)]);
+                }
+            })
+            ->first();
+
+        if (! $record) {
+            $roles = is_array($auth->roles ?? null) ? $auth->roles : [];
+            $hasSdiAdmin = in_array('Admin', $roles, true) || in_array('Super.Admin', $roles, true);
+            $record = HakAksesModel::create([
+                'id' => $userId ?: Str::uuid()->toString(),
+                'sso_user_id' => $userId,
+                'nim' => $nim,
+                'username' => $username,
+                'name' => $name,
+                'email' => $email,
+                'akses' => $hasSdiAdmin ? 'Kerjasama.Admin' : '',
+                'peran' => $hasSdiAdmin ? 'admin' : 'pegawai',
+                'jabatan' => $hasSdiAdmin ? 'Admin Kerja Sama' : 'Pengguna SDI',
+                'cakupan' => $hasSdiAdmin ? 'Seluruh Institusi' : 'Sesuai unit kerja',
+                'is_active' => true,
+                'status' => 'Enrolled',
+                'is_master_admin' => false,
+            ]);
+        } else {
+            $updates = array_filter([
+                'sso_user_id' => $record->sso_user_id ?: $userId,
+                'nim' => $record->nim ?: $nim,
+                'username' => $username ?: $record->username,
+                'name' => $name ?: $record->name,
+                'email' => $email ?: $record->email,
+            ], fn ($v) => $v !== null && $v !== '');
+
+            if ($updates !== []) {
+                $record->update($updates);
+            }
+        }
+
+        $record = $record->fresh();
+        $syncedUserId = $this->syncHakAkses($record);
+        $isActive = (bool) ($record->is_active ?? true);
+        $aksesList = $isActive
+            ? array_values(array_filter(array_map('trim', explode(',', (string) $record->akses))))
+            : [];
+
+        if ($isActive && $record->is_master_admin && ! in_array('Kerjasama.Admin', $aksesList, true)) {
+            $aksesList[] = 'Kerjasama.Admin';
+        }
+
+        $auth->id = $syncedUserId;
+        $auth->hak_akses_id = $record->id;
+        $auth->akses = $aksesList;
+        $auth->is_master_admin = $isActive && (bool) $record->is_master_admin;
+        $auth->peran = $record->peran;
+        $auth->scope = $record->scope;
+
+        $roles = $isActive && is_array($auth->roles ?? null) ? $auth->roles : [];
+        if ($isActive && $auth->is_master_admin && ! in_array('Admin', $roles, true)) {
+            $roles[] = 'Admin';
+        }
+        $auth->roles = $roles;
+
+        return $record;
+    }
+
+    /**
      * Pastikan akun SSO/demo yang sudah berbentuk objek `$auth` memiliki baris di `users` & `pengguna`
      * bila ID-nya berupa UUID, tanpa menimpa data unit yang sudah ada.
      */
@@ -289,6 +388,7 @@ class CrossModuleSyncService
             }
         }
     }
+
 
     private function resolveCanonicalRoleName(string $peran, bool $isAdmin): string
     {

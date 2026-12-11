@@ -19,31 +19,6 @@ class ModuleAController extends Controller
 {
     public function directory(): JsonResponse
     {
-        if (! Schema::hasTable('prodi') && Schema::hasTable('study_programs')) {
-            $faculties = DB::table('faculties')
-                ->orderBy('name')
-                ->get()
-                ->map(function ($faculty) {
-                    $faculty->prodi = DB::table('study_programs')
-                        ->where('faculty_id', $faculty->id)
-                        ->orderBy('name')
-                        ->get()
-                        ->map(fn ($program) => [
-                            'id' => $program->sdi_prodi_id ?: (string) $program->id,
-                            'faculty_id' => $faculty->sdi_faculty_id ?: (string) $faculty->id,
-                            'name' => $program->name,
-                        ]);
-                    $faculty->id = $faculty->sdi_faculty_id ?: (string) $faculty->id;
-
-                    return $faculty;
-                });
-
-            return response()->json([
-                'status' => 'success',
-                'data' => ['faculties' => $faculties],
-            ]);
-        }
-
         $faculties = DB::table('faculties')
             ->orderBy('name')
             ->get()
@@ -84,9 +59,7 @@ class ModuleAController extends Controller
             ], 502);
         }
 
-        $entity = (! Schema::hasTable('prodi') && Schema::hasTable('study_programs'))
-            ? 'faculties,study_programs'
-            : 'faculties,prodi';
+        $entity = 'faculties,prodi';
 
         app(AuditLogService::class)->record(
             $auth->id ?? null,
