@@ -217,7 +217,7 @@ class ModulCContohSeeder extends Seeder
         foreach ($prodiKodes as $kode) {
             $unit = DB::table('modul_b_prodi')->where('kode', $kode)->first(['id', 'fakultas_id']);
             DB::table('naskah_unit')->insert(['naskah_id' => $id, 'fakultas_id' => $unit->fakultas_id, 'prodi_id' => $unit->id]);
-            DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => DB::table('prodi')->where('kode', $kode)->value('id')]);
+            DB::table('naskah_prodi')->insertOrIgnore(['naskah_id' => $id, 'prodi_id' => DB::table('prodi')->where('kode', $kode)->value('id')]);
         }
 
         return $id;
