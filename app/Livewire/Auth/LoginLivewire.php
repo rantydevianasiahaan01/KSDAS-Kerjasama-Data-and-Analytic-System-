@@ -97,8 +97,8 @@ class LoginLivewire extends Component
             return redirect()->route('app.beranda');
         }
 
-        if (! Schema::hasTable('m_hak_akses') || ! Schema::hasColumn('m_hak_akses', 'is_master_admin')) {
-            $this->addError('username', 'Tabel Master Admin belum dimigrasi.');
+        if (! Schema::hasTable('users') || ! Schema::hasColumns('users', ['nim', 'username', 'is_active', 'is_master_admin'])) {
+            $this->addError('username', 'Tabel akun belum dimigrasi.');
             return;
         }
 
@@ -106,7 +106,7 @@ class LoginLivewire extends Component
 
         $record = HakAksesModel::query()
             ->where('is_master_admin', true)
-            ->where('status', 'active')
+            ->where('is_active', true)
             ->where(function ($q) use ($key) {
                 $q->whereRaw('LOWER(nim) = ?', [$key])
                     ->orWhereRaw('LOWER(username) = ?', [$key]);

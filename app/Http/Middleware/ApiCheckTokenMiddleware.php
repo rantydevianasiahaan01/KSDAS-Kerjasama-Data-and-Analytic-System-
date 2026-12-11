@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Helper\ToolsHelper;
 use App\Http\Api\UserApi;
-use App\Models\HakAksesModel;
+use App\Services\CrossModuleSyncService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Closure;
@@ -41,11 +41,7 @@ class ApiCheckTokenMiddleware
 
         $user = $response->data->user;
 
-        $akses = HakAksesModel::where('user_id', $user->id)->first();
-
-        $user->akses = $akses
-            ? explode(',', $akses->akses)
-            : [];
+        app(CrossModuleSyncService::class)->syncExternalAuth($user);
 
         $request->attributes->set('auth', $user);
 

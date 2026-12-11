@@ -2,29 +2,13 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class KsdasAuthFlowTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        if (! Schema::hasTable('m_hak_akses')) {
-            Schema::create('m_hak_akses', function (Blueprint $table) {
-                $table->uuid('id')->primary();
-                $table->uuid('user_id')->unique();
-                $table->text('akses');
-                $table->timestamps();
-            });
-        }
-    }
 
     public function test_login_route_redirects_to_blade_auth_login(): void
     {

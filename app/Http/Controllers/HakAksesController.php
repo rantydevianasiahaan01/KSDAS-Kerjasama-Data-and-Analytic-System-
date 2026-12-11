@@ -51,8 +51,7 @@ class HakAksesController extends Controller
 
         $userId = Str::uuid()->toString();
         $record = HakAksesModel::create([
-            'id' => Str::uuid()->toString(),
-            'user_id' => $userId,
+            'id' => $userId,
             'nim' => null,
             'username' => $identifier,
             'name' => trim($validated['name']),
@@ -62,7 +61,8 @@ class HakAksesController extends Controller
             'scope' => $validated['scope'] ?? null,
             'jabatan' => trim($validated['jabatan']),
             'cakupan' => trim($validated['cakupan']),
-            'status' => 'active',
+            'is_active' => true,
+            'status' => 'Enrolled',
             'is_master_admin' => false,
         ]);
 
@@ -136,7 +136,7 @@ class HakAksesController extends Controller
             $auth->id ?? null,
             'ROLE_UPDATE',
             'users',
-            (string) ($fresh->user_id ?: $fresh->id),
+            (string) $fresh->id,
             $oldSnapshot,
             $this->enrichAccount($fresh),
             $request->ip(),
@@ -157,9 +157,12 @@ class HakAksesController extends Controller
             ], 422);
         }
 
-        $prev = $record->status ?? 'active';
-        $next = $prev === 'active' ? 'inactive' : 'active';
-        $record->update(['status' => $next]);
+        $wasActive = (bool) ($record->is_active ?? true);
+        $nextActive = ! $wasActive;
+        $record->update([
+            'is_active' => $nextActive,
+            'status' => $nextActive ? 'Enrolled' : 'Unenrolled',
+        ]);
 
         $fresh = $record->fresh();
         $this->syncPdmUser($fresh, []);
@@ -167,11 +170,11 @@ class HakAksesController extends Controller
         $auth = $request->attributes->get('auth');
         app(AuditLogService::class)->record(
             $auth->id ?? null,
-            $next === 'active' ? 'ENROLL' : 'UNENROLL',
+            $nextActive ? 'ENROLL' : 'UNENROLL',
             'users',
-            (string) ($fresh->user_id ?: $fresh->id),
-            ['status' => $prev === 'active' ? 'Enrolled' : 'Unenrolled'],
-            ['status' => $next === 'active' ? 'Enrolled' : 'Unenrolled'],
+            (string) $fresh->id,
+            ['status' => $wasActive ? 'Enrolled' : 'Unenrolled'],
+            ['status' => $nextActive ? 'Enrolled' : 'Unenrolled'],
             $request->ip(),
         );
 
@@ -191,14 +194,10 @@ class HakAksesController extends Controller
         }
 
         $auth = $request->attributes->get('auth');
-        $targetId = (string) ($record->user_id ?: $record->id);
+        $targetId = (string) $record->id;
         $oldSnapshot = $record->toFrontendArray();
 
         $record->delete();
-
-        if ($targetId !== '' && Schema::hasTable('users') && Schema::hasColumn('users', 'status')) {
-            DB::table('users')->where('id', $targetId)->update(['status' => 'Unenrolled']);
-        }
 
         app(AuditLogService::class)->record(
             $auth->id ?? null,
@@ -236,7 +235,7 @@ class HakAksesController extends Controller
         }
 
         $record->update([
-            'password' => Hash::make($validated['new_password']),
+            'password_hash' => Hash::make($validated['new_password']),
         ]);
 
         return response()->json([
@@ -263,7 +262,8 @@ class HakAksesController extends Controller
             ->where('is_master_admin', true)
             ->where(function ($q) use ($auth, $nim, $username) {
                 if (! empty($auth->id)) {
-                    $q->where('user_id', $auth->id);
+                    $q->where('id', $auth->id)
+                        ->orWhere('sso_user_id', $auth->id);
                 }
                 if ($nim) {
                     $q->orWhereRaw('LOWER(nim) = ?', [$nim]);
@@ -299,7 +299,7 @@ class HakAksesController extends Controller
         $arr = $record->toFrontendArray();
         if (Schema::hasTable('users') && Schema::hasColumn('users', 'term_start')) {
             $user = DB::table('users')
-                ->where('id', $record->user_id ?: $record->id)
+                ->where('id', $record->id)
                 ->first(['term_start', 'term_end', 'status', 'cis_active', 'faculty_id', 'study_program_id']);
             if ($user) {
                 $arr['termStart'] = $user->term_start;

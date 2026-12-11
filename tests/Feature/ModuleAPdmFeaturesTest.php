@@ -21,8 +21,10 @@ class ModuleAPdmFeaturesTest extends TestCase
     private string $kaprodiId;
     private string|int $facultyId;
     private string|int $otherFacultyId;
-    private int $prodiId;
-    private int $otherProdiId;
+    private int $prodiId = 1;
+    private int $otherProdiId = 2;
+    private string $prodiUuid;
+    private string $otherProdiUuid;
 
     protected function setUp(): void
     {
@@ -62,19 +64,19 @@ class ModuleAPdmFeaturesTest extends TestCase
             ]);
         }
 
-        $this->prodiId = DB::table('study_programs')->insertGetId([
-            'sdi_prodi_id' => 'if-1',
-            'faculty_id' => $this->facultyId,
-            'name' => 'S1 Informatika',
-            'abbreviation' => 'IF',
-            'source' => 'API',
-        ]);
-        $this->otherProdiId = DB::table('study_programs')->insertGetId([
-            'sdi_prodi_id' => 'mr-2',
-            'faculty_id' => $this->otherFacultyId,
-            'name' => 'S1 Manajemen Rekayasa',
-            'abbreviation' => 'MR',
-            'source' => 'API',
+        $this->prodiUuid = (string) Str::uuid();
+        $this->otherProdiUuid = (string) Str::uuid();
+        DB::table('prodi')->insert([
+            [
+                'id' => $this->prodiUuid,
+                'faculty_id' => $this->facultyId,
+                'name' => 'S1 Informatika',
+            ],
+            [
+                'id' => $this->otherProdiUuid,
+                'faculty_id' => $this->otherFacultyId,
+                'name' => 'S1 Manajemen Rekayasa',
+            ],
         ]);
 
         $this->adminId = (string) Str::uuid();
@@ -102,6 +104,7 @@ class ModuleAPdmFeaturesTest extends TestCase
             'position' => 'Kaprodi',
             'role_id' => $viewRoleId,
             'faculty_id' => $this->facultyId,
+            'prodi_id' => $this->prodiUuid,
             'study_program_id' => $this->prodiId,
             'term_start' => now()->toDateString(),
             'status' => 'Enrolled',
@@ -115,9 +118,8 @@ class ModuleAPdmFeaturesTest extends TestCase
     public function test_all_pdm_tables_and_columns_exist(): void
     {
         foreach ([
-            'roles', 'faculties', 'study_programs', 'users', 'documents',
+            'roles', 'faculties', 'prodi', 'users', 'naskah',
             'guides', 'guide_attachments', 'audit_logs', 'notifications',
-            'document_comments', 'comment_replies', 'reminder_logs',
             'org_units', 'org_positions', 'signatory_history',
         ] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Missing table {$table}");
@@ -125,7 +127,7 @@ class ModuleAPdmFeaturesTest extends TestCase
 
         $this->assertTrue(Schema::hasColumns('audit_logs', ['seq', 'integrity_hash', 'entity_affected', 'old_value', 'new_value']));
         $this->assertTrue(Schema::hasColumns('users', ['sso_user_id', 'term_start', 'term_end', 'status', 'cis_active', 'theme_pref']));
-        $this->assertTrue(Schema::hasColumns('study_programs', ['sdi_prodi_id', 'abbreviation', 'source']));
+        $this->assertTrue(Schema::hasColumns('prodi', ['kode', 'source']));
     }
 
     public function test_audit_log_chain_verifies_and_detects_tampering(): void
@@ -163,19 +165,22 @@ class ModuleAPdmFeaturesTest extends TestCase
     {
         $this->actingAsAuth($this->adminId, ['Admin'], ['Kerjasama.Admin']);
 
-        $this->postJson('/admin/study-programs', [
+        $response = $this->postJson('/admin/study-programs', [
             'faculty_id' => $this->facultyId,
             'name' => 'S1 Sistem Informasi',
             'abbreviation' => 'SI',
         ])->assertCreated()
-            ->assertJsonPath('data.source', 'MANUAL')
-            ->assertJsonPath('data.sdi_prodi_id', null);
+            ->assertJsonPath('data.source', 'MANUAL');
 
-        $this->assertDatabaseHas('study_programs', [
+        $prodiId = $response->json('data.id');
+        $this->assertDatabaseHas('prodi', [
+            'id' => $prodiId,
             'name' => 'S1 Sistem Informasi',
-            'abbreviation' => 'SI',
+        ]);
+        $this->assertDatabaseHas('prodi', [
+            'name' => 'S1 Sistem Informasi',
+            'kode' => 'SI',
             'source' => 'MANUAL',
-            'sdi_prodi_id' => null,
         ]);
     }
 
@@ -242,38 +247,36 @@ class ModuleAPdmFeaturesTest extends TestCase
 
     public function test_protected_document_downloads_enforce_role_and_scope(): void
     {
-        $mouId = (string) Str::uuid();
-        $ownIaId = (string) Str::uuid();
-        $otherIaId = (string) Str::uuid();
+        $penggunaId = DB::table('pengguna')->insertGetId([
+            'nama' => 'Pengguna Uji',
+            'peran' => 'Admin',
+        ]);
 
-        DB::table('documents')->insert([
-            [
-                'id' => $mouId,
-                'title' => 'MoU Umum',
-                'type' => 'MoU',
-                'partner_name' => 'Mitra A',
-                'faculty_id' => $this->facultyId,
-                'study_program_id' => null,
-                'end_date' => now()->addDays(60)->toDateString(),
-            ],
-            [
-                'id' => $ownIaId,
-                'title' => 'IA Prodi IF',
-                'type' => 'IA',
-                'partner_name' => 'Mitra B',
-                'faculty_id' => $this->facultyId,
-                'study_program_id' => $this->prodiId,
-                'end_date' => now()->addDays(60)->toDateString(),
-            ],
-            [
-                'id' => $otherIaId,
-                'title' => 'IA Prodi MR',
-                'type' => 'IA',
-                'partner_name' => 'Mitra C',
-                'faculty_id' => $this->otherFacultyId,
-                'study_program_id' => $this->otherProdiId,
-                'end_date' => now()->addDays(60)->toDateString(),
-            ],
+        $mouId = DB::table('naskah')->insertGetId([
+            'jenis' => 'MoU',
+            'judul' => 'MoU Umum',
+            'tgl_berakhir' => now()->addDays(60)->toDateString(),
+            'status' => 'Draft',
+            'dibuat_oleh' => $penggunaId,
+        ]);
+        $ownIaId = DB::table('naskah')->insertGetId([
+            'jenis' => 'IA',
+            'judul' => 'IA Prodi IF',
+            'tgl_berakhir' => now()->addDays(60)->toDateString(),
+            'status' => 'Draft',
+            'dibuat_oleh' => $penggunaId,
+        ]);
+        $otherIaId = DB::table('naskah')->insertGetId([
+            'jenis' => 'IA',
+            'judul' => 'IA Prodi MR',
+            'tgl_berakhir' => now()->addDays(60)->toDateString(),
+            'status' => 'Draft',
+            'dibuat_oleh' => $penggunaId,
+        ]);
+
+        DB::table('naskah_prodi')->insert([
+            ['naskah_id' => $ownIaId, 'prodi_id' => $this->prodiUuid],
+            ['naskah_id' => $otherIaId, 'prodi_id' => $this->otherProdiUuid],
         ]);
 
         // Kaprodi IF
@@ -294,15 +297,25 @@ class ModuleAPdmFeaturesTest extends TestCase
 
     public function test_comments_replies_and_h30_reminders_create_notifications(): void
     {
-        $docId = (string) Str::uuid();
-        DB::table('documents')->insert([
-            'id' => $docId,
-            'title' => 'PKS Riset H30',
-            'type' => 'PKS',
-            'partner_name' => 'PT Mitra H30',
-            'faculty_id' => $this->facultyId,
-            'study_program_id' => $this->prodiId,
-            'end_date' => now()->addDays(30)->toDateString(),
+        $penggunaId = DB::table('pengguna')->insertGetId([
+            'nama' => 'Admin PDM',
+            'peran' => 'Admin',
+            'user_id' => $this->adminId,
+        ]);
+        $docId = DB::table('naskah')->insertGetId([
+            'jenis' => 'PKS',
+            'judul' => 'PKS Riset H30',
+            'tgl_mulai' => now()->subDay()->toDateString(),
+            'tgl_berakhir' => now()->addDays(30)->toDateString(),
+            'status' => 'Aktif',
+            'dibuat_oleh' => $penggunaId,
+            'mitra_id' => DB::table('mitra')->insertGetId([
+                'nama' => 'PT Mitra H30',
+                'asal_mitra' => 'Nasional',
+            ]),
+            'nomor_dokumen' => 'H30/PKS/2026',
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'uji/pks-h30.pdf',
         ]);
 
         // Kaprodi posts comment
@@ -314,7 +327,7 @@ class ModuleAPdmFeaturesTest extends TestCase
         $commentId = $res->json('data.id');
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->adminId,
-            'type' => 'NEW_COMMENT',
+            'type' => 'KOMENTAR_BARU',
             'comment_id' => $commentId,
         ]);
 
@@ -325,28 +338,26 @@ class ModuleAPdmFeaturesTest extends TestCase
             'reply' => 'Disetujui, akan kami proses.',
         ])->assertOk();
 
-        $this->assertDatabaseHas('document_comments', ['id' => $commentId, 'status' => 'ACCEPT']);
-        $this->assertDatabaseHas('comment_replies', ['comment_id' => $commentId, 'message' => 'Disetujui, akan kami proses.']);
+        $this->assertDatabaseHas('comments', [
+            'id' => $commentId,
+            'status' => 'DITINDAKLANJUTI',
+            'reply_message' => 'Disetujui, akan kami proses.',
+        ]);
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->kaprodiId,
-            'type' => 'REPLY_COMMENT',
+            'type' => 'KOMENTAR_DITINDAKLANJUTI',
             'comment_id' => $commentId,
         ]);
 
-        // H-30 reminder job runs twice -> only 1 reminder_log & 1 notification per admin
+        // H-30 reminder job runs twice -> only 1 notification per admin
         $reminderService = app(ExpiringAgreementNotificationService::class);
         $this->assertSame(1, $reminderService->createUpcomingAgreementNotifications());
         $this->assertSame(0, $reminderService->createUpcomingAgreementNotifications());
 
-        $this->assertDatabaseHas('reminder_logs', [
-            'document_id' => $docId,
-            'reminder_type' => 'H30',
-            'status' => 'Sent',
-        ]);
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->adminId,
-            'document_id' => $docId,
-            'type' => 'REMINDER_H30',
+            'naskah_id' => $docId,
+            'type' => 'agreement_expiring',
         ]);
     }
 

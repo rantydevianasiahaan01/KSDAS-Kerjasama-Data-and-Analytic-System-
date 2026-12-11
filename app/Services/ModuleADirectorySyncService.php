@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Http\Api\KurikulumApi;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -20,24 +19,15 @@ class ModuleADirectorySyncService
 
         $faculties = $this->responseList($facultyResponse, 'daftar_fakultas', 'fakultas');
         $programs = $this->responseList($prodiResponse, 'daftar_prodi', 'program studi');
-        $usesLegacyTables = ! Schema::hasTable('prodi') && Schema::hasTable('study_programs');
-
-        return DB::transaction(function () use ($faculties, $programs, $usesLegacyTables): array {
+        return DB::transaction(function () use ($faculties, $programs): array {
             foreach ($faculties as $faculty) {
                 $id = $this->requiredString($faculty, 'id', 'fakultas');
                 $name = $this->requiredString($faculty, 'nama', "fakultas {$id}");
 
-                if ($usesLegacyTables) {
-                    DB::table('faculties')->updateOrInsert(
-                        ['sdi_faculty_id' => $id],
-                        ['name' => $name],
-                    );
-                } else {
-                    DB::table('faculties')->updateOrInsert(
-                        ['id' => $id],
-                        ['name' => $name],
-                    );
-                }
+                DB::table('faculties')->updateOrInsert(
+                    ['id' => $id],
+                    ['name' => $name],
+                );
             }
 
             foreach ($programs as $program) {
@@ -45,35 +35,16 @@ class ModuleADirectorySyncService
                 $name = $this->requiredString($program, 'nama', "program studi {$id}");
                 $facultyId = $this->programFacultyId($program, $id);
 
-                if ($usesLegacyTables) {
-                    $localFacultyId = DB::table('faculties')
-                        ->where('sdi_faculty_id', $facultyId)
-                        ->value('id');
-                    if ($localFacultyId === null) {
-                        throw new UnexpectedValueException("Fakultas {$facultyId} untuk program studi {$id} tidak ditemukan.");
-                    }
-
-                    DB::table('study_programs')->updateOrInsert(
-                        ['sdi_prodi_id' => $id],
-                        [
-                            'faculty_id' => $localFacultyId,
-                            'name' => $name,
-                        ],
-                    );
-                } else {
-                    DB::table('prodi')->updateOrInsert(
-                        ['id' => $id],
-                        [
-                            'faculty_id' => $facultyId,
-                            'name' => $name,
-                        ],
-                    );
-                }
+                DB::table('prodi')->updateOrInsert(
+                    ['id' => $id],
+                    [
+                        'faculty_id' => $facultyId,
+                        'name' => $name,
+                    ],
+                );
             }
 
-            if (! $usesLegacyTables) {
-                app(CrossModuleSyncService::class)->syncAcademicUnits();
-            }
+            app(CrossModuleSyncService::class)->syncAcademicUnits();
 
             return [
                 'faculties' => count($faculties),
