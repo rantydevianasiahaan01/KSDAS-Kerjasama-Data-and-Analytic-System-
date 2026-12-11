@@ -422,14 +422,6 @@ html.a11y-high-contrast :is(a, button, input, select, textarea, [tabindex]):focu
     html {
         scroll-behavior: auto;
     }
-
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
 }
 
 html.a11y-reduce-motion {
@@ -446,4 +438,13 @@ html.a11y-reduce-motion *::after {
 
 .leaflet-tile {
     image-rendering: -webkit-optimize-contrast;
+}
+
+.leaflet-control-attribution {
+    background: rgb(255 255 255 / 0.94) !important;
+    color: #1e293b !important;
+}
+
+.leaflet-control-attribution a {
+    color: #1d4ed8 !important;
 }

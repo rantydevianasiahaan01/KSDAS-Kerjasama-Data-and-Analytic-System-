@@ -18,7 +18,7 @@ export default function DocumentTypeBreakdown({ types = [], validation = { valid
                     </span>
                     <span>Dokumen per Jenis Naskah</span>
                 </h2>
-                <p className="mt-0.5 text-xs text-fg-muted">Distribusi naskah LoI, MoU, MoA, PKS, CA, dan IA</p>
+                <p className="mt-0.5 text-xs text-fg-muted">Distribusi naskah MoU, PKS, dan IA</p>
             </div>
 
             <div className="flex flex-1 flex-col justify-between p-5">
