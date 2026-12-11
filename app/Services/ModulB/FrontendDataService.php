@@ -157,6 +157,7 @@ class FrontendDataService
                 'anak',
                 'adendum',
                 'pembuat',
+                'riwayat.pembuat',
             ])
             ->where('jenis', $jenis)
             ->orderByDesc('id')
@@ -322,6 +323,19 @@ class FrontendDataService
                 'at' => $add->dibuat_pada?->toIso8601String(),
             ];
         }
+
+        foreach ($row->riwayat as $riwayat) {
+            $history[] = [
+                'title' => $riwayat->ringkasan,
+                'actor' => $riwayat->pembuat?->nama ?? 'Admin',
+                'at' => $riwayat->dibuat_pada?->toIso8601String(),
+            ];
+        }
+
+        // Terbaru di atas, sama dengan simulasi FE (entri "Data diedit: …" disisipkan di depan).
+        // Dibalik dulu agar entri dengan waktu sama tetap urut: yang dicatat belakangan tampil lebih dulu.
+        $history = array_reverse($history);
+        usort($history, fn (array $a, array $b) => strcmp((string) $b['at'], (string) $a['at']));
 
         $children = $row->anak->map(fn (Naskah $child) => [
             'id' => $child->kode_dokumen,

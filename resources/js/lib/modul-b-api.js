@@ -180,19 +180,17 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
 /**
  * Edit (koreksi data) naskah Aktif / Akan berakhir: PUT /api/modul-b/naskah/{id}.
  * Hanya kolom yang boleh dikoreksi yang dikirim. Status, tanggal, naskah induk, dan PDF tidak dikirim
- * (BE menolak penggantian PDF naskah Aktif; tanggal hanya lewat Perpanjang).
+ * (BE menolak penggantian PDF naskah Aktif; tanggal & naskah induk terkunci). BE mencatat Riwayat "Data diedit: …".
  */
 export async function updateNaskahToApi(dbId, { form, options }) {
-    const mitraId = await findOrCreateMitra({
-        name: form.partnerName,
-        origin: form.origin,
-        field: form.field,
-    });
     const units = buildUnitsPayload(form.scope, options);
 
     const fd = new FormData();
     fd.append('_method', 'PUT');
-    if (mitraId !== null) fd.append('mitra_id', String(mitraId));
+    // Koreksi data mitra yang terhubung (BE mengganti nama/asal/bidang mitra, atau memindah ke mitra yang sudah ada).
+    fd.append('mitra_nama', form.partnerName.trim());
+    fd.append('asal_mitra', form.origin ? (ORIGIN_TO_API[form.origin] ?? '') : '');
+    fd.append('bidang_mitra', form.field ? (BIDANG_TO_API[form.field] ?? '') : '');
     fd.append('nomor_dokumen', form.documentNumber.trim());
     fd.append('judul', form.title.trim());
     fd.append('tingkat', form.scope?.institutionLevel || !units.length ? 'Institusi' : 'Unit');
