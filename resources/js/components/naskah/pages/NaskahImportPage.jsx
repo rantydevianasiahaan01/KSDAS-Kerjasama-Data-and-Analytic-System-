@@ -430,7 +430,9 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
 
 function mapBarisFromApi(baris) {
     const raw = baris.data_asli ?? {};
-    const reasons = Array.isArray(baris.alasan) ? baris.alasan : [];
+    const listed = Array.isArray(baris.alasan) ? baris.alasan : [];
+    // Hitungan Valid/Anomali mengikuti `hasil` dari API, walau `alasan` kosong.
+    const reasons = baris.hasil === 'Anomali' && !listed.length ? ['Ditandai anomali oleh sistem impor.'] : listed;
     const originRaw = (raw.asal_mitra ?? raw.asal ?? '').toString().toLowerCase();
     const origin = originRaw.includes('inter') ? 'internasional' : originRaw.includes('lokal') ? 'lokal' : originRaw.includes('nasional') ? 'nasional' : null;
     const fieldRaw = (raw.bidang_mitra ?? raw.bidang ?? '').toString().toLowerCase();

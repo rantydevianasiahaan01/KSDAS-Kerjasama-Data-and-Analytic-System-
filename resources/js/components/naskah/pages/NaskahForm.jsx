@@ -9,7 +9,7 @@ import NaskahIcon from '../shared/NaskahIcon';
 import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
 import { deleteNaskahFromApi, saveNaskahToApi } from '../../../lib/modul-b-api';
-import { formatShortDate, STATUS_META, TYPE_META } from '../lib/naskah-utils';
+import { formatShortDate, matchesPartner, STATUS_META, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = [
     { id: 'pendidikan', label: 'Pendidikan' },
@@ -343,7 +343,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                                         candidates={relationCandidates}
                                                         value={form.parentIds}
                                                         onChange={(parentIds) => set({ parentIds })}
-                                                        hint={relationCandidates.some((c) => c.type === 'pks' && c.partnerName.toLowerCase() === form.partnerName.trim().toLowerCase()) ? 'Pilih satu PKS induk.' : 'Belum ada PKS dengan mitra ini.'}
+                                                        hint={relationCandidates.some((c) => c.type === 'pks' && matchesPartner(c, form.partnerName)) ? 'Pilih satu PKS induk.' : 'Belum ada PKS dengan mitra ini.'}
                                                         emptyText="Tidak ada PKS dengan mitra ini"
                                                         footer="Catat PKS dulu, atau biarkan kosong bila tim memutuskan IA boleh tanpa PKS."
                                                     />
