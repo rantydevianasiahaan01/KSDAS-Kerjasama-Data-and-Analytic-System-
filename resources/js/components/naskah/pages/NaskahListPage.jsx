@@ -13,26 +13,42 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
 import BackLink from '../shared/BackLink';
 
 /**
- * Menu ⋮ daftar Admin, sama untuk MoU, PKS, dan IA (Figma KSDAS 403:1530 "MoU Admin Aksi Draf",
- * 403:1721 "MoU aksi akan berakhir", 403:2026 "MoU aksi Nonaktif"; revisi tim 8 Des 2026):
- * - Draft: Lanjutkan draft, Hapus.
- * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Lihat detail.
- * - Nonaktif: Lihat detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
- * Adendum membuka form adendum (Figma 594:44554); Perpanjang belum punya halaman, jadi memberi toast.
+ * Menu ⋮ daftar Admin, sama untuk MoU, PKS, dan IA (Figma KSDAS terbaru, 9 Des 2026):
+ * MoU 594:24927 Draf, 594:25511 Aktif, 594:25227 Akan berakhir, 594:25773 Nonaktif;
+ * PKS 594:29828, 594:30107, 594:30382, 594:30635; IA 594:34232, 594:34413, 594:34585, 594:34797.
+ * - Draft: Lanjutkan Draft, Hapus.
+ * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Edit, Lihat Detail.
+ * - Nonaktif: Lihat Detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
+ * IA menambah bagian "Manfaat nyata & bukti asesor" di semua status.
+ * Adendum membuka form adendum (Figma 594:44554). Perpanjang membuka modal API bila `useApi` aktif; di data mock memberi toast.
+ * Edit membuka form Edit (koreksi data, Figma 594:46324). Fitur bagian Manfaat nyata belum dibuat, jadi memberi toast.
  */
-function actionsFor(status, { onDetail, onDelete, onAddendum, onRenew, onContinueDraft }) {
+function actionsFor(status, handlers, type) {
+    if (type !== 'ia') return adminActionsFor(status, handlers);
+    const notYet = (label) => () => handlers.onNotYet(label);
+    return [
+        ...adminActionsFor(status, handlers),
+        { key: 'activity', label: 'Catat kegiatan / kunjungan', icon: 'm:calendar', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: notYet('Catat kegiatan / kunjungan') },
+        { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, onSelect: notYet('Catat manfaat nyata') },
+        { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: notYet('Unggah bukti dukung') },
+        { key: 'trace', label: 'Telusur bukti asesor', icon: 'm:route', feature: true, onSelect: notYet('Telusur bukti asesor') },
+    ];
+}
+
+function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew }) {
     if (status === 'draft') {
         return [
-            { key: 'draft', label: 'Lanjutkan draft', icon: 'edit', onSelect: onContinueDraft },
-            { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', dividerBefore: true, onSelect: onDelete },
+            { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
+            { key: 'delete', label: 'Hapus', icon: 'm:trashLine', tone: 'danger', dividerBefore: true, onSelect: onDelete },
         ];
     }
-    const detail = { key: 'detail', label: 'Lihat detail', icon: 'eye', onSelect: onDetail };
+    const detail = { key: 'detail', label: 'Lihat Detail', icon: '/images/ksdas/menu-eye.png', iconSize: 17, minor: true, onSelect: onDetail };
     if (status === 'nonaktif') {
         return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onRenew }];
     }
     return [
         { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
+        { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: onEdit },
         { ...detail, dividerBefore: true },
     ];
 }
@@ -136,9 +152,11 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
     const handlers = (item) => ({
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
+        onNotYet: (what) => notYet(`${what} ${item.id}`),
         onRenew: () => (useApi && item.dbId ? setActionModal({ mode: 'perpanjang', item }) : notYet(`Perpanjang ${item.id}`)),
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
+        onEdit: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/edit`),
         onDelete: async () => {
             if (useApi && item.dbId) {
                 try {
@@ -319,7 +337,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                         <td className="px-2 text-right">
                                             <NaskahActionsMenu
                                                 label={`Aksi untuk ${item.id}`}
-                                                actions={actionsFor(status, handlers(item))}
+                                                actions={actionsFor(status, handlers(item), type)}
                                                 size="sm"
                                                 onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
                                         </td>
