@@ -139,8 +139,8 @@ class OrgStructureService
             ? DB::table('faculties')->orderBy('id')->get()
             : collect();
 
-        $programs = Schema::hasTable('study_programs')
-            ? DB::table('study_programs')->orderBy('id')->get()
+        $programs = Schema::hasTable('prodi')
+            ? DB::table('prodi')->orderBy('id')->get()
             : collect();
 
         $posByUnit = $positions->groupBy('unit_id');

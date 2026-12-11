@@ -71,6 +71,10 @@ class ModuleADirectorySyncService
                 }
             }
 
+            if (! $usesLegacyTables) {
+                app(CrossModuleSyncService::class)->syncAcademicUnits();
+            }
+
             return [
                 'faculties' => count($faculties),
                 'prodi' => count($programs),
