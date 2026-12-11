@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, size, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import NaskahIcon from '../shared/NaskahIcon';
 import { inputClass } from './FormControls';
-import { TYPE_META } from '../lib/naskah-utils';
+import { matchesPartner, TYPE_META } from '../lib/naskah-utils';
 
 /**
  * Pilih naskah turunan yang sudah ada (Figma 2001:2419: "Doc-18 · PKS · Program magang mandiri").
@@ -37,11 +37,11 @@ export default function RelasiNaskahPicker({ type, partnerName, candidates, valu
     const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'listbox' })]);
 
     const sameType = candidates.filter((item) => item.type === type);
-    const ofPartner = sameType.filter((item) => partnerName && item.partnerName.toLowerCase() === partnerName.trim().toLowerCase());
+    const ofPartner = sameType.filter((item) => matchesPartner(item, partnerName));
     const q = query.trim().toLowerCase();
     const shown = ofPartner.filter((item) => !q || `${item.id} ${item.title}`.toLowerCase().includes(q));
     const selected = sameType.filter((item) => value.includes(item.id));
-    const summary = selected.map((item) => `${item.id} · ${code} · ${item.title}${single ? ` (${item.partnerName})` : ''}`).join(', ');
+    const summary = selected.map((item) => `${item.id} · ${code} · ${item.title}${single && item.partnerName ? ` (${item.partnerName})` : ''}`).join(', ');
     const toggle = (idItem) => {
         if (single) {
             onChange(value.includes(idItem) ? [] : [idItem]);

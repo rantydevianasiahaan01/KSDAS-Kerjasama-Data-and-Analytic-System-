@@ -413,7 +413,6 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
                                 </div>
                             ))}
                         </dl>
-                        <p className="mt-2.5 text-[10.5px] text-fg-subtle">ⓘ Impor bisa dibatalkan lewat Rollback di Riwayat impor.</p>
                         <div className="mt-4 flex justify-end gap-2">
                             <button type="button" onClick={onCancel} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                 Batal
@@ -431,7 +430,9 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
 
 function mapBarisFromApi(baris) {
     const raw = baris.data_asli ?? {};
-    const reasons = Array.isArray(baris.alasan) ? baris.alasan : [];
+    const listed = Array.isArray(baris.alasan) ? baris.alasan : [];
+    // Hitungan Valid/Anomali mengikuti `hasil` dari API, walau `alasan` kosong.
+    const reasons = baris.hasil === 'Anomali' && !listed.length ? ['Ditandai anomali oleh sistem impor.'] : listed;
     const originRaw = (raw.asal_mitra ?? raw.asal ?? '').toString().toLowerCase();
     const origin = originRaw.includes('inter') ? 'internasional' : originRaw.includes('lokal') ? 'lokal' : originRaw.includes('nasional') ? 'nasional' : null;
     const fieldRaw = (raw.bidang_mitra ?? raw.bidang ?? '').toString().toLowerCase();
@@ -542,7 +543,17 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             return;
         }
 
-        const rows = confirm === 'all' ? sampleRows : validRows;
+        // Data mock: impor selalu memakai baris contoh yang sama. Baris yang sudah ada di daftar
+        // (nomor, judul, dan nama mitra sama) dilewati agar impor ulang tidak menggandakan naskah.
+        const picked = confirm === 'all' ? sampleRows : validRows;
+        const alreadyIn = (row) => allItems.some((item) => (item.documentNumber ?? '') === (row.documentNumber ?? '') && (item.title ?? '') === (row.title ?? '') && item.partner?.name === row.partner?.name);
+        const rows = picked.filter((row) => !alreadyIn(row));
+        const skipped = picked.length - rows.length;
+        if (!rows.length) {
+            toast.show(`Semua ${picked.length} baris di ${file.name} sudah ada di Daftar ${meta.code}. Tidak ada data baru yang diimpor.`);
+            setConfirm(null);
+            return;
+        }
         const taken = [...allItems];
         const ids = rows.map((row) => {
             const preferred = `Doc-${row.row}`;
@@ -575,7 +586,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             });
             return id;
         });
-        setFlash({ kind: 'imported', ids, file: file.name, valid: rows.filter((row) => !isAnomaly(row)).length, anomaly: rows.filter(isAnomaly).length });
+        setFlash({ kind: 'imported', ids, file: file.name, valid: rows.filter((row) => !isAnomaly(row)).length, anomaly: rows.filter(isAnomaly).length, skipped });
         window.location.assign(listHref);
     };
 
