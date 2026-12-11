@@ -458,9 +458,13 @@ class ModuleADashboardService
 
         $query = DB::table('naskah');
         if (! $isAdmin) {
-            // ASUMSI A3: naskah.dibuat_oleh Modul B = id pengguna (BIGINT), belum terhubung ke
-            // users (UUID) yang dipakai login. Sampai disatukan (fase 2), "naskah saya" kosong.
-            $query->whereRaw('1 = 0');
+            if (Schema::hasTable('pengguna') && Schema::hasColumn('pengguna', 'user_id')) {
+                $query->whereIn('naskah.dibuat_oleh', function ($sub) use ($userId) {
+                    $sub->select('id')->from('pengguna')->where('user_id', $userId);
+                });
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         return $query;
