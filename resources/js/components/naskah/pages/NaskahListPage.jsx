@@ -21,7 +21,7 @@ import BackLink from '../shared/BackLink';
  * - Nonaktif: Lihat Detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
  * IA menambah bagian "Manfaat nyata & bukti asesor" di semua status.
  * Adendum membuka form adendum (Figma 594:44554). Perpanjang membuka modal API bila `useApi` aktif; di data mock memberi toast.
- * Edit dan fitur bagian Manfaat nyata belum dibuat, jadi memberi toast.
+ * Edit membuka form Edit (koreksi data, Figma 594:46324). Fitur bagian Manfaat nyata belum dibuat, jadi memberi toast.
  */
 function actionsFor(status, handlers, type) {
     if (type !== 'ia') return adminActionsFor(status, handlers);
@@ -35,7 +35,7 @@ function actionsFor(status, handlers, type) {
     ];
 }
 
-function adminActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft, onAddendum, onRenew }) {
+function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew }) {
     if (status === 'draft') {
         return [
             { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
@@ -48,7 +48,7 @@ function adminActionsFor(status, { onDetail, onDelete, onNotYet, onContinueDraft
     }
     return [
         { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
-        { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: () => onNotYet('Edit') },
+        { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: onEdit },
         { ...detail, dividerBefore: true },
     ];
 }
@@ -156,6 +156,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         onRenew: () => (useApi && item.dbId ? setActionModal({ mode: 'perpanjang', item }) : notYet(`Perpanjang ${item.id}`)),
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
+        onEdit: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/edit`),
         onDelete: async () => {
             if (useApi && item.dbId) {
                 try {

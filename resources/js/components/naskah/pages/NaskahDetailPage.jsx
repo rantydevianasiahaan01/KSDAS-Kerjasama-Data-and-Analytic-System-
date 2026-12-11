@@ -163,10 +163,10 @@ function AddendumHistory({ addenda, onNotYet }) {
 export default function NaskahDetailPage({ type, item, detail, asOf, options, listHref, parents = [], parentHref = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
-    // Toast "Adendum ke-N disimpan" setelah kembali dari form adendum (Figma 594:44925, kanan bawah).
+    // Toast "Adendum ke-N disimpan" / "Perubahan disimpan" setelah kembali dari form adendum atau edit (Figma 594:44925, 594:46734).
     const [flash, setFlash] = useState(() => {
         const value = peekFlash();
-        return value?.kind === 'addendum' && value.id === item?.id ? value : null;
+        return (value?.kind === 'addendum' || value?.kind === 'edited') && value.id === item?.id ? value : null;
     });
     useEffect(() => {
         if (!flash) return undefined;
@@ -190,6 +190,7 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
     const addenda = detail?.addenda ?? [];
     const latestAddendum = addenda[0] ?? null;
     const addendumHref = `${listHref}/${encodeURIComponent(item.id)}/adendum`;
+    const editHref = `${listHref}/${encodeURIComponent(item.id)}/edit`;
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
     const selectedFakultas = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id));
     const prodiText = selectedFakultas
@@ -242,9 +243,9 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                 <div className="flex shrink-0 gap-2">
                     {canAddendum(status) ? (
                         <>
-                            <button type="button" onClick={() => notYet('Edit (koreksi)')} className="inline-flex h-9 items-center gap-2 rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                                <Icon name="edit" size={12} /> Edit (koreksi)
-                            </button>
+                            <a href={editHref} title="Koreksi data (salah ketik mitra, penandatangan, Fakultas/Prodi)" className="inline-flex h-9 items-center gap-2 rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                                <Icon name="edit" size={12} /> Edit
+                            </a>
                             <a href={addendumHref} className="inline-flex h-9 items-center gap-2 rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                 <NaskahIcon name="filePlus" size={13} /> Adendum
                             </a>

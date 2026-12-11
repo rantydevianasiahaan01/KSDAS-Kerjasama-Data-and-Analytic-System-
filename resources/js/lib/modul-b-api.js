@@ -177,6 +177,46 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
     return json.data;
 }
 
+/**
+ * Edit (koreksi data) naskah Aktif / Akan berakhir: PUT /api/modul-b/naskah/{id}.
+ * Hanya kolom yang boleh dikoreksi yang dikirim. Status, tanggal, naskah induk, dan PDF tidak dikirim
+ * (BE menolak penggantian PDF naskah Aktif; tanggal hanya lewat Perpanjang).
+ */
+export async function updateNaskahToApi(dbId, { form, options }) {
+    const mitraId = await findOrCreateMitra({
+        name: form.partnerName,
+        origin: form.origin,
+        field: form.field,
+    });
+    const units = buildUnitsPayload(form.scope, options);
+
+    const fd = new FormData();
+    fd.append('_method', 'PUT');
+    if (mitraId !== null) fd.append('mitra_id', String(mitraId));
+    fd.append('nomor_dokumen', form.documentNumber.trim());
+    fd.append('judul', form.title.trim());
+    fd.append('tingkat', form.scope?.institutionLevel || !units.length ? 'Institusi' : 'Unit');
+    if (form.internship !== null) fd.append('is_magang', form.internship ? '1' : '0');
+    fd.append('penandatangan_itdel', form.signatoryItDel.trim());
+    fd.append('penandatangan_mitra', form.signatoryPartner.trim());
+    units.forEach((u, idx) => {
+        fd.append(`units[${idx}][fakultas_id]`, String(u.fakultas_id));
+        if (u.prodi_id !== null) fd.append(`units[${idx}][prodi_id]`, String(u.prodi_id));
+    });
+    (form.triDharma ?? []).forEach((t, idx) => {
+        const mapped = TRIDHARMA_TO_API[t];
+        if (mapped) fd.append(`tridharma[${idx}]`, mapped);
+    });
+
+    const res = await fetch(`/api/modul-b/naskah/${dbId}`, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: fd,
+    });
+    const json = await parseJsonResponse(res);
+    return json.data;
+}
+
 export async function deleteNaskahFromApi(dbId) {
     const res = await fetch(`/api/modul-b/naskah/${dbId}`, {
         method: 'DELETE',
