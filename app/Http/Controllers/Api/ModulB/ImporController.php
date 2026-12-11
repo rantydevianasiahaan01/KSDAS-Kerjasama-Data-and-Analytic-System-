@@ -6,6 +6,7 @@ use App\Http\Requests\ModulB\EksekusiImporRequest;
 use App\Http\Requests\ModulB\PratinjauImporRequest;
 use App\Http\Resources\ModulB\ImporBatchResource;
 use App\Models\ModulB\ImporBatch;
+use App\Services\AuditLogService;
 use App\Services\ModulB\ImporService;
 use App\Services\ModulB\PenggunaContext;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,7 @@ class ImporController extends ModulBController
     public function __construct(
         protected ImporService $imporService,
         protected PenggunaContext $penggunaContext,
+        protected AuditLogService $auditLog,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -73,6 +75,20 @@ class ImporController extends ModulBController
             $batch,
             $request->validated('mode_impor'),
             $penggunaId
+        );
+
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $penggunaId),
+            'IMPORT_NASKAH',
+            'impor_batch',
+            (string) $executed->id,
+            null,
+            [
+                'jenis' => $executed->jenis,
+                'nama_file' => $executed->nama_file,
+                'jumlah_valid' => $executed->jumlah_valid,
+            ],
+            $request->ip(),
         );
 
         return $this->success(

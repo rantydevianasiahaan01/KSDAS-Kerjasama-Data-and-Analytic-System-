@@ -35,7 +35,7 @@ return new class extends Migration
             Schema::create('study_programs', function (Blueprint $table) {
                 $table->id();
                 $table->string('sdi_prodi_id', 64)->nullable()->unique();
-                $table->unsignedBigInteger('faculty_id')->index();
+                $table->uuid('faculty_id')->index();
                 $table->string('name', 150);
                 $table->string('abbreviation', 20)->default('');
                 $table->string('source', 10)->default('API');
@@ -98,7 +98,7 @@ return new class extends Migration
                 $table->string('title', 255);
                 $table->string('type', 10); // MoU, PKS, IA
                 $table->string('partner_name', 255);
-                $table->unsignedBigInteger('faculty_id')->nullable()->index();
+                $table->uuid('faculty_id')->nullable()->index();
                 $table->unsignedBigInteger('study_program_id')->nullable()->index();
                 $table->date('end_date');
                 $table->string('excel_file_url', 500)->nullable();
