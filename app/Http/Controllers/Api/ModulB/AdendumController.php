@@ -7,9 +7,11 @@ use App\Http\Resources\ModulB\AdendumResource;
 use App\Models\ModulB\Adendum;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
+use App\Services\AuditLogService;
 use App\Services\ModulB\NaskahService;
 use App\Services\ModulB\PenggunaContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,6 +20,7 @@ class AdendumController extends ModulBController
     public function __construct(
         protected NaskahService $naskahService,
         protected PenggunaContext $penggunaContext,
+        protected AuditLogService $auditLog,
     ) {}
 
     public function index(int $naskahId): JsonResponse
@@ -54,6 +57,22 @@ class AdendumController extends ModulBController
             $request->file('berkas_pdf')
         );
 
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $penggunaId),
+            'CREATE_ADENDUM',
+            'adendum',
+            (string) $adendum->id,
+            null,
+            [
+                'naskah_id' => $naskah->id,
+                'kode_dokumen' => $naskah->kode_dokumen,
+                'jenis' => $naskah->jenis,
+                'judul' => $naskah->judul,
+                'nomor' => $adendum->nomor,
+            ],
+            $request->ip(),
+        );
+
         return $this->success(
             (new AdendumResource($adendum))->resolve(),
             'Adendum berhasil ditambahkan.',
@@ -61,7 +80,7 @@ class AdendumController extends ModulBController
         );
     }
 
-    public function unduhPdf(int $id): StreamedResponse|JsonResponse
+    public function unduhPdf(Request $request, int $id): StreamedResponse|JsonResponse
     {
         $adendum = Adendum::findOrFail($id);
 
@@ -70,6 +89,16 @@ class AdendumController extends ModulBController
         }
 
         $filename = "adendum-{$adendum->id}.pdf";
+
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request),
+            'DOWNLOAD_ADENDUM',
+            'adendum',
+            (string) $adendum->id,
+            null,
+            ['naskah_id' => $adendum->naskah_id, 'berkas' => $filename],
+            $request->ip(),
+        );
 
         return Storage::disk('local')->download($adendum->berkas_pdf_path, $filename);
     }
