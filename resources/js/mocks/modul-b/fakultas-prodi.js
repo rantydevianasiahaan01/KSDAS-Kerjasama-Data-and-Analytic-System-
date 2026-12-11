@@ -49,13 +49,16 @@ export const fakultas = [
     },
 ];
 
-/** Pilihan bidang dan asal mitra (Figma: "Pendidikan · Industri · Pemerintah · Lembaga · Organisasi", "Internasional · Nasional · Lokal"). */
+/** Pilihan bidang dan asal mitra (selaras dengan Mitra::BIDANG_OPTIONS & ASAL_OPTIONS). */
 export const bidangMitra = [
     { id: 'pendidikan', label: 'Pendidikan' },
     { id: 'industri', label: 'Industri' },
     { id: 'pemerintah', label: 'Pemerintah' },
     { id: 'lembaga', label: 'Lembaga' },
     { id: 'organisasi', label: 'Organisasi' },
+    { id: 'yayasan', label: 'Yayasan' },
+    { id: 'umkm', label: 'UMKM' },
+    { id: 'lainnya', label: 'Lainnya' },
 ];
 
 export const asalMitra = [
