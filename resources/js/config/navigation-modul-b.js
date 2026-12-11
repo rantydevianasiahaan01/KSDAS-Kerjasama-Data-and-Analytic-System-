@@ -5,10 +5,9 @@
  * Hanya menu Naskah Kerja Sama (MoU, PKS, IA) yang punya tautan. Menu lain
  * ditampilkan sebagai nama saja (tanpa `href`) karena isinya bukan bagian Modul B.
  */
-const icon = (src, size = 27) => ({ mask: src, width: size, height: size });
-
-const beranda = { label: 'Beranda', icon: icon('/images/ksdas/nav-home.png') };
-const naskah = icon('/images/ksdas/nav-naskah.png');
+// Ikon SVG yang sama dengan `navigation.js` (Sidebar hanya mendukung `vector` / `ui`, bukan mask PNG).
+const beranda = { label: 'Beranda', icon: { vector: 'home', size: 22 } };
+const naskah = { vector: 'navNaskah', size: 22 };
 
 const naskahItems = (prefix) => [
     { label: 'MoU', href: `${prefix}/mou`, icon: naskah },
@@ -16,12 +15,12 @@ const naskahItems = (prefix) => [
     { label: 'IA', href: `${prefix}/ia`, icon: naskah },
 ];
 
-const analisisMutu = { title: 'Analisis & Mutu', items: [{ label: 'Analisis', icon: icon('/images/ksdas/nav-analisis.png') }] };
+const analisisMutu = { title: 'Analisis & Mutu', items: [{ label: 'Analisis', icon: { vector: 'navAnalisis', size: 22 } }] };
 const informasiDokumen = {
     title: 'Informasi & Dokumen',
     items: [
-        { label: 'Struktur Organisasi', icon: icon('/images/ksdas/nav-struktur.png') },
-        { label: 'Panduan & SOP', icon: icon('/images/ksdas/nav-panduan.png'), small: true },
+        { label: 'Struktur Organisasi', icon: { vector: 'orgChart', size: 22 } },
+        { label: 'Panduan & SOP', icon: { ui: 'compass', size: 22 } },
     ],
 };
 
@@ -35,8 +34,8 @@ export const navigationModulB = {
             // Figma menulis "Adminsitrasi" (salah ketik), diperbaiki di sini.
             title: 'Administrasi',
             items: [
-                { label: 'Hak Akses', icon: icon('/images/ksdas/nav-hak-akses.png', 28) },
-                { label: 'Riwayat', icon: { vector: 'history', size: 27 } },
+                { label: 'Hak Akses', icon: { vector: 'navHakAkses', size: 23 } },
+                { label: 'Riwayat', icon: { vector: 'history', size: 24 } },
             ],
         },
     ],

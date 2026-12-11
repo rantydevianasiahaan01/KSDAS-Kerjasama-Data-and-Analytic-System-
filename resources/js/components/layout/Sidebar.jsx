@@ -48,7 +48,7 @@ export function SidebarGroup({ group, currentPath, collapsed }) {
             <GroupTitle title={group.title} collapsed={collapsed} />
             <ul className="flex flex-col gap-1">
                 {group.items.map((item) => (
-                    <SidebarItem key={item.href} item={item} active={isActive(item.href, currentPath)} collapsed={collapsed} />
+                    <SidebarItem key={item.href ?? item.label} item={item} active={Boolean(item.href) && isActive(item.href, currentPath)} collapsed={collapsed} />
                 ))}
             </ul>
         </div>
