@@ -5,8 +5,6 @@ import Button from '../../components/ui/Button';
 import Dialog from '../../components/ui/Dialog';
 import Listbox from '../../components/ui/Listbox';
 import Pagination from '../../components/ui/Pagination';
-import RowActionsMenu from '../../components/ui/RowActionsMenu';
-import { useToast } from '../../components/ui/Toast';
 import { readLocalAudit } from '../../lib/demo-store';
 import { formatDateTimeShort } from '../../lib/format';
 import { verifyAuditChain } from '../../lib/hash';
@@ -165,7 +163,6 @@ function HashRow({ label, value, mono = true }) {
 }
 
 function RiwayatContent({ entries: serverEntries, source }) {
-    const toast = useToast();
     // Log contoh + log aksi demo di browser ini (terbaru lebih dulu) membentuk satu rantai hash.
     const entries = useMemo(() => (source === 'mock' ? [...readLocalAudit(), ...serverEntries] : serverEntries), [serverEntries, source]);
     const [results, setResults] = useState(() => timedVerify(entries, source).next);
@@ -206,14 +203,6 @@ function RiwayatContent({ entries: serverEntries, source }) {
         const outcome = timedVerify(entries, source);
         setResults(outcome.next);
         return outcome;
-    };
-
-    const verifyOne = (entry) => {
-        const { next } = runVerification();
-        const status = next.get(entry.id)?.status;
-        if (status === 'valid') toast.show(`Log ${formatDateTimeShort(entry.occurredAt)} terverifikasi: hash cocok (HMAC-SHA256).`);
-        else if (status === 'invalid') toast.show(`Peringatan: hash log ${entry.event} tidak cocok — rantai rusak.`);
-        else toast.show('Log ini belum memiliki segel hash dari server.');
     };
 
     const verifyAll = () => {
