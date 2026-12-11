@@ -12,7 +12,76 @@ import { formatDateTimeShort } from '../../lib/format';
 import { verifyAuditChain } from '../../lib/hash';
 
 const PAGE_SIZE = 10;
-const DANGER_EVENT = /BLOCKED|REVOKE|DELETE|DEACTIVATE/;
+
+const ACTIVITY_OPTIONS = [
+    { value: 'all', label: 'Semua Aktivitas' },
+    { value: 'Login', label: 'Login' },
+    { value: 'Tambah', label: 'Tambah' },
+    { value: 'Ubah', label: 'Ubah' },
+    { value: 'Hapus', label: 'Hapus' },
+    { value: 'Hak Akses', label: 'Hak Akses' },
+    { value: 'Unduh PDF', label: 'Unduh PDF' },
+    { value: 'Komentar', label: 'Komentar' },
+];
+
+function classifyActivity(event = '') {
+    const code = String(event).toUpperCase();
+    if (code.includes('LOGIN')) return 'Login';
+    if (code.includes('DOWNLOAD') || code.includes('UNDUH')) return 'Unduh PDF';
+    if (code.includes('COMMENT') || code.includes('KOMENTAR')) return 'Komentar';
+    if (code.includes('ENROLL') || code.includes('ACCESS') || code.includes('TOGGLE_STATUS') || code.includes('ROLE')) return 'Hak Akses';
+    if (code.includes('DELETE') || code.includes('REVOKE') || code.includes('REMOVE')) return 'Hapus';
+    if (code.includes('UPDATE') || code.includes('EDIT') || code.includes('SYNC') || code.includes('FOLLOWUP')) return 'Ubah';
+    if (code.includes('CREATE') || code.includes('ADD') || code.includes('IMPORT') || code.includes('EXTEND')) return 'Tambah';
+    return 'Ubah';
+}
+
+function formatObjectSummary(entry) {
+    const data = entry.newValue ?? entry.oldValue ?? null;
+    const activity = classifyActivity(entry.event);
+
+    if (entry.entityAffected === 'naskah' && data && typeof data === 'object') {
+        const prefix = [data.jenis, data.kode_dokumen].filter(Boolean).join(' ');
+        const title = data.judul || entry.resource;
+        const primary = prefix ? `${prefix} · ${title}` : title;
+        const secondary =
+            activity === 'Unduh PDF'
+                ? `Mengunduh berkas ${data.berkas || 'PDF naskah'}`
+                : activity === 'Hapus'
+                  ? 'Menghapus draf naskah kerja sama'
+                  : entry.event === 'EXTEND_NASKAH'
+                    ? `Memperpanjang naskah (${data.kode_lama || data.kode_dokumen || ''})`
+                    : activity === 'Tambah'
+                      ? `Menambahkan naskah baru (${data.status || 'Draft'})`
+                      : `Memperbarui data naskah (${data.status || 'Aktif'})`;
+        return { primary, secondary };
+    }
+
+    if (entry.entityAffected === 'adendum' && data && typeof data === 'object') {
+        const prefix = [data.jenis, data.kode_dokumen].filter(Boolean).join(' ');
+        const primary = prefix ? `${prefix} · Adendum ${data.nomor || ''}`.trim() : entry.resource;
+        const secondary = activity === 'Unduh PDF' ? `Mengunduh berkas ${data.berkas || 'PDF adendum'}` : `Menambahkan adendum pada ${data.judul || 'naskah'}`;
+        return { primary, secondary };
+    }
+
+    if (entry.entityAffected === 'impor_batch' && data && typeof data === 'object') {
+        return {
+            primary: `Impor ${data.jenis || 'Naskah'} · ${data.nama_file || entry.resource}`,
+            secondary: `Mengimpor ${data.jumlah_valid ?? 0} data naskah valid`,
+        };
+    }
+
+    const fallbackPrimary = data?.name || data?.title || data?.judul || entry.resource || '-';
+    const fallbackSecondary = data?.email ? `${entry.event} (${data.email})` : entry.event;
+    return { primary: fallbackPrimary, secondary: fallbackSecondary };
+}
+
+function formatDateOnly(iso) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+}
 
 /** Jalankan verifikasi rantai sekaligus mengukur durasinya (ms). */
 function timedVerify(entries, source) {
@@ -46,12 +115,19 @@ const filterTrigger =
     'flex h-9 items-center gap-2 rounded-control-sm border border-border-input bg-surface px-3 text-left text-[12px] text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-link';
 
 function EventBadge({ event }) {
-    const danger = DANGER_EVENT.test(event);
+    const label = classifyActivity(event);
+    const styles = {
+        Tambah: 'bg-badge-event-bg text-badge-event-fg',
+        Ubah: 'bg-badge-event-bg text-badge-event-fg',
+        Hapus: 'bg-badge-inactive-bg text-badge-inactive-fg',
+        'Hak Akses': 'bg-badge-event-bg text-badge-event-fg',
+        'Unduh PDF': 'bg-surface-muted text-fg',
+        Komentar: 'bg-warning-soft text-warning-icon',
+        Login: 'bg-surface-muted text-fg-muted',
+    };
     return (
-        <span
-            className={`inline-flex h-6 items-center rounded-[5px] px-2.5 font-inter text-[10px] font-bold tracking-[0.2px] ${danger ? 'bg-badge-inactive-bg text-badge-inactive-fg' : 'bg-badge-event-bg text-badge-event-fg'}`}
-        >
-            {event}
+        <span className={`inline-flex h-6 items-center rounded-[5px] px-2.5 font-inter text-[11px] font-bold ${styles[label] ?? 'bg-badge-event-bg text-badge-event-fg'}`}>
+            {label}
         </span>
     );
 }
@@ -83,17 +159,21 @@ function RiwayatContent({ entries: serverEntries, source }) {
     const [detail, setDetail] = useState(null);
     const [report, setReport] = useState(null);
 
-    const eventOptions = [{ value: 'all', label: 'Semua aksi' }, ...[...new Set(entries.map((entry) => entry.event))].sort(byLabel).map((value) => ({ value, label: value }))];
-    const roleOptions = [{ value: 'all', label: 'Semua peran' }, ...[...new Set(entries.map((entry) => entry.actor.role))].sort(byLabel).map((value) => ({ value, label: value }))];
+    const roleOptions = [{ value: 'all', label: 'Semua Peran' }, ...[...new Set(entries.map((entry) => entry.actor.role))].sort(byLabel).map((value) => ({ value, label: value }))];
 
     const rows = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return entries.filter(
-            (entry) =>
-                (eventFilter === 'all' || entry.event === eventFilter) &&
-                (roleFilter === 'all' || entry.actor.role === roleFilter) &&
-                (!q || [entry.actor.name, entry.actor.role, entry.event, entry.ipAddress, entry.resource].some((value) => String(value).toLowerCase().includes(q))),
-        );
+        return entries.filter((entry) => {
+            if (eventFilter !== 'all' && classifyActivity(entry.event) !== eventFilter) return false;
+            if (roleFilter !== 'all' && entry.actor.role !== roleFilter) return false;
+            if (!q) return true;
+            const summary = formatObjectSummary(entry);
+            return [entry.actor.name, entry.actor.role, entry.event, classifyActivity(entry.event), entry.ipAddress, entry.resource, summary.primary, summary.secondary].some((value) =>
+                String(value ?? '')
+                    .toLowerCase()
+                    .includes(q),
+            );
+        });
     }, [entries, query, eventFilter, roleFilter]);
 
     const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -140,50 +220,48 @@ function RiwayatContent({ entries: serverEntries, source }) {
 
     return (
         <>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                    <a
-                        href="/admin/dashboard"
-                        aria-label="Kembali ke Beranda"
-                        title="Kembali ke Beranda"
-                        className="inline-flex size-8 items-center justify-center rounded-control-sm text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
-                    >
-                        <UiIcon name="chevronLeft" size={20} strokeWidth={2.4} />
-                    </a>
-                    <UiIcon name="shield" size={22} className="text-fg" />
-                    <h1 className="text-[20px] leading-7 font-extrabold text-fg sm:text-[22px]">Catatan Riwayat Perubahan Data</h1>
+            <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 className="text-[24px] leading-8 font-bold text-fg">Riwayat</h1>
+                    <p className="mt-0.5 text-[12.5px] text-fg-subtle">Catatan aktivitas sistem bersifat hanya-baca (audit log) berdasarkan urutan tanggal terbaru.</p>
                 </div>
-                <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-                    <label className="relative block min-w-0 flex-1 sm:w-[260px] sm:flex-none">
-                        <span className="sr-only">Cari user, aksi, atau IP</span>
-                        <UiIcon name="search" size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle" />
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(event) => setFilter(setQuery)(event.target.value)}
-                            placeholder="Cari user, aksi, atau IP"
-                            className="h-10 w-full rounded-control-sm border border-border-input bg-surface pr-9 pl-9 text-[12.5px] text-fg-ink placeholder:text-fg-subtle focus:border-primary focus:ring-2 focus:ring-link/25 focus:outline-none"
-                        />
-                        <UiIcon name="scan" size={15} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-fg-subtle" />
-                    </label>
+                <div className="flex flex-wrap items-center gap-2">
+                    <span
+                        role="status"
+                        className={`inline-flex h-9 items-center gap-2 rounded-control-sm border px-3 text-[12px] font-semibold ${integrityPct === 100 ? 'border-border-input bg-surface text-fg' : 'border-danger bg-danger-soft text-danger-text'}`}
+                    >
+                        <UiIcon name={integrityPct === 100 ? 'shieldCheck' : 'alertTriangle'} size={15} className={integrityPct === 100 ? 'text-success' : ''} />
+                        Integritas: {integrityPct === 100 ? 'Valid' : 'Bermasalah'} ({integrityPct}%)
+                    </span>
                     <Button size="sm" onClick={verifyAll}>
-                        <UiIcon name="plus" size={15} /> Verifikasi Hash
+                        Verifikasi Hash
                     </Button>
                 </div>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <label className="relative block min-w-[240px] flex-1">
+                    <span className="sr-only">Cari pengguna, jenis aktivitas, atau nomor naskah</span>
+                    <UiIcon name="search" size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-subtle" />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(event) => setFilter(setQuery)(event.target.value)}
+                        placeholder="Cari pengguna, jenis aktivitas, atau nomor naskah..."
+                        className="h-9 w-full rounded-control-sm border border-border-input bg-surface pr-3 pl-9 text-[12.5px] text-fg-ink placeholder:text-fg-subtle focus:border-primary focus:ring-2 focus:ring-link/25 focus:outline-none"
+                    />
+                </label>
                 <div className="w-[190px]">
                     <Listbox
-                        ariaLabel="Filter aksi"
+                        ariaLabel="Filter aktivitas"
                         value={eventFilter}
                         onChange={setFilter(setEventFilter)}
-                        options={eventOptions}
+                        options={ACTIVITY_OPTIONS}
                         triggerClassName={`${filterTrigger} w-full ${eventFilter === 'all' ? '' : 'border-primary font-bold'}`}
                         renderValue={withFilterIcon}
                     />
                 </div>
-                <div className="w-[210px]">
+                <div className="w-[190px]">
                     <Listbox
                         ariaLabel="Filter peran"
                         value={roleFilter}
@@ -193,75 +271,68 @@ function RiwayatContent({ entries: serverEntries, source }) {
                         renderValue={withFilterIcon}
                     />
                 </div>
-                <span
-                    role="status"
-                    className={`inline-flex h-9 items-center gap-2 rounded-control-sm border px-3 text-[12px] font-semibold ${integrityPct === 100 ? 'border-border-input bg-surface text-fg' : 'border-danger bg-danger-soft text-danger-text'}`}
-                >
-                    <UiIcon name={integrityPct === 100 ? 'shieldCheck' : 'alertTriangle'} size={15} className={integrityPct === 100 ? 'text-success' : ''} />
-                    Integritas: {integrityPct === 100 ? 'Valid' : 'Bermasalah'} ({integrityPct}%)
-                </span>
             </div>
 
             <section aria-label="Log audit" className="mt-4 overflow-hidden rounded-card border border-border-soft bg-surface">
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[860px] border-collapse text-left">
+                    <table className="w-full min-w-[820px] border-collapse text-left">
                         <caption className="sr-only">Catatan riwayat perubahan data</caption>
                         <thead>
                             <tr className="border-b border-divider text-[11.5px] font-bold text-fg-subtle">
                                 <th scope="col" className="w-[15%] px-5 py-3.5">
-                                    Waktu &amp; IP
+                                    Tanggal
                                 </th>
-                                <th scope="col" className="w-[19%] px-4 py-3.5">
-                                    User &amp; Peran
+                                <th scope="col" className="w-[23%] px-4 py-3.5">
+                                    Pengguna
                                 </th>
-                                <th scope="col" className="w-[17%] px-4 py-3.5 text-center">
-                                    Aksi (Event)
+                                <th scope="col" className="w-[14%] px-4 py-3.5 text-center">
+                                    Aktivitas
                                 </th>
-                                <th scope="col" className="w-[29%] px-4 py-3.5">
-                                    Resource / Detail
+                                <th scope="col" className="w-[38%] px-4 py-3.5">
+                                    Objek Terkait
                                 </th>
-                                <th scope="col" className="w-[12%] px-4 py-3.5 text-center">
-                                    Integritas
-                                </th>
-                                <th scope="col" className="w-[8%] px-4 py-3.5 text-center">
-                                    Aksi
+                                <th scope="col" className="w-[10%] px-4 py-3.5 text-center">
+                                    Detail
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
-                            {pageRows.map((entry) => (
-                                <tr key={entry.id} className="border-b border-divider last:border-b-0 hover:bg-bg/50">
-                                    <td className="px-5 py-3">
-                                        <time dateTime={entry.occurredAt} className="block text-[12.5px] font-bold text-fg">
-                                            {formatDateTimeShort(entry.occurredAt)}
-                                        </time>
-                                        <span className="block text-[11px] text-fg-subtle">{entry.ipAddress}</span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <span className="block text-[12.5px] font-bold text-fg">{entry.actor.name}</span>
-                                        <span className="block text-[11px] text-fg-subtle">{entry.actor.role}</span>
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
-                                        <EventBadge event={entry.event} />
-                                    </td>
-                                    <td className={`px-4 py-3 text-[12.5px] ${entry.event.includes('BLOCKED') ? 'text-danger-text' : 'text-fg-body'}`}>{entry.resource}</td>
-                                    <td className="px-4 py-3 text-center">
-                                        <IntegrityBadge status={results.get(entry.id)?.status ?? entry.integrity ?? 'unsealed'} />
-                                    </td>
-                                    <td className="px-4 py-3 text-center">
-                                        <RowActionsMenu
-                                            label={`Aksi untuk log ${entry.event}`}
-                                            actions={[
-                                                { key: 'detail', label: 'Detail Hash', icon: 'edit', onSelect: () => setDetail(entry) },
-                                                { key: 'verify', label: 'Verifikasi', icon: 'check', tone: 'success', onSelect: () => verifyOne(entry) },
-                                            ]}
-                                        />
-                                    </td>
-                                </tr>
-                            ))}
+                            {pageRows.map((entry) => {
+                                const summary = formatObjectSummary(entry);
+                                return (
+                                    <tr key={entry.id} className="border-b border-divider last:border-b-0 hover:bg-bg/50">
+                                        <td className="px-5 py-3.5">
+                                            <time dateTime={entry.occurredAt} className="block text-[12.5px] font-bold text-fg">
+                                                {formatDateOnly(entry.occurredAt)}
+                                            </time>
+                                            <span className="block text-[11px] text-fg-subtle">{formatDateTimeShort(entry.occurredAt)}</span>
+                                        </td>
+                                        <td className="px-4 py-3.5">
+                                            <span className="block text-[12.5px] font-bold text-fg">{entry.actor.name}</span>
+                                            <span className="block text-[11px] text-fg-subtle">{entry.actor.role}</span>
+                                        </td>
+                                        <td className="px-4 py-3.5 text-center">
+                                            <EventBadge event={entry.event} />
+                                        </td>
+                                        <td className="px-4 py-3.5">
+                                            <span className="block text-[12.5px] font-bold text-fg">{summary.primary}</span>
+                                            <span className="block text-[11px] text-fg-subtle">{summary.secondary}</span>
+                                        </td>
+                                        <td className="px-4 py-3.5 text-center">
+                                            <button
+                                                type="button"
+                                                onClick={() => setDetail(entry)}
+                                                className="inline-flex h-8 items-center justify-center rounded-control-sm px-2.5 text-[12px] font-bold text-link hover:bg-surface-muted hover:underline focus-visible:outline-2 focus-visible:outline-link"
+                                            >
+                                                Lihat
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                             {pageRows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-5 py-12 text-center text-[12.5px] text-fg-subtle">
+                                    <td colSpan={5} className="px-5 py-12 text-center text-[12.5px] text-fg-subtle">
                                         Tidak ada riwayat yang cocok.
                                     </td>
                                 </tr>
