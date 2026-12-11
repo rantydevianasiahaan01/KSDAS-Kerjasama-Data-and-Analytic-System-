@@ -11,6 +11,7 @@ class Mitra extends Model
         'Internasional',
         'Nasional',
         'Lokal/Wilayah',
+        'Lokal',
     ];
 
     public const BIDANG_OPTIONS = [
