@@ -72,4 +72,9 @@ class VNaskah extends Model
     {
         return $this->belongsTo(Pengguna::class, 'dibuat_oleh');
     }
+
+    public function riwayat(): HasMany
+    {
+        return $this->hasMany(NaskahRiwayat::class, 'naskah_id')->orderByDesc('dibuat_pada')->orderByDesc('id');
+    }
 }
