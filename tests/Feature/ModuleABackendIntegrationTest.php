@@ -365,29 +365,30 @@ class ModuleABackendIntegrationTest extends TestCase
 
     public function test_expiring_agreements_create_one_persistent_notification_per_owner_and_expiry(): void
     {
-        $this->markTestSkipped('ASUMSI A3 (09/12): tabel naskah kini mengikuti Modul B; dibuat_oleh = id pengguna (BIGINT), '
-            .'belum terhubung ke users (UUID), jadi notifikasi per pemilik naskah belum bisa dibuat. '
-            .'Pengingat H-30 tetap lewat tabel documents. Menunggu keputusan Modul A (penyatuan pengguna/users, fase 2).');
-
         $userId = self::ADMIN_ID;
         $this->createLocalUser($userId, 'owner@example.test');
+        $ownerPenggunaId = DB::table('pengguna')->insertGetId([
+            'nama' => 'Owner',
+            'peran' => 'Pengguna',
+            'user_id' => $userId,
+        ]);
         $expiryDate = now()->addDays(10)->toDateString();
 
-        DB::table('naskah')->insert([
+        $this->naskahUji([
             'jenis' => 'MoU',
             'judul' => 'Kerja Sama Contoh',
             'tgl_mulai' => now()->subDay()->toDateString(),
             'tgl_berakhir' => $expiryDate,
-            'status_validasi' => 'valid',
-            'dibuat_oleh' => $userId,
+            'status' => 'Aktif',
+            'dibuat_oleh' => $ownerPenggunaId,
         ]);
-        DB::table('naskah')->insert([
+        $this->naskahUji([
             'jenis' => 'MoU',
             'judul' => 'Sudah Berakhir',
             'tgl_mulai' => now()->subYear()->toDateString(),
             'tgl_berakhir' => now()->subDay()->toDateString(),
-            'status_validasi' => 'valid',
-            'dibuat_oleh' => $userId,
+            'status' => 'Aktif',
+            'dibuat_oleh' => $ownerPenggunaId,
         ]);
 
         $service = app(ExpiringAgreementNotificationService::class);

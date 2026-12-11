@@ -6,6 +6,9 @@ use App\Models\ModulB\Fakultas;
 use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
+use App\Services\CrossModuleSyncService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -361,6 +364,10 @@ class FrontendDataService
 
     protected function buildOptions(): array
     {
+        if (Schema::hasTable('fakultas') && Fakultas::query()->count() === 0 && Schema::hasTable('faculties') && DB::table('faculties')->exists()) {
+            app(CrossModuleSyncService::class)->syncAcademicUnits();
+        }
+
         $fakultas = Fakultas::query()
             ->with(['prodi' => fn ($q) => $q->orderBy('id')])
             ->orderBy('id')
