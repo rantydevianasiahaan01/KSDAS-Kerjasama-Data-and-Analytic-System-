@@ -7,7 +7,6 @@ import NaskahActionsMenu from '../list/NaskahActionsMenu';
 import NaskahViewDrawer from '../list/NaskahViewDrawer';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
-import BackLink from '../shared/BackLink';
 
 const USER_STATUSES = ['aktif', 'akan-berakhir', 'nonaktif'];
 
@@ -126,11 +125,8 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         <div className="font-inter">
             <div className="flex items-start gap-2">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                        <BackLink label="Kembali ke halaman sebelumnya" />
-                        <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
-                    </div>
-                    <p className="mt-[3px] pl-[30px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
+                    <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
+                    <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
                 </div>
             </div>
 

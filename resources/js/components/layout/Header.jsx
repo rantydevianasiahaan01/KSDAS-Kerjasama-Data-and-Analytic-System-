@@ -1,4 +1,4 @@
-import Icon from '../icons/Icon';
+import UiIcon from '../icons/UiIcon';
 import AccessibilityMenu from './AccessibilityMenu';
 import Breadcrumb from './Breadcrumb';
 import NotificationBell from './NotificationBell';
@@ -17,9 +17,9 @@ export default function Header({ user, notifications, homeHref, title, sidebarOp
                     aria-expanded={sidebarOpen}
                     aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
                     title={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-control-sm text-icon hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-control-sm text-icon transition-colors duration-200 ease-out hover:bg-surface-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-link"
                 >
-                    <Icon name="menu" size={18} />
+                    <UiIcon name="menu" size={22} strokeWidth={2.4} />
                 </button>
                 <Breadcrumb homeHref={homeHref} title={title} />
             </div>
