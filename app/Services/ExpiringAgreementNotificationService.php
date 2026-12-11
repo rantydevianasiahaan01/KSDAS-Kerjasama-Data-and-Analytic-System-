@@ -53,8 +53,55 @@ class ExpiringAgreementNotificationService
             }
         }
 
-        // 2. Legacy naskah table support
-        if (Schema::hasTable('naskah')) {
+        // 2. Naskah Modul B (status = 'Aktif', tgl_berakhir <= H+30, penerima = pengguna.user_id UUID).
+        if (
+            Schema::hasTable('naskah')
+            && Schema::hasTable('notifications')
+            && Schema::hasColumns('naskah', ['id', 'status', 'tgl_berakhir', 'dibuat_oleh'])
+            && Schema::hasTable('pengguna')
+            && Schema::hasColumn('pengguna', 'user_id')
+        ) {
+            DB::table('naskah')
+                ->join('pengguna', 'pengguna.id', '=', 'naskah.dibuat_oleh')
+                ->where('naskah.status', 'Aktif')
+                ->whereDate('naskah.tgl_mulai', '<=', $today)
+                ->whereBetween('naskah.tgl_berakhir', [$today, $targetH30Date])
+                ->whereNotNull('pengguna.user_id')
+                ->select([
+                    'naskah.id as naskah_id',
+                    'naskah.jenis',
+                    'naskah.judul',
+                    'naskah.tgl_berakhir',
+                    'pengguna.user_id as recipient_uuid',
+                ])
+                ->orderBy('naskah.id')
+                ->chunkById(100, function ($agreements) use (&$created): void {
+                    foreach ($agreements as $agreement) {
+                        $recipientId = (string) $agreement->recipient_uuid;
+                        $endDate = (string) $agreement->tgl_berakhir;
+                        $notificationKey = implode(':', [
+                            'agreement-expiring',
+                            $recipientId,
+                            $agreement->naskah_id,
+                            $endDate,
+                        ]);
+
+                        $created += DB::table('notifications')->insertOrIgnore([
+                            'id' => (string) Str::uuid(),
+                            'user_id' => $recipientId,
+                            'type' => 'agreement_expiring',
+                            'title' => 'Perjanjian akan segera berakhir',
+                            'message' => trim($agreement->jenis.' '.$agreement->judul).' berakhir pada '.$endDate.'.',
+                            'is_read' => false,
+                            'notification_key' => $notificationKey,
+                            'created_at' => now(),
+                        ]);
+                    }
+                }, 'naskah.id', 'naskah_id');
+        }
+
+        // 3. Legacy naskah table support (naskah versi ERD lama: status_validasi + dibuat_oleh UUID users).
+        if (Schema::hasTable('naskah') && Schema::hasColumns('naskah', ['naskah_id', 'status_validasi'])) {
             DB::table('naskah')
                 ->where('status_validasi', 'valid')
                 ->whereDate('tgl_mulai', '<=', $today)

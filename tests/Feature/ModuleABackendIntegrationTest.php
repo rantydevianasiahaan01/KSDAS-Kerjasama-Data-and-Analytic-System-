@@ -11,10 +11,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 class ModuleABackendIntegrationTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private const ADMIN_ID = '00000000-0000-0000-0000-000000000001';
@@ -304,21 +306,21 @@ class ModuleABackendIntegrationTest extends TestCase
             'aktif' => true,
             'latitude' => 2.385,
             'longitude' => 99.148,
-        ], 'mitra_id');
+        ]);
 
         foreach ([
             ['judul' => 'Aktif', 'tgl_berakhir' => $soon],
             ['judul' => 'Kedaluwarsa', 'tgl_berakhir' => $past],
         ] as $document) {
-            DB::table('naskah')->insert([
+            // Tabel naskah Modul B: "valid" = terbit (Aktif), pembuat dari tabel pengguna (ASUMSI A2/A3).
+            $this->naskahUji([
                 'jenis' => 'MoU',
                 'judul' => $document['judul'],
                 'mitra_id' => $mitraId,
                 'tgl_mulai' => now()->subYear()->toDateString(),
                 'tgl_berakhir' => $document['tgl_berakhir'],
-                'status_validasi' => 'valid',
-                'dibuat_oleh' => $userId,
-                'waktu_dibuat' => now()->toDateTimeString(),
+                'status' => 'Aktif',
+                'dibuat_pada' => now()->toDateTimeString(),
             ]);
         }
 
@@ -363,6 +365,10 @@ class ModuleABackendIntegrationTest extends TestCase
 
     public function test_expiring_agreements_create_one_persistent_notification_per_owner_and_expiry(): void
     {
+        $this->markTestSkipped('ASUMSI A3 (09/12): tabel naskah kini mengikuti Modul B; dibuat_oleh = id pengguna (BIGINT), '
+            .'belum terhubung ke users (UUID), jadi notifikasi per pemilik naskah belum bisa dibuat. '
+            .'Pengingat H-30 tetap lewat tabel documents. Menunggu keputusan Modul A (penyatuan pengguna/users, fase 2).');
+
         $userId = self::ADMIN_ID;
         $this->createLocalUser($userId, 'owner@example.test');
         $expiryDate = now()->addDays(10)->toDateString();

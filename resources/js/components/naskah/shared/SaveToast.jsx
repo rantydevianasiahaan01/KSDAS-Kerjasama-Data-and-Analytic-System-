@@ -13,7 +13,7 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
     if (flash.kind === 'addendum' || flash.kind === 'edited') {
         const edited = flash.kind === 'edited';
         return (
-            <div role="status" className={`fixed right-9 z-50 flex w-[400px] items-start gap-3 rounded-[9px] border border-l-4 border-(--modul-b-row-new-bar) bg-surface py-3 pr-3 pl-3.5 font-inter shadow-(--modul-b-shadow-panel) ${placement === 'bottom' ? 'bottom-7' : 'top-[84px]'}`}>
+            <div role="status" className={`fixed right-9 z-50 flex w-[400px] max-w-[calc(100vw-24px)] items-start max-sm:right-3 gap-3 rounded-[9px] border border-l-4 border-(--modul-b-row-new-bar) bg-surface py-3 pr-3 pl-3.5 font-inter shadow-(--modul-b-shadow-panel) ${placement === 'bottom' ? 'bottom-7' : 'top-[84px]'}`}>
                 <NaskahIcon name="check" size={15} strokeWidth={3} className="mt-px shrink-0 text-(--modul-b-row-new-bar)" />
                 <div className="min-w-0 flex-1">
                     <p className="text-[12.5px] font-bold text-fg">{edited ? 'Perubahan disimpan' : `Adendum ke-${flash.number} disimpan`}</p>
@@ -57,7 +57,7 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
     }[variant.tone];
 
     return (
-        <div role="status" className="fixed top-[84px] right-6 z-50 flex w-[400px] overflow-hidden rounded-[9px] border border-border-soft bg-surface font-inter shadow-(--modul-b-shadow-panel)">
+        <div role="status" className="fixed top-[84px] right-6 z-50 flex w-[400px] max-w-[calc(100vw-24px)] overflow-hidden max-sm:right-3 rounded-[9px] border border-border-soft bg-surface font-inter shadow-(--modul-b-shadow-panel)">
             <span aria-hidden="true" className={`w-[3px] shrink-0 ${bar}`} />
             <div className="flex flex-1 gap-2.5 py-3 pr-2 pl-3">
                 {icon}

@@ -24,6 +24,7 @@ class FrontendDataService
         'Internasional' => 'internasional',
         'Nasional' => 'nasional',
         'Lokal/Wilayah' => 'lokal',
+        'Lokal' => 'lokal',
     ];
 
     private const TRIDHARMA_TO_FE = [
