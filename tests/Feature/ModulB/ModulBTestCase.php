@@ -30,4 +30,12 @@ abstract class ModulBTestCase extends TestCase
         // Commit FE 894427cc: bawaan config = mock; tes integrasi harus memakai data PostgreSQL.
         config(['modul-b.use_api' => true]);
     }
+
+    protected function tearDown(): void
+    {
+        // Bersihkan juga tabel master/jembatan yang diisi ModulBSeeder agar tidak bocor ke suite tes Modul A & Modul C
+        DB::statement('TRUNCATE TABLE impor_baris, impor_batch, adendum, naskah_riwayat, naskah_tridharma, naskah_unit, naskah_prodi, naskah, mitra, audit_logs, pengguna, modul_b_prodi, fakultas, prodi, faculties RESTART IDENTITY CASCADE');
+
+        parent::tearDown();
+    }
 }

@@ -7,14 +7,13 @@ use App\Services\AuditLogService;
 use App\Services\DocumentModuleAService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class DocumentModuleAController extends Controller
 {
     public function download(Request $request, string $id, string $format, DocumentModuleAService $service, AuditLogService $audit)
     {
-        $doc = DB::table('documents')->where('id', $id)->first();
+        $doc = $service->resolveNaskah($id);
         abort_unless($doc, 404, 'Dokumen tidak ditemukan.');
 
         $auth = $request->attributes->get('auth');
@@ -22,10 +21,10 @@ class DocumentModuleAController extends Controller
             $audit->record(
                 $auth->id ?? null,
                 'DOWNLOAD_BLOCKED',
-                'documents',
-                $id,
+                'naskah',
+                (string) $doc->id,
                 null,
-                ['format' => $format, 'type' => $doc->type],
+                ['format' => $format, 'type' => $doc->type, 'kode_dokumen' => $doc->kode_dokumen],
                 $request->ip(),
             );
 
@@ -35,31 +34,41 @@ class DocumentModuleAController extends Controller
         $audit->record(
             $auth->id ?? null,
             'DOWNLOAD',
-            'documents',
-            $id,
+            'naskah',
+            (string) $doc->id,
             null,
-            ['format' => $format, 'type' => $doc->type, 'title' => $doc->title],
+            [
+                'format' => $format,
+                'type' => $doc->type,
+                'jenis' => $doc->type,
+                'kode_dokumen' => $doc->kode_dokumen,
+                'title' => $doc->title,
+                'judul' => $doc->title,
+            ],
             $request->ip(),
         );
 
         $fileUrl = $format === 'excel' ? $doc->excel_file_url : $doc->pdf_file_url;
         if ($fileUrl && Storage::disk('local')->exists($fileUrl)) {
             $ext = $format === 'excel' ? 'xlsx' : 'pdf';
+
             return Storage::disk('local')->download($fileUrl, "{$doc->type}-{$doc->title}.{$ext}");
         }
 
         if ($format === 'excel') {
             $csv = "Judul,Jenis,Mitra,Tanggal Berakhir\n\"{$doc->title}\",\"{$doc->type}\",\"{$doc->partner_name}\",\"{$doc->end_date}\"\n";
+
             return response($csv, 200, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => 'attachment; filename="' . str_replace('"', '', $doc->type . '-' . $doc->id) . '.csv"',
+                'Content-Disposition' => 'attachment; filename="' . str_replace('"', '', $doc->type . '-' . ($doc->kode_dokumen ?: $doc->id)) . '.csv"',
             ]);
         }
 
         $content = "KSDAS IT Del - {$doc->type}\nJudul: {$doc->title}\nMitra: {$doc->partner_name}\nBerakhir: {$doc->end_date}\n";
+
         return response($content, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . str_replace('"', '', $doc->type . '-' . $doc->id) . '.pdf"',
+            'Content-Disposition' => 'attachment; filename="' . str_replace('"', '', $doc->type . '-' . ($doc->kode_dokumen ?: $doc->id)) . '.pdf"',
         ]);
     }
 

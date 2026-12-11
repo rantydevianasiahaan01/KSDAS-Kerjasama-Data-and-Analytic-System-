@@ -3,7 +3,9 @@
 namespace App\Services\ModulB;
 
 use App\Helper\ToolsHelper;
+use App\Http\Middleware\CheckAuthMiddleware;
 use App\Models\ModulB\Pengguna;
+use App\Services\CrossModuleSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,24 +23,32 @@ class PenggunaContext
      */
     public function resolveId(Request $request): int
     {
-        $auth = $request->attributes->get('auth');
+        $auth = $this->resolveAuth($request);
         if (is_object($auth) && ! empty($auth->id) && Schema::hasColumn('pengguna', 'user_id')) {
             $userUuid = (string) $auth->id;
-            if (Str::isUuid($userUuid) && Schema::hasTable('users') && DB::table('users')->where('id', $userUuid)->exists()) {
+            if (Str::isUuid($userUuid) && Schema::hasTable('users')) {
+                $sync = app(CrossModuleSyncService::class);
+                $sync->ensureAuthUserSynced($auth);
+
                 $existing = Pengguna::query()->where('user_id', $userUuid)->first();
                 if ($existing) {
                     return (int) $existing->id;
                 }
 
-                $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])
-                    || ! empty($auth->is_master_admin);
-                $created = Pengguna::create([
-                    'nama' => trim((string) ($auth->name ?? 'Pengguna SDI')) ?: 'Pengguna SDI',
-                    'peran' => $isAdmin ? 'Admin' : 'Pengguna',
-                    'user_id' => $userUuid,
-                ]);
+                if (DB::table('users')->where('id', $userUuid)->exists()) {
+                    $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])
+                        || ! empty($auth->is_master_admin);
+                    $userRow = DB::table('users')->where('id', $userUuid)->first();
 
-                return (int) $created->id;
+                    return $sync->upsertPenggunaRow(
+                        $userUuid,
+                        trim((string) ($auth->name ?? ($userRow->name ?? 'Pengguna SDI'))) ?: 'Pengguna SDI',
+                        $isAdmin,
+                        isset($userRow->position) && $userRow->position !== '' ? (string) $userRow->position : null,
+                        isset($userRow->faculty_id) && $userRow->faculty_id ? (string) $userRow->faculty_id : null,
+                        isset($userRow->prodi_id) && $userRow->prodi_id ? (string) $userRow->prodi_id : null,
+                    );
+                }
             }
         }
 
@@ -76,7 +86,7 @@ class PenggunaContext
      */
     public function resolveUserUuid(Request $request, ?int $penggunaId = null): ?string
     {
-        $auth = $request->attributes->get('auth');
+        $auth = $this->resolveAuth($request);
         if (is_object($auth) && ! empty($auth->id) && Str::isUuid((string) $auth->id)) {
             return (string) $auth->id;
         }
@@ -89,5 +99,24 @@ class PenggunaContext
         }
 
         return null;
+    }
+
+    private function resolveAuth(Request $request): ?object
+    {
+        $auth = $request->attributes->get('auth');
+        if (is_object($auth)) {
+            return $auth;
+        }
+
+        if (! $request->hasSession()) {
+            return null;
+        }
+
+        $resolved = app(CheckAuthMiddleware::class)->resolveSessionAuth();
+        if ($resolved !== null) {
+            $request->attributes->set('auth', $resolved);
+        }
+
+        return $resolved;
     }
 }

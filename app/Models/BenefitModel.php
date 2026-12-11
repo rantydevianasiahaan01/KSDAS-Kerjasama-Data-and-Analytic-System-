@@ -15,7 +15,6 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property int $naskah_id
  * @property string|null $prodi_id
- * @property int|null $kegiatan_id
  * @property string $benefit_type
  * @property string $description
  * @property Carbon|null $tanggal_manfaat
@@ -32,7 +31,6 @@ class BenefitModel extends Model
     protected $fillable = [
         'naskah_id',
         'prodi_id',
-        'kegiatan_id',
         'benefit_type',
         'description',
         'tanggal_manfaat',

@@ -3,6 +3,7 @@
 namespace App\Services\ModulC;
 
 use App\Models\CommentModel;
+use App\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -30,6 +31,8 @@ use Illuminate\Support\Str;
 class NaskahCommentService
 {
     private ?bool $notificationsHaveCommentId = null;
+
+    private ?bool $notificationsHaveNaskahId = null;
 
     public const MAX_LENGTH = 2000;
 
@@ -157,6 +160,22 @@ class NaskahCommentService
                 $reporter.' melaporkan ketidaksesuaian pada '.$document.': '.Str::limit($content, 150),
                 self::NOTIFY_NEW,
                 $comment->id,
+                $naskahId,
+            );
+
+            app(AuditLogService::class)->record(
+                $userId,
+                'COMMENT_CREATE',
+                'comments',
+                (string) $comment->id,
+                null,
+                [
+                    'naskah_id' => $naskahId,
+                    'document' => $document,
+                    'content' => Str::limit($content, 200),
+                    'status' => $comment->status,
+                ],
+                request()?->ip(),
             );
 
             return $comment;
@@ -313,6 +332,23 @@ class NaskahCommentService
                     'Komentar Anda pada '.$this->document($comment->naskah_id).' '.$phrase.'.',
                     $type,
                     $comment->id,
+                    (int) $comment->naskah_id,
+                );
+            }
+
+            if ($count === 1 && $type === self::NOTIFY_FOLLOWED_UP) {
+                app(AuditLogService::class)->record(
+                    $changes['ditindaklanjuti_oleh'] ?? null,
+                    'COMMENT_FOLLOW_UP',
+                    'comments',
+                    (string) $comment->id,
+                    ['status' => $comment->status],
+                    [
+                        'naskah_id' => $comment->naskah_id,
+                        'document' => $this->document($comment->naskah_id),
+                        'status' => CommentModel::STATUS_DITINDAKLANJUTI,
+                    ],
+                    request()?->ip(),
                 );
             }
 
@@ -327,7 +363,7 @@ class NaskahCommentService
      *
      * @param  list<string>  $userIds
      */
-    private function notify(array $userIds, string $title, string $message, string $type, string $commentId): void
+    private function notify(array $userIds, string $title, string $message, string $type, string $commentId, ?int $naskahId = null): void
     {
         if ($userIds === []) {
             return;
@@ -335,6 +371,7 @@ class NaskahCommentService
 
         $now = now();
         $withCommentId = $this->notificationsHaveCommentId();
+        $withNaskahId = $naskahId !== null && $this->notificationsHaveNaskahId();
         DB::table('notifications')->insert(array_map(fn (string $userId) => [
             'user_id' => $userId,
             'title' => $title,
@@ -343,6 +380,7 @@ class NaskahCommentService
             'is_read' => false,
             'created_at' => $now,
             ...($withCommentId ? ['comment_id' => $commentId] : []),
+            ...($withNaskahId ? ['naskah_id' => $naskahId] : []),
         ], $userIds));
     }
 
@@ -350,6 +388,11 @@ class NaskahCommentService
     private function notificationsHaveCommentId(): bool
     {
         return $this->notificationsHaveCommentId ??= Schema::hasColumn('notifications', 'comment_id');
+    }
+
+    private function notificationsHaveNaskahId(): bool
+    {
+        return $this->notificationsHaveNaskahId ??= Schema::hasColumn('notifications', 'naskah_id');
     }
 
     /**

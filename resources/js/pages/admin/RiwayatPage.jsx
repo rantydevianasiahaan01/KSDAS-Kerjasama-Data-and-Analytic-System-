@@ -71,6 +71,23 @@ function formatObjectSummary(entry) {
         };
     }
 
+    if (entry.entityAffected === 'comments' && data && typeof data === 'object') {
+        return {
+            primary: data.document || entry.resource || 'Komentar Naskah',
+            secondary:
+                entry.event === 'COMMENT_FOLLOW_UP'
+                    ? 'Menindaklanjuti laporan ketidaksesuaian naskah'
+                    : `Melaporkan ketidaksesuaian: ${data.content || ''}`.trim(),
+        };
+    }
+
+    if (activity === 'Login') {
+        return {
+            primary: 'Akses Sistem KSDAS',
+            secondary: data?.email ? `Berhasil masuk (${data.email})` : 'Berhasil masuk ke sistem',
+        };
+    }
+
     const fallbackPrimary = data?.name || data?.title || data?.judul || entry.resource || '-';
     const fallbackSecondary = data?.email ? `${entry.event} (${data.email})` : entry.event;
     return { primary: fallbackPrimary, secondary: fallbackSecondary };

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HakAksesModel;
 use App\Services\AuditLogService;
+use App\Services\CrossModuleSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,8 @@ class HakAksesController extends Controller
             'cakupan' => 'required|string|max:150',
             'term_start' => 'nullable|date',
             'term_end' => 'nullable|date|after_or_equal:term_start',
-            'faculty_id' => 'nullable|integer',
+            'faculty_id' => 'nullable',
+            'prodi_id' => 'nullable|uuid',
             'study_program_id' => 'nullable|integer',
             'cis_active' => 'nullable|boolean',
         ]);
@@ -108,7 +110,8 @@ class HakAksesController extends Controller
             'cakupan' => 'required|string|max:150',
             'term_start' => 'nullable|date',
             'term_end' => 'nullable|date|after_or_equal:term_start',
-            'faculty_id' => 'nullable|integer',
+            'faculty_id' => 'nullable',
+            'prodi_id' => 'nullable|uuid',
             'study_program_id' => 'nullable|integer',
             'cis_active' => 'nullable|boolean',
         ]);
@@ -285,70 +288,7 @@ class HakAksesController extends Controller
      */
     private function syncPdmUser(HakAksesModel $record, array $validated): void
     {
-        if (! Schema::hasTable('users') || ! Schema::hasColumn('users', 'sso_user_id')) {
-            return;
-        }
-
-        $roleName = ($record->akses === 'Kerjasama.Admin' || $record->is_master_admin) ? 'Admin' : 'View Only';
-        $roleId = null;
-        if (Schema::hasTable('roles')) {
-            $roleId = DB::table('roles')->where('name', $roleName)->value('id');
-            if ($roleId === null) {
-                $roleId = DB::table('roles')->insertGetId(['name' => $roleName]);
-            }
-        }
-
-        $userId = $record->user_id ?: $record->id;
-        $ssoId = $record->username ?: $record->email ?: $record->nim ?: $userId;
-
-        $facultyId = $validated['faculty_id'] ?? null;
-        $studyProgramId = $validated['study_program_id'] ?? null;
-        if ($facultyId === null && ! empty($record->scope) && Schema::hasTable('faculties')) {
-            $facultyId = DB::table('faculties')
-                ->where('abbreviation', $record->scope)
-                ->orWhere('name', $record->scope)
-                ->value('id');
-        }
-        if ($studyProgramId === null && ! empty($record->scope) && Schema::hasTable('study_programs')) {
-            $studyProgramId = DB::table('study_programs')
-                ->where('abbreviation', $record->scope)
-                ->orWhere('name', $record->scope)
-                ->value('id');
-        }
-
-        $existing = DB::table('users')
-            ->where('id', $userId)
-            ->orWhere('sso_user_id', $ssoId)
-            ->first();
-
-        $payload = [
-            'sso_user_id' => $ssoId,
-            'name' => $record->name ?: 'Pengguna SDI',
-            'email' => $record->email ?: $ssoId,
-            'position' => $record->jabatan ?: 'Pengguna SDI',
-            'role_id' => $roleId ?? ($existing->role_id ?? 1),
-            'faculty_id' => $facultyId ?? ($existing->faculty_id ?? null),
-            'study_program_id' => $studyProgramId ?? ($existing->study_program_id ?? null),
-            'term_start' => $validated['term_start'] ?? ($existing->term_start ?? now()->toDateString()),
-            'term_end' => array_key_exists('term_end', $validated) ? $validated['term_end'] : ($existing->term_end ?? null),
-            'status' => ($record->status ?? 'active') === 'active' ? 'Enrolled' : 'Unenrolled',
-            'cis_active' => array_key_exists('cis_active', $validated) ? (bool) $validated['cis_active'] : ($existing->cis_active ?? true),
-        ];
-
-        if ($existing) {
-            DB::table('users')->where('id', $existing->id)->update($payload);
-        } else {
-            $payload['id'] = $userId;
-            $payload['theme_pref'] = 'light';
-            $payload['created_at'] = now();
-            if (Schema::hasColumn('users', 'sdi_user_id')) {
-                $payload['sdi_user_id'] = $ssoId;
-            }
-            if (Schema::hasColumn('users', 'password_hash')) {
-                $payload['password_hash'] = '';
-            }
-            DB::table('users')->insert($payload);
-        }
+        app(CrossModuleSyncService::class)->syncHakAkses($record, $validated);
     }
 
     /**

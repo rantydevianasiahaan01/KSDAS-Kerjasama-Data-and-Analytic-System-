@@ -14,5 +14,8 @@ class Pengguna extends Model
         'nama',
         'peran',
         'user_id',
+        'jabatan',
+        'fakultas_id',
+        'prodi_id',
     ];
 }
