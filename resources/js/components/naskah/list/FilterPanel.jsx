@@ -143,7 +143,7 @@ export default function FilterPanel({
                     style={floatingStyles}
                     aria-label={`Filter ${typeCode}`}
                     {...getFloatingProps()}
-                    className="z-50 flex w-[470px] flex-col overflow-hidden rounded-[11px] border border-border-soft bg-surface font-inter shadow-(--modul-b-shadow-panel)"
+                    className="z-50 flex w-[470px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-[11px] border border-border-soft bg-surface font-inter shadow-(--modul-b-shadow-panel)"
                 >
                     <div className="flex items-center justify-between px-[19px] py-[15px]">
                         <h2 className="text-[14px] leading-none font-bold text-fg">Filter {typeCode}</h2>

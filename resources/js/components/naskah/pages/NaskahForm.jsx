@@ -231,7 +231,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                 }}
                 noValidate
             >
-                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4 max-md:grid-cols-1">
                     <Card title={`Data ${meta.code}`}>
                         <div className="grid grid-cols-2 gap-x-3.5 gap-y-[18px]">
                             <GroupField label="Jenis Dokumen" hint={`Otomatis ${meta.code} karena dicatat dari menu ${meta.code}.`} className="col-span-2">
