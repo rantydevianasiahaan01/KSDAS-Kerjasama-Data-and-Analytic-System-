@@ -210,6 +210,7 @@ class NaskahController extends ModulBController
             $validated,
             $request->file('berkas_pdf'),
             $request->file('berkas_lampiran'),
+            $this->penggunaContext->resolveId($request),
         );
 
         $viewRecord = $this->loadDetail($naskah->id);
@@ -394,6 +395,7 @@ class NaskahController extends ModulBController
                 'perpanjanganDari',
                 'perpanjanganBerikutnya',
                 'adendum',
+                'riwayat.pembuat',
             ])
             ->findOrFail($id);
     }
