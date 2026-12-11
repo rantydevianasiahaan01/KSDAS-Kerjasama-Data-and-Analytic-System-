@@ -19,6 +19,7 @@ Route::prefix('admin')->name('preview.modul-b.admin.')->group(function () use ($
     Route::get('/{jenis}/{id}', [ModulBPreviewController::class, 'adminDetail'])->where(['jenis' => $jenis, 'id' => $naskahId])->name('detail');
     Route::get('/{jenis}/{id}/lanjutkan-draf', [ModulBPreviewController::class, 'adminDraft'])->where(['jenis' => $jenis, 'id' => $naskahId])->name('draft');
     Route::get('/{jenis}/{id}/adendum', [ModulBPreviewController::class, 'adminAddendum'])->where(['jenis' => $jenis, 'id' => $naskahId])->name('addendum');
+    Route::get('/{jenis}/{id}/edit', [ModulBPreviewController::class, 'adminEdit'])->where(['jenis' => $jenis, 'id' => $naskahId])->name('edit');
 });
 
 // Sisi User (Dekan, Rektor, Akreditator). Peran preview: /mou?peran=dekan|dekan-terkunci|rektor|akreditator

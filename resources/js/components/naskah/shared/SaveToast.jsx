@@ -3,19 +3,21 @@ import NaskahIcon from './NaskahIcon';
 
 /**
  * Toast hasil simpan di kanan atas Daftar (Figma 2001:2630 berhasil disimpan, 2001:2892 draf,
- * 2001:3155 disimpan dari draf). `flash`: { kind: 'saved'|'draft'|'fromDraft'|'deleted'|'addendum', id, title, partner, number }.
+ * 2001:3155 disimpan dari draf). `flash`: { kind: 'saved'|'draft'|'fromDraft'|'deleted'|'addendum'|'edited', id, title, partner, number }.
+ * 'edited': "Perubahan disimpan" setelah Edit (koreksi), Figma 594:46734.
  * `placement="bottom"`: kanan bawah dengan garis hijau tebal, dipakai di Detail setelah adendum (Figma 594:44925).
  * Varian adendum tanpa tombol tutup (sesuai Figma); Detail menutupnya otomatis setelah 8 detik.
  */
 export default function SaveToast({ flash, code, detailHref, draftHref, onClose, onAction, placement = 'top' }) {
     if (!flash) return null;
-    if (flash.kind === 'addendum') {
+    if (flash.kind === 'addendum' || flash.kind === 'edited') {
+        const edited = flash.kind === 'edited';
         return (
             <div role="status" className={`fixed right-9 z-50 flex w-[400px] items-start gap-3 rounded-[9px] border border-l-4 border-(--modul-b-row-new-bar) bg-surface py-3 pr-3 pl-3.5 font-inter shadow-(--modul-b-shadow-panel) ${placement === 'bottom' ? 'bottom-7' : 'top-[84px]'}`}>
                 <NaskahIcon name="check" size={15} strokeWidth={3} className="mt-px shrink-0 text-(--modul-b-row-new-bar)" />
                 <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-bold text-fg">Adendum ke-{flash.number} disimpan</p>
-                    <p className="mt-0.5 text-[11.5px] leading-[15px] text-fg-subtle">{flash.id} diperbarui. Data lama tersimpan di Riwayat adendum.</p>
+                    <p className="text-[12.5px] font-bold text-fg">{edited ? 'Perubahan disimpan' : `Adendum ke-${flash.number} disimpan`}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-[15px] text-fg-subtle">{flash.id} diperbarui. {edited ? 'Perubahan tercatat di Riwayat.' : 'Data lama tersimpan di Riwayat adendum.'}</p>
                 </div>
             </div>
         );
