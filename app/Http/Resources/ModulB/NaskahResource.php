@@ -81,6 +81,18 @@ class NaskahResource extends JsonResource
                 'adendum',
                 fn () => AdendumResource::collection($this->adendum)->resolve()
             ),
+            'riwayat' => $this->whenLoaded(
+                'riwayat',
+                fn () => $this->riwayat->map(fn ($r) => [
+                    'id' => (int) $r->id,
+                    'aksi' => $r->aksi,
+                    'ringkasan' => $r->ringkasan,
+                    'perubahan' => $r->perubahan,
+                    'dibuat_oleh' => $r->dibuat_oleh ? (int) $r->dibuat_oleh : null,
+                    'dibuat_oleh_nama' => $r->relationLoaded('pembuat') ? $r->pembuat?->nama : null,
+                    'dibuat_pada' => $r->dibuat_pada?->toIso8601String(),
+                ])->values()->all()
+            ),
         ];
     }
 }
