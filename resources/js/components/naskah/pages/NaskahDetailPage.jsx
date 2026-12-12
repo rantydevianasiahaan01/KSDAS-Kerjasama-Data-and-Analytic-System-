@@ -4,6 +4,8 @@ import BackLink from '../shared/BackLink';
 import { useToast } from '../../ui/Toast';
 import { formatDate } from '../../../lib/format';
 import NaskahIcon from '../shared/NaskahIcon';
+import NaskahRelationTree, { RelationLegend } from '../shared/NaskahRelationTree';
+import { buildRelationTree, collectRelationNodes } from '../lib/naskah-relation';
 import SaveToast from '../shared/SaveToast';
 import { canAddendum } from '../lib/naskah-adendum';
 import { clearFlash, peekFlash } from '../lib/naskah-store';
@@ -160,7 +162,7 @@ function AddendumHistory({ addenda, onNotYet }) {
  * `parents`: naskah induk yang dikenal (MoU untuk PKS), dicari per ID untuk baris "induk" di Relasi naskah.
  * `parentHref`: alamat detail induk (mis. `/admin/mou`).
  */
-export default function NaskahDetailPage({ type, item, detail, asOf, options, listHref, parents = [], parentHref = null }) {
+export default function NaskahDetailPage({ type, item, detail, asOf, options, listHref, parents = [], parentHref = null, relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     // Toast "Adendum ke-N disimpan" / "Perubahan disimpan" setelah kembali dari form adendum atau edit (Figma 594:44925, 594:46734).
@@ -198,6 +200,9 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
         .filter(Boolean)
         .join('; ');
     const children = detail?.children ?? [];
+    // Pohon relasi MoU → PKS → IA (gaya bagan Struktur Organisasi, versi ringkas).
+    const relationTree = buildRelationTree(collectRelationNodes({ relationNodes, item: { ...item, type }, children, parents }), item.id);
+    const relationHref = (node) => (node.title != null && TYPE_META[node.type] ? `${listHref.replace(/\/[^/]+$/, '')}/${node.type}/${encodeURIComponent(node.id)}` : null);
     const derivativeCount = [item.derivatives.pks ? `${item.derivatives.pks} PKS` : null, item.derivatives.ia ? `${item.derivatives.ia} IA` : null].filter(Boolean).join(' · ');
     const parentType = item.parentType ?? 'mou';
     const parent = item.parentId ? (parents.find((row) => row.id === item.parentId) ?? { id: item.parentId, title: null }) : null;
@@ -321,61 +326,15 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                     </Card>
 
                     <Card title="Relasi naskah" aside={relationAside}>
-                        <ul className="mt-3">
-                            {parent ? (
-                                <li className="flex items-center gap-4 border-b border-divider px-3 py-2.5">
-                                    <TypePill code={TYPE_META[parentType].code} />
-                                    <span className="w-[64px] text-[12px] font-bold text-menu-fg">{parent.id}</span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[12px] text-menu-fg">
-                                            {parent.title ?? `${TYPE_META[parentType].code} induk`} <span className="text-fg-subtle">· induk</span>
-                                        </span>
-                                        {parent.startDate ? (
-                                            <span className="block text-[10.5px] text-fg-subtle">
-                                                {formatShortDate(parent.startDate)} – {formatShortDate(parent.endDate)}
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                    {parent.title ? (
-                                        <a href={parentLink} className="text-[12px] font-bold text-link hover:underline">
-                                            Lihat
-                                        </a>
-                                    ) : (
-                                        <span className="text-[11px] text-fg-subtle">Belum ada di data contoh</span>
-                                    )}
-                                </li>
+                        <div className="mt-3">
+                            <NaskahRelationTree tree={relationTree} currentId={item.id} hrefFor={relationHref} asOf={asOf} />
+                            {relationTree?.children.length === 0 ? (
+                                <p className="mt-1 text-center text-[11.5px] text-fg-subtle">{derivativeCount ? 'Rincian turunan belum tersedia di data contoh.' : 'Belum ada naskah turunan maupun induk.'}</p>
                             ) : null}
-                            <li className={`flex items-center gap-4 rounded-[6px] bg-surface-muted px-3 py-2.5 ${parent ? 'ml-[30px]' : ''}`}>
-                                <TypePill code={meta.code} />
-                                <span className="w-[64px] text-[12px] font-bold text-menu-fg">{item.id}</span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-[12px] text-menu-fg">
-                                        {item.title} <span className="text-fg-subtle">· halaman ini</span>
-                                    </span>
-                                    <span className="block text-[10.5px] text-fg-subtle">
-                                        {formatShortDate(item.startDate)} – {formatShortDate(item.endDate)}
-                                    </span>
-                                </span>
-                                <StatusBadge status={status} />
-                            </li>
-                            {children.map((child) => (
-                                <li key={child.id} className="flex items-center gap-4 border-b border-divider py-2.5 pr-3 pl-[42px] last:border-b-0">
-                                    <TypePill code={TYPE_META[child.type].code} />
-                                    <span className="w-[64px] text-[12px] font-bold text-menu-fg">{child.id}</span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[12px] text-menu-fg" title={child.title}>
-                                            {child.title}
-                                        </span>
-                                        <span className="block text-[10.5px] text-fg-subtle">{child.startDate ? `${formatShortDate(child.startDate)} – ${formatShortDate(child.endDate)}` : child.period}</span>
-                                    </span>
-                                    {child.endDate || child.isDraft ? <StatusBadge status={statusOf(child, asOf)} /> : null}
-                                    <button type="button" onClick={() => notYet(`Detail ${child.id}`)} className="text-[12px] font-bold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                                        Lihat
-                                    </button>
-                                </li>
-                            ))}
-                            {!children.length && derivativeCount ? <li className="py-3 pl-[42px] text-[11.5px] text-fg-subtle">Rincian turunan belum tersedia di data contoh.</li> : null}
-                        </ul>
+                            <div className="mt-3 border-t border-divider pt-2.5">
+                                <RelationLegend />
+                            </div>
+                        </div>
                     </Card>
 
                     {addenda.length ? <AddendumHistory addenda={addenda} onNotYet={notYet} /> : null}

@@ -68,6 +68,7 @@ class FrontendDataService
             'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
             'details' => $details,
             'parents' => $this->loadParentItems(),
+            'relationNodes' => $this->loadRelationNodes(),
             'options' => $this->buildOptions(),
             'useApi' => true,
         ];
@@ -139,6 +140,7 @@ class FrontendDataService
             'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
             'details' => $details,
             'parents' => $this->loadParentItems(),
+            'relationNodes' => $this->loadRelationNodes(includeDraft: false),
             'options' => $this->buildOptions(),
             'useApi' => true,
         ];
@@ -175,6 +177,31 @@ class FrontendDataService
             ->orderByDesc('id')
             ->get()
             ->map(fn (VNaskah $row) => $this->mapItem($row))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Semua naskah dalam bentuk ringkas (id = kode_dokumen, parentId = kode induk) untuk pohon relasi
+     * MoU → PKS → IA di frontend. Pohon disusun di React dari daftar datar ini.
+     */
+    protected function loadRelationNodes(bool $includeDraft = true): array
+    {
+        return Naskah::query()
+            ->with('induk:id,kode_dokumen')
+            ->when(! $includeDraft, fn ($q) => $q->where('status', '!=', 'Draft'))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Naskah $n): array => [
+                'id' => $n->kode_dokumen,
+                'dbId' => (int) $n->id,
+                'type' => strtolower($n->jenis),
+                'title' => $n->judul ?? '(Tanpa judul)',
+                'startDate' => $n->tgl_mulai?->format('Y-m-d'),
+                'endDate' => $n->tgl_berakhir?->format('Y-m-d'),
+                'isDraft' => $n->status === 'Draft',
+                'parentId' => $n->induk?->kode_dokumen,
+            ])
             ->values()
             ->all();
     }
