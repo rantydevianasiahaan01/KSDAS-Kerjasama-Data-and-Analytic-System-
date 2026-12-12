@@ -11,7 +11,7 @@ import { formatShortDate } from './benefits';
  *     academicYear:         { id: int, name: string },          // TS yang dihitung, mis. { id: 3, name: '2025/2026' }
  *     previousAcademicYear: { id: int, name: string } | null,   // TS-1
  *     documents: [{
- *       id: int,                          // naskah.naskah_id → tampil "Doc-{id}"
+ *       id: int,                          // naskah.naskah_id → tampil "DOC-{id}"
  *       type: 'MoU' | 'PKS' | 'IA',
  *       title: string,
  *       partner: string | null,

@@ -1,3 +1,5 @@
+import { documentCode } from './benefits';
+
 /** Batas panjang komentar bawaan; nilai asli dikirim BE (`maxLength`, NaskahCommentService::MAX_LENGTH). */
 export const DEFAULT_MAX_COMMENT_LENGTH = 2000;
 
@@ -54,8 +56,8 @@ export function documentTypeLabel(type) {
     return DOCUMENT_TYPE_LABELS[type.trim().toLowerCase()] ?? '';
 }
 
-/** Label pilihan naskah di form: "Doc-7 · PKS · Judul · Mitra" (desain: "Doc-07 · Program magang … · PT Telkom"). */
-export const documentOptionLabel = (document) => `Doc-${document.id} · ${document.type} · ${document.title} · ${document.partner}`;
+/** Label pilihan naskah di form: "DOC-07 · PKS · Judul · Mitra" (desain: "Doc-07 · Program magang … · PT Telkom"). */
+export const documentOptionLabel = (document) => `${documentCode(document)} · ${document.type} · ${document.title} · ${document.partner}`;
 
 const TIME_ZONE = 'Asia/Jakarta';
 
