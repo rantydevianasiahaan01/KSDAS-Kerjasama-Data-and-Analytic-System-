@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Helper\ToolsHelper;
 use App\Models\HakAksesModel;
+use App\Services\ModulC\NaskahCommentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -14,215 +15,235 @@ class DocumentModuleAService
         private readonly AuditLogService $audit,
     ) {}
 
-    public function ensureSeeded(): void
-    {
-        if (! Schema::hasTable('documents') || DB::table('documents')->count() > 0) {
-            return;
-        }
-
-        $facultyId = Schema::hasTable('faculties') ? DB::table('faculties')->value('id') : null;
-        if ($facultyId === null && Schema::hasTable('faculties')) {
-            $facultyId = DB::table('faculties')->insertGetId([
-                'sdi_faculty_id' => 'fite-seed',
-                'name' => 'Fakultas Informatika dan Teknik Elektro',
-                'abbreviation' => 'FITE',
-            ]);
-        }
-
-        $prodiId = Schema::hasTable('study_programs')
-            ? DB::table('study_programs')->where('faculty_id', $facultyId)->value('id')
-            : null;
-
-        DB::table('documents')->insert([
-            [
-                'id' => (string) Str::uuid(),
-                'title' => 'MoU Kerja Sama Pendidikan & Riset AI',
-                'type' => 'MoU',
-                'partner_name' => 'PT Telkom Indonesia Tbk',
-                'faculty_id' => $facultyId,
-                'study_program_id' => null,
-                'end_date' => now()->addDays(30)->toDateString(),
-                'excel_file_url' => null,
-                'pdf_file_url' => null,
-            ],
-            [
-                'id' => (string) Str::uuid(),
-                'title' => 'PKS Magang Industri & Capstone Project',
-                'type' => 'PKS',
-                'partner_name' => 'PT Bank Central Asia Tbk',
-                'faculty_id' => $facultyId,
-                'study_program_id' => $prodiId,
-                'end_date' => now()->addDays(15)->toDateString(),
-                'excel_file_url' => null,
-                'pdf_file_url' => null,
-            ],
-            [
-                'id' => (string) Str::uuid(),
-                'title' => 'IA Pertukaran Dosen & Kuliah Tamu',
-                'type' => 'IA',
-                'partner_name' => 'Universitas Gadjah Mada',
-                'faculty_id' => $facultyId,
-                'study_program_id' => $prodiId,
-                'end_date' => now()->addDays(120)->toDateString(),
-                'excel_file_url' => null,
-                'pdf_file_url' => null,
-            ],
-        ]);
-    }
-
     /**
      * @return array<int, array<string, mixed>>
      */
     public function listDocuments(?string $type, ?object $auth): array
     {
-        if (! Schema::hasTable('documents')) {
+        if (! Schema::hasTable('naskah')) {
             return [];
         }
 
-        $this->ensureSeeded();
+        $docs = DB::table('naskah')
+            ->leftJoin('mitra', 'mitra.id', '=', 'naskah.mitra_id')
+            ->when($type, fn ($q) => $q->whereRaw('LOWER(naskah.jenis) = ?', [strtolower($type)]))
+            ->orderBy('naskah.tgl_berakhir')
+            ->get([
+                'naskah.id',
+                'naskah.kode_dokumen',
+                'naskah.judul',
+                'naskah.jenis',
+                'naskah.tgl_berakhir',
+                'naskah.berkas_pdf_path',
+                'mitra.nama as partner_name',
+            ]);
 
-        $faculties = Schema::hasTable('faculties')
-            ? DB::table('faculties')->get()->keyBy('id')
-            : collect();
-        $programs = Schema::hasTable('study_programs')
-            ? DB::table('study_programs')->get()->keyBy('id')
-            : collect();
-
-        $docs = DB::table('documents')
-            ->when($type, fn ($q) => $q->whereRaw('LOWER(type) = ?', [strtolower($type)]))
-            ->orderBy('end_date')
-            ->get();
-
-        $comments = Schema::hasTable('document_comments')
-            ? DB::table('document_comments')
-                ->leftJoin('users', 'users.id', '=', 'document_comments.user_id')
-                ->select(['document_comments.*', 'users.name as author_name', 'users.position as author_position'])
-                ->orderByDesc('document_comments.created_at')
+        $comments = Schema::hasTable('comments')
+            ? DB::table('comments')
+                ->leftJoin('users', 'users.id', '=', 'comments.user_id')
+                ->select(['comments.*', 'users.name as author_name', 'users.position as author_position'])
+                ->orderByDesc('comments.created_at')
                 ->get()
-                ->groupBy('document_id')
+                ->groupBy('naskah_id')
             : collect();
 
-        $replies = Schema::hasTable('comment_replies')
-            ? DB::table('comment_replies')
-                ->leftJoin('users', 'users.id', '=', 'comment_replies.user_id')
-                ->select(['comment_replies.*', 'users.name as author_name'])
-                ->orderBy('comment_replies.created_at')
-                ->get()
-                ->groupBy('comment_id')
+        $unitsByNaskah = Schema::hasTable('naskah_unit') && Schema::hasTable('fakultas')
+            ? DB::table('naskah_unit')
+                ->join('fakultas', 'fakultas.id', '=', 'naskah_unit.fakultas_id')
+                ->leftJoin('modul_b_prodi', 'modul_b_prodi.id', '=', 'naskah_unit.prodi_id')
+                ->get(['naskah_unit.naskah_id', 'fakultas.nama as faculty_name', 'modul_b_prodi.nama as prodi_name'])
+                ->groupBy('naskah_id')
             : collect();
 
-        return $docs->map(function ($doc) use ($faculties, $programs, $comments, $replies, $auth) {
-            $fac = $doc->faculty_id ? $faculties->get($doc->faculty_id) : null;
-            $prodi = $doc->study_program_id ? $programs->get($doc->study_program_id) : null;
+        return $docs->map(function ($doc) use ($comments, $unitsByNaskah, $auth) {
+            $units = $unitsByNaskah->get($doc->id) ?? collect();
+            $firstUnit = $units->first();
 
-            $docComments = ($comments->get($doc->id) ?? collect())->map(function ($c) use ($replies) {
-                $cReplies = ($replies->get($c->id) ?? collect())->map(fn ($r) => [
-                    'id' => $r->id,
-                    'authorName' => $r->author_name ?? 'Admin',
-                    'message' => $r->message,
-                    'createdAt' => $r->created_at,
-                ])->values()->all();
+            $docComments = ($comments->get($doc->id) ?? collect())->map(function ($c) {
+                $replies = [];
+                if (! empty($c->reply_message)) {
+                    $replies[] = [
+                        'id' => $c->id . '-reply',
+                        'authorName' => 'Admin Kerja Sama',
+                        'message' => $c->reply_message,
+                        'createdAt' => $c->ditindaklanjuti_pada ?? $c->updated_at,
+                    ];
+                }
 
                 return [
                     'id' => $c->id,
                     'authorName' => $c->author_name ?? 'Pengguna',
                     'authorPosition' => $c->author_position ?? '',
-                    'message' => $c->message,
-                    'status' => strtoupper((string) $c->status),
+                    'message' => $c->content,
+                    'status' => $c->status,
                     'createdAt' => $c->created_at,
-                    'replies' => $cReplies,
+                    'replies' => $replies,
                 ];
             })->values()->all();
 
+            $mappedDoc = (object) [
+                'id' => (int) $doc->id,
+                'kode_dokumen' => $doc->kode_dokumen,
+                'title' => $doc->judul ?: ($doc->kode_dokumen ?: "Naskah #{$doc->id}"),
+                'type' => $doc->jenis,
+                'partner_name' => $doc->partner_name ?: '-',
+                'end_date' => $doc->tgl_berakhir,
+                'pdf_file_url' => $doc->berkas_pdf_path,
+                'excel_file_url' => null,
+            ];
+
             return [
-                'id' => $doc->id,
-                'title' => $doc->title,
-                'type' => $doc->type,
-                'partnerName' => $doc->partner_name,
-                'facultyName' => $fac->name ?? '-',
-                'facultyAbbr' => $fac->abbreviation ?? '',
-                'studyProgramName' => $prodi->name ?? '-',
-                'endDate' => $doc->end_date,
-                'canDownloadPdf' => $auth ? $this->canDownload($doc, 'pdf', $auth) : false,
-                'canDownloadExcel' => $auth ? $this->canDownload($doc, 'excel', $auth) : false,
+                'id' => (int) $doc->id,
+                'kodeDokumen' => $doc->kode_dokumen,
+                'title' => $mappedDoc->title,
+                'type' => $doc->jenis,
+                'partnerName' => $mappedDoc->partner_name,
+                'facultyName' => $firstUnit?->faculty_name ?? 'Institusi',
+                'prodiName' => $firstUnit?->prodi_name,
+                'endDate' => $doc->tgl_berakhir,
+                'canDownloadPdf' => $this->canDownload($mappedDoc, 'pdf', $auth),
+                'canDownloadExcel' => $this->canDownload($mappedDoc, 'excel', $auth),
                 'comments' => $docComments,
             ];
         })->values()->all();
     }
 
-    public function canDownload(object $doc, string $format, object $auth): bool
+    public function resolveNaskah(string $idOrKode): ?object
     {
+        if (! Schema::hasTable('naskah')) {
+            return null;
+        }
+
+        $query = DB::table('naskah')
+            ->leftJoin('mitra', 'mitra.id', '=', 'naskah.mitra_id');
+
+        if (ctype_digit($idOrKode)) {
+            $query->where('naskah.id', (int) $idOrKode);
+        } elseif (Schema::hasColumn('naskah', 'kode_dokumen')) {
+            $query->whereRaw('LOWER(naskah.kode_dokumen) = ?', [strtolower($idOrKode)]);
+        } else {
+            return null;
+        }
+
+        $row = $query->first([
+            'naskah.id',
+            Schema::hasColumn('naskah', 'kode_dokumen') ? 'naskah.kode_dokumen' : DB::raw('NULL as kode_dokumen'),
+            'naskah.judul',
+            'naskah.jenis',
+            'naskah.tgl_berakhir',
+            'naskah.berkas_pdf_path',
+            'mitra.nama as partner_name',
+        ]);
+
+        if (! $row) {
+            return null;
+        }
+
+        return (object) [
+            'id' => (int) $row->id,
+            'kode_dokumen' => $row->kode_dokumen,
+            'title' => $row->judul ?: ($row->kode_dokumen ?: "Naskah #{$row->id}"),
+            'type' => $row->jenis,
+            'partner_name' => $row->partner_name ?: '-',
+            'end_date' => $row->tgl_berakhir,
+            'pdf_file_url' => $row->berkas_pdf_path,
+            'excel_file_url' => null,
+        ];
+    }
+
+    public function canDownload(object $doc, string $format, ?object $auth): bool
+    {
+        if (! $auth) {
+            return false;
+        }
+
         $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
         if ($isAdmin) {
             return in_array($format, ['pdf', 'excel'], true);
         }
 
-        // View Only cannot download Excel and cannot download MoU
+        // View Only tidak dapat mengunduh Excel dan tidak dapat mengunduh MoU.
         if ($format !== 'pdf' || strcasecmp((string) $doc->type, 'MoU') === 0) {
             return false;
         }
 
         $scope = $this->resolveUserScope($auth);
-        if ($scope['peran'] === 'pejabat') {
+        if ($scope['peran'] === 'pejabat' || $scope['peran'] === 'wr') {
             return true;
         }
 
+        $naskahId = (int) $doc->id;
+
         if ($scope['peran'] === 'dekan' && $scope['faculty_id'] !== null) {
-            return (string) $doc->faculty_id === (string) $scope['faculty_id'];
+            return $this->naskahMatchesFaculty($naskahId, (string) $scope['faculty_id']);
         }
 
-        if ($scope['peran'] === 'kaprodi' && $scope['study_program_id'] !== null) {
-            return (string) $doc->study_program_id === (string) $scope['study_program_id'];
+        if (in_array($scope['peran'], ['kaprodi', 'dosen'], true) && $scope['prodi_id'] !== null) {
+            return $this->naskahMatchesProdi($naskahId, (string) $scope['prodi_id']);
         }
 
         return false;
     }
 
-    public function addComment(string $documentId, string $message, object $auth, ?string $ip): array
+    public function addComment(string $idOrKode, string $message, object $auth, ?string $ip): array
     {
-        $doc = DB::table('documents')->where('id', $documentId)->first();
+        $doc = $this->resolveNaskah($idOrKode);
         abort_unless($doc, 404, 'Dokumen tidak ditemukan.');
 
         $userId = $this->resolveValidUserId($auth->id ?? null, $auth);
         $commentId = (string) Str::uuid();
 
-        DB::table('document_comments')->insert([
+        DB::table('comments')->insert([
             'id' => $commentId,
-            'document_id' => $documentId,
+            'naskah_id' => $doc->id,
             'user_id' => $userId,
-            'message' => trim($message),
-            'status' => 'BELUM',
+            'content' => trim($message),
+            'status' => 'MENUNGGU',
             'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
-        // Notify all Admin users
-        if (Schema::hasTable('notifications') && Schema::hasTable('users') && Schema::hasTable('roles')) {
-            $adminRoleId = DB::table('roles')->where('name', 'Admin')->value('id');
-            if ($adminRoleId) {
-                $admins = DB::table('users')->where('role_id', $adminRoleId)->pluck('id');
-                foreach ($admins as $adminId) {
-                    DB::table('notifications')->insert([
-                        'id' => (string) Str::uuid(),
-                        'user_id' => $adminId,
-                        'document_id' => $documentId,
-                        'comment_id' => $commentId,
-                        'type' => 'NEW_COMMENT',
-                        'title' => 'Komentar baru pada ' . $doc->type,
-                        'message' => ($auth->name ?? 'Pengguna') . ' mengomentari "' . $doc->title . '": ' . Str::limit(trim($message), 120),
-                        'is_read' => false,
-                        'created_at' => now(),
-                    ]);
+        if (Schema::hasTable('notifications') && Schema::hasTable('users')) {
+            $admins = DB::table('users')
+                ->leftJoin('roles', 'roles.id', '=', 'users.role_id')
+                ->where(function ($q) {
+                    $q->whereRaw("LOWER(roles.name) = 'admin'");
+                    if (Schema::hasColumn('users', 'is_master_admin')) {
+                        $q->orWhere('users.is_master_admin', true);
+                    }
+                    if (Schema::hasColumn('users', 'akses')) {
+                        $q->orWhere('users.akses', 'like', '%Kerjasama.Admin%');
+                    }
+                })
+                ->distinct()
+                ->pluck('users.id');
+
+            $hasNaskahId = Schema::hasColumn('notifications', 'naskah_id');
+            foreach ($admins as $adminId) {
+                $notif = [
+                    'id' => (string) Str::uuid(),
+                    'user_id' => $adminId,
+                    'comment_id' => $commentId,
+                    'type' => NaskahCommentService::NOTIFY_NEW,
+                    'title' => 'Komentar baru pada ' . $doc->type,
+                    'message' => ($auth->name ?? 'Pengguna') . ' mengomentari "' . $doc->title . '": ' . Str::limit(trim($message), 120),
+                    'is_read' => false,
+                    'created_at' => now(),
+                ];
+                if ($hasNaskahId) {
+                    $notif['naskah_id'] = $doc->id;
                 }
+                DB::table('notifications')->insert($notif);
             }
         }
 
         $this->audit->record(
             $userId,
             'COMMENT_CREATE',
-            'document_comments',
+            'comments',
             $commentId,
             null,
-            ['document_id' => $documentId, 'message' => trim($message), 'status' => 'BELUM'],
+            ['naskah_id' => $doc->id, 'document' => $doc->title, 'content' => trim($message), 'status' => 'MENUNGGU'],
             $ip,
         );
 
@@ -231,57 +252,105 @@ class DocumentModuleAService
 
     public function followUpComment(string $commentId, string $decision, ?string $replyMessage, object $auth, ?string $ip): void
     {
-        $comment = DB::table('document_comments')->where('id', $commentId)->first();
+        $comment = DB::table('comments')->where('id', $commentId)->first();
         abort_unless($comment, 404, 'Komentar tidak ditemukan.');
 
-        $doc = DB::table('documents')->where('id', $comment->document_id)->first();
+        $doc = DB::table('naskah')->where('id', $comment->naskah_id)->first();
         $adminUserId = $this->resolveValidUserId($auth->id ?? null, $auth);
         $oldStatus = $comment->status;
+        $now = now();
 
-        DB::table('document_comments')
-            ->where('id', $commentId)
-            ->update(['status' => $decision]);
-
-        if ($replyMessage !== null && trim($replyMessage) !== '') {
-            DB::table('comment_replies')->insert([
-                'id' => (string) Str::uuid(),
-                'comment_id' => $commentId,
-                'user_id' => $adminUserId,
-                'message' => trim($replyMessage),
-                'created_at' => now(),
-            ]);
+        $updates = [
+            'status' => 'DITINDAKLANJUTI',
+            'ditindaklanjuti_oleh' => $adminUserId,
+            'ditindaklanjuti_pada' => $now,
+            'updated_at' => $now,
+        ];
+        if (empty($comment->dibaca_pada)) {
+            $updates['dibaca_oleh'] = $adminUserId;
+            $updates['dibaca_pada'] = $now;
+        }
+        if (Schema::hasColumn('comments', 'reply_message')) {
+            $updates['reply_message'] = $replyMessage !== null && trim($replyMessage) !== '' ? trim($replyMessage) : null;
         }
 
-        // Notify comment author
+        DB::table('comments')->where('id', $commentId)->update($updates);
+
         if (Schema::hasTable('notifications') && $comment->user_id) {
-            $docTitle = $doc ? $doc->title : 'dokumen';
+            $docTitle = $doc ? ($doc->judul ?: ($doc->kode_dokumen ?: "Naskah #{$doc->id}")) : 'dokumen';
             $replyText = ($replyMessage !== null && trim($replyMessage) !== '') ? ' — ' . trim($replyMessage) : '';
-            DB::table('notifications')->insert([
+            $notif = [
                 'id' => (string) Str::uuid(),
                 'user_id' => $comment->user_id,
-                'document_id' => $comment->document_id,
                 'comment_id' => $commentId,
-                'type' => 'REPLY_COMMENT',
+                'type' => NaskahCommentService::NOTIFY_FOLLOWED_UP,
                 'title' => "Tindak lanjut komentar ({$decision})",
                 'message' => "Admin menetapkan {$decision} pada komentar Anda di \"{$docTitle}\"{$replyText}",
                 'is_read' => false,
-                'created_at' => now(),
-            ]);
+                'created_at' => $now,
+            ];
+            if (Schema::hasColumn('notifications', 'naskah_id') && $comment->naskah_id) {
+                $notif['naskah_id'] = (int) $comment->naskah_id;
+            }
+            DB::table('notifications')->insert($notif);
         }
 
         $this->audit->record(
             $adminUserId,
             'COMMENT_DECISION',
-            'document_comments',
+            'comments',
             $commentId,
             ['status' => $oldStatus],
-            ['status' => $decision, 'reply' => $replyMessage],
+            ['status' => 'DITINDAKLANJUTI', 'decision' => $decision, 'reply' => $replyMessage],
             $ip,
         );
     }
 
+    private function naskahMatchesFaculty(int $naskahId, string $facultyUuid): bool
+    {
+        if (Schema::hasTable('naskah_unit') && Schema::hasTable('fakultas') && Schema::hasColumn('fakultas', 'faculty_uuid')) {
+            $matched = DB::table('naskah_unit as nu')
+                ->join('fakultas as f', 'f.id', '=', 'nu.fakultas_id')
+                ->where('nu.naskah_id', $naskahId)
+                ->where('f.faculty_uuid', $facultyUuid)
+                ->exists();
+            if ($matched) {
+                return true;
+            }
+        }
+
+        if (Schema::hasTable('naskah_prodi') && Schema::hasTable('prodi')) {
+            return DB::table('naskah_prodi as np')
+                ->join('prodi as p', 'p.id', '=', 'np.prodi_id')
+                ->where('np.naskah_id', $naskahId)
+                ->where('p.faculty_id', $facultyUuid)
+                ->exists();
+        }
+
+        return false;
+    }
+
+    private function naskahMatchesProdi(int $naskahId, string $prodiUuid): bool
+    {
+        if (Schema::hasTable('naskah_prodi')) {
+            if (DB::table('naskah_prodi')->where('naskah_id', $naskahId)->where('prodi_id', $prodiUuid)->exists()) {
+                return true;
+            }
+        }
+
+        if (Schema::hasTable('naskah_unit') && Schema::hasTable('modul_b_prodi') && Schema::hasColumn('modul_b_prodi', 'prodi_uuid')) {
+            return DB::table('naskah_unit as nu')
+                ->join('modul_b_prodi as mbp', 'mbp.id', '=', 'nu.prodi_id')
+                ->where('nu.naskah_id', $naskahId)
+                ->where('mbp.prodi_uuid', $prodiUuid)
+                ->exists();
+        }
+
+        return false;
+    }
+
     /**
-     * @return array{peran: string, faculty_id: ?int, study_program_id: ?int}
+     * @return array{peran: string, faculty_id: ?string, prodi_id: ?string}
      */
     private function resolveUserScope(object $auth): array
     {
@@ -290,32 +359,56 @@ class DocumentModuleAService
         $prodiId = null;
 
         if (! empty($auth->id) && Schema::hasTable('users')) {
-            $u = DB::table('users')->where('id', $auth->id)->first(['position', 'faculty_id', 'study_program_id']);
+            $cols = ['position', 'faculty_id', 'prodi_id'];
+            if (Schema::hasColumn('users', 'peran')) {
+                $cols[] = 'peran';
+            }
+            if (Schema::hasColumn('users', 'scope')) {
+                $cols[] = 'scope';
+            }
+            $u = DB::table('users')->where('id', $auth->id)->first($cols);
             if ($u) {
-                $facultyId = $u->faculty_id ? (int) $u->faculty_id : null;
-                $prodiId = $u->study_program_id ? (int) $u->study_program_id : null;
-                $pos = strtolower((string) $u->position);
-                if (str_contains($pos, 'rektor') || str_contains($pos, 'wr')) {
-                    $peran = 'pejabat';
-                } elseif (str_contains($pos, 'dekan')) {
-                    $peran = 'dekan';
-                } elseif (str_contains($pos, 'kaprodi')) {
-                    $peran = 'kaprodi';
+                $facultyId = $u->faculty_id ? (string) $u->faculty_id : null;
+                $prodiId = $u->prodi_id ? (string) $u->prodi_id : null;
+                if (! empty($u->peran) && $u->peran !== 'pegawai') {
+                    $peran = strtolower((string) $u->peran);
+                } else {
+                    $pos = strtolower((string) $u->position);
+                    if (str_contains($pos, 'rektor') || str_contains($pos, 'wr')) {
+                        $peran = 'pejabat';
+                    } elseif (str_contains($pos, 'dekan')) {
+                        $peran = 'dekan';
+                    } elseif (str_contains($pos, 'kaprodi')) {
+                        $peran = 'kaprodi';
+                    }
                 }
             }
         }
 
-        if ($peran === 'pegawai' && ! empty($auth->id)) {
-            $hak = HakAksesModel::where('user_id', $auth->id)->orWhere('id', $auth->id)->first();
+        if (! empty($auth->id) && class_exists(HakAksesModel::class)) {
+            $hak = HakAksesModel::where('id', $auth->id)->first();
             if ($hak) {
-                $peran = (string) ($hak->peran ?? 'pegawai');
-                if ($facultyId === null && $hak->scope && Schema::hasTable('faculties')) {
-                    $f = DB::table('faculties')->where('abbreviation', $hak->scope)->orWhere('name', $hak->scope)->value('id');
-                    $facultyId = $f ? (int) $f : null;
+                if ($peran === 'pegawai' && ! empty($hak->peran)) {
+                    $peran = strtolower((string) $hak->peran);
                 }
-                if ($prodiId === null && $hak->scope && Schema::hasTable('study_programs')) {
-                    $p = DB::table('study_programs')->where('abbreviation', $hak->scope)->orWhere('name', $hak->scope)->value('id');
-                    $prodiId = $p ? (int) $p : null;
+                if ($facultyId === null && $hak->scope && Schema::hasTable('faculties')) {
+                    $f = DB::table('faculties')
+                        ->whereRaw('LOWER(abbreviation) = ?', [strtolower($hak->scope)])
+                        ->orWhereRaw('LOWER(name) = ?', [strtolower($hak->scope)])
+                        ->value('id');
+                    $facultyId = $f ? (string) $f : null;
+                }
+                if ($prodiId === null && $hak->scope && Schema::hasTable('prodi')) {
+                    $pQuery = DB::table('prodi')
+                        ->whereRaw('LOWER(name) = ?', [strtolower($hak->scope)]);
+                    if (Schema::hasColumn('prodi', 'kode')) {
+                        $pQuery->orWhereRaw('LOWER(kode) = ?', [strtolower($hak->scope)]);
+                    }
+                    if (Schema::hasColumn('prodi', 'abbreviation')) {
+                        $pQuery->orWhereRaw('LOWER(abbreviation) = ?', [strtolower($hak->scope)]);
+                    }
+                    $p = $pQuery->value('id');
+                    $prodiId = $p ? (string) $p : null;
                 }
             }
         }
@@ -323,7 +416,7 @@ class DocumentModuleAService
         return [
             'peran' => $peran,
             'faculty_id' => $facultyId,
-            'study_program_id' => $prodiId,
+            'prodi_id' => $prodiId,
         ];
     }
 
@@ -352,9 +445,6 @@ class DocumentModuleAService
         ];
         if (Schema::hasColumn('users', 'sso_user_id')) {
             $row['sso_user_id'] = $auth->username ?? $id;
-        }
-        if (Schema::hasColumn('users', 'sdi_user_id')) {
-            $row['sdi_user_id'] = $auth->username ?? $id;
         }
         if (Schema::hasColumn('users', 'position')) {
             $row['position'] = 'Pengguna';

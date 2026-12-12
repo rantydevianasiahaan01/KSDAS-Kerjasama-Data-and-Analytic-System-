@@ -4,6 +4,8 @@ import BackLink from '../shared/BackLink';
 import { useToast } from '../../ui/Toast';
 import { formatDate } from '../../../lib/format';
 import NaskahIcon from '../shared/NaskahIcon';
+import NaskahRelationTree, { RelationLegend } from '../shared/NaskahRelationTree';
+import { buildRelationTree, collectRelationNodes } from '../lib/naskah-relation';
 import SaveToast from '../shared/SaveToast';
 import { canAddendum } from '../lib/naskah-adendum';
 import { clearFlash, peekFlash } from '../lib/naskah-store';
@@ -63,7 +65,7 @@ function Field({ label, value, hint, children }) {
     return (
         <div className="min-w-0">
             <dt className="text-[11px] text-fg-subtle">{label}</dt>
-            <dd className="mt-[3px] text-[12.5px] font-bold text-menu-fg">{children ?? value ?? DASH}</dd>
+            <dd className="mt-[3px] text-[12.5px] font-bold break-words text-menu-fg">{children ?? value ?? DASH}</dd>
             {hint ? <dd className="mt-[3px] text-[10.5px] leading-[13px] text-fg-subtle">{hint}</dd> : null}
         </div>
     );
@@ -160,13 +162,13 @@ function AddendumHistory({ addenda, onNotYet }) {
  * `parents`: naskah induk yang dikenal (MoU untuk PKS), dicari per ID untuk baris "induk" di Relasi naskah.
  * `parentHref`: alamat detail induk (mis. `/admin/mou`).
  */
-export default function NaskahDetailPage({ type, item, detail, asOf, options, listHref, parents = [], parentHref = null }) {
+export default function NaskahDetailPage({ type, item, detail, asOf, options, listHref, parents = [], parentHref = null, relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
-    // Toast "Adendum ke-N disimpan" setelah kembali dari form adendum (Figma 594:44925, kanan bawah).
+    // Toast "Adendum ke-N disimpan" / "Perubahan disimpan" setelah kembali dari form adendum atau edit (Figma 594:44925, 594:46734).
     const [flash, setFlash] = useState(() => {
         const value = peekFlash();
-        return value?.kind === 'addendum' && value.id === item?.id ? value : null;
+        return (value?.kind === 'addendum' || value?.kind === 'edited') && value.id === item?.id ? value : null;
     });
     useEffect(() => {
         if (!flash) return undefined;
@@ -190,6 +192,7 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
     const addenda = detail?.addenda ?? [];
     const latestAddendum = addenda[0] ?? null;
     const addendumHref = `${listHref}/${encodeURIComponent(item.id)}/adendum`;
+    const editHref = `${listHref}/${encodeURIComponent(item.id)}/edit`;
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
     const selectedFakultas = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id));
     const prodiText = selectedFakultas
@@ -197,6 +200,9 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
         .filter(Boolean)
         .join('; ');
     const children = detail?.children ?? [];
+    // Pohon relasi MoU → PKS → IA (gaya bagan Struktur Organisasi, versi ringkas).
+    const relationTree = buildRelationTree(collectRelationNodes({ relationNodes, item: { ...item, type }, children, parents }), item.id);
+    const relationHref = (node) => (node.title != null && TYPE_META[node.type] ? `${listHref.replace(/\/[^/]+$/, '')}/${node.type}/${encodeURIComponent(node.id)}` : null);
     const derivativeCount = [item.derivatives.pks ? `${item.derivatives.pks} PKS` : null, item.derivatives.ia ? `${item.derivatives.ia} IA` : null].filter(Boolean).join(' · ');
     const parentType = item.parentType ?? 'mou';
     const parent = item.parentId ? (parents.find((row) => row.id === item.parentId) ?? { id: item.parentId, title: null }) : null;
@@ -223,8 +229,8 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                 / {item.id}
             </nav>
 
-            <div className="mt-1 flex items-start justify-between gap-6">
-                <div className="min-w-0">
+            <div className="mt-1 flex items-start justify-between gap-6 max-md:flex-col max-md:gap-3">
+                <div className="min-w-0 max-md:w-full">
                     <div className="flex items-center gap-1.5">
                         <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
                         <h1 className="truncate text-[25px] leading-[30px] font-bold text-fg">{item.title || '(Judul belum diisi)'}</h1>
@@ -242,9 +248,9 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                 <div className="flex shrink-0 gap-2">
                     {canAddendum(status) ? (
                         <>
-                            <button type="button" onClick={() => notYet('Edit (koreksi)')} className="inline-flex h-9 items-center gap-2 rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                                <Icon name="edit" size={12} /> Edit (koreksi)
-                            </button>
+                            <a href={editHref} title="Koreksi data (salah ketik mitra, penandatangan, Fakultas/Prodi)" className="inline-flex h-9 items-center gap-2 rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                                <Icon name="edit" size={12} /> Edit
+                            </a>
                             <a href={addendumHref} className="inline-flex h-9 items-center gap-2 rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                 <NaskahIcon name="filePlus" size={13} /> Adendum
                             </a>
@@ -273,28 +279,31 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                 </div>
             ) : null}
 
-            <div className="mt-6 grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+            <div className="mt-6 grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4 max-md:grid-cols-1">
                 <div className="flex min-w-0 flex-col gap-4">
                     <Card title={`Informasi ${meta.code}`} aside={latestAddendum ? `data terbaru (setelah Adendum ke-${latestAddendum.number})` : '12 kolom, sama dengan template impor'}>
                         <SectionLabel>Naskah</SectionLabel>
-                        <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-4">
+                        <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-4 max-sm:grid-cols-2">
                             <Field label="Nomor dokumen" value={item.documentNumber} hint="Dari kolom No.Kerjasama" />
                             <Field label="Tanggal mulai" value={item.startDate ? formatDate(item.startDate) : null} />
                             <Field label="Berlaku s.d." value={item.endDate ? formatDate(item.endDate) : (item.endDateText ?? null)} hint={addenda.length ? 'Tidak berubah oleh adendum' : item.startDate && item.endDate ? durationLabel(item.startDate, item.endDate) : null} />
-                            <div className="col-span-3">
+                            <div className="col-span-3 max-sm:col-span-2">
                                 <Field label="Judul dokumen" value={item.title} />
                             </div>
                         </dl>
 
                         <SectionLabel>Mitra</SectionLabel>
-                        <dl className="mt-3 grid grid-cols-3 gap-x-4">
+                        <dl className="mt-3 grid grid-cols-3 gap-x-4 max-sm:grid-cols-2 max-sm:gap-y-4">
                             <Field label="Nama mitra" value={item.partner.name} />
                             <Field label="Asal mitra" value={options.asalMitra.find((o) => o.id === item.partner.origin)?.label} hint={options.asalMitra.map((o) => o.label).join(' · ')} />
                             <Field label="Bidang mitra" value={options.bidangMitra.find((o) => o.id === item.partner.field)?.label} hint={options.bidangMitra.map((o) => o.label).join(' · ')} />
                         </dl>
+                        <dl className="mt-4">
+                            <Field label="Alamat mitra" value={item.partner.address || null} />
+                        </dl>
 
                         <SectionLabel>Cakupan</SectionLabel>
-                        <dl className="mt-3 grid grid-cols-3 gap-x-4">
+                        <dl className="mt-3 grid grid-cols-3 gap-x-4 max-sm:grid-cols-2 max-sm:gap-y-4">
                             <Field label="Fakultas / Prodi" value={item.scope.institutionLevel ? 'Tingkat institusi' : selectedFakultas.map((fak) => fak.code).join(', ') || null} hint={item.scope.institutionLevel ? 'Semua fakultas' : prodiText || null} />
                             <Field label="Tri Dharma" hint="Boleh lebih dari satu">
                                 {detail?.triDharma?.length ? (
@@ -320,61 +329,15 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                     </Card>
 
                     <Card title="Relasi naskah" aside={relationAside}>
-                        <ul className="mt-3">
-                            {parent ? (
-                                <li className="flex items-center gap-4 border-b border-divider px-3 py-2.5">
-                                    <TypePill code={TYPE_META[parentType].code} />
-                                    <span className="w-[64px] text-[12px] font-bold text-menu-fg">{parent.id}</span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[12px] text-menu-fg">
-                                            {parent.title ?? `${TYPE_META[parentType].code} induk`} <span className="text-fg-subtle">· induk</span>
-                                        </span>
-                                        {parent.startDate ? (
-                                            <span className="block text-[10.5px] text-fg-subtle">
-                                                {formatShortDate(parent.startDate)} – {formatShortDate(parent.endDate)}
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                    {parent.title ? (
-                                        <a href={parentLink} className="text-[12px] font-bold text-link hover:underline">
-                                            Lihat
-                                        </a>
-                                    ) : (
-                                        <span className="text-[11px] text-fg-subtle">Belum ada di data contoh</span>
-                                    )}
-                                </li>
+                        <div className="mt-3">
+                            <NaskahRelationTree tree={relationTree} currentId={item.id} hrefFor={relationHref} asOf={asOf} />
+                            {relationTree?.children.length === 0 ? (
+                                <p className="mt-1 text-center text-[11.5px] text-fg-subtle">{derivativeCount ? 'Rincian turunan belum tersedia di data contoh.' : 'Belum ada naskah turunan maupun induk.'}</p>
                             ) : null}
-                            <li className={`flex items-center gap-4 rounded-[6px] bg-surface-muted px-3 py-2.5 ${parent ? 'ml-[30px]' : ''}`}>
-                                <TypePill code={meta.code} />
-                                <span className="w-[64px] text-[12px] font-bold text-menu-fg">{item.id}</span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-[12px] text-menu-fg">
-                                        {item.title} <span className="text-fg-subtle">· halaman ini</span>
-                                    </span>
-                                    <span className="block text-[10.5px] text-fg-subtle">
-                                        {formatShortDate(item.startDate)} – {formatShortDate(item.endDate)}
-                                    </span>
-                                </span>
-                                <StatusBadge status={status} />
-                            </li>
-                            {children.map((child) => (
-                                <li key={child.id} className="flex items-center gap-4 border-b border-divider py-2.5 pr-3 pl-[42px] last:border-b-0">
-                                    <TypePill code={TYPE_META[child.type].code} />
-                                    <span className="w-[64px] text-[12px] font-bold text-menu-fg">{child.id}</span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[12px] text-menu-fg" title={child.title}>
-                                            {child.title}
-                                        </span>
-                                        <span className="block text-[10.5px] text-fg-subtle">{child.startDate ? `${formatShortDate(child.startDate)} – ${formatShortDate(child.endDate)}` : child.period}</span>
-                                    </span>
-                                    {child.endDate || child.isDraft ? <StatusBadge status={statusOf(child, asOf)} /> : null}
-                                    <button type="button" onClick={() => notYet(`Detail ${child.id}`)} className="text-[12px] font-bold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                                        Lihat
-                                    </button>
-                                </li>
-                            ))}
-                            {!children.length && derivativeCount ? <li className="py-3 pl-[42px] text-[11.5px] text-fg-subtle">Rincian turunan belum tersedia di data contoh.</li> : null}
-                        </ul>
+                            <div className="mt-3 border-t border-divider pt-2.5">
+                                <RelationLegend />
+                            </div>
+                        </div>
                     </Card>
 
                     {addenda.length ? <AddendumHistory addenda={addenda} onNotYet={notYet} /> : null}

@@ -12,5 +12,4 @@ export default {
     documentId: null,
     documentCommentable: true,
     comments: [],
-    commenters: [],
 };

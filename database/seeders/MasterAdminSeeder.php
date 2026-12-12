@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\HakAksesModel;
+use App\Services\CrossModuleSyncService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -34,42 +35,50 @@ class MasterAdminSeeder extends Seeder
 
     public function run(): void
     {
+        $sync = app(CrossModuleSyncService::class);
+
         foreach (self::MASTER_ADMIN_NIMS as $nim) {
-            $existing = HakAksesModel::where('nim', $nim)->first();
+            $existing = HakAksesModel::whereRaw('LOWER(nim) = ?', [strtolower($nim)])->first();
 
             if ($existing) {
                 $updates = [
                     'username' => $existing->username ?: $nim,
+                    'sso_user_id' => $existing->sso_user_id ?: $nim,
                     'akses' => 'Kerjasama.Admin',
                     'peran' => 'admin',
-                    'jabatan' => 'Master Admin',
+                    'position' => 'Master Admin',
                     'cakupan' => 'Seluruh Institusi',
-                    'status' => 'active',
+                    'is_active' => true,
+                    'status' => 'Enrolled',
                     'is_master_admin' => true,
                 ];
-                if (empty($existing->password)) {
-                    $updates['password'] = Hash::make('admin123');
+                if (empty($existing->password_hash)) {
+                    $updates['password_hash'] = Hash::make('admin123');
                 }
                 $existing->update($updates);
+                $sync->syncHakAkses($existing->fresh());
                 continue;
             }
 
-            HakAksesModel::create([
+            $created = HakAksesModel::create([
                 'id' => Str::uuid()->toString(),
-                'user_id' => null,
                 'nim' => $nim,
                 'username' => $nim,
+                'sso_user_id' => $nim,
                 'name' => "Master Admin ({$nim})",
-                'email' => null,
-                'password' => Hash::make('admin123'),
+                'email' => "{$nim}@del.ac.id",
+                'password_hash' => Hash::make('admin123'),
                 'akses' => 'Kerjasama.Admin',
                 'peran' => 'admin',
                 'scope' => null,
-                'jabatan' => 'Master Admin',
+                'position' => 'Master Admin',
                 'cakupan' => 'Seluruh Institusi',
-                'status' => 'active',
+                'is_active' => true,
+                'status' => 'Enrolled',
                 'is_master_admin' => true,
             ]);
+
+            $sync->syncHakAkses($created);
         }
     }
 }

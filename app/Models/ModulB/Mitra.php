@@ -11,6 +11,7 @@ class Mitra extends Model
         'Internasional',
         'Nasional',
         'Lokal/Wilayah',
+        'Lokal',
     ];
 
     public const BIDANG_OPTIONS = [
@@ -33,6 +34,7 @@ class Mitra extends Model
         'nama',
         'asal_mitra',
         'bidang_mitra',
+        'alamat',
     ];
 
     protected $casts = [

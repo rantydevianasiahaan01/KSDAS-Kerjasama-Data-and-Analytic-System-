@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
+use App\Http\Middleware\CheckAuthMiddleware;
+use App\Services\ModuleADashboardService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
@@ -28,7 +30,14 @@ abstract class ReactPageLivewire extends Component
 
     public function mount(): void
     {
-        $auth = request()->attributes->get('auth');
+        $req = request();
+        $auth = $req->attributes->get('auth');
+        if (! $auth && $req->hasSession()) {
+            $auth = app(CheckAuthMiddleware::class)->resolveSessionAuth();
+            if ($auth) {
+                $req->attributes->set('auth', $auth);
+            }
+        }
         if ($auth) {
             $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
             $themePref = session('ksdas_theme_pref');
@@ -68,16 +77,23 @@ abstract class ReactPageLivewire extends Component
         $props = $this->reactProps();
 
         if ($this->authUser !== []) {
+            $userId = (string) ($this->authUser['id'] ?? '');
             if (! isset($props['layout'])) {
                 $user = $this->authUser;
-                if (isset($props['role']) && is_string($props['role'])) {
+                if (isset($props['role']) && is_string($props['role']) && in_array($props['role'], ['admin', 'user'], true)) {
                     $user['role'] = $props['role'];
                 }
                 $props['layout'] = [
                     'user' => $user,
+                    'notifications' => $userId !== '' ? app(ModuleADashboardService::class)->notificationsForUser($userId) : [],
                 ];
-            } elseif (isset($props['layout']['user']) && is_array($props['layout']['user']) && ! array_key_exists('isMasterAdmin', $props['layout']['user'])) {
-                $props['layout']['user']['isMasterAdmin'] = (bool) ($this->authUser['isMasterAdmin'] ?? false);
+            } else {
+                if (isset($props['layout']['user']) && is_array($props['layout']['user']) && ! array_key_exists('isMasterAdmin', $props['layout']['user'])) {
+                    $props['layout']['user']['isMasterAdmin'] = (bool) ($this->authUser['isMasterAdmin'] ?? false);
+                }
+                if (! array_key_exists('notifications', $props['layout'])) {
+                    $props['layout']['notifications'] = $userId !== '' ? app(ModuleADashboardService::class)->notificationsForUser($userId) : [];
+                }
             }
         }
 

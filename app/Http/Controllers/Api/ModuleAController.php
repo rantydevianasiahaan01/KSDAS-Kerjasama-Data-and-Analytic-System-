@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Helper\ToolsHelper;
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogService;
+use App\Services\CrossModuleSyncService;
 use App\Services\ModuleADirectorySyncService;
 use App\Services\ModuleADashboardService;
 use Illuminate\Http\JsonResponse;
@@ -18,31 +19,6 @@ class ModuleAController extends Controller
 {
     public function directory(): JsonResponse
     {
-        if (! Schema::hasTable('prodi') && Schema::hasTable('study_programs')) {
-            $faculties = DB::table('faculties')
-                ->orderBy('name')
-                ->get()
-                ->map(function ($faculty) {
-                    $faculty->prodi = DB::table('study_programs')
-                        ->where('faculty_id', $faculty->id)
-                        ->orderBy('name')
-                        ->get()
-                        ->map(fn ($program) => [
-                            'id' => $program->sdi_prodi_id ?: (string) $program->id,
-                            'faculty_id' => $faculty->sdi_faculty_id ?: (string) $faculty->id,
-                            'name' => $program->name,
-                        ]);
-                    $faculty->id = $faculty->sdi_faculty_id ?: (string) $faculty->id;
-
-                    return $faculty;
-                });
-
-            return response()->json([
-                'status' => 'success',
-                'data' => ['faculties' => $faculties],
-            ]);
-        }
-
         $faculties = DB::table('faculties')
             ->orderBy('name')
             ->get()
@@ -83,9 +59,7 @@ class ModuleAController extends Controller
             ], 502);
         }
 
-        $entity = (! Schema::hasTable('prodi') && Schema::hasTable('study_programs'))
-            ? 'faculties,study_programs'
-            : 'faculties,prodi';
+        $entity = 'faculties,prodi';
 
         app(AuditLogService::class)->record(
             $auth->id ?? null,
@@ -123,26 +97,43 @@ class ModuleAController extends Controller
         }
 
         $validated = $request->validate([
-            'faculty_id' => 'required|exists:faculties,id',
+            'faculty_id' => 'required|uuid|exists:faculties,id',
             'name' => 'required|string|max:150',
             'abbreviation' => 'required|string|max:20',
         ]);
 
-        $id = DB::table('study_programs')->insertGetId([
-            'sdi_prodi_id' => null,
-            'faculty_id' => $validated['faculty_id'],
-            'name' => trim($validated['name']),
-            'abbreviation' => strtoupper(trim($validated['abbreviation'])),
-            'source' => 'MANUAL',
-        ]);
+        $cleanName = trim($validated['name']);
+        $cleanAbbr = strtoupper(trim($validated['abbreviation']));
+        $prodiId = (string) Str::uuid();
 
-        $program = DB::table('study_programs')->where('id', $id)->first();
+        $prodiRow = [
+            'id' => $prodiId,
+            'faculty_id' => (string) $validated['faculty_id'],
+            'name' => $cleanName,
+        ];
+        if (Schema::hasColumn('prodi', 'sdi_prodi_id')) {
+            $prodiRow['sdi_prodi_id'] = null;
+        }
+        if (Schema::hasColumn('prodi', 'abbreviation')) {
+            $prodiRow['abbreviation'] = $cleanAbbr;
+        }
+        if (Schema::hasColumn('prodi', 'source')) {
+            $prodiRow['source'] = 'MANUAL';
+        }
+        if (Schema::hasColumn('prodi', 'kode') && ! DB::table('prodi')->where('kode', $cleanAbbr)->exists()) {
+            $prodiRow['kode'] = $cleanAbbr;
+        }
+
+        DB::table('prodi')->insert($prodiRow);
+        app(CrossModuleSyncService::class)->syncAcademicUnits();
+
+        $program = DB::table('prodi')->where('id', $prodiId)->first();
 
         app(AuditLogService::class)->record(
             $auth->id ?? null,
             'PRODI_CREATE',
-            'study_programs',
-            (string) $id,
+            'prodi',
+            $prodiId,
             null,
             (array) $program,
             $request->ip(),

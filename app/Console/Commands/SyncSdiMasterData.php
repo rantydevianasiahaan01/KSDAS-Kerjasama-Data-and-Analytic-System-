@@ -62,9 +62,7 @@ class SyncSdiMasterData extends Command
         $facultyCount = 0;
         $prodiCount = 0;
         $usesSdiFacultyId = Schema::hasColumn('faculties', 'sdi_faculty_id');
-        $usesStudyPrograms = ! Schema::hasTable('prodi') && Schema::hasTable('study_programs');
-
-        DB::transaction(function () use ($faculties, &$facultyCount, &$prodiCount, $usesSdiFacultyId, $usesStudyPrograms) {
+        DB::transaction(function () use ($faculties, &$facultyCount, &$prodiCount, $usesSdiFacultyId) {
             foreach ($faculties as $faculty) {
                 $facultyId = $faculty['id'] ?? null;
                 $facultyName = $faculty['nama'] ?? null;
@@ -96,23 +94,13 @@ class SyncSdiMasterData extends Command
                         continue;
                     }
 
-                    if ($usesStudyPrograms) {
-                        DB::table('study_programs')->updateOrInsert(
-                            ['sdi_prodi_id' => $prodiId],
-                            [
-                                'faculty_id' => $localFacultyId,
-                                'name' => $prodiName,
-                            ]
-                        );
-                    } else {
-                        DB::table('prodi')->updateOrInsert(
-                            ['id' => $prodiId],
-                            [
-                                'faculty_id' => $localFacultyId,
-                                'name' => $prodiName,
-                            ]
-                        );
-                    }
+                    DB::table('prodi')->updateOrInsert(
+                        ['id' => $prodiId],
+                        [
+                            'faculty_id' => $localFacultyId,
+                            'name' => $prodiName,
+                        ]
+                    );
                     $prodiCount++;
                 }
             }
@@ -159,14 +147,14 @@ class SyncSdiMasterData extends Command
             }
 
             $existing = HakAksesModel::query()
-                ->when($userId, fn ($q) => $q->where('user_id', $userId))
+                ->when($userId, fn ($q) => $q->where('id', $userId)->orWhere('sso_user_id', $userId))
                 ->when($nim, fn ($q) => $q->orWhereRaw('LOWER(nim) = ?', [strtolower($nim)]))
                 ->when($username, fn ($q) => $q->orWhereRaw('LOWER(username) = ?', [strtolower($username)]))
                 ->first();
 
             if ($existing) {
                 $existing->update(array_filter([
-                    'user_id' => $existing->user_id ?: $userId,
+                    'sso_user_id' => $existing->sso_user_id ?: $userId,
                     'nim' => $existing->nim ?: $nim,
                     'username' => $username ?: $existing->username,
                     'name' => $name ?: $existing->name,
@@ -174,8 +162,8 @@ class SyncSdiMasterData extends Command
                 ], fn ($v) => $v !== null && $v !== ''));
             } else {
                 HakAksesModel::create([
-                    'id' => Str::uuid()->toString(),
-                    'user_id' => $userId,
+                    'id' => Str::isUuid((string) $userId) ? $userId : Str::uuid()->toString(),
+                    'sso_user_id' => $userId,
                     'nim' => $nim,
                     'username' => $username,
                     'name' => $name ?: 'Pengguna SDI',
@@ -184,7 +172,8 @@ class SyncSdiMasterData extends Command
                     'peran' => strtolower((string) $alias) === 'dosen' ? 'pegawai' : 'pegawai',
                     'jabatan' => $alias ?: 'Pengguna SDI',
                     'cakupan' => 'Sesuai unit kerja',
-                    'status' => 'active',
+                    'is_active' => true,
+                    'status' => 'Enrolled',
                     'is_master_admin' => false,
                 ]);
             }
@@ -192,6 +181,6 @@ class SyncSdiMasterData extends Command
             $synced++;
         }
 
-        $this->info("Sinkronisasi API Users selesai: {$synced} pengguna diproses ke m_hak_akses.");
+        $this->info("Sinkronisasi API Users selesai: {$synced} pengguna diproses ke users.");
     }
 }

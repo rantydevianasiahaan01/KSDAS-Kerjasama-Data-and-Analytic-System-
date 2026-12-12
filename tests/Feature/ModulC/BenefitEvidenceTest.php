@@ -143,6 +143,8 @@ class BenefitEvidenceTest extends TestCase
         $this->assertStringStartsWith(BenefitEvidenceService::REPORT_DIRECTORY.'/', $report->file_url);
         Storage::disk(BenefitEvidenceService::DISK)->assertExists($report->file_url);
 
+        // Unduh PDF wajib login; pengguna non-admin (asesor/auditor) boleh mengunduh.
+        $this->loginUserUji();
         $this->get($entry['report']['url'])
             ->assertOk()
             ->assertDownload('Laporan Tindak Lanjut.pdf');

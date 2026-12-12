@@ -21,7 +21,7 @@ use Throwable;
  * Props React (kunci halaman: 'modul-c/dikti-report'):
  *   programs      : prodi yang boleh dipilih (batas peran ProdiScope)
  *   academicYears : [{ id, name }];  defaultAcademicYearId: tahun akademik berjalan
- *   downloadUrl   : GET /modul-c/laporan-dikti  (+ ?prodi=&tahun_akademik=[&sebagai=])          Excel
+ *   downloadUrl   : GET /modul-c/laporan-dikti  (+ ?prodi=&tahun_akademik=), wajib login         Excel
  *   pdfUrl        : GET /modul-c/laporan-dikti/pdf  (parameter sama)                          PDF
  *   canGenerate   : true untuk Admin & Kaprodi (AC US-2.14); selain itu programs/history kosong
  *   history       : 10 ekspor laporan Dikti terakhir dari export_logs
@@ -40,7 +40,7 @@ class DiktiReportLivewire extends RoleScopedLivewire
     #[Locked]
     public string $role = 'admin';
 
-    /** Fase 1: user contoh dari ?sebagai= (preview). Saat SSO dipakai, isi dari pengguna login. */
+    /** Pengguna login (halaman user); null di halaman admin = tidak dibatasi. */
     #[Locked]
     public ?string $actingUserId = null;
 
@@ -71,8 +71,8 @@ class DiktiReportLivewire extends RoleScopedLivewire
             'academicYears' => DB::table('academic_years')->orderByDesc('start_date')->get(['id', 'name'])->map(fn ($y) => ['id' => (int) $y->id, 'name' => $y->name])->all(),
             'defaultAcademicYearId' => app(AmiCalculationService::class)->currentAcademicYearId(),
             'canGenerate' => $canGenerate,
-            'downloadUrl' => route('modul-c.laporan.dikti', array_filter(['sebagai' => $this->actingUserId]), false),
-            'pdfUrl' => route('modul-c.laporan.dikti.pdf', array_filter(['sebagai' => $this->actingUserId]), false),
+            'downloadUrl' => route('modul-c.laporan.dikti', [], false),
+            'pdfUrl' => route('modul-c.laporan.dikti.pdf', [], false),
             'history' => $message === null ? $this->history() : [],
             'message' => $message,
         ];
@@ -107,11 +107,10 @@ class DiktiReportLivewire extends RoleScopedLivewire
         return [
             'ok' => true,
             'report' => $generator->build($prodiId, (int) $academicYearId),
-            'downloadUrl' => route('modul-c.laporan.dikti', $query = array_filter([
+            'downloadUrl' => route('modul-c.laporan.dikti', $query = [
                 'prodi' => $prodiId,
                 'tahun_akademik' => (int) $academicYearId,
-                'sebagai' => $this->actingUserId,
-            ]), false),
+            ], false),
             'pdfUrl' => route('modul-c.laporan.dikti.pdf', $query, false),
         ];
     }

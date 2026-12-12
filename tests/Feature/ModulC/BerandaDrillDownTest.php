@@ -130,12 +130,12 @@ class BerandaDrillDownTest extends TestCase
         return json_decode(html_entity_decode(Str::betweenFirst($component->html(), 'data-props="', '"')), true);
     }
 
-    /** @return array{path: string, prodi: list<string>, sebagai: ?string} */
+    /** @return array{path: string, prodi: list<string>, query: list<string>} */
     private function link(string $url): array
     {
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
-        return ['path' => parse_url($url, PHP_URL_PATH), 'prodi' => $query['prodi'] ?? [], 'sebagai' => $query['sebagai'] ?? null];
+        return ['path' => parse_url($url, PHP_URL_PATH), 'prodi' => $query['prodi'] ?? [], 'query' => array_keys($query)];
     }
 
     private function analysisProps(string $url): array
@@ -181,7 +181,7 @@ class BerandaDrillDownTest extends TestCase
         $this->assertSame([6, 6, 5], array_column($ami['byProdi'], 'achieved'));   // SI: tren 0% belum tercapai
 
         // "Lihat Detail": ke /admin/analisis; per prodi membawa prodi[] untuk drill-down.
-        $this->assertSame(['path' => '/admin/analisis', 'prodi' => [], 'sebagai' => null], $this->link($ami['detailUrl']));
+        $this->assertSame(['path' => '/admin/analisis', 'prodi' => [], 'query' => []], $this->link($ami['detailUrl']));
         $this->assertSame([$this->mr], $this->link($ami['byProdi'][1]['detailUrl'])['prodi']);
     }
 
@@ -192,7 +192,8 @@ class BerandaDrillDownTest extends TestCase
 
         $this->assertSame('S1 Informatika', $ami['main']['label']);
         $this->assertSame([$this->if], array_column($ami['byProdi'], 'prodiId'));
-        $this->assertSame(['path' => '/analisis', 'prodi' => [$this->if], 'sebagai' => $kaprodi], $this->link($ami['detailUrl']));
+        // Identitas tidak dibawa di alamat (tanpa ?sebagai=); halaman Analisis membaca pengguna login.
+        $this->assertSame(['path' => '/analisis', 'prodi' => [$this->if], 'query' => ['prodi']], $this->link($ami['detailUrl']));
 
         $previous = $this->dashboard($kaprodi)->call('muatAmi', $this->lalu)->effects['returns'][0];
         $this->assertTrue($previous['ok']);
@@ -246,13 +247,14 @@ class BerandaDrillDownTest extends TestCase
         $this->assertSame([], $this->analysisProps('/admin/analisis?prodi[]='.Str::uuid().'&prodi[]=x')['defaultProgramIds']);
 
         // Dekan: drill-down ke prodi di luar fakultas dikembalikan ke prodi fakultasnya.
-        $this->loginUserUji();
-        $dekan = $this->analysisProps('/analisis?prodi[]='.$this->mr.'&sebagai='.$this->users['dekan']);
+        $this->loginUji($this->users['dekan']);
+        $dekan = $this->analysisProps('/analisis?prodi[]='.$this->mr);
         $this->assertEqualsCanonicalizing([$this->if, $this->si], $dekan['defaultProgramIds']);
         $this->assertSame(['MoU IF', 'PKS SI'], array_column($dekan['documents'], 'title'));
 
         // Kaprodi: tetap prodinya sendiri dan terkunci, walau alamat diubah tangan.
-        $kaprodi = $this->analysisProps('/analisis?prodi[]='.$this->si.'&sebagai='.$this->users['kaprodi']);
+        $this->loginUji($this->users['kaprodi']);
+        $kaprodi = $this->analysisProps('/analisis?prodi[]='.$this->si);
         $this->assertSame([$this->if], $kaprodi['defaultProgramIds']);
         $this->assertSame([$this->if], $kaprodi['lockedProgramIds']);
         $this->assertSame(['MoU IF'], array_column($kaprodi['documents'], 'title'));
@@ -260,13 +262,23 @@ class BerandaDrillDownTest extends TestCase
 
     public function test_ekspor_mengikuti_batas_peran_baru(): void
     {
-        $this->get('/modul-c/ekspor/naskah?sebagai='.$this->users['dekan'])->assertOk();
+        $this->loginUji($this->users['dekan']);
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
         $this->assertEqualsCanonicalizing([$this->if, $this->si], json_decode(DB::table('export_logs')->value('filters'), true)['programIds']);
+        // Log ekspor mencatat pengguna login yang ada di tabel users.
+        $this->assertSame($this->users['dekan'], DB::table('export_logs')->value('user_id'));
 
-        $this->get('/modul-c/ekspor/naskah?sebagai='.$this->users['dosenTanpa'])->assertStatus(403);
+        $this->loginUji($this->users['dosenTanpa']);
+        $this->get('/modul-c/ekspor/naskah')->assertStatus(403);
         // Ekspor capaian AMI hanya untuk Admin (S5-04 lanjutan).
-        $this->get('/modul-c/ekspor/ami?sebagai='.$this->users['dosen'])->assertStatus(403);
+        $this->loginUji($this->users['dosen']);
+        $this->get('/modul-c/ekspor/ami')->assertStatus(403);
+
+        // Admin login (id tidak ada di tabel users): data tidak dibatasi, user_id log = null (FK aman).
+        $this->loginAdminUji();
         $this->get('/modul-c/ekspor/ami?prodi='.$this->si)->assertOk();
-        $this->assertSame(1, DB::table('export_logs')->where('export_type', 'EXCEL_AMI')->value('row_count'));   // hanya SI tahun ini
+        $log = DB::table('export_logs')->where('export_type', 'EXCEL_AMI')->first(['row_count', 'user_id']);
+        $this->assertSame(1, $log->row_count);   // hanya SI tahun ini
+        $this->assertNull($log->user_id);
     }
 }

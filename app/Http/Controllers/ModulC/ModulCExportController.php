@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ModulC;
 use App\Http\Controllers\Controller;
 use App\Services\ModulC\AmiService;
 use App\Services\ModulC\DiktiReportGenerator;
+use App\Services\ModulC\LoginUser;
 use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\ModulCExcelBuilder;
 use App\Services\ModulC\NaskahAnalyticsService;
@@ -28,9 +29,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *   GET /modul-c/ami/template
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
  *
- * Parameter kosong atau "Semua" = tanpa filter. Fase 1 (preview) memakai
- * ?sebagai=<uuid user contoh> sebagai identitas: kaprodi otomatis dibatasi
- * ke prodinya sendiri. Saat SSO dipakai, ganti actor() dengan pengguna login.
+ * Parameter kosong atau "Semua" = tanpa filter. Semua rute wajib login (grup check.auth);
+ * identitas dari pengguna login (LoginUser): admin tidak dibatasi, non-admin dibatasi
+ * ProdiScope/ModulCAccess (mis. kaprodi hanya prodinya sendiri).
  */
 class ModulCExportController extends Controller
 {
@@ -47,7 +48,7 @@ class ModulCExportController extends Controller
             'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
             'status' => ['nullable', 'string', Rule::in([self::ALL, ...array_keys(NaskahAnalyticsService::STATUSES)])],
         ]);
-        $actor = $this->actor($request);
+        $actor = LoginUser::from($request);
 
         $filter = [
             'programIds' => array_values(array_unique($input['prodi'] ?? [])),
@@ -94,9 +95,9 @@ class ModulCExportController extends Controller
             'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
             'prodi' => ['nullable', 'uuid'],
         ]);
-        $actor = $this->actor($request);
-        // Capaian AMI hanya untuk Admin (S5-04/US-3.5). Tanpa ?sebagai= = pratinjau admin.
-        abort_unless(app(ModulCAccess::class)->canViewCapaian($actor?->id, 'admin'), 403, ModulCAccess::CAPAIAN_MESSAGE);
+        $actor = LoginUser::from($request);
+        // Capaian AMI hanya untuk Admin (S5-04/US-3.5), ditentukan dari pengguna login.
+        abort_unless(app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::CAPAIAN_MESSAGE);
 
         $allowed = $this->allowed($actor);
         $requested = isset($input['prodi']) ? [$input['prodi']] : [];
@@ -154,14 +155,14 @@ class ModulCExportController extends Controller
             'prodi.required' => 'Pilih program studi.',
             'tahun_akademik.required' => 'Pilih tahun akademik.',
         ]);
-        $actor = $this->actor($request);
-        abort_unless(app(ModulCAccess::class)->canGenerateDikti($actor?->id, 'admin'), 403, ModulCAccess::DIKTI_MESSAGE);
+        $actor = LoginUser::from($request);
+        abort_unless(app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::DIKTI_MESSAGE);
 
         $allowed = $this->allowed($actor);
         abort_if($allowed !== null && ! in_array($input['prodi'], $allowed, true), 403, 'Anda tidak memiliki akses ke prodi ini.');
 
         $report = $generator->build($input['prodi'], (int) $input['tahun_akademik']);
-        $archiveId = $generator->archive($report, $actor?->id);
+        $archiveId = $generator->archive($report, $actor->usersId());
         $rowCount = array_sum(array_map(fn ($section) => count($section['rows']), $report['sections']));
         $this->log($actor, 'LAPORAN_DIKTI', [
             'prodiId' => $input['prodi'],
@@ -189,31 +190,10 @@ class ModulCExportController extends Controller
      */
     private function validated(Request $request, array $rules, array $messages = []): array
     {
-        $validator = Validator::make($request->query(), [...$rules, 'sebagai' => ['nullable', 'uuid']], $messages);
+        $validator = Validator::make($request->query(), $rules, $messages);
         abort_if($validator->fails(), 422, $validator->errors()->first());
 
         return $validator->validated();
-    }
-
-    /**
-     * Fase 1: identitas dari ?sebagai=. Tanpa parameter = tidak dibatasi (mode preview).
-     *
-     * @return object{id: string, role: ?string, prodi_id: ?string}|null
-     */
-    private function actor(Request $request): ?object
-    {
-        $id = $request->query('sebagai');
-        if (! is_string($id) || ! Str::isUuid($id)) {
-            return null;
-        }
-
-        $actor = DB::table('users as u')
-            ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
-            ->where('u.id', $id)
-            ->first(['u.id', 'r.name as role', 'u.prodi_id']);
-        abort_if($actor === null, 422, 'Pengguna tidak ditemukan.');
-
-        return $actor;
     }
 
     /**
@@ -222,11 +202,11 @@ class ModulCExportController extends Controller
      *
      * @return list<string>|null
      */
-    private function allowed(?object $actor): ?array
+    private function allowed(LoginUser $actor): ?array
     {
         $scope = app(ProdiScope::class);
-        $allowed = $scope->allowedProgramIds($actor?->id);
-        abort_if($allowed === [], 403, (string) $scope->message($actor?->id));
+        $allowed = $scope->allowedProgramIds($actor->scopeUserId());
+        abort_if($allowed === [], 403, (string) $scope->message($actor->scopeUserId()));
 
         return $allowed;
     }
@@ -234,11 +214,11 @@ class ModulCExportController extends Controller
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function log(?object $actor, string $type, array $filters, int $rowCount): void
+    private function log(LoginUser $actor, string $type, array $filters, int $rowCount): void
     {
         DB::table('export_logs')->insert([
             'id' => (string) Str::uuid(),
-            'user_id' => $actor?->id,
+            'user_id' => $actor->usersId(),
             'export_type' => $type,
             'filters' => json_encode($filters),
             'row_count' => $rowCount,

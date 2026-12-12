@@ -9,7 +9,7 @@ import NaskahCommentSection from '../../modul-c/NaskahCommentSection';
  * Di bawah daftar: panel komentar ketidaksesuaian Modul C (UI-C10, US-5.4); props `naskahComments` dari trait
  * WithNaskahComments di NaskahUserLivewire.
  */
-export default function UserListPage({ type, roles, role, items, details, notifications, asOf, options, pdfPages, parents = [], discrepancyKinds = [], useApi = false, naskahComments = {} }) {
+export default function UserListPage({ type, roles, role, items, details, notifications, asOf, options, pdfPages, parents = [], relationNodes = null, discrepancyKinds = [], useApi = false, naskahComments = {} }) {
     const current = roles[role] ?? roles.dekan;
 
     return (
@@ -24,6 +24,7 @@ export default function UserListPage({ type, roles, role, items, details, notifi
                 options={options}
                 pdfPages={pdfPages}
                 parents={useApi ? parents : loadParents(parents)}
+                relationNodes={useApi ? relationNodes : null}
                 discrepancyKinds={discrepancyKinds}
             />
             <div className="mt-5">

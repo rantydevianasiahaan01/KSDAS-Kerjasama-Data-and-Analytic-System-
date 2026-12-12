@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
 class ExcelExportImportTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private const HEADER = ['Kode Prodi', 'Tahun Akademik', 'Kerja Sama Internasional', 'Kerja Sama Nasional', 'Kerja Sama Lokal',
@@ -39,6 +41,8 @@ class ExcelExportImportTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        // Unduhan Modul C wajib login; bawaan tes = admin (tidak tercatat di tabel users).
+        $this->loginAdminUji();
 
         $faculty = (string) Str::uuid();
         DB::table('faculties')->insert(['id' => $faculty, 'name' => 'FITE']);
@@ -181,7 +185,8 @@ class ExcelExportImportTest extends TestCase
         $kaprodi = $this->user('kaprodi', $this->si);
 
         // Mencoba meminta prodi lain tetap dibatasi ke prodi sendiri.
-        $list = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['prodi' => [$this->if], 'sebagai' => $kaprodi]))), 'Daftar Naskah');
+        $this->loginUji($kaprodi);
+        $list = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['prodi' => [$this->if]]))), 'Daftar Naskah');
 
         $this->assertSame(['MoU bersama', 'IA sistem informasi'], array_column(array_slice($list, 1), 3));
         $this->assertSame($kaprodi, DB::table('export_logs')->value('user_id'));
@@ -192,7 +197,31 @@ class ExcelExportImportTest extends TestCase
         $this->get('/modul-c/ekspor/naskah?jenis=SURAT')->assertStatus(422);
         $this->get('/modul-c/ekspor/naskah?tahun=abc')->assertStatus(422);
         $this->get('/modul-c/ekspor/naskah?prodi[]=bukan-uuid')->assertStatus(422);
-        $this->get('/modul-c/ekspor/naskah?sebagai='.Str::uuid())->assertStatus(422);
+        $this->assertSame(0, DB::table('export_logs')->count());
+    }
+
+    public function test_unduhan_modul_c_wajib_login(): void
+    {
+        $this->loginUji(null);
+        foreach ([
+            '/modul-c/ekspor/naskah',
+            '/modul-c/ekspor/ami',
+            '/modul-c/ami/template',
+            '/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->tahun,
+            '/modul-c/laporan-dikti/pdf?prodi='.$this->if.'&tahun_akademik='.$this->tahun,
+            '/modul-c/laporan/'.Str::uuid().'/unduh',
+        ] as $url) {
+            $this->get($url)->assertRedirect(route('auth.login'));
+        }
+        $this->assertSame(0, DB::table('export_logs')->count());
+    }
+
+    public function test_tanpa_identitas_admin_ekspor_ami_ditolak(): void
+    {
+        // Dulu: tanpa ?sebagai= dianggap admin. Sekarang admin ditentukan dari login.
+        $this->loginUserUji();
+        $this->get('/modul-c/ekspor/ami')->assertStatus(403);
+        $this->get('/modul-c/ekspor/ami?sebagai='.$this->user('admin'))->assertStatus(403);
         $this->assertSame(0, DB::table('export_logs')->count());
     }
 

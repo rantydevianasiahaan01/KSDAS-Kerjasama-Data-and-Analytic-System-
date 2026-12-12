@@ -12,8 +12,8 @@ export default function LoginPage({ redirectTo = '/admin/dashboard' }) {
     };
 
     return (
-        <div className="flex min-h-screen min-w-[1280px]">
-            <aside className="relative isolate flex min-h-screen w-[54%] shrink-0 flex-col justify-between overflow-hidden bg-sidebar p-16 text-on-primary">
+        <div className="flex min-h-screen flex-col lg:flex-row">
+            <aside className="relative isolate flex shrink-0 flex-col justify-between gap-6 overflow-hidden bg-sidebar px-6 py-8 text-on-primary sm:px-10 lg:min-h-screen lg:w-[54%] lg:gap-0 lg:p-16">
                 <div
                     aria-hidden="true"
                     className="absolute inset-0 bg-cover bg-center dark:hidden"
@@ -25,20 +25,20 @@ export default function LoginPage({ redirectTo = '/admin/dashboard' }) {
                     style={{ backgroundImage: "url('/images/ksdas/login-background-dark.jpg')", backgroundPosition: '70% center' }}
                 />
                 <div aria-hidden="true" className="absolute inset-0 bg-sidebar/55" />
-                <div className="relative z-10 flex flex-col gap-6">
-                    <span className="flex size-[72px] items-center justify-center rounded-tile bg-surface">
+                <div className="relative z-10 flex flex-col gap-4 lg:gap-6">
+                    <span className="flex size-14 items-center justify-center rounded-tile bg-surface lg:size-[72px]">
                         <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width={47} height={50} />
                     </span>
-                    <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-3 lg:gap-6">
                         {/* I-2: nama sistem mengikuti teks frame login. */}
-                        <p className="max-w-[512px] text-[32px] leading-[40px] font-bold">Kerjasama Data Analytics System</p>
+                        <p className="max-w-[512px] text-[24px] leading-[30px] font-bold lg:text-[32px] lg:leading-[40px]">Kerjasama Data Analytics System</p>
                         <p className="font-inter text-[16px] leading-5 text-on-primary-muted">Sistem pengelolaan naskah kerja sama: MoU, PKS, dan IA.</p>
                     </div>
                 </div>
                 <p className="relative z-10 font-inter text-[14px] leading-[17px] text-on-primary-subtle">Biro Kerjasama Institut Teknologi Del</p>
             </aside>
 
-            <main className="flex min-h-screen flex-1 items-start justify-center bg-surface px-10 py-[10vh]">
+            <main className="flex flex-1 items-start justify-center bg-surface px-6 py-10 sm:px-10 lg:min-h-screen lg:py-[10vh]">
                 <form onSubmit={onSubmit} className="flex w-full max-w-[430px] flex-col gap-8" aria-labelledby="judul-masuk">
                     <div className="flex items-center gap-3">
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white p-1">

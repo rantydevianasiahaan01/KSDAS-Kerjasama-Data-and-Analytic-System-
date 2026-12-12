@@ -23,10 +23,28 @@ export const STATUS_META = {
 
 export const STATUS_ORDER = ['aktif', 'akan-berakhir', 'nonaktif', 'draft'];
 
+/** True bila `value` bisa dibaca sebagai tanggal (mis. bukan 'TA 2526-1' atau '15/02/2026' dari Excel). */
+export function isValidDate(value) {
+    if (!value) return false;
+    const date = value instanceof Date ? value : new Date(value);
+    return !Number.isNaN(date.getTime());
+}
+
+/**
+ * Nama mitra kandidat relasi cocok dengan `partnerName`. Kandidat dari API (FrontendDataService::loadRelationCandidates)
+ * belum membawa `partnerName`; yang tidak diketahui mitranya tetap ditampilkan agar daftar tidak kosong.
+ */
+export function matchesPartner(candidate, partnerName) {
+    const wanted = (partnerName ?? '').trim().toLowerCase();
+    if (!wanted) return false;
+    if (candidate.partnerName == null) return true;
+    return candidate.partnerName.trim().toLowerCase() === wanted;
+}
+
 /** Status turunan dari data (bukan disimpan): Draft → Nonaktif (lewat endDate) → Akan berakhir (≤ 30 hari) → Aktif. */
 export function statusOf(item, asOf) {
     if (item.isDraft) return 'draft';
-    if (!item.endDate) return 'aktif'; // "Berlaku s.d." boleh kosong (tidak wajib di Figma)
+    if (!isValidDate(item.endDate)) return 'aktif'; // "Berlaku s.d." boleh kosong (tidak wajib di Figma)
     const left = daysUntil(item.endDate, asOf ? new Date(asOf) : new Date());
     if (left < 0) return 'nonaktif';
     if (left <= EXPIRING_DAYS) return 'akan-berakhir';
@@ -35,25 +53,27 @@ export function statusOf(item, asOf) {
 
 /** Sisa hari sampai `date` dihitung dari `asOf` (mis. masa akses Akreditator: "tersisa 51 hari"). */
 export function daysUntilDate(date, asOf) {
-    return daysUntil(date, asOf ? new Date(asOf) : new Date());
+    if (!isValidDate(date)) return null;
+    return daysUntil(date, isValidDate(asOf) ? new Date(asOf) : new Date());
 }
 
 export function daysLeft(item, asOf) {
-    if (!item.endDate) return null;
-    return daysUntil(item.endDate, asOf ? new Date(asOf) : new Date());
+    if (!isValidDate(item.endDate)) return null;
+    return daysUntil(item.endDate, isValidDate(asOf) ? new Date(asOf) : new Date());
 }
 
 const shortDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
 
-/** "8 Des 2026" */
+/** "8 Des 2026". Nilai yang bukan tanggal valid dikembalikan apa adanya (tidak melempar RangeError). */
 export function formatShortDate(value) {
     if (!value) return '—';
+    if (!isValidDate(value)) return String(value);
     return shortDate.format(new Date(value)).replace('.', '');
 }
 
 export function yearOf(value) {
     if (!value) return null;
-    return new Date(value).getFullYear();
+    return new Date(value).getFullYear(); // tanggal tidak valid → NaN (tidak melempar; perbandingan filter bernilai false)
 }
 
 /** Filter kosong. */
@@ -109,7 +129,7 @@ export function parentText(item) {
 }
 
 /** Keterangan menu "Lihat pohon relasi" (Figma: MoU "MoU → PKS → IA", PKS "MoU induk → PKS → IA", IA "MoU → PKS induk → IA"). */
-export const RELATION_TREE_HINT = { mou: 'MoU → PKS → IA', pks: 'MoU induk → PKS → IA', ia: 'MoU → PKS induk → IA' };
+export const RELATION_TREE_HINT = { mou: 'MoU → PKS → IA', pks: 'MoU → PKS → IA', ia: 'MoU → PKS induk → IA' };
 
 /** "s.d. 20 Okt 2029", "s.d. selesai penelitian" (teks asli Excel, IA 2001:8797), atau "s.d. —". */
 export function endLabel(item) {

@@ -45,20 +45,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     // Referensi design tokens untuk pengembangan UI.
     Route::get('/dev/tokens', [PreviewController::class, 'tokens'])->name('preview.tokens');
 
-    // Modul C (US-2.15): unduh PDF laporan tindak lanjut. Pindahkan ke grup check.auth saat SSO dipakai.
-    Route::get('/modul-c/laporan/{evidenceId}/unduh', [LaporanTindakLanjutController::class, 'download'])
-        ->whereUuid('evidenceId')
-        ->name('modul-c.laporan.unduh');
-
-    // Modul C (S4-04): ekspor Excel & template impor AMI. Pindahkan ke grup check.auth saat SSO dipakai.
-    Route::prefix('modul-c')->name('modul-c.')->group(function () {
-        Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
-        Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
-        Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
-        Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
-        Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
-    });
-
     require __DIR__.'/modul-b.php'; // Modul B: naskah MoU, PKS, IA (Admin & User).
 
     Route::group(['middleware' => 'check.auth'], function () {
@@ -81,6 +67,21 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         // Wajib login (identitas dari check.auth, tanpa ?sebagai=): hanya admin, selain itu 403.
         Route::patch('/modul-c/komentar/{commentId}/tindaklanjuti', [NaskahCommentController::class, 'followUp'])
             ->name('modul-c.komentar.tindaklanjuti');
+
+        // Modul C (US-2.15): unduh PDF laporan tindak lanjut. Wajib login.
+        Route::get('/modul-c/laporan/{evidenceId}/unduh', [LaporanTindakLanjutController::class, 'download'])
+            ->whereUuid('evidenceId')
+            ->name('modul-c.laporan.unduh');
+
+        // Modul C (S4-04, S5-05): ekspor Excel, template impor AMI, laporan Dikti. Wajib login;
+        // identitas & batas prodi dari pengguna login (ModulCExportController, tanpa ?sebagai=).
+        Route::prefix('modul-c')->name('modul-c.')->group(function () {
+            Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
+            Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
+            Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
+            Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
+            Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
+        });
 
         Route::get('/panduan-sop/attachments/{attachmentId}/download', [GuideController::class, 'downloadAttachment'])
             ->name('panduan-sop.attachments.download');

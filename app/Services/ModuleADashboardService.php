@@ -110,9 +110,7 @@ class ModuleADashboardService
             'totalPartners' => Schema::hasTable('mitra')
                 ? DB::table('mitra')->where('aktif', true)->count()
                 : 0,
-            'totalActivities' => Schema::hasTable('kegiatan')
-                ? DB::table('kegiatan')->where('aktif', true)->count()
-                : 0,
+            'totalActivities' => $this->countActivities(),
         ];
 
         if (! $isAdmin) {
@@ -120,46 +118,39 @@ class ModuleADashboardService
         }
 
         $reminders = $this->upcomingReminders($documents, $expiresSoon);
-        if ($reminders === [] && Schema::hasTable('documents')) {
-            $reminders = DB::table('documents')
-                ->whereBetween('end_date', [$today->toDateString(), $expiresSoon->toDateString()])
-                ->orderBy('end_date')
-                ->limit(8)
-                ->get(['id', 'title', 'type', 'partner_name', 'end_date'])
-                ->map(fn ($d) => [
-                    'id' => $d->id,
-                    'title' => "{$d->type} — {$d->title}",
-                    'partner' => $d->partner_name,
-                    'expiresAt' => $d->end_date,
-                    'daysLeft' => $today->diffInDays(CarbonImmutable::parse($d->end_date), false),
-                ])
-                ->all();
-        }
 
         $pendingComments = [];
-        if ($isAdmin && Schema::hasTable('document_comments') && Schema::hasTable('documents')) {
-            $pendingComments = DB::table('document_comments')
-                ->join('documents', 'documents.id', '=', 'document_comments.document_id')
-                ->leftJoin('users', 'users.id', '=', 'document_comments.user_id')
-                ->whereRaw('UPPER(document_comments.status) = ?', ['BELUM'])
-                ->orderByDesc('document_comments.created_at')
+        if ($isAdmin && Schema::hasTable('comments') && Schema::hasTable('naskah') && Schema::hasColumn('comments', 'naskah_id')) {
+            $hasName = Schema::hasTable('users') && Schema::hasColumn('users', 'name');
+            $hasKode = Schema::hasColumn('naskah', 'kode_dokumen');
+
+            $pendingComments = DB::table('comments')
+                ->join('naskah', 'naskah.id', '=', 'comments.naskah_id')
+                ->leftJoin('users', 'users.id', '=', 'comments.user_id')
+                ->whereIn('comments.status', ['MENUNGGU', 'DIBACA', 'BARU'])
+                ->orderByDesc('comments.created_at')
                 ->limit(10)
                 ->get([
-                    'document_comments.id',
-                    'document_comments.message',
-                    'document_comments.created_at',
-                    'documents.id as document_id',
-                    'documents.title as document_title',
-                    'documents.type as document_type',
-                    'users.name as author_name',
+                    'comments.id',
+                    'comments.content',
+                    'comments.status',
+                    'comments.created_at',
+                    'naskah.id as naskah_id',
+                    $hasKode ? 'naskah.kode_dokumen' : DB::raw('NULL as kode_dokumen'),
+                    'naskah.judul as document_title',
+                    'naskah.jenis as document_type',
+                    $hasName ? 'users.name as author_name' : DB::raw('NULL as author_name'),
+                    'users.email as author_email',
                 ])
                 ->map(fn ($c) => [
                     'id' => $c->id,
-                    'documentId' => $c->document_id,
-                    'documentTitle' => $c->document_title,
+                    'documentId' => $c->kode_dokumen ?: (string) $c->naskah_id,
+                    'naskahId' => (int) $c->naskah_id,
+                    'documentTitle' => $c->document_title ?: ($c->kode_dokumen ?: "Naskah #{$c->naskah_id}"),
                     'documentType' => $c->document_type,
-                    'authorName' => $c->author_name ?? 'Pengguna',
-                    'message' => $c->message,
+                    'authorName' => $c->author_name ?: ($c->author_email ? explode('@', $c->author_email)[0] : 'Pengguna'),
+                    'message' => $c->content,
+                    'status' => $c->status,
                     'createdAt' => $c->created_at,
                 ])
                 ->all();
@@ -303,48 +294,6 @@ class ModuleADashboardService
             })
             ->all();
 
-        if (Schema::hasTable('provinces') && Schema::hasTable('partnerships')) {
-            $activeByProvince = DB::table('partnerships')
-                ->where('is_active', true)
-                ->orderByRaw('CASE WHEN expiry_date IS NULL THEN 1 ELSE 0 END, expiry_date ASC')
-                ->get(['province_id', 'institution_name', 'expiry_date', 'expiry_note'])
-                ->groupBy('province_id');
-
-            $provinceMarkers = DB::table('provinces')
-                ->whereIn('id', $activeByProvince->keys())
-                ->orderBy('name')
-                ->get(['id', 'name', 'latitude', 'longitude'])
-                ->map(function ($prov) use ($activeByProvince) {
-                    $list = ($activeByProvince->get($prov->id) ?? collect())->map(function ($p) {
-                        $label = $p->expiry_date
-                            ? \Carbon\CarbonImmutable::parse($p->expiry_date)->format('Y')
-                            : ($p->expiry_note ?: '-');
-
-                        return [
-                            'institution' => $p->institution_name,
-                            'expiry_label' => $label,
-                        ];
-                    })->values()->all();
-
-                    return [
-                        'id' => 'prov-' . $prov->id,
-                        'name' => $prov->name,
-                        'address' => 'Provinsi ' . $prov->name,
-                        'country' => $prov->name,
-                        'scope' => 'indonesia',
-                        'latitude' => (float) $prov->latitude,
-                        'longitude' => (float) $prov->longitude,
-                        'activeAgreements' => count($list),
-                        'partnerships' => $list,
-                    ];
-                })
-                ->all();
-
-            if ($markers === []) {
-                $markers = $provinceMarkers;
-            }
-        }
-
         return [
             'tileUrl' => (string) config('sdi.osm_tile_url'),
             'attribution' => (string) config('sdi.osm_attribution'),
@@ -411,6 +360,14 @@ class ModuleADashboardService
     /**
      * @return array<int, array<string, mixed>>
      */
+    public function notificationsForUser(string $userId): array
+    {
+        return $this->notificationsFor($userId);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     private function notificationsFor(string $userId): array
     {
         if (! Schema::hasTable('notifications') || ! Str::isUuid($userId)) {
@@ -458,9 +415,13 @@ class ModuleADashboardService
 
         $query = DB::table('naskah');
         if (! $isAdmin) {
-            // ASUMSI A3: naskah.dibuat_oleh Modul B = id pengguna (BIGINT), belum terhubung ke
-            // users (UUID) yang dipakai login. Sampai disatukan (fase 2), "naskah saya" kosong.
-            $query->whereRaw('1 = 0');
+            if (Schema::hasTable('pengguna') && Schema::hasColumn('pengguna', 'user_id')) {
+                $query->whereIn('naskah.dibuat_oleh', function ($sub) use ($userId) {
+                    $sub->select('id')->from('pengguna')->where('user_id', $userId);
+                });
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         return $query;
@@ -468,17 +429,22 @@ class ModuleADashboardService
 
     private function countUploadedFiles(string $userId, bool $isAdmin): int
     {
-        if (! Schema::hasTable('berkas')) {
-            return 0;
+        $docs = $this->documentsFor($userId, $isAdmin);
+        if ($docs !== null && Schema::hasColumn('naskah', 'berkas_pdf_path')) {
+            return (clone $docs)
+                ->whereNotNull('berkas_pdf_path')
+                ->where('berkas_pdf_path', '<>', '')
+                ->count();
         }
 
-        $query = DB::table('berkas')->where('status_unggah', 'sukses');
-        if (! $isAdmin) {
-            // ASUMSI A3 (lihat documentsFor): berkas milik pengguna belum bisa dicocokkan.
-            return 0;
-        }
+        return 0;
+    }
 
-        return $query->count();
+    private function countActivities(): int
+    {
+        return Schema::hasTable('benefits')
+            ? DB::table('benefits')->count()
+            : 0;
     }
 
     /**
