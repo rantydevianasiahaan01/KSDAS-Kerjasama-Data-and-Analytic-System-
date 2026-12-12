@@ -7,6 +7,7 @@ use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
 use App\Livewire\ReactPageLivewire;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
+use Database\Seeders\ModulCContohSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\DB;
@@ -230,6 +231,30 @@ class NaskahCommentSectionTest extends TestCase
         $this->loginAs($this->kaprodi);
         $page->call('mountWithNaskahComments');
         $this->assertSame($this->dosen, $page->get('naskahCommentUserId'));
+    }
+
+    /**
+     * Login demo (config ksdas.demo_accounts) memakai id yang tidak ada di tabel users, sehingga panel
+     * menampilkan "Komentar belum dapat dikirim.". ModulCContohSeeder mencatat akun demo ke users.
+     */
+    public function test_akun_login_demo_bisa_berkomentar_setelah_seeder_contoh(): void
+    {
+        config(['ksdas.demo_login' => true]);
+        $userDemo = config('ksdas.demo_accounts.user.id');
+        $adminDemo = config('ksdas.demo_accounts.admin.id');
+        $this->assertFalse($this->props($this->page($userDemo))['naskahComments']['canComment']);
+
+        $this->seed(ModulCContohSeeder::class);
+        $this->seed(ModulCContohSeeder::class);
+        $this->assertSame(1, DB::table('users')->where('id', $userDemo)->count());
+
+        $page = $this->page($userDemo);
+        $this->assertTrue($this->props($page)['naskahComments']['canComment']);
+        $this->assertFalse($this->props($this->page($adminDemo))['naskahComments']['canComment']);
+
+        $page->call('komentarKirim', $this->pks, 'Nama mitra keliru.', 'Nama mitra / pihak keliru', 'Judul naskah');
+        $this->assertTrue($page->effects['returns'][0]['ok']);
+        $this->assertTrue(DB::table('notifications')->where('user_id', $adminDemo)->where('type', NaskahCommentService::NOTIFY_NEW)->exists());
     }
 
     public function test_route_halaman_komentar_admin_sudah_dihapus(): void
