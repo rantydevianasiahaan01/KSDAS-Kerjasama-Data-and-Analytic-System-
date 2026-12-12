@@ -298,6 +298,9 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                             <Field label="Asal mitra" value={options.asalMitra.find((o) => o.id === item.partner.origin)?.label} hint={options.asalMitra.map((o) => o.label).join(' · ')} />
                             <Field label="Bidang mitra" value={options.bidangMitra.find((o) => o.id === item.partner.field)?.label} hint={options.bidangMitra.map((o) => o.label).join(' · ')} />
                         </dl>
+                        <dl className="mt-4">
+                            <Field label="Alamat mitra" value={item.partner.address || null} />
+                        </dl>
 
                         <SectionLabel>Cakupan</SectionLabel>
                         <dl className="mt-3 grid grid-cols-3 gap-x-4 max-sm:grid-cols-2 max-sm:gap-y-4">
