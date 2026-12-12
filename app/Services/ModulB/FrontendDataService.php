@@ -155,6 +155,7 @@ class FrontendDataService
     {
         return VNaskah::query()
             ->with([
+                'mitra:id,alamat',
                 'units.fakultas',
                 'units.prodi',
                 'tridharma',
@@ -172,7 +173,7 @@ class FrontendDataService
     protected function loadParentItems(): array
     {
         return VNaskah::query()
-            ->with(['units.fakultas', 'units.prodi', 'induk', 'anak'])
+            ->with(['mitra:id,alamat', 'units.fakultas', 'units.prodi', 'induk', 'anak'])
             ->whereIn('jenis', ['MoU', 'PKS'])
             ->orderByDesc('id')
             ->get()
@@ -292,6 +293,7 @@ class FrontendDataService
                 'name' => $row->mitra_nama ?? '',
                 'origin' => $row->asal_mitra ? (self::ORIGIN_TO_FE[$row->asal_mitra] ?? strtolower($row->asal_mitra)) : null,
                 'field' => $row->bidang_mitra ? strtolower($row->bidang_mitra) : null,
+                'address' => $row->mitra?->alamat,
             ],
             'startDate' => $row->tgl_mulai?->format('Y-m-d'),
             'endDate' => $row->tgl_berakhir?->format('Y-m-d'),
