@@ -13,5 +13,9 @@ class Pengguna extends Model
     protected $fillable = [
         'nama',
         'peran',
+        'user_id',
+        'jabatan',
+        'fakultas_id',
+        'prodi_id',
     ];
 }

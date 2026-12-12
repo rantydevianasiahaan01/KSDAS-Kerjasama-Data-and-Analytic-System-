@@ -14,6 +14,7 @@ class MitraResource extends JsonResource
             'nama' => $this->nama,
             'asal_mitra' => $this->asal_mitra,
             'bidang_mitra' => $this->bidang_mitra,
+            'alamat' => $this->alamat,
             'dibuat_pada' => $this->dibuat_pada?->toDateTimeString(),
             'diubah_pada' => $this->diubah_pada?->toDateTimeString(),
         ];

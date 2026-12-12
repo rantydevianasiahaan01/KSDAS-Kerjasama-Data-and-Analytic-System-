@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\ModulB\ImporController;
 use App\Http\Controllers\Api\ModulB\KontrakModulCController;
 use App\Http\Controllers\Api\ModulB\MitraController;
 use App\Http\Controllers\Api\ModulB\NaskahController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -12,7 +15,11 @@ use Illuminate\Support\Facades\Route;
 | Routes REST API — Modul B KSDAS (/api/modul-b/...)
 |--------------------------------------------------------------------------
 */
-Route::prefix('modul-b')->group(function () {
+Route::prefix('modul-b')->middleware([
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+])->group(function () {
     // 1. Master Mitra
     Route::get('/mitra', [MitraController::class, 'index']);
     Route::post('/mitra', [MitraController::class, 'store']);

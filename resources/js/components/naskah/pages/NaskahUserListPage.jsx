@@ -5,9 +5,9 @@ import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
 import NaskahViewDrawer from '../list/NaskahViewDrawer';
+import NaskahRelationTreeDialog from '../shared/NaskahRelationTreeDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
-import BackLink from '../shared/BackLink';
 
 const USER_STATUSES = ['aktif', 'akan-berakhir', 'nonaktif'];
 
@@ -45,7 +45,7 @@ const longDate = (value) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', m
  * `parents`: naskah induk (MoU) untuk kolom/baris Induk PKS.
  * Panel Komentar Ketidaksesuaian dihapus: tidak ada lagi di Figma KSDAS (150:16110 dst.).
  */
-export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [] }) {
+export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [], relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     const [query, setQuery] = useState('');
@@ -55,6 +55,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     const [filterAnchor, setFilterAnchor] = useState(null);
     const [activeRow, setActiveRow] = useState(null);
     const [viewing, setViewing] = useState(null);
+    const [treeOf, setTreeOf] = useState(null);
 
     const roleCodes = role.fakultasIds ? options.fakultas.filter((fak) => role.fakultasIds.includes(fak.id)).map((fak) => fak.code) : [];
     const visible = useMemo(() => items.filter((item) => !item.isDraft && (!role.lockedScope || inScope(item, role))), [items, role]);
@@ -102,15 +103,18 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
 
     const actionsFor = (item) => {
         const info = downloadInfo(item);
+        if (type === 'ia') return iaActionsFor(item, info);
         const actions = [
-            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: 'eye', onSelect: () => setViewing(item) },
-            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: 'orgChart', onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
+            // Ikon Figma KSDAS 594:38429 / 594:38706 (9 Des 2026): mata 17px, pohon relasi 16px, unduh 15px.
+            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', onSelect: () => setViewing(item) },
+            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', iconSize: 16, onSelect: () => setTreeOf(item) },
         ];
         if (role.download !== 'none') {
             actions.push({
                 key: 'download',
                 label: 'Unduh Berkas', // Figma KSDAS 150:13976 (dulu "Unduh PDF")
-                icon: 'n:download',
+                icon: 'm:downloadBar',
+                iconSize: 15,
                 dividerBefore: true,
                 disabled: !info.allowed,
                 disabledHint: info.hint,
@@ -120,17 +124,43 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         return actions;
     };
 
+    /**
+     * Menu User IA (Figma KSDAS 594:42603 dalam cakupan, 594:42795 luar cakupan; 9 Des 2026):
+     * Lihat, Lihat pohon relasi, Unduh PDF (luar cakupan: abu-abu + gembok + "Hanya untuk Fakultas …"),
+     * lalu bagian "Manfaat nyata & bukti asesor" (hanya lihat). Fitur bagian itu belum didesain, jadi memberi toast.
+     */
+    const iaActionsFor = (item, info) => {
+        const codes = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id)).map((fak) => fak.code);
+        const actions = [
+            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', iconSize: 17, onSelect: () => setViewing(item) },
+            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', onSelect: () => setTreeOf(item) },
+        ];
+        if (role.download !== 'none') {
+            actions.push({
+                key: 'download',
+                label: 'Unduh PDF',
+                description: info.allowed ? null : `Hanya untuk ${codes.length ? `Fakultas ${codes.join(' & ')}` : 'pemilik naskah'}`,
+                icon: 'm:downloadLine',
+                disabled: !info.allowed,
+                disabledHint: info.hint,
+                onSelect: () => toast.show(`Unduh ${item.id}: simulasi Fase 1 (berkas belum tersedia).`),
+            });
+        }
+        actions.push(
+            { key: 'benefit', label: 'Lihat kegiatan & manfaat nyata', description: 'Hanya lihat', icon: 'm:gift', dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: () => toast.show('Kegiatan & manfaat nyata: halaman ini belum didesain.') },
+            { key: 'trace', label: 'Telusur bukti asesor', description: 'Naskah → kegiatan → manfaat → bukti', icon: 'm:route', onSelect: () => toast.show('Telusur bukti asesor: halaman ini belum didesain.') },
+        );
+        return actions;
+    };
+
     const accessDaysLeft = role.access ? daysUntilDate(role.access.to, asOf) : null;
 
     return (
         <div className="font-inter">
             <div className="flex items-start gap-2">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                        <BackLink label="Kembali ke halaman sebelumnya" />
-                        <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
-                    </div>
-                    <p className="mt-[3px] pl-[30px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
+                    <h1 className="text-[25px] leading-[30px] font-bold text-fg">{meta.title}</h1>
+                    <p className="mt-[3px] text-[12px] text-fg-subtle">Daftar naskah {meta.code} yang sudah disimpan (Draft tidak ditampilkan).</p>
                 </div>
             </div>
 
@@ -286,7 +316,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                                     ),
                                     actions: (
                                         <td key="actions" className="px-2 text-right">
-                                            <NaskahActionsMenu label={`Aksi untuk ${item.id}`} actions={actionsFor(item)} onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
+                                            <NaskahActionsMenu label={`Aksi untuk ${item.id}`} actions={actionsFor(item)} size={type === 'ia' ? 'user' : 'md'} onOpenChange={(open) => setActiveRow(open ? item.id : null)} />
                                         </td>
                                     ),
                                 };
@@ -346,9 +376,19 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                     download={downloadInfo(viewing)}
                     onClose={() => setViewing(null)}
                     onDownload={() => toast.show(`Unduh ${viewing.id}: simulasi Fase 1 (berkas belum tersedia).`)}
-                    onRelationTree={() => toast.show('Pohon relasi: halaman ini belum didesain.')}
+                    onRelationTree={() => setTreeOf(viewing)}
                 />
             ) : null}
+
+            <NaskahRelationTreeDialog
+                open={Boolean(treeOf)}
+                onClose={() => setTreeOf(null)}
+                item={treeOf ? { ...treeOf, type } : null}
+                childrenOf={treeOf ? (details[treeOf.id]?.children ?? []).filter((child) => !child.isDraft) : []}
+                parents={parents}
+                relationNodes={relationNodes}
+                asOf={asOf}
+            />
         </div>
     );
 }

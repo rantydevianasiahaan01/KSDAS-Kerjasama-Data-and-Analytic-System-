@@ -209,7 +209,7 @@ function Preview({ type, code, file, rows, options, expanded, onToggle }) {
 
     return (
         <section className="rounded-control border border-border bg-surface px-[19px] pt-[17px] pb-[11px]">
-            <dl className="grid grid-cols-[1.6fr_1fr_1fr_1fr_0.8fr] gap-2.5">
+            <dl className="grid grid-cols-[1.6fr_1fr_1fr_1fr_0.8fr] gap-2.5 max-sm:grid-cols-2">
                 {tiles.map((tile) => (
                     <div key={tile.label} className={`min-w-0 rounded-control-sm border border-border px-3 py-2.5 ${tile.className}`}>
                         <dt className="text-[10.5px] text-fg-subtle">{tile.label}</dt>
@@ -243,121 +243,123 @@ function Preview({ type, code, file, rows, options, expanded, onToggle }) {
                 <p className="text-[11px] text-fg-subtle">Nomor baris = kolom No. di Excel AMI · status awal setelah impor: Draft</p>
             </div>
 
-            <table className="mt-2 w-full table-fixed border-collapse text-[12px]">
-                <caption className="sr-only">Preview baris impor</caption>
-                <colgroup>
-                    <col style={{ width: '5%' }} />
-                    <col style={{ width: '25%' }} />
-                    <col style={{ width: '14%' }} />
-                    <col style={{ width: '16%' }} />
-                    <col style={{ width: '14%' }} />
-                    <col style={{ width: '13%' }} />
-                    <col style={{ width: '8%' }} />
-                    <col style={{ width: '5%' }} />
-                </colgroup>
-                <thead>
-                    <tr className="h-[30px] border-b border-divider text-left text-[11px] text-fg-subtle">
-                        {['Baris', 'Judul & mitra', 'Nomor dokumen', 'Berlaku', 'Fakultas / Prodi', type !== 'mou' ? 'Induk' : 'Bidang · Asal', 'Cek', ''].map((header, index) => (
-                            <th key={header || index} scope="col" className="px-2 font-normal">
-                                {header || <span className="sr-only">Detail</span>}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {shown.map((row) => {
-                        const bad = (field) => row.issues.some((issue) => issue.field === field && issue.level !== 'warning');
-                        const isOpen = expanded === row.row;
-                        const scope = scopeText(row, options.fakultas);
-                        const detailId = `impor-detail-${row.row}`;
-                        return (
-                            <Fragment key={row.row}>
-                                <tr className={`border-b border-divider align-top ${isAnomaly(row) ? 'bg-(--modul-b-anomaly-bg)' : ''}`}>
-                                    <td className="px-2 py-3 text-menu-fg">{row.row}</td>
-                                    <td className="px-2 py-3">
-                                        <span className="block font-bold text-fg">
-                                            <Flagged bad={bad('title')}>{row.title ?? '(kosong)'}</Flagged>
-                                        </span>
-                                        <span className="mt-0.5 block text-[11px] text-fg-subtle">{row.partner.name}</span>
-                                        {row.issues.map((issue) => (
-                                            <span key={issue.message} className={`mt-1 block text-[11px] ${issue.level === 'warning' ? 'text-warning' : 'text-danger'}`}>
-                                                ⚠ {issue.message}
+            <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[720px] table-fixed border-collapse text-[12px]">
+                    <caption className="sr-only">Preview baris impor</caption>
+                    <colgroup>
+                        <col style={{ width: '5%' }} />
+                        <col style={{ width: '25%' }} />
+                        <col style={{ width: '14%' }} />
+                        <col style={{ width: '16%' }} />
+                        <col style={{ width: '14%' }} />
+                        <col style={{ width: '13%' }} />
+                        <col style={{ width: '8%' }} />
+                        <col style={{ width: '5%' }} />
+                    </colgroup>
+                    <thead>
+                        <tr className="h-[30px] border-b border-divider text-left text-[11px] text-fg-subtle">
+                            {['Baris', 'Judul & mitra', 'Nomor dokumen', 'Berlaku', 'Fakultas / Prodi', type !== 'mou' ? 'Induk' : 'Bidang · Asal', 'Cek', ''].map((header, index) => (
+                                <th key={header || index} scope="col" className="px-2 font-normal">
+                                    {header || <span className="sr-only">Detail</span>}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {shown.map((row) => {
+                            const bad = (field) => row.issues.some((issue) => issue.field === field && issue.level !== 'warning');
+                            const isOpen = expanded === row.row;
+                            const scope = scopeText(row, options.fakultas);
+                            const detailId = `impor-detail-${row.row}`;
+                            return (
+                                <Fragment key={row.row}>
+                                    <tr className={`border-b border-divider align-top ${isAnomaly(row) ? 'bg-(--modul-b-anomaly-bg)' : ''}`}>
+                                        <td className="px-2 py-3 text-menu-fg">{row.row}</td>
+                                        <td className="px-2 py-3">
+                                            <span className="block font-bold text-fg">
+                                                <Flagged bad={bad('title')}>{row.title ?? '(kosong)'}</Flagged>
                                             </span>
-                                        ))}
-                                    </td>
-                                    <td className="px-2 py-3 text-menu-fg">
-                                        <Flagged bad={bad('documentNumber')}>{row.documentNumber ?? '(kosong)'}</Flagged>
-                                    </td>
-                                    <td className="px-2 py-3 text-menu-fg">
-                                        {bad('validity') ? (
-                                            <>
-                                                {row.startDate ? `${formatShortDate(row.startDate)} – ` : null}
-                                                <Flagged bad>{row.endDateText ? <>&ldquo;{row.endDateText}&rdquo;</> : '(kosong)'}</Flagged>
-                                                {!row.startDate && !row.endDateText ? ' – —' : null}
-                                            </>
-                                        ) : (
-                                            range(row)
-                                        )}
-                                    </td>
-                                    <td className="px-2 py-3">
-                                        <span className="block font-bold text-menu-fg">{scope.main}</span>
-                                        <span className="block text-[11px] text-fg-subtle">{scope.sub}</span>
-                                    </td>
-                                    <td className="px-2 py-3 text-menu-fg">
-                                        {type !== 'mou' ? (
-                                            <Flagged bad={bad('parent')}>{row.parentId ?? '—'}</Flagged>
-                                        ) : (
-                                            `${label('bidangMitra').find((o) => o.id === row.partner.field)?.label ?? '—'} · ${label('asalMitra').find((o) => o.id === row.partner.origin)?.label ?? '—'}`
-                                        )}
-                                    </td>
-                                    <td className="px-2 py-3 font-bold">{isAnomaly(row) ? <span className="text-danger">⚠ Anomali</span> : <span className="text-success">✓ Valid</span>}</td>
-                                    <td className="px-2 py-3 text-right">
-                                        <button type="button" aria-expanded={isOpen} aria-controls={detailId} onClick={() => onToggle(isOpen ? null : row.row)} className="text-[11.5px] font-bold whitespace-nowrap text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                                            {isOpen ? 'Tutup ▴' : 'Detail ▾'}
-                                        </button>
-                                    </td>
-                                </tr>
-                                {isOpen ? (
-                                    <tr id={detailId} className={`border-b border-divider ${isAnomaly(row) ? 'bg-(--modul-b-anomaly-bg)' : ''}`}>
-                                        <td />
-                                        <td colSpan={7} className="px-2 pb-3">
-                                            <dl className="grid grid-cols-4 gap-x-4 gap-y-2 rounded-control-sm border border-border bg-surface px-3.5 py-3 text-[11.5px]">
-                                                {[
-                                                    ['Nama mitra', row.partner.name],
-                                                    ['Nomor dokumen', row.documentNumber ?? '(kosong)', bad('documentNumber')],
-                                                    ['Judul dokumen', row.title ?? '(kosong)', bad('title')],
-                                                    ['Tanggal mulai', row.startDate ? formatShortDate(row.startDate) : '(kosong)', bad('validity') && !row.startDate],
-                                                    ['Berlaku s.d.', row.endDate ? formatShortDate(row.endDate) : row.endDateText ? `"${row.endDateText}"` : '—', bad('validity')],
-                                                    ['Tri Dharma', row.triDharma.length ? row.triDharma.map((key) => key[0].toUpperCase() + key.slice(1)).join(', ') : '—'],
-                                                    ['Fakultas / Prodi', row.scope.institutionLevel ? 'Tingkat institusi' : `${scope.main} · ${scope.sub}`],
-                                                    ['Asal mitra', label('asalMitra').find((o) => o.id === row.partner.origin)?.label ?? '—'],
-                                                    ['Bidang mitra', label('bidangMitra').find((o) => o.id === row.partner.field)?.label ?? '—'],
-                                                    ['Kerjasama magang', row.internship == null ? '—' : row.internship ? 'Ya' : 'Tidak'],
-                                                    ['Penandatangan IT Del', '—'],
-                                                    ['Penandatangan mitra', '—'],
-                                                    ...(type !== 'mou' ? [['ID naskah induk', row.parentId ?? '—', bad('parent')]] : []),
-                                                ].map(([name, value, isBad]) => (
-                                                    <div key={name}>
-                                                        <dt className="text-[10.5px] text-fg-subtle">{name}</dt>
-                                                        <dd className="text-menu-fg">
-                                                            <Flagged bad={isBad}>{value}</Flagged>
-                                                        </dd>
-                                                    </div>
-                                                ))}
-                                            </dl>
-                                            {isAnomaly(row) ? (
-                                                <p className="mt-2 text-[10.5px] text-fg-subtle">
-                                                    Perbaiki di Excel lalu <b>Ganti file</b>, atau impor sebagai Draft &ldquo;Belum lengkap&rdquo; dan lengkapi lewat Lanjutkan Draf.
-                                                </p>
-                                            ) : null}
+                                            <span className="mt-0.5 block text-[11px] text-fg-subtle">{row.partner.name}</span>
+                                            {row.issues.map((issue) => (
+                                                <span key={issue.message} className={`mt-1 block text-[11px] ${issue.level === 'warning' ? 'text-warning' : 'text-danger'}`}>
+                                                    ⚠ {issue.message}
+                                                </span>
+                                            ))}
+                                        </td>
+                                        <td className="px-2 py-3 text-menu-fg">
+                                            <Flagged bad={bad('documentNumber')}>{row.documentNumber ?? '(kosong)'}</Flagged>
+                                        </td>
+                                        <td className="px-2 py-3 text-menu-fg">
+                                            {bad('validity') ? (
+                                                <>
+                                                    {row.startDate ? `${formatShortDate(row.startDate)} – ` : null}
+                                                    <Flagged bad>{row.endDateText ? <>&ldquo;{row.endDateText}&rdquo;</> : '(kosong)'}</Flagged>
+                                                    {!row.startDate && !row.endDateText ? ' – —' : null}
+                                                </>
+                                            ) : (
+                                                range(row)
+                                            )}
+                                        </td>
+                                        <td className="px-2 py-3">
+                                            <span className="block font-bold text-menu-fg">{scope.main}</span>
+                                            <span className="block text-[11px] text-fg-subtle">{scope.sub}</span>
+                                        </td>
+                                        <td className="px-2 py-3 text-menu-fg">
+                                            {type !== 'mou' ? (
+                                                <Flagged bad={bad('parent')}>{row.parentId ?? '—'}</Flagged>
+                                            ) : (
+                                                `${label('bidangMitra').find((o) => o.id === row.partner.field)?.label ?? '—'} · ${label('asalMitra').find((o) => o.id === row.partner.origin)?.label ?? '—'}`
+                                            )}
+                                        </td>
+                                        <td className="px-2 py-3 font-bold">{isAnomaly(row) ? <span className="text-danger">⚠ Anomali</span> : <span className="text-success">✓ Valid</span>}</td>
+                                        <td className="px-2 py-3 text-right">
+                                            <button type="button" aria-expanded={isOpen} aria-controls={detailId} onClick={() => onToggle(isOpen ? null : row.row)} className="text-[11.5px] font-bold whitespace-nowrap text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                                {isOpen ? 'Tutup ▴' : 'Detail ▾'}
+                                            </button>
                                         </td>
                                     </tr>
-                                ) : null}
-                            </Fragment>
-                        );
-                    })}
-                </tbody>
-            </table>
+                                    {isOpen ? (
+                                        <tr id={detailId} className={`border-b border-divider ${isAnomaly(row) ? 'bg-(--modul-b-anomaly-bg)' : ''}`}>
+                                            <td />
+                                            <td colSpan={7} className="px-2 pb-3">
+                                                <dl className="grid grid-cols-4 gap-x-4 gap-y-2 max-sm:grid-cols-2 rounded-control-sm border border-border bg-surface px-3.5 py-3 text-[11.5px]">
+                                                    {[
+                                                        ['Nama mitra', row.partner.name],
+                                                        ['Nomor dokumen', row.documentNumber ?? '(kosong)', bad('documentNumber')],
+                                                        ['Judul dokumen', row.title ?? '(kosong)', bad('title')],
+                                                        ['Tanggal mulai', row.startDate ? formatShortDate(row.startDate) : '(kosong)', bad('validity') && !row.startDate],
+                                                        ['Berlaku s.d.', row.endDate ? formatShortDate(row.endDate) : row.endDateText ? `"${row.endDateText}"` : '—', bad('validity')],
+                                                        ['Tri Dharma', row.triDharma.length ? row.triDharma.map((key) => key[0].toUpperCase() + key.slice(1)).join(', ') : '—'],
+                                                        ['Fakultas / Prodi', row.scope.institutionLevel ? 'Tingkat institusi' : `${scope.main} · ${scope.sub}`],
+                                                        ['Asal mitra', label('asalMitra').find((o) => o.id === row.partner.origin)?.label ?? '—'],
+                                                        ['Bidang mitra', label('bidangMitra').find((o) => o.id === row.partner.field)?.label ?? '—'],
+                                                        ['Kerjasama magang', row.internship == null ? '—' : row.internship ? 'Ya' : 'Tidak'],
+                                                        ['Penandatangan IT Del', '—'],
+                                                        ['Penandatangan mitra', '—'],
+                                                        ...(type !== 'mou' ? [['ID naskah induk', row.parentId ?? '—', bad('parent')]] : []),
+                                                    ].map(([name, value, isBad]) => (
+                                                        <div key={name}>
+                                                            <dt className="text-[10.5px] text-fg-subtle">{name}</dt>
+                                                            <dd className="text-menu-fg">
+                                                                <Flagged bad={isBad}>{value}</Flagged>
+                                                            </dd>
+                                                        </div>
+                                                    ))}
+                                                </dl>
+                                                {isAnomaly(row) ? (
+                                                    <p className="mt-2 text-[10.5px] text-fg-subtle">
+                                                        Perbaiki di Excel lalu <b>Ganti file</b>, atau impor sebagai Draft &ldquo;Belum lengkap&rdquo; dan lengkapi lewat Lanjutkan Draf.
+                                                    </p>
+                                                ) : null}
+                                            </td>
+                                        </tr>
+                                    ) : null}
+                                </Fragment>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
         </section>
     );
 }
@@ -381,7 +383,7 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
         <FloatingPortal>
             <FloatingOverlay lockScroll className="z-50 grid place-items-center bg-(--modul-b-overlay-modal) p-6">
                 <FloatingFocusManager context={context}>
-                    <div ref={setFloating} aria-labelledby={titleId} {...getFloatingProps()} className="w-[400px] rounded-[9px] bg-surface px-5 py-[18px] font-inter shadow-(--modul-b-shadow-modal)">
+                    <div ref={setFloating} aria-labelledby={titleId} {...getFloatingProps()} className="w-[400px] max-w-full rounded-[9px] bg-surface px-5 py-[18px] font-inter shadow-(--modul-b-shadow-modal)">
                         <h2 id={titleId} className="text-[16px] font-bold text-fg">
                             Impor {code} dari {file.name}?
                         </h2>
@@ -413,7 +415,6 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
                                 </div>
                             ))}
                         </dl>
-                        <p className="mt-2.5 text-[10.5px] text-fg-subtle">ⓘ Impor bisa dibatalkan lewat Rollback di Riwayat impor.</p>
                         <div className="mt-4 flex justify-end gap-2">
                             <button type="button" onClick={onCancel} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                                 Batal
@@ -431,7 +432,9 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
 
 function mapBarisFromApi(baris) {
     const raw = baris.data_asli ?? {};
-    const reasons = Array.isArray(baris.alasan) ? baris.alasan : [];
+    const listed = Array.isArray(baris.alasan) ? baris.alasan : [];
+    // Hitungan Valid/Anomali mengikuti `hasil` dari API, walau `alasan` kosong.
+    const reasons = baris.hasil === 'Anomali' && !listed.length ? ['Ditandai anomali oleh sistem impor.'] : listed;
     const originRaw = (raw.asal_mitra ?? raw.asal ?? '').toString().toLowerCase();
     const origin = originRaw.includes('inter') ? 'internasional' : originRaw.includes('lokal') ? 'lokal' : originRaw.includes('nasional') ? 'nasional' : null;
     const fieldRaw = (raw.bidang_mitra ?? raw.bidang ?? '').toString().toLowerCase();
@@ -542,7 +545,17 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             return;
         }
 
-        const rows = confirm === 'all' ? sampleRows : validRows;
+        // Data mock: impor selalu memakai baris contoh yang sama. Baris yang sudah ada di daftar
+        // (nomor, judul, dan nama mitra sama) dilewati agar impor ulang tidak menggandakan naskah.
+        const picked = confirm === 'all' ? sampleRows : validRows;
+        const alreadyIn = (row) => allItems.some((item) => (item.documentNumber ?? '') === (row.documentNumber ?? '') && (item.title ?? '') === (row.title ?? '') && item.partner?.name === row.partner?.name);
+        const rows = picked.filter((row) => !alreadyIn(row));
+        const skipped = picked.length - rows.length;
+        if (!rows.length) {
+            toast.show(`Semua ${picked.length} baris di ${file.name} sudah ada di Daftar ${meta.code}. Tidak ada data baru yang diimpor.`);
+            setConfirm(null);
+            return;
+        }
         const taken = [...allItems];
         const ids = rows.map((row) => {
             const preferred = `Doc-${row.row}`;
@@ -575,7 +588,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             });
             return id;
         });
-        setFlash({ kind: 'imported', ids, file: file.name, valid: rows.filter((row) => !isAnomaly(row)).length, anomaly: rows.filter(isAnomaly).length });
+        setFlash({ kind: 'imported', ids, file: file.name, valid: rows.filter((row) => !isAnomaly(row)).length, anomaly: rows.filter(isAnomaly).length, skipped });
         window.location.assign(listHref);
     };
 
@@ -595,7 +608,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
 
             {step === 1 ? (
                 <>
-                    <div className="mt-5 grid grid-cols-[minmax(0,1fr)_400px] items-start gap-4">
+                    <div className="mt-5 grid grid-cols-[minmax(0,1fr)_400px] items-start gap-4 max-lg:grid-cols-1">
                         <UploadCard code={meta.code} file={file} rowsCount={activeRows.length || sampleRows.length} columnsCount={template.columns.length} onFile={setFile} onClear={() => setFile(null)} />
                         <TemplateCard code={meta.code} template={template} onDownload={() => downloadCsvTemplate(type)} />
                     </div>

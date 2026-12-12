@@ -9,7 +9,7 @@ import NaskahIcon from '../shared/NaskahIcon';
 import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
 import { deleteNaskahFromApi, saveNaskahToApi } from '../../../lib/modul-b-api';
-import { formatShortDate, STATUS_META, TYPE_META } from '../lib/naskah-utils';
+import { formatShortDate, matchesPartner, STATUS_META, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = [
     { id: 'pendidikan', label: 'Pendidikan' },
@@ -24,6 +24,7 @@ function initialForm(item, detail) {
         partnerName: item?.partner.name ?? '',
         origin: item?.partner.origin ?? '',
         field: item?.partner.field ?? '',
+        partnerAddress: item?.partner.address ?? '',
         title: item?.title ?? '',
         documentNumber: item?.documentNumber ?? '',
         startDate: item?.startDate ?? '',
@@ -140,7 +141,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
             type,
             documentNumber: form.documentNumber.trim() || null,
             title: form.title.trim(),
-            partner: { name: form.partnerName.trim(), origin: form.origin || null, field: form.field || null },
+            partner: { name: form.partnerName.trim(), origin: form.origin || null, field: form.field || null, address: form.partnerAddress.trim() || null },
             startDate: form.startDate || null,
             endDate: form.endDate || null,
             scope: form.scope,
@@ -231,7 +232,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                 }}
                 noValidate
             >
-                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4 max-md:grid-cols-1">
                     <Card title={`Data ${meta.code}`}>
                         <div className="grid grid-cols-2 gap-x-3.5 gap-y-[18px]">
                             <GroupField label="Jenis Dokumen" hint={`Otomatis ${meta.code} karena dicatat dari menu ${meta.code}.`} className="col-span-2">
@@ -249,6 +250,9 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             </FormField>
                             <FormField label="Bidang mitra" hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
+                            </FormField>
+                            <FormField label="Alamat mitra" className="col-span-2">
+                                {(props) => <TextInput {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
                             </FormField>
 
                             <FormField label="Judul Dokumen" required error={requiredError(form.title)} className="col-span-2">
@@ -343,7 +347,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                                         candidates={relationCandidates}
                                                         value={form.parentIds}
                                                         onChange={(parentIds) => set({ parentIds })}
-                                                        hint={relationCandidates.some((c) => c.type === 'pks' && c.partnerName.toLowerCase() === form.partnerName.trim().toLowerCase()) ? 'Pilih satu PKS induk.' : 'Belum ada PKS dengan mitra ini.'}
+                                                        hint={relationCandidates.some((c) => c.type === 'pks' && matchesPartner(c, form.partnerName)) ? 'Pilih satu PKS induk.' : 'Belum ada PKS dengan mitra ini.'}
                                                         emptyText="Tidak ada PKS dengan mitra ini"
                                                         footer="Catat PKS dulu, atau biarkan kosong bila tim memutuskan IA boleh tanpa PKS."
                                                     />

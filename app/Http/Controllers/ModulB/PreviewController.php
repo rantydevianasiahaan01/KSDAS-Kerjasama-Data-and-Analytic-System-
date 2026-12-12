@@ -5,6 +5,7 @@ namespace App\Http\Controllers\ModulB;
 use App\Http\Controllers\Controller;
 use App\Livewire\ModulB\Admin\NaskahAdendumLivewire;
 use App\Livewire\ModulB\Admin\NaskahDetailLivewire;
+use App\Livewire\ModulB\Admin\NaskahEditLivewire;
 use App\Livewire\ModulB\Admin\NaskahFormLivewire;
 use App\Livewire\ModulB\Admin\NaskahImportLivewire;
 use App\Livewire\ModulB\Admin\NaskahListLivewire;
@@ -47,6 +48,12 @@ class PreviewController extends Controller
     public function adminAddendum(string $jenis, string $id)
     {
         return $this->page("Adendum {$id}", NaskahAdendumLivewire::getComponentName(), ['jenis' => $jenis, 'naskahId' => $id]);
+    }
+
+    /** Edit (koreksi data) naskah yang masih berlaku (Aktif / Akan berakhir), Figma 594:46324 dkk. */
+    public function adminEdit(string $jenis, string $id)
+    {
+        return $this->page("Edit {$id}", NaskahEditLivewire::getComponentName(), ['jenis' => $jenis, 'naskahId' => $id]);
     }
 
     public function adminImport(string $jenis)

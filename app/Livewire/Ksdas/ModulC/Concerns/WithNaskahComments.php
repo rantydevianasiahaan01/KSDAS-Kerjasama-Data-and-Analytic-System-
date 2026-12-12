@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Ksdas\ModulC\Concerns;
 
+use App\Helper\DemoAuthHelper;
+use App\Helper\ToolsHelper;
+use App\Http\Api\UserApi;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
 use Illuminate\Support\Facades\DB;
@@ -32,9 +35,9 @@ use Throwable;
  *   komentarHapus(id)                             -> { ok }            pemilik, selama belum ditindaklanjuti
  * Gagal: { ok: false, message, errors: { content?|jenis?|bagian? } }; bukan pemilik / admin: + status 403.
  *
- * Identitas = pengguna login (request attribute `auth` dari CheckAuthMiddleware), dibaca sekali
- * saat mount dan dikunci (#[Locked]) agar tidak bisa diganti dari browser. Halaman pratinjau
- * boleh menimpa commentViewerId().
+ * Identitas = pengguna login (request attribute `auth` dari CheckAuthMiddleware; di halaman tanpa
+ * check.auth dibaca lewat naskahCommentLogin()), dibaca sekali saat mount dan dikunci (#[Locked])
+ * agar tidak bisa diganti dari browser. Halaman pratinjau boleh menimpa commentViewerId().
  *
  * Aturan & pesan sama dengan NaskahCommentLivewire (BE Dimas); data lewat NaskahCommentService.
  */
@@ -53,9 +56,35 @@ trait WithNaskahComments
             return;
         }
 
-        $auth = request()->attributes->get('auth');
+        $auth = request()->attributes->get('auth') ?? $this->naskahCommentLogin();
         $id = is_object($auth) ? ($auth->id ?? null) : null;
         $this->naskahCommentUserId = is_string($id) && Str::isUuid($id) ? $id : null;
+    }
+
+    /**
+     * Halaman yang tidak lewat middleware check.auth (mis. daftar MoU/PKS/IA Modul B, "Fase 1 tanpa
+     * login") tidak punya attribute `auth`. Identitas dibaca dari sesi login dengan urutan yang sama
+     * seperti CheckAuthMiddleware. Middleware itu sendiri tidak dipanggil: redirect() di dalamnya
+     * akan ditangkap Livewire dan ikut mengalihkan halaman ke login.
+     * Master Admin = admin (tidak boleh berkomentar), belum login, atau gagal = null: panel tetap
+     * tampil dengan tombol Kirim nonaktif.
+     */
+    private function naskahCommentLogin(): ?object
+    {
+        try {
+            if (session('ksdas_master_admin_id')) {
+                return null;
+            }
+            if ($demo = DemoAuthHelper::user()) {
+                return $demo;
+            }
+            $token = ToolsHelper::getAuthToken();
+            $user = $token ? (UserApi::getMe($token)->data->user ?? null) : null;
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_object($user) ? $user : null;
     }
 
     /**
@@ -209,7 +238,7 @@ trait WithNaskahComments
         return ['ok' => true];
     }
 
-    /** ID pengguna yang berkomentar. Halaman pratinjau Modul C menimpanya dengan pengguna contoh (?sebagai=). */
+    /** ID pengguna login yang berkomentar. Halaman pratinjau Modul C menimpanya dengan id login dari ModulCPageController. */
     protected function commentViewerId(): ?string
     {
         return $this->naskahCommentUserId;

@@ -3,19 +3,21 @@ import NaskahIcon from './NaskahIcon';
 
 /**
  * Toast hasil simpan di kanan atas Daftar (Figma 2001:2630 berhasil disimpan, 2001:2892 draf,
- * 2001:3155 disimpan dari draf). `flash`: { kind: 'saved'|'draft'|'fromDraft'|'deleted'|'addendum', id, title, partner, number }.
+ * 2001:3155 disimpan dari draf). `flash`: { kind: 'saved'|'draft'|'fromDraft'|'deleted'|'addendum'|'edited', id, title, partner, number }.
+ * 'edited': "Perubahan disimpan" setelah Edit (koreksi), Figma 594:46734.
  * `placement="bottom"`: kanan bawah dengan garis hijau tebal, dipakai di Detail setelah adendum (Figma 594:44925).
  * Varian adendum tanpa tombol tutup (sesuai Figma); Detail menutupnya otomatis setelah 8 detik.
  */
 export default function SaveToast({ flash, code, detailHref, draftHref, onClose, onAction, placement = 'top' }) {
     if (!flash) return null;
-    if (flash.kind === 'addendum') {
+    if (flash.kind === 'addendum' || flash.kind === 'edited') {
+        const edited = flash.kind === 'edited';
         return (
-            <div role="status" className={`fixed right-9 z-50 flex w-[400px] items-start gap-3 rounded-[9px] border border-l-4 border-(--modul-b-row-new-bar) bg-surface py-3 pr-3 pl-3.5 font-inter shadow-(--modul-b-shadow-panel) ${placement === 'bottom' ? 'bottom-7' : 'top-[84px]'}`}>
+            <div role="status" className={`fixed right-9 z-50 flex w-[400px] max-w-[calc(100vw-24px)] items-start max-sm:right-3 gap-3 rounded-[9px] border border-l-4 border-(--modul-b-row-new-bar) bg-surface py-3 pr-3 pl-3.5 font-inter shadow-(--modul-b-shadow-panel) ${placement === 'bottom' ? 'bottom-7' : 'top-[84px]'}`}>
                 <NaskahIcon name="check" size={15} strokeWidth={3} className="mt-px shrink-0 text-(--modul-b-row-new-bar)" />
                 <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-bold text-fg">Adendum ke-{flash.number} disimpan</p>
-                    <p className="mt-0.5 text-[11.5px] leading-[15px] text-fg-subtle">{flash.id} diperbarui. Data lama tersimpan di Riwayat adendum.</p>
+                    <p className="text-[12.5px] font-bold text-fg">{edited ? 'Perubahan disimpan' : `Adendum ke-${flash.number} disimpan`}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-[15px] text-fg-subtle">{flash.id} diperbarui. {edited ? 'Perubahan tercatat di Riwayat.' : 'Data lama tersimpan di Riwayat adendum.'}</p>
                 </div>
             </div>
         );
@@ -29,8 +31,8 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
         // Figma 2001:4244: "7 MoU berhasil diimpor"
         imported: {
             title: `${flash.ids?.length ?? 0} ${code} berhasil diimpor`,
-            text: `Dari ${flash.file}: ${flash.valid} valid, ${flash.anomaly} Belum lengkap. Semua masuk sebagai Draft sampai PDF diunggah.`,
-            actions: ['Lihat riwayat impor', 'Rollback'],
+            text: `Dari ${flash.file}: ${flash.valid} valid, ${flash.anomaly} Belum lengkap. Semua masuk sebagai Draft sampai PDF diunggah.${flash.skipped ? ` ${flash.skipped} baris dilewati karena sudah ada.` : ''}`,
+            actions: ['Lihat riwayat impor'], // Rollback dihapus atas permintaan tim (9 Des 2026)
             tone: 'success',
         },
     };
@@ -55,7 +57,7 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
     }[variant.tone];
 
     return (
-        <div role="status" className="fixed top-[84px] right-6 z-50 flex w-[400px] overflow-hidden rounded-[9px] border border-border-soft bg-surface font-inter shadow-(--modul-b-shadow-panel)">
+        <div role="status" className="fixed top-[84px] right-6 z-50 flex w-[400px] max-w-[calc(100vw-24px)] overflow-hidden max-sm:right-3 rounded-[9px] border border-border-soft bg-surface font-inter shadow-(--modul-b-shadow-panel)">
             <span aria-hidden="true" className={`w-[3px] shrink-0 ${bar}`} />
             <div className="flex flex-1 gap-2.5 py-3 pr-2 pl-3">
                 {icon}

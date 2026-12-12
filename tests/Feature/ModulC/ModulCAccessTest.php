@@ -103,7 +103,9 @@ class ModulCAccessTest extends TestCase
         $this->get('/bukti-manfaat')->assertOk();
         $this->get('/komentar-naskah?naskah='.$this->ia)->assertOk();
         $this->get('/analisis')->assertOk();
-        $this->get('/modul-c/ekspor/ami')->assertOk();
+        // Ekspor naskah terbuka untuk semua peran (US-2.13); ekspor capaian AMI hanya admin (US-3.5).
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
+        $this->get('/modul-c/ekspor/ami')->assertStatus(403);
         $this->get('/modul-c/ami/template')->assertOk();
 
         $benefit = BenefitModel::create(['naskah_id' => $this->ia, 'benefit_type' => 'MAGANG', 'description' => 'Ada PDF', 'tanggal_manfaat' => '2025-10-01']);

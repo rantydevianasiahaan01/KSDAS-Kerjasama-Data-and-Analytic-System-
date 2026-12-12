@@ -13,6 +13,7 @@ use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
 class DiktiReportTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     private string $if;
@@ -38,6 +40,8 @@ class DiktiReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Unduhan laporan wajib login; bawaan tes = admin (tidak tercatat di tabel users).
+        $this->loginAdminUji();
 
         $faculty = (string) Str::uuid();
         DB::table('faculties')->insert(['id' => $faculty, 'name' => 'FITE']);
@@ -235,8 +239,9 @@ class DiktiReportTest extends TestCase
             $this->assertFalse($props['canGenerate'], $role);
             $this->assertSame([], $props['programs'], $role);
             $this->assertSame($forbidden, $modal($id)->call('pratinjau', $this->if, $this->ts)->effects['returns'][0], $role);
-            $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->ts.'&sebagai='.$id)->assertStatus(403);
-            $this->get('/modul-c/laporan-dikti/pdf?prodi='.$this->if.'&tahun_akademik='.$this->ts.'&sebagai='.$id)->assertStatus(403);
+            $this->loginUji($id);
+            $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->ts)->assertStatus(403);
+            $this->get('/modul-c/laporan-dikti/pdf?prodi='.$this->if.'&tahun_akademik='.$this->ts)->assertStatus(403);
         }
 
         // Halaman user tanpa identitas bukan admin; halaman admin boleh.
@@ -263,10 +268,12 @@ class DiktiReportTest extends TestCase
         $this->assertSame($this->ts, $props['defaultAcademicYearId']);
 
         $this->assertSame(['ok' => false, 'message' => 'Anda tidak memiliki akses ke prodi ini.'], $modal($kaprodi)->call('pratinjau', $this->if, $this->ts)->effects['returns'][0]);
-        $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->ts.'&sebagai='.$kaprodi)->assertStatus(403);
+        $this->loginUji($kaprodi);
+        $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->ts)->assertStatus(403);
 
         // Riwayat ekspor hanya untuk prodi yang boleh dilihat.
-        $this->get('/modul-c/laporan-dikti?prodi='.$this->si.'&tahun_akademik='.$this->ts.'&sebagai='.$kaprodi)->assertOk();
+        $this->get('/modul-c/laporan-dikti?prodi='.$this->si.'&tahun_akademik='.$this->ts)->assertOk();
+        $this->loginAdminUji();
         $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->ts)->assertOk();
         $history = json_decode(html_entity_decode(Str::betweenFirst($modal($kaprodi)->html(), 'data-props="', '"')), true)['history'];
         $this->assertSame(['S1 Sistem Informasi'], array_column($history, 'prodi'));

@@ -7,7 +7,7 @@ import { useClock } from '../../hooks/useClock';
 /**
  * Modul C (US-5.4): notifikasi komentar ketidaksesuaian baru. Centang = komentar "Sudah Ditindaklanjuti"
  * (PATCH /modul-c/komentar/{commentId}/tindaklanjuti; endpoint itu juga menandai notifikasinya terbaca).
- * Notifikasi lain tetap memakai /module-a/notifications/{id}/read. Dipasang Modul C atas izin Alberto (09/12).
+ * Notifikasi lain tetap memakai /module-a/notifications/{id}/read.
  */
 const isCommentFollowUp = (item) => item.type === 'KOMENTAR_BARU' && Boolean(item.commentId);
 
@@ -36,7 +36,6 @@ async function followUpComment(notification) {
         return;
     }
     if (response.status === 404) {
-        // Komentar sudah dihapus pelapor: cukup tandai notifikasinya terbaca.
         await markNotificationRead(notification.id);
         return;
     }
@@ -45,12 +44,12 @@ async function followUpComment(notification) {
     throw error;
 }
 
-/** Panel notifikasi (frame #3). Item unread berlatar `surface-muted` dan centang hijau. */
+/** Panel notifikasi (frame #3). Item unread berlatar `surface-muted`; centang abu saat belum, hijau saat sudah. */
 export function NotificationPanel({ notifications, onRead, readError }) {
     const now = useClock(60_000);
 
     return (
-        <div className="flex max-h-[371px] w-[377px] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
+        <div className="flex max-h-[371px] w-[377px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
             <h2 className="flex h-[34px] shrink-0 items-center border-b-2 border-border px-[13px] text-[15px] leading-none font-bold text-fg-ink">Notification</h2>
             {readError ? <p role="alert" className="border-b border-border px-3 py-2 text-xs text-danger">{readError}</p> : null}
             {notifications.length ? (
@@ -139,7 +138,6 @@ export default function NotificationBell({ notifications: initial = [] }) {
                 {...getReferenceProps()}
             >
                 <Icon name="bell" size={21} />
-                {/* admin.pdf: badge merah berangka; jumlah juga dibacakan lewat aria-label. */}
                 {unread ? (
                     <span aria-hidden="true" className="absolute top-0.5 right-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-notify px-1 text-[9.5px] leading-none font-bold text-on-primary ring-2 ring-bg">
                         {unread > 9 ? '9+' : unread}

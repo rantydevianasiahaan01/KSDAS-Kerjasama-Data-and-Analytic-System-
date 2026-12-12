@@ -40,9 +40,10 @@ async function parseJsonResponse(res) {
     return json;
 }
 
-export async function findOrCreateMitra({ name, origin, field }) {
+export async function findOrCreateMitra({ name, origin, field, address }) {
     const trimmed = (name || '').trim();
     if (!trimmed) return null;
+    const alamat = (address || '').trim();
 
     const searchRes = await fetch(`/api/modul-b/mitra?q=${encodeURIComponent(trimmed)}&per_page=50`, {
         headers: { Accept: 'application/json' },
@@ -51,6 +52,15 @@ export async function findOrCreateMitra({ name, origin, field }) {
     const norm = trimmed.toLowerCase();
     const existing = (searchJson.data ?? []).find((m) => (m.nama || '').trim().toLowerCase() === norm);
     if (existing) {
+        // Alamat diisi di form dan berbeda dari data mitra: perbarui alamat mitra yang sudah ada.
+        if (alamat && alamat !== (existing.alamat ?? '').trim()) {
+            const updateRes = await fetch(`/api/modul-b/mitra/${existing.id}`, {
+                method: 'PUT',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ alamat }),
+            });
+            await parseJsonResponse(updateRes);
+        }
         return existing.id;
     }
 
@@ -64,6 +74,7 @@ export async function findOrCreateMitra({ name, origin, field }) {
             nama: trimmed,
             asal_mitra: origin ? (ORIGIN_TO_API[origin] ?? null) : null,
             bidang_mitra: field ? (BIDANG_TO_API[field] ?? null) : null,
+            alamat: alamat || null,
         }),
     });
     const createJson = await parseJsonResponse(createRes);
@@ -108,6 +119,7 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
         name: form.partnerName,
         origin: form.origin,
         field: form.field,
+        address: form.partnerAddress,
     });
 
     const units = buildUnitsPayload(form.scope, options);
@@ -169,6 +181,45 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
 
     const url = isUpdate ? `/api/modul-b/naskah/${item.dbId}` : '/api/modul-b/naskah';
     const res = await fetch(url, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: fd,
+    });
+    const json = await parseJsonResponse(res);
+    return json.data;
+}
+
+/**
+ * Edit (koreksi data) naskah Aktif / Akan berakhir: PUT /api/modul-b/naskah/{id}.
+ * Hanya kolom yang boleh dikoreksi yang dikirim. Status, tanggal, naskah induk, dan PDF tidak dikirim
+ * (BE menolak penggantian PDF naskah Aktif; tanggal & naskah induk terkunci). BE mencatat Riwayat "Data diedit: …".
+ */
+export async function updateNaskahToApi(dbId, { form, options }) {
+    const units = buildUnitsPayload(form.scope, options);
+
+    const fd = new FormData();
+    fd.append('_method', 'PUT');
+    // Koreksi data mitra yang terhubung (BE mengganti nama/asal/bidang/alamat mitra, atau memindah ke mitra yang sudah ada).
+    fd.append('mitra_nama', form.partnerName.trim());
+    fd.append('asal_mitra', form.origin ? (ORIGIN_TO_API[form.origin] ?? '') : '');
+    fd.append('bidang_mitra', form.field ? (BIDANG_TO_API[form.field] ?? '') : '');
+    fd.append('alamat_mitra', (form.partnerAddress ?? '').trim());
+    fd.append('nomor_dokumen', form.documentNumber.trim());
+    fd.append('judul', form.title.trim());
+    fd.append('tingkat', form.scope?.institutionLevel || !units.length ? 'Institusi' : 'Unit');
+    if (form.internship !== null) fd.append('is_magang', form.internship ? '1' : '0');
+    fd.append('penandatangan_itdel', form.signatoryItDel.trim());
+    fd.append('penandatangan_mitra', form.signatoryPartner.trim());
+    units.forEach((u, idx) => {
+        fd.append(`units[${idx}][fakultas_id]`, String(u.fakultas_id));
+        if (u.prodi_id !== null) fd.append(`units[${idx}][prodi_id]`, String(u.prodi_id));
+    });
+    (form.triDharma ?? []).forEach((t, idx) => {
+        const mapped = TRIDHARMA_TO_API[t];
+        if (mapped) fd.append(`tridharma[${idx}]`, mapped);
+    });
+
+    const res = await fetch(`/api/modul-b/naskah/${dbId}`, {
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: fd,

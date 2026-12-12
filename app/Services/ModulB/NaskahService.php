@@ -3,7 +3,9 @@
 namespace App\Services\ModulB;
 
 use App\Models\ModulB\Adendum;
+use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
+use App\Models\ModulB\NaskahRiwayat;
 use App\Models\ModulB\NaskahTridharma;
 use App\Models\ModulB\NaskahUnit;
 use App\Models\ModulB\VNaskah;
@@ -15,6 +17,34 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 class NaskahService
 {
+    /**
+     * Kolom yang dicatat di Riwayat Edit (koreksi data), urutan & label sama dengan FE (naskah-adendum.js).
+     */
+    public const LABEL_KOREKSI = [
+        'judul' => 'Judul dokumen',
+        'nomor_dokumen' => 'Nomor dokumen',
+        'mitra_nama' => 'Nama mitra',
+        'asal_mitra' => 'Asal mitra',
+        'bidang_mitra' => 'Bidang mitra',
+        'alamat_mitra' => 'Alamat mitra',
+        'cakupan' => 'Fakultas / Prodi',
+        'tridharma' => 'Tri Dharma',
+        'is_magang' => 'Kerjasama magang',
+        'penandatangan_itdel' => 'Penandatangan IT Del',
+        'penandatangan_mitra' => 'Penandatangan mitra',
+    ];
+
+    /**
+     * Kolom yang terkunci saat Edit naskah Aktif / Akan berakhir (Figma 594:46324):
+     * naskah induk & tanggal hanya berubah lewat Adendum / Perpanjang.
+     */
+    public const KOLOM_TERKUNCI_AKTIF = [
+        'induk_id' => 'Naskah induk',
+        'perpanjangan_dari_id' => 'Naskah asal perpanjangan',
+        'tgl_mulai' => 'Tanggal mulai',
+        'tgl_berakhir' => 'Tanggal berakhir',
+    ];
+
     /**
      * Deteksi potensi duplikat berdasarkan:
      * 1) (jenis, lower(nomor_dokumen))
@@ -183,7 +213,8 @@ class NaskahService
         Naskah $naskah,
         array $data,
         ?UploadedFile $pdfFile = null,
-        ?UploadedFile $lampiranFile = null
+        ?UploadedFile $lampiranFile = null,
+        ?int $penggunaId = null
     ): Naskah {
         $statusTerkini = VNaskah::find($naskah->id)?->status_terkini ?? $naskah->status;
 
@@ -211,7 +242,13 @@ class NaskahService
                     'Status naskah Aktif tidak dapat diubah kembali menjadi ' . $data['status'] . ' lewat Edit.'
                 );
             }
+
+            $this->tolakKolomTerkunci($naskah, $data);
         }
+
+        // Edit (koreksi) naskah yang sudah berlaku dicatat di Riwayat; Draft tidak.
+        $catatRiwayat = $statusTerkini !== 'Draft';
+        $sebelum = $catatRiwayat ? $this->snapshotKoreksi($naskah) : null;
 
         $newPdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : null;
         $newLampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : null;
@@ -267,20 +304,32 @@ class NaskahService
             $updates['berkas_lampiran_path'] = $newLampiranPath;
         }
 
-        // Gabungkan state akhir untuk menghitung label_draf otomatis
-        $merged = array_merge($naskah->only([
-            'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul',
-            'tgl_mulai', 'tingkat', 'berkas_pdf_path', 'status',
-        ]), $updates);
-
-        if (($merged['status'] ?? 'Draft') !== 'Draft') {
-            $updates['label_draf'] = null;
-        } elseif (! array_key_exists('label_draf', $data)) {
-            $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
-        }
+        $koreksiMitra = array_key_exists('mitra_nama', $data)
+            || array_key_exists('asal_mitra', $data)
+            || array_key_exists('bidang_mitra', $data)
+            || array_key_exists('alamat_mitra', $data);
 
         try {
-            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data): Naskah {
+            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId): Naskah {
+                if ($koreksiMitra) {
+                    $updates['mitra_id'] = $this->koreksiMitra(
+                        array_key_exists('mitra_id', $updates) ? $updates['mitra_id'] : $naskah->mitra_id,
+                        $data
+                    );
+                }
+
+                // Gabungkan state akhir untuk menghitung label_draf otomatis
+                $merged = array_merge($naskah->only([
+                    'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul',
+                    'tgl_mulai', 'tingkat', 'berkas_pdf_path', 'status',
+                ]), $updates);
+
+                if (($merged['status'] ?? 'Draft') !== 'Draft') {
+                    $updates['label_draf'] = null;
+                } elseif (! array_key_exists('label_draf', $data)) {
+                    $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
+                }
+
                 $naskah->fill($updates);
                 $naskah->save();
 
@@ -290,6 +339,10 @@ class NaskahService
 
                 if ($hasTridharmaInput) {
                     $this->syncTridharma($naskah->id, $this->normalizeTridharma($data['tridharma'] ?? []));
+                }
+
+                if ($catatRiwayat) {
+                    $this->catatRiwayatEdit($naskah, $sebelum, $penggunaId);
                 }
 
                 return $naskah->refresh();
@@ -371,6 +424,173 @@ class NaskahService
             Storage::disk('local')->delete($pdfPath);
             throw $e;
         }
+    }
+
+    /**
+     * Tolak perubahan kolom terkunci pada naskah Aktif. Nilai yang sama dengan data sekarang tetap diterima.
+     */
+    protected function tolakKolomTerkunci(Naskah $naskah, array $data): void
+    {
+        foreach (self::KOLOM_TERKUNCI_AKTIF as $field => $label) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $lama = $naskah->{$field};
+            $baru = $data[$field];
+
+            if (str_starts_with($field, 'tgl_')) {
+                $lama = $lama?->format('Y-m-d');
+                $baru = $baru !== null ? date('Y-m-d', strtotime((string) $baru)) : null;
+            }
+
+            if ((string) ($lama ?? '') !== (string) ($baru ?? '')) {
+                $saran = str_starts_with($field, 'tgl_')
+                    ? 'Masa berlaku hanya bisa diubah lewat Perpanjang.'
+                    : 'Gunakan fitur Adendum untuk perubahan dokumen.';
+
+                throw new UnprocessableEntityHttpException(
+                    "{$label} naskah Aktif tidak dapat diubah lewat Edit. {$saran}"
+                );
+            }
+        }
+    }
+
+    /**
+     * Koreksi data mitra yang terhubung ke naskah (salah ketik nama / asal / bidang / alamat).
+     * - Nama baru sama dengan mitra lain yang sudah ada: naskah dipindah ke mitra tersebut (nama mitra unik).
+     * - Selain itu mitra yang terhubung diganti namanya, sehingga naskah lain dengan mitra yang sama ikut terkoreksi.
+     * - Naskah belum punya mitra: dicari berdasarkan nama, dibuat bila belum ada.
+     */
+    protected function koreksiMitra(?int $mitraId, array $data): ?int
+    {
+        $mitra = $mitraId ? Mitra::find($mitraId) : null;
+
+        $nama = array_key_exists('mitra_nama', $data) ? trim((string) $data['mitra_nama']) : '';
+        if ($nama !== '') {
+            $sama = Mitra::query()->whereRaw('lower(btrim(nama)) = lower(?)', [$nama])->first();
+
+            if ($sama && (! $mitra || (int) $sama->id !== (int) $mitra->id)) {
+                $mitra = $sama;
+            } elseif ($mitra) {
+                $mitra->nama = $nama;
+            } else {
+                $mitra = new Mitra(['nama' => $nama]);
+            }
+        }
+
+        if (! $mitra) {
+            return $mitraId;
+        }
+
+        foreach (['asal_mitra', 'bidang_mitra'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+            // FE menyatukan 'Lokal' dan 'Lokal/Wilayah' menjadi satu pilihan: jangan timpa nilai 'Lokal' yang sudah ada.
+            if ($field === 'asal_mitra' && $data[$field] === 'Lokal/Wilayah' && $mitra->asal_mitra === 'Lokal') {
+                continue;
+            }
+            $mitra->{$field} = $data[$field];
+        }
+
+        if (array_key_exists('alamat_mitra', $data)) {
+            $alamat = trim((string) $data['alamat_mitra']);
+            $mitra->alamat = $alamat !== '' ? $alamat : null;
+        }
+
+        if (! $mitra->exists || $mitra->isDirty()) {
+            $mitra->save();
+        }
+
+        return (int) $mitra->id;
+    }
+
+    /**
+     * Nilai tampilan kolom-kolom yang bisa dikoreksi lewat Edit, untuk dibandingkan sebelum & sesudah simpan.
+     */
+    protected function snapshotKoreksi(Naskah $naskah): array
+    {
+        $naskah->unsetRelation('mitra')->unsetRelation('units')->unsetRelation('tridharma');
+        $naskah->load(['mitra', 'units.fakultas', 'units.prodi', 'tridharma']);
+
+        $asal = $naskah->mitra?->asal_mitra;
+        $tridharma = $naskah->tridharma->pluck('tridharma')
+            ->sortBy(fn ($item) => array_search($item, Naskah::TRIDHARMA_OPTIONS, true))
+            ->values()
+            ->all();
+
+        return [
+            'judul' => $naskah->judul,
+            'nomor_dokumen' => $naskah->nomor_dokumen,
+            'mitra_nama' => $naskah->mitra?->nama,
+            'asal_mitra' => $asal === 'Lokal' ? 'Lokal/Wilayah' : $asal,
+            'bidang_mitra' => $naskah->mitra?->bidang_mitra,
+            'alamat_mitra' => $naskah->mitra?->alamat,
+            'cakupan' => $this->teksCakupan($naskah),
+            'tridharma' => $tridharma ? implode(', ', $tridharma) : null,
+            'is_magang' => $naskah->is_magang ? 'Ya' : 'Tidak',
+            'penandatangan_itdel' => $naskah->penandatangan_itdel,
+            'penandatangan_mitra' => $naskah->penandatangan_mitra,
+        ];
+    }
+
+    /** "Institusi", atau "FITE: Informatika, Sistem Informasi; FV" (urut kode fakultas). */
+    protected function teksCakupan(Naskah $naskah): string
+    {
+        if ($naskah->tingkat === 'Institusi' || $naskah->units->isEmpty()) {
+            return 'Institusi';
+        }
+
+        return $naskah->units
+            ->groupBy(fn (NaskahUnit $u) => $u->fakultas?->kode ?? (string) $u->fakultas_id)
+            ->sortKeys()
+            ->map(function ($units, $kode) {
+                $prodi = $units->map(fn (NaskahUnit $u) => $u->prodi?->nama)->filter()->sort()->values();
+
+                return $prodi->isEmpty() ? (string) $kode : $kode . ': ' . $prodi->implode(', ');
+            })
+            ->implode('; ');
+    }
+
+    /**
+     * Simpan satu entri Riwayat "Data diedit: …" bila ada kolom yang berubah.
+     */
+    protected function catatRiwayatEdit(Naskah $naskah, array $sebelum, ?int $penggunaId): ?NaskahRiwayat
+    {
+        $sesudah = $this->snapshotKoreksi($naskah);
+
+        $perubahan = [];
+        foreach (self::LABEL_KOREKSI as $field => $label) {
+            $lama = $sebelum[$field] ?? null;
+            $baru = $sesudah[$field] ?? null;
+            if (trim((string) $lama) === trim((string) $baru)) {
+                continue;
+            }
+            $perubahan[] = [
+                'field' => $field,
+                'label' => $label,
+                'lama' => $lama,
+                'baru' => $baru,
+            ];
+        }
+
+        if ($perubahan === []) {
+            return null;
+        }
+
+        $daftar = implode(', ', array_map(
+            fn (array $p) => mb_strtolower(mb_substr($p['label'], 0, 1)) . mb_substr($p['label'], 1),
+            $perubahan
+        ));
+
+        return NaskahRiwayat::create([
+            'naskah_id' => $naskah->id,
+            'aksi' => 'Edit',
+            'ringkasan' => "Data diedit: {$daftar}",
+            'perubahan' => $perubahan,
+            'dibuat_oleh' => $penggunaId,
+        ]);
     }
 
     protected function storeFile(UploadedFile $file, string $directory): string

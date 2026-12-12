@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\ModulC;
 
-use App\Helper\ToolsHelper;
 use App\Http\Controllers\Controller;
 use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
@@ -10,6 +9,7 @@ use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Livewire\Ksdas\ModulC\DiktiReportLivewire;
 use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
+use App\Services\ModulC\LoginUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,8 +20,8 @@ use Illuminate\Support\Str;
  * halaman; polanya mengikuti KsdasController (Modul A): halaman admin hanya untuk admin, selain itu
  * dialihkan ke dashboard user. Peran halaman dari route default `role`, bukan dari browser.
  *
- * `?sebagai=` (pengguna contoh) hanyalah kontrol pratinjau Fase 1 dan harus dihapus bersama BE
- * (Dimas) sebelum dipakai nyata, karena identitas seharusnya dari pengguna login.
+ * Identitas = pengguna login (LoginUser). Halaman admin tidak dibatasi prodi (actingUserId null);
+ * halaman user dibatasi ProdiScope/ModulCAccess memakai id pengguna login.
  */
 class ModulCPageController extends Controller
 {
@@ -32,8 +32,6 @@ class ModulCPageController extends Controller
         }
 
         $title = 'Analisis & Pelaporan';
-        // Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
-        $sebagai = $request->query('sebagai');
         // Drill-down dari "Lihat Detail" Beranda (S5-01): ?prodi[]=<uuid>. Nilai yang bukan UUID dibuang.
         $prodi = $request->query('prodi');
         $prodi = is_array($prodi) ? array_values(array_filter($prodi, fn ($id) => is_string($id) && Str::isUuid($id))) : [];
@@ -41,7 +39,7 @@ class ModulCPageController extends Controller
         return $this->reactPage($title, AnalysisLivewire::getComponentName(), [
             'role' => $request->route('role'),
             'title' => $title,
-            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+            'actingUserId' => $this->scopeUserId($request),
             'requestedProgramIds' => array_slice(array_unique($prodi), 0, 50),
         ]);
     }
@@ -58,8 +56,8 @@ class ModulCPageController extends Controller
     }
 
     /**
-     * Pratinjau komentar ketidaksesuaian (Modul C, US-5.4). Naskah & pengguna dari ?naskah=&sebagai=
-     * sampai panel dipasang di Detail Naskah dan login SSO dipakai.
+     * Pratinjau komentar ketidaksesuaian (Modul C, US-5.4). Naskah dari ?naskah=; pemberi komentar
+     * (dan admin yang menindaklanjuti) = pengguna login.
      */
     public function naskahComments(Request $request)
     {
@@ -69,13 +67,12 @@ class ModulCPageController extends Controller
 
         $title = 'Komentar Ketidaksesuaian';
         $naskah = $request->integer('naskah');
-        $sebagai = $request->query('sebagai');
 
         return $this->reactPage($title, NaskahCommentLivewire::getComponentName(), [
             'role' => $request->route('role'),
             'title' => $title,
             'naskahId' => $naskah > 0 ? $naskah : null,
-            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+            'actingUserId' => LoginUser::from($request)->id,
         ]);
     }
 
@@ -93,7 +90,6 @@ class ModulCPageController extends Controller
 
     /**
      * Halaman SPMI & AMI: capaian 6 indikator, tren, carry-over (Modul C, S5-03). Admin & user.
-     * Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
      */
     public function amiAnalysis(Request $request)
     {
@@ -102,19 +98,17 @@ class ModulCPageController extends Controller
         }
 
         $title = 'SPMI & AMI';
-        $sebagai = $request->query('sebagai');
 
         return $this->reactPage($title, AmiAnalysisLivewire::getComponentName(), [
             'role' => $request->route('role'),
             'title' => $title,
-            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+            'actingUserId' => $this->scopeUserId($request),
         ]);
     }
 
     /**
      * Halaman Laporan Dikti (Modul C, S5-05, US-2.14), dibuka dari "Buat Laporan Dikti" di Analisis:
      * ?prodi=<uuid>&tahun_akademik=<id> dibaca halaman React lalu dikirim ke DiktiReportLivewire::pratinjau.
-     * Pratinjau: ?sebagai=<uuid user contoh> untuk mencoba pembatasan peran sampai SSO dipakai.
      */
     public function diktiReport(Request $request)
     {
@@ -123,12 +117,11 @@ class ModulCPageController extends Controller
         }
 
         $title = 'Laporan Dikti';
-        $sebagai = $request->query('sebagai');
 
         return $this->reactPage($title, DiktiReportLivewire::getComponentName(), [
             'role' => $request->route('role'),
             'title' => $title,
-            'actingUserId' => is_string($sebagai) && Str::isUuid($sebagai) ? $sebagai : null,
+            'actingUserId' => $this->scopeUserId($request),
         ]);
     }
 
@@ -139,12 +132,17 @@ class ModulCPageController extends Controller
             return null;
         }
 
-        $auth = $request->attributes->get('auth');
-        if (! ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])) {
+        if (! LoginUser::from($request)->isAdmin) {
             return redirect()->route('user.dashboard');
         }
 
         return null;
+    }
+
+    /** Halaman admin tidak dibatasi prodi (null); halaman user memakai id pengguna login. */
+    private function scopeUserId(Request $request): ?string
+    {
+        return (string) $request->route('role') === 'admin' ? null : LoginUser::from($request)->id;
     }
 
     /**

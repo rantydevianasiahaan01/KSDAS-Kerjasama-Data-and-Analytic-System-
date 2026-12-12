@@ -24,7 +24,7 @@ const EMPTY_DETAIL = {
     children: [],
 };
 
-function Card({ title, aside, className = '', children }) {
+export function Card({ title, aside, className = '', children }) {
     return (
         <section className={`rounded-control border border-border bg-surface px-[18px] pt-4 pb-[19px] ${className}`}>
             <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -36,12 +36,12 @@ function Card({ title, aside, className = '', children }) {
     );
 }
 
-function StatusBadge({ status }) {
+export function StatusBadge({ status }) {
     return <span className={`inline-flex h-[19px] shrink-0 items-center rounded-full px-[9px] text-[10.5px] font-semibold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>;
 }
 
 /** Kolom terkunci (Figma 594:44758): latar abu, garis putus-putus, ikon gembok + "terkunci". */
-function LockedValue({ id, describedBy, children }) {
+export function LockedValue({ id, describedBy, children }) {
     return (
         <div
             id={id}
@@ -60,7 +60,7 @@ function LockedValue({ id, describedBy, children }) {
 }
 
 /** "Data lama: <coret>…</coret>" di bawah kolom yang diubah (Figma 594:44815). */
-function OldValue({ show, children }) {
+export function OldValue({ show, children }) {
     if (!show) return null;
     return (
         <p className="mt-1 text-[10.5px] text-(--modul-b-changed-note)">
@@ -70,7 +70,7 @@ function OldValue({ show, children }) {
 }
 
 /** Teks naskah induk di kolom terkunci: "MoU Doc-143 · Kerja sama kemaritiman". */
-function parentText(parent, type) {
+export function parentText(parent, type) {
     if (!parent) return null;
     return `${TYPE_META[type].code} ${parent.id}${parent.title ? ` · ${parent.title}` : ''}`;
 }
@@ -125,6 +125,7 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
                     name: form.partnerName.trim(),
                     origin: form.origin || null,
                     field: form.field || null,
+                    address: form.partnerAddress.trim() || null,
                 },
                 scope: form.scope,
             },
@@ -193,7 +194,7 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
             </div>
 
             <form className="mt-[30px]" onSubmit={save} noValidate>
-                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4">
+                <div className="grid grid-cols-[minmax(0,1fr)_330px] items-start gap-4 max-md:grid-cols-1">
                     <Card title={`Data ${meta.code}`} aside="terisi data lama">
                         <div className="grid grid-cols-2 gap-x-3.5 gap-y-[13px]">
                             <FormField label="Jenis Dokumen">{(props) => <LockedValue {...props}>{meta.code}</LockedValue>}</FormField>
@@ -243,6 +244,9 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
                             </FormField>
                             <FormField label="Bidang mitra" note={<OldValue show={changed.has('field')}>{oldValueText('field', before, options)}</OldValue>}>
                                 {(props) => <SelectInput {...props} changed={changed.has('field')} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
+                            </FormField>
+                            <FormField label="Alamat mitra" className="col-span-2" note={<OldValue show={changed.has('partnerAddress')}>{oldValueText('partnerAddress', before, options)}</OldValue>}>
+                                {(props) => <TextInput {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
                             </FormField>
 
                             <FormField label="Tanggal mulai">{(props) => <LockedValue {...props}>{item.startDate ? formatDate(item.startDate) : '—'}</LockedValue>}</FormField>

@@ -68,7 +68,7 @@ function PageTitle({ document, canEdit, canRecord, canUpload, onRecord }) {
     // bila sudah ada manfaat yang bisa diberi bukti (bukti wajib tertaut ke manfaat).
 
     return (
-        <div className="flex items-start gap-2.5">
+        <div className="flex items-start gap-2.5 max-sm:flex-wrap">
             <div className="flex min-w-0 items-start gap-3.5">
                 {/* ASUMSI: tombol kembali nonaktif sampai halaman Detail Naskah tersedia. */}
                 <button
@@ -82,7 +82,7 @@ function PageTitle({ document, canEdit, canRecord, canUpload, onRecord }) {
                 </button>
                 <div className="flex min-w-0 flex-col gap-[3px]">
                     {document ? (
-                        <p className="text-[12px] leading-normal font-medium whitespace-pre text-fg-subtle">{`${document.type}  ›  ${documentCode(document)}  ›  Manfaat Nyata & Bukti Asesor`}</p>
+                        <p className="text-[12px] leading-normal font-medium whitespace-pre text-fg-subtle max-sm:whitespace-pre-wrap">{`${document.type}  ›  ${documentCode(document)}  ›  Manfaat Nyata & Bukti Asesor`}</p>
                     ) : null}
                     <h1 className="text-[26px] leading-normal font-bold text-fg">Manfaat Nyata &amp; Bukti Asesor</h1>
                     {document ? (
@@ -192,7 +192,7 @@ function StatCards({ stats }) {
 /** Tab (Figma 154:1808): aktif = garis navy 2,5 px + badge biru muda; nonaktif = abu. */
 function Tabs({ tabs, active, onChange }) {
     return (
-        <div role="tablist" aria-label="Bagian bukti asesor" className="flex items-end gap-1 border-b border-border">
+        <div role="tablist" aria-label="Bagian bukti asesor" className="flex items-end gap-1 border-b border-border max-sm:overflow-x-auto max-sm:overflow-y-hidden">
             {tabs.map((tab) => {
                 const selected = tab.id === active;
 
@@ -207,7 +207,7 @@ function Tabs({ tabs, active, onChange }) {
                         disabled={tab.disabled}
                         title={tab.disabled ? tab.reason : undefined}
                         onClick={() => onChange(tab.id)}
-                        className={`-mb-px flex items-center gap-[7px] border-b-[2.5px] px-4 py-[11px] text-[13.5px] leading-normal focus-visible:outline-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60 ${
+                        className={`-mb-px flex items-center gap-[7px] border-b-[2.5px] px-4 py-[11px] max-sm:shrink-0 max-sm:whitespace-nowrap text-[13.5px] leading-normal focus-visible:outline-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60 ${
                             selected ? 'border-fg font-semibold text-fg' : 'border-transparent font-medium text-fg-subtle'
                         }`}
                     >
@@ -267,83 +267,85 @@ function BenefitTable({ entries, canEdit, canUpload, onEdit, onDelete, onShowEvi
     const headClass = 'px-3 py-2.5 text-left text-[12px] leading-normal font-normal text-fg-subtle';
 
     return (
-        <table className="w-full table-fixed border-collapse leading-normal">
-            <caption className="sr-only">Daftar manfaat nyata</caption>
-            <colgroup>
-                <col className="w-[122px]" />
-                <col className="w-[200px]" />
-                <col />
-                <col className="w-[110px]" />
-                {canEdit ? <col className="w-[56px]" /> : null}
-            </colgroup>
-            <thead>
-                <tr className="border-b border-border-soft">
-                    <th scope="col" className={headClass}>
-                        Tanggal
-                    </th>
-                    <th scope="col" className={headClass}>
-                        Kategori
-                    </th>
-                    <th scope="col" className={headClass}>
-                        Uraian manfaat
-                    </th>
-                    <th scope="col" className={headClass}>
-                        Bukti
-                    </th>
-                    {canEdit ? (
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] table-fixed border-collapse leading-normal">
+                <caption className="sr-only">Daftar manfaat nyata</caption>
+                <colgroup>
+                    <col className="w-[122px]" />
+                    <col className="w-[200px]" />
+                    <col />
+                    <col className="w-[110px]" />
+                    {canEdit ? <col className="w-[56px]" /> : null}
+                </colgroup>
+                <thead>
+                    <tr className="border-b border-border-soft">
                         <th scope="col" className={headClass}>
-                            <span className="sr-only">Aksi</span>
+                            Tanggal
                         </th>
-                    ) : null}
-                </tr>
-            </thead>
-            <tbody>
-                {entries.map((entry) => {
-                    const files = evidenceCount(entry);
-                    const locked = entry.editable === false;
+                        <th scope="col" className={headClass}>
+                            Kategori
+                        </th>
+                        <th scope="col" className={headClass}>
+                            Uraian manfaat
+                        </th>
+                        <th scope="col" className={headClass}>
+                            Bukti
+                        </th>
+                        {canEdit ? (
+                            <th scope="col" className={headClass}>
+                                <span className="sr-only">Aksi</span>
+                            </th>
+                        ) : null}
+                    </tr>
+                </thead>
+                <tbody>
+                    {entries.map((entry) => {
+                        const files = evidenceCount(entry);
+                        const locked = entry.editable === false;
 
-                    return (
-                        <tr key={entry.id} className="border-b border-border-soft align-middle">
-                            <td className="px-3 py-3.5 text-[12.5px] font-semibold text-fg">{entry.date ? formatShortDate(entry.date) : '-'}</td>
-                            <td className="px-3 py-3.5">
-                                <span className="inline-block max-w-full truncate rounded-[20px] bg-surface-selected px-2.5 py-1 align-middle text-[11.5px] font-semibold text-fg">{benefitLabel(entry.type)}</span>
-                            </td>
-                            <td className="px-3 py-3.5">
-                                <p className="line-clamp-2 text-[12.5px] font-semibold break-words text-fg">{entry.description}</p>
-                                {/* S5-04: entri lama di naskah non-IA terkunci (keterangan hanya relevan untuk admin). */}
-                                {canEdit && locked ? <p className="text-[11.5px] text-fg-subtle">Terkunci: naskah bukan IA, hanya dapat dihapus</p> : null}
-                            </td>
-                            <td className="px-3 py-3.5 text-[12.5px]">
-                                {/* ASUMSI (drill-down asesor, AC US-2.15): "n berkas" membuka tab Bukti Dukung tersaring ke manfaat ini;
-                                    "Perlu bukti" (admin) langsung membuka modal unggah. Desain hanya menampilkan teks. */}
-                                {files > 0 ? (
-                                    <button type="button" onClick={() => onShowEvidence(entry)} className="text-fg-label underline-offset-2 hover:text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                                        {files} berkas
-                                    </button>
-                                ) : canUpload && !locked ? (
-                                    <button type="button" onClick={() => onUpload(entry)} className="font-medium text-danger underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-link">
-                                        Perlu bukti
-                                    </button>
-                                ) : (
-                                    <span className="font-medium text-danger">Perlu bukti</span>
-                                )}
-                            </td>
-                            {canEdit ? (
-                                <td className="px-3 py-3.5 text-center">
-                                    <RowActionsMenu
-                                        label={`Aksi untuk manfaat ${entry.description}`}
-                                        actions={[
-                                            ...(locked ? [] : [{ key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => onEdit(entry) }]),
-                                            { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onDelete(entry) },
-                                        ]}
-                                    />
+                        return (
+                            <tr key={entry.id} className="border-b border-border-soft align-middle">
+                                <td className="px-3 py-3.5 text-[12.5px] font-semibold text-fg">{entry.date ? formatShortDate(entry.date) : '-'}</td>
+                                <td className="px-3 py-3.5">
+                                    <span className="inline-block max-w-full truncate rounded-[20px] bg-surface-selected px-2.5 py-1 align-middle text-[11.5px] font-semibold text-fg">{benefitLabel(entry.type)}</span>
                                 </td>
-                            ) : null}
-                        </tr>
-                    );
-                })}
-            </tbody>
-        </table>
+                                <td className="px-3 py-3.5">
+                                    <p className="line-clamp-2 text-[12.5px] font-semibold break-words text-fg">{entry.description}</p>
+                                    {/* S5-04: entri lama di naskah non-IA terkunci (keterangan hanya relevan untuk admin). */}
+                                    {canEdit && locked ? <p className="text-[11.5px] text-fg-subtle">Terkunci: naskah bukan IA, hanya dapat dihapus</p> : null}
+                                </td>
+                                <td className="px-3 py-3.5 text-[12.5px]">
+                                    {/* ASUMSI (drill-down asesor, AC US-2.15): "n berkas" membuka tab Bukti Dukung tersaring ke manfaat ini;
+                                        "Perlu bukti" (admin) langsung membuka modal unggah. Desain hanya menampilkan teks. */}
+                                    {files > 0 ? (
+                                        <button type="button" onClick={() => onShowEvidence(entry)} className="text-fg-label underline-offset-2 hover:text-link hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                            {files} berkas
+                                        </button>
+                                    ) : canUpload && !locked ? (
+                                        <button type="button" onClick={() => onUpload(entry)} className="font-medium text-danger underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-link">
+                                            Perlu bukti
+                                        </button>
+                                    ) : (
+                                        <span className="font-medium text-danger">Perlu bukti</span>
+                                    )}
+                                </td>
+                                {canEdit ? (
+                                    <td className="px-3 py-3.5 text-center">
+                                        <RowActionsMenu
+                                            label={`Aksi untuk manfaat ${entry.description}`}
+                                            actions={[
+                                                ...(locked ? [] : [{ key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => onEdit(entry) }]),
+                                                { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onDelete(entry) },
+                                            ]}
+                                        />
+                                    </td>
+                                ) : null}
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
     );
 }
 
@@ -357,71 +359,73 @@ function EvidenceTable({ files, canEdit, onRemove }) {
     const actionClass = 'inline-flex items-center gap-[5px] text-[12.5px] font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link';
 
     return (
-        <table className="w-full table-fixed border-collapse leading-normal">
-            <caption className="sr-only">Daftar bukti dukung</caption>
-            <colgroup>
-                <col />
-                <col className="w-[170px]" />
-                <col className="w-[230px]" />
-                <col className="w-[110px]" />
-                <col className="w-[110px]" />
-                {canEdit ? <col className="w-[56px]" /> : null}
-            </colgroup>
-            <thead>
-                <tr className="border-b border-border-soft">
-                    {['Berkas', 'Jenis bukti', 'Ditautkan ke', 'Tanggal', 'Aksi'].map((header) => (
-                        <th key={header} scope="col" className={headClass}>
-                            {header}
-                        </th>
-                    ))}
-                    {canEdit ? (
-                        <th scope="col" className={headClass}>
-                            <span className="sr-only">Menu</span>
-                        </th>
-                    ) : null}
-                </tr>
-            </thead>
-            <tbody>
-                {files.map((file) => (
-                    <tr key={file.key} className="border-b border-border-soft align-middle">
-                        <td className="px-3 py-3.5">
-                            <p className="truncate text-[12.5px] font-semibold text-fg" title={file.name}>
-                                {file.name}
-                            </p>
-                            <p className="text-[11.5px] text-fg-subtle">{file.kind === 'LAPORAN' ? formatFileSize(file.size) || 'PDF' : 'tautan eksternal'}</p>
-                        </td>
-                        <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{evidenceKindLabel(file.kind)}</td>
-                        <td className="px-3 py-3.5">
-                            <p className="truncate text-[12.5px] text-fg-label" title={file.entry.description}>
-                                Manfaat · {file.entry.description}
-                            </p>
-                        </td>
-                        <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{file.entry.date ? formatShortDate(file.entry.date) : '-'}</td>
-                        <td className="px-3 py-3.5">
-                            {file.kind === 'TAUTAN' ? (
-                                <a href={file.url} target="_blank" rel="noopener noreferrer" className={actionClass}>
-                                    <AssetIcon icon={ICONS.view} />
-                                    Lihat
-                                </a>
-                            ) : (
-                                <a href={file.url} download={file.name} className={actionClass}>
-                                    <AssetIcon icon={ICONS.download} />
-                                    Unduh
-                                </a>
-                            )}
-                        </td>
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] table-fixed border-collapse leading-normal">
+                <caption className="sr-only">Daftar bukti dukung</caption>
+                <colgroup>
+                    <col />
+                    <col className="w-[170px]" />
+                    <col className="w-[230px]" />
+                    <col className="w-[110px]" />
+                    <col className="w-[110px]" />
+                    {canEdit ? <col className="w-[56px]" /> : null}
+                </colgroup>
+                <thead>
+                    <tr className="border-b border-border-soft">
+                        {['Berkas', 'Jenis bukti', 'Ditautkan ke', 'Tanggal', 'Aksi'].map((header) => (
+                            <th key={header} scope="col" className={headClass}>
+                                {header}
+                            </th>
+                        ))}
                         {canEdit ? (
-                            <td className="px-3 py-3.5 text-center">
-                                {/* Entri lama di naskah non-IA tidak bisa diubah BE (S5-04), jadi buktinya juga tidak bisa dilepas satu per satu. */}
-                                {file.entry.editable === false ? null : (
-                                    <RowActionsMenu label={`Aksi untuk berkas ${file.name}`} actions={[{ key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onRemove(file) }]} />
-                                )}
-                            </td>
+                            <th scope="col" className={headClass}>
+                                <span className="sr-only">Menu</span>
+                            </th>
                         ) : null}
                     </tr>
-                ))}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {files.map((file) => (
+                        <tr key={file.key} className="border-b border-border-soft align-middle">
+                            <td className="px-3 py-3.5">
+                                <p className="truncate text-[12.5px] font-semibold text-fg" title={file.name}>
+                                    {file.name}
+                                </p>
+                                <p className="text-[11.5px] text-fg-subtle">{file.kind === 'LAPORAN' ? formatFileSize(file.size) || 'PDF' : 'tautan eksternal'}</p>
+                            </td>
+                            <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{evidenceKindLabel(file.kind)}</td>
+                            <td className="px-3 py-3.5">
+                                <p className="truncate text-[12.5px] text-fg-label" title={file.entry.description}>
+                                    Manfaat · {file.entry.description}
+                                </p>
+                            </td>
+                            <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{file.entry.date ? formatShortDate(file.entry.date) : '-'}</td>
+                            <td className="px-3 py-3.5">
+                                {file.kind === 'TAUTAN' ? (
+                                    <a href={file.url} target="_blank" rel="noopener noreferrer" className={actionClass}>
+                                        <AssetIcon icon={ICONS.view} />
+                                        Lihat
+                                    </a>
+                                ) : (
+                                    <a href={file.url} download={file.name} className={actionClass}>
+                                        <AssetIcon icon={ICONS.download} />
+                                        Unduh
+                                    </a>
+                                )}
+                            </td>
+                            {canEdit ? (
+                                <td className="px-3 py-3.5 text-center">
+                                    {/* Entri lama di naskah non-IA tidak bisa diubah BE (S5-04), jadi buktinya juga tidak bisa dilepas satu per satu. */}
+                                    {file.entry.editable === false ? null : (
+                                        <RowActionsMenu label={`Aksi untuk berkas ${file.name}`} actions={[{ key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onRemove(file) }]} />
+                                    )}
+                                </td>
+                            ) : null}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     );
 }
 

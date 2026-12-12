@@ -9,6 +9,7 @@ use App\Http\Requests\ModulB\UpdateNaskahRequest;
 use App\Http\Resources\ModulB\NaskahResource;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
+use App\Services\AuditLogService;
 use App\Services\ModulB\NaskahService;
 use App\Services\ModulB\PenggunaContext;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class NaskahController extends ModulBController
     public function __construct(
         protected NaskahService $naskahService,
         protected PenggunaContext $penggunaContext,
+        protected AuditLogService $auditLog,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -125,6 +127,21 @@ class NaskahController extends ModulBController
 
         $viewRecord = $this->loadDetail($naskah->id);
 
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $penggunaId),
+            'CREATE_NASKAH',
+            'naskah',
+            (string) $naskah->id,
+            null,
+            [
+                'kode_dokumen' => $viewRecord->kode_dokumen,
+                'jenis' => $naskah->jenis,
+                'judul' => $naskah->judul,
+                'status' => $naskah->status,
+            ],
+            $request->ip(),
+        );
+
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
             'Naskah berhasil disimpan.',
@@ -181,14 +198,37 @@ class NaskahController extends ModulBController
             }
         }
 
+        $oldSnapshot = [
+            'kode_dokumen' => $naskah->kode_dokumen,
+            'jenis' => $naskah->jenis,
+            'judul' => $naskah->judul,
+            'status' => $naskah->status,
+        ];
+
         $this->naskahService->update(
             $naskah,
             $validated,
             $request->file('berkas_pdf'),
             $request->file('berkas_lampiran'),
+            $this->penggunaContext->resolveId($request),
         );
 
         $viewRecord = $this->loadDetail($naskah->id);
+
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $naskah->dibuat_oleh),
+            'UPDATE_NASKAH',
+            'naskah',
+            (string) $naskah->id,
+            $oldSnapshot,
+            [
+                'kode_dokumen' => $viewRecord->kode_dokumen,
+                'jenis' => $viewRecord->jenis,
+                'judul' => $viewRecord->judul,
+                'status' => $viewRecord->status,
+            ],
+            $request->ip(),
+        );
 
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
@@ -221,6 +261,21 @@ class NaskahController extends ModulBController
 
         $viewRecord = $this->loadDetail($baru->id);
 
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $penggunaId),
+            'EXTEND_NASKAH',
+            'naskah',
+            (string) $baru->id,
+            ['perpanjangan_dari_id' => $sumber->id, 'kode_lama' => $sumber->kode_dokumen],
+            [
+                'kode_dokumen' => $viewRecord->kode_dokumen,
+                'jenis' => $baru->jenis,
+                'judul' => $baru->judul,
+                'status' => $baru->status,
+            ],
+            $request->ip(),
+        );
+
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
             'Naskah perpanjangan berhasil dibuat.',
@@ -228,7 +283,7 @@ class NaskahController extends ModulBController
         );
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
 
@@ -239,6 +294,13 @@ class NaskahController extends ModulBController
             );
         }
 
+        $oldSnapshot = [
+            'kode_dokumen' => $naskah->kode_dokumen,
+            'jenis' => $naskah->jenis,
+            'judul' => $naskah->judul,
+            'status' => $naskah->status,
+        ];
+        $ownerId = $naskah->dibuat_oleh;
         $pdfPath = $naskah->berkas_pdf_path;
         $lampiranPath = $naskah->berkas_lampiran_path;
 
@@ -251,10 +313,20 @@ class NaskahController extends ModulBController
             Storage::disk('local')->delete($lampiranPath);
         }
 
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $ownerId),
+            'DELETE_NASKAH',
+            'naskah',
+            (string) $id,
+            $oldSnapshot,
+            null,
+            $request->ip(),
+        );
+
         return $this->success(null, 'Naskah Draft berhasil dihapus.');
     }
 
-    public function unduhPdf(int $id): StreamedResponse|JsonResponse
+    public function unduhPdf(Request $request, int $id): StreamedResponse|JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
 
@@ -264,10 +336,25 @@ class NaskahController extends ModulBController
 
         $filename = $naskah->kode_dokumen . '.pdf';
 
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request),
+            'DOWNLOAD_NASKAH',
+            'naskah',
+            (string) $naskah->id,
+            null,
+            [
+                'kode_dokumen' => $naskah->kode_dokumen,
+                'jenis' => $naskah->jenis,
+                'judul' => $naskah->judul,
+                'berkas' => $filename,
+            ],
+            $request->ip(),
+        );
+
         return Storage::disk('local')->download($naskah->berkas_pdf_path, $filename);
     }
 
-    public function unduhLampiran(int $id): StreamedResponse|JsonResponse
+    public function unduhLampiran(Request $request, int $id): StreamedResponse|JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
 
@@ -277,6 +364,21 @@ class NaskahController extends ModulBController
 
         $ext = pathinfo($naskah->berkas_lampiran_path, PATHINFO_EXTENSION);
         $filename = $naskah->kode_dokumen . '-lampiran' . ($ext ? '.' . $ext : '');
+
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request),
+            'DOWNLOAD_NASKAH',
+            'naskah',
+            (string) $naskah->id,
+            null,
+            [
+                'kode_dokumen' => $naskah->kode_dokumen,
+                'jenis' => $naskah->jenis,
+                'judul' => $naskah->judul,
+                'berkas' => $filename,
+            ],
+            $request->ip(),
+        );
 
         return Storage::disk('local')->download($naskah->berkas_lampiran_path, $filename);
     }
@@ -293,6 +395,7 @@ class NaskahController extends ModulBController
                 'perpanjanganDari',
                 'perpanjanganBerikutnya',
                 'adendum',
+                'riwayat.pembuat',
             ])
             ->findOrFail($id);
     }
