@@ -22,7 +22,10 @@ import SearchInput from '../ui/SearchInput';
 import { useToast } from '../ui/Toast';
 import AssetIcon from './AssetIcon';
 import BenefitFormModal from './BenefitFormModal';
+import EvidenceTraceCard from './EvidenceTraceCard';
+import EvidenceTraceMatrix from './EvidenceTraceMatrix';
 import EvidenceUploadModal from './EvidenceUploadModal';
+import MaskIcon from './MaskIcon';
 import actionDownloadIcon from './icons/action-download.svg';
 import actionEyeIcon from './icons/action-eye.svg';
 import alertIcon from './icons/alert.svg';
@@ -39,7 +42,6 @@ import usersIcon from './icons/stat-users.svg';
 
 /** Ikon Figma KSDAS (frame 154:1718, 154:2016, 105:3734, 154:3468), dipakai apa adanya. */
 const ICONS = {
-    back: { src: backIaIcon, box: 22, width: 22, height: 22 },
     eye: { src: eyeIcon, box: 12, width: 12, height: 12 },
     info: { src: infoNavyIcon, box: 16, width: 16, height: 16 },
     chevron: { src: chevronWhiteIcon, box: 14, width: 14, height: 14 },
@@ -57,12 +59,14 @@ const ICONS = {
 const unavailable = async () => ({ ok: false, message: 'Aksi belum tersedia.' });
 const WAITING_BE = 'Menunggu BE: data ini belum tersedia.';
 const ALL_KINDS = 'ALL';
+/** Tab pembuka untuk tiap `initialAction`. */
+const INITIAL_TABS = { manfaat: 'manfaat', bukti: 'bukti', telusur: 'telusur' };
 
 /** Isian entri yang tidak diubah saat hanya buktinya yang diganti (BE `ubah` meminta semua kolom). */
 const entryFields = (entry) => ({ date: entry.date, type: entry.type, description: entry.description });
 
 /** Judul halaman (Figma 154:1770 / 105:3735): kembali, jejak, judul, naskah; kanan = Mode lihat atau tombol admin. */
-function PageTitle({ document, canEdit, canRecord, canUpload, onRecord }) {
+function PageTitle({ document, backHref, canEdit, canRecord, canUpload, onRecord }) {
     const recordOptions = [{ value: 'manfaat', label: 'Catat manfaat nyata' }, ...(canUpload ? [{ value: 'bukti', label: 'Unggah bukti dukung' }] : [])];
     // ASUMSI: pilihan "Catat kegiatan" disembunyikan (BE belum punya data kegiatan). "Unggah bukti dukung" hanya muncul
     // bila sudah ada manfaat yang bisa diberi bukti (bukti wajib tertaut ke manfaat).
@@ -70,16 +74,11 @@ function PageTitle({ document, canEdit, canRecord, canUpload, onRecord }) {
     return (
         <div className="flex items-start gap-2.5 max-sm:flex-wrap">
             <div className="flex min-w-0 items-start gap-3.5">
-                {/* ASUMSI: tombol kembali nonaktif sampai halaman Detail Naskah tersedia. */}
-                <button
-                    type="button"
-                    disabled
-                    aria-label="Kembali ke detail naskah"
-                    title="Halaman detail naskah belum tersedia."
-                    className="mt-0.5 shrink-0 cursor-not-allowed rounded-control-sm opacity-60"
-                >
-                    <AssetIcon icon={ICONS.back} />
-                </button>
+                {backHref ? (
+                    <a href={backHref} aria-label="Kembali ke naskah" title="Kembali ke naskah" className="mt-0.5 shrink-0 rounded-control-sm hover:opacity-70 focus-visible:outline-2 focus-visible:outline-link">
+                        <MaskIcon src={backIaIcon} width={22} height={22} className="block text-fg" />
+                    </a>
+                ) : null}
                 <div className="flex min-w-0 flex-col gap-[3px]">
                     {document ? (
                         <p className="text-[12px] leading-normal font-medium whitespace-pre text-fg-subtle max-sm:whitespace-pre-wrap">{`${document.type}  ›  ${documentCode(document)}  ›  Manfaat Nyata & Bukti Asesor`}</p>
@@ -176,7 +175,7 @@ function StatCard({ icon, label, value, note, disabled = false, children }) {
 
 function StatCards({ stats }) {
     return (
-        <section aria-label="Ringkasan bukti" className="flex gap-4">
+        <section aria-label="Ringkasan bukti" className="flex gap-4 max-lg:grid max-lg:grid-cols-2 max-sm:gap-2.5">
             {/* ASUMSI: dua kartu ini nonaktif karena BE belum punya data kegiatan/kunjungan dan jumlah penerima manfaat. */}
             <StatCard icon="calendar" label="Kegiatan & kunjungan" value="—" note="Menunggu BE" disabled />
             <StatCard icon="users" label="Penerima manfaat" value="—" note="Menunggu BE" disabled />
@@ -500,7 +499,8 @@ function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
 /**
  * UI-C04 RealBenefitEvidencePanel (US-2.15): halaman "Manfaat Nyata & Bukti Asesor" satu naskah (Figma KSDAS 105:3720,
  * 154:1718, 154:1911, 154:3362; modal 105:1822 & 105:5189). Data masuk lewat props; simpan/ubah/hapus/unggah lewat
- * callback (halaman yang memanggil BE). Tab Manfaat Nyata = daftar manfaat; tab Bukti Dukung = PDF laporan & tautan.
+ * callback (halaman yang memanggil BE). Tab Manfaat Nyata = daftar manfaat; tab Bukti Dukung = PDF laporan & tautan;
+ * tab Telusur Asesor = matriks (admin, 747:2761) atau kartu jejak (mode lihat, 747:2766).
  *
  * Props:
  * - document: { id, type, title, partner, canAddEvidence?, canUploadReport? } | null
@@ -510,6 +510,9 @@ function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
  * - canAddEvidence: boolean = true      S5-04: false untuk naskah non-IA (tidak bisa mencatat, entri lama hanya dihapus)
  * - canUploadReport: boolean = true     false = modal unggah hanya menerima tautan
  * - maxReportKb: number = 10240         batas ukuran PDF dari BE
+ * - backHref: string|null = null        tujuan tombol kembali (detail/daftar naskah); null = tombol tidak tampil
+ * - initialAction: 'manfaat'|'bukti'|'telusur'|null = null   dibuka langsung dari menu naskah: form Catat manfaat,
+ *     tab Bukti Dukung + form unggah, atau tab Telusur Asesor (form hanya untuk admin yang boleh mencatat)
  * - onAdd(data, file) / onUpdate(id, data, file, removeReport, { onProgress }) / onDelete(id)
  *     → Promise<{ ok: boolean, entry?, message?, errors?: { field: pesan } }>
  *     `file` = PDF laporan (null = tidak diganti), `removeReport` = hapus PDF lama, `onProgress(persen)` saat mengunggah.
@@ -523,25 +526,28 @@ export default function RealBenefitEvidencePanel({
     canAddEvidence = true,
     canUploadReport = true,
     maxReportKb = DEFAULT_MAX_REPORT_KB,
+    backHref = null,
+    initialAction = null,
     onAdd = unavailable,
     onUpdate = unavailable,
     onDelete = unavailable,
 }) {
     const boundsRef = useRef(null);
     const toast = useToast();
-    const [activeTab, setActiveTab] = useState('manfaat');
-    // null = modal tertutup; { entry: null } = catat baru; { entry } = ubah.
-    const [editing, setEditing] = useState(null);
-    // null = modal unggah tertutup; { entryId } = manfaat yang langsung terpilih (boleh null).
-    const [uploading, setUploading] = useState(null);
-    // null = tidak ada konfirmasi; { kind: 'entry', entry } atau { kind: 'file', file }.
-    const [deleting, setDeleting] = useState(null);
-    const [search, setSearch] = useState('');
-    const [kind, setKind] = useState(ALL_KINDS);
     const canRecord = canEdit && canAddEvidence;
     // Bukti wajib tertaut ke manfaat yang masih bisa diubah (entri lama di naskah non-IA terkunci, S5-04).
     const uploadTargets = canRecord ? sortByNewest(entries).filter((entry) => entry.editable !== false) : [];
     const firstMissing = uploadTargets.find((entry) => evidenceCount(entry) === 0) ?? null;
+    const [activeTab, setActiveTab] = useState(INITIAL_TABS[initialAction] ?? 'manfaat');
+    // null = modal tertutup; { entry: null } = catat baru; { entry } = ubah.
+    const [editing, setEditing] = useState(initialAction === 'manfaat' && canRecord ? { entry: null } : null);
+    // null = modal unggah tertutup; { entryId } = manfaat yang langsung terpilih (boleh null).
+    const [uploading, setUploading] = useState(initialAction === 'bukti' && uploadTargets.length > 0 ? { entryId: firstMissing?.id ?? null } : null);
+    // null = tidak ada konfirmasi; { kind: 'entry', entry } atau { kind: 'file', file }.
+    const [deleting, setDeleting] = useState(null);
+    const [search, setSearch] = useState('');
+    const [kind, setKind] = useState(ALL_KINDS);
+    const firstWithEvidence = sortByNewest(entries).find((entry) => evidenceCount(entry) > 0) ?? null;
     const stats = summarizeBenefits(entries);
     const missing = stats.total - stats.withEvidence;
     const allFiles = evidenceFiles(entries);
@@ -592,11 +598,11 @@ export default function RealBenefitEvidencePanel({
     };
 
     const tabs = [
-        // ASUMSI: tab "Kegiatan & Kunjungan" dan "Telusur Asesor" nonaktif, BE belum punya datanya.
+        // ASUMSI: tab "Kegiatan & Kunjungan" nonaktif, BE belum punya data kegiatan.
         { id: 'kegiatan', label: 'Kegiatan & Kunjungan', disabled: true, reason: WAITING_BE },
         { id: 'manfaat', label: 'Manfaat Nyata', count: entries.length },
         { id: 'bukti', label: 'Bukti Dukung', count: stats.files },
-        { id: 'telusur', label: 'Telusur Asesor', disabled: true, reason: WAITING_BE },
+        { id: 'telusur', label: 'Telusur Asesor' },
     ];
     const deleteMessage =
         deleting?.kind === 'entry'
@@ -609,6 +615,7 @@ export default function RealBenefitEvidencePanel({
         <div ref={boundsRef} className="flex flex-col gap-[18px] font-inter">
             <PageTitle
                 document={document}
+                backHref={backHref}
                 canEdit={canEdit}
                 canRecord={canRecord}
                 canUpload={uploadTargets.length > 0}
@@ -625,7 +632,7 @@ export default function RealBenefitEvidencePanel({
                     <EmptyState canRecord={canRecord} />
                 ) : (
                     <>
-                        {canEdit && missing > 0 ? <EvidenceWarning missing={missing} onComplete={firstMissing ? () => openUpload(firstMissing.id) : null} /> : null}
+                        {canEdit && missing > 0 && activeTab !== 'telusur' ? <EvidenceWarning missing={missing} onComplete={firstMissing ? () => openUpload(firstMissing.id) : null} /> : null}
                         {activeTab === 'manfaat' ? (
                             <BenefitTable
                                 entries={sortByNewest(entries)}
@@ -636,6 +643,17 @@ export default function RealBenefitEvidencePanel({
                                 onShowEvidence={showEvidenceOf}
                                 onUpload={(entry) => openUpload(entry.id)}
                             />
+                        ) : activeTab === 'telusur' && document ? (
+                            canEdit ? (
+                                <EvidenceTraceMatrix document={document} entries={entries} onShowEvidence={showEvidenceOf} />
+                            ) : (
+                                <ul aria-label="Jejak bukti" className="flex flex-col gap-3">
+                                    {/* Desain: kartu pertama terbuka; di sini manfaat terbaru yang sudah berbukti agar berkasnya langsung terlihat. */}
+                                    {sortByNewest(entries).map((entry) => (
+                                        <EvidenceTraceCard key={entry.id} entry={entry} documentType={document.type} partner={document.partner} defaultOpen={entry.id === firstWithEvidence?.id} />
+                                    ))}
+                                </ul>
+                            )
                         ) : (
                             <>
                                 {/* ASUMSI: desain mode lihat (154:2016) tanpa baris cari; tetap ditampilkan agar saringan dari

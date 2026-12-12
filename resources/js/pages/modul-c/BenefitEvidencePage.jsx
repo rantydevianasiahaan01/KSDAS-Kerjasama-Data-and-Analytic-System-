@@ -1,11 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWire } from '../../bridge/wire';
 import AppLayout from '../../components/layout/AppLayout';
 import RealBenefitEvidencePanel from '../../components/modul-c/RealBenefitEvidencePanel';
 import SelectField from '../../components/ui/SelectField';
+import { documentCode } from '../../lib/modul-c/benefits';
 
 const documentLabel = (document) => `${document.type} · ${document.title} · ${document.partner}`;
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
+
+/** Isi satu parameter alamat halaman (?naskah=, ?buka=); '' bila tidak ada. Dipakai saat dibuka dari menu naskah. */
+const queryValue = (name) => (typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get(name) ?? ''));
+
+/**
+ * Simpan naskah terpilih di alamat (?naskah=) tanpa memuat ulang, agar tetap terbuka saat halaman dimuat ulang.
+ * ?buka= dilepas supaya form tidak terbuka lagi setelah dipakai sekali.
+ */
+function rememberDocument(id) {
+    const params = new URLSearchParams(window.location.search);
+    params.set('naskah', String(id));
+    params.delete('buka');
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+}
+
+/** Tombol kembali: admin ke detail naskah Modul B, user ke daftar naskah (Modul B belum punya detail untuk user). */
+const backHrefOf = (document, role) => (role === 'admin' ? `/admin/${document.type.toLowerCase()}/${documentCode(document)}` : `/${document.type.toLowerCase()}`);
 
 /**
  * Unggah PDF ke properti Livewire `laporanPdf` (WithFileUploads); file lalu diproses saat simpan/ubah.
@@ -25,6 +43,9 @@ function uploadReport(wire, file, onProgress) {
 
 /**
  * Pratinjau sementara panel bukti manfaat (US-2.15); nanti panel dipasang di Detail Naskah (Modul B).
+ * Naskah tertentu dibuka lewat ?naskah=<naskah.id> (mis. /admin/bukti-manfaat?naskah=12); tanpa itu naskah pertama.
+ * ?buka=manfaat|bukti|telusur langsung membuka form/tab yang sesuai menu ⋮ di daftar naskah.
+ * ID yang tidak ada di daftar tidak diganti diam-diam ke naskah lain, supaya bukti tidak tercatat di naskah yang salah.
  * BE: BenefitEvidenceLivewire (simpan/ubah/hapus). `maxReportKb` hanya dikirim bila database siap,
  * jadi tanpa nilai itu halaman memakai data contoh dalam mode baca saja.
  */
@@ -33,7 +54,23 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
     const getWire = useWire();
     const live = maxReportKb !== undefined;
     const [entries, setEntries] = useState(initialEntries);
-    const [selected, setSelected] = useState(documents[0] ?? null);
+    const [selected, setSelected] = useState(() => {
+        const requested = queryValue('naskah');
+        return (requested ? documents.find((document) => String(document.id) === requested) : documents[0]) ?? null;
+    });
+
+    const [action, setAction] = useState(() => queryValue('buka') || null);
+
+    useEffect(() => {
+        if (selected && queryValue('buka')) rememberDocument(selected.id);
+    }, [selected]);
+
+    const selectDocument = (label) => {
+        const next = documents.find((document) => documentLabel(document) === label);
+        setSelected(next);
+        setAction(null);
+        rememberDocument(next.id);
+    };
 
     /** Panggil method Livewire; error jaringan/unggah dikembalikan sebagai { ok: false, message }. */
     const call = async (method, args, file, onProgress) => {
@@ -70,35 +107,44 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
     };
 
     return (
-        <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
-            {selected ? (
+        <AppLayout role={role} user={frame.user} notifications={frame.notifications} title={title}>
+            {documents.length ? (
                 <>
                     {/* ASUMSI: kontrol pratinjau (pilih naskah) karena halaman per naskah belum punya alamat sendiri.
                         Dihapus sebelum PR ke main; nanti naskah dibuka dari Detail Naskah / daftar IA. */}
                     <div className="mt-[22px] flex max-w-[640px] flex-col gap-1">
                         <SelectField
                             label={`${title} · pratinjau: pilih naskah`}
-                            value={documentLabel(selected)}
-                            onChange={(label) => setSelected(documents.find((document) => documentLabel(document) === label))}
+                            value={selected ? documentLabel(selected) : ''}
+                            onChange={selectDocument}
                             options={documents.map(documentLabel)}
                         />
                         {!live ? <p className="pl-1 text-[12px] text-fg-muted">Data contoh (database belum siap). Tambah, ubah, dan hapus dinonaktifkan.</p> : null}
                     </div>
 
-                    <div className="mt-5">
-                        <RealBenefitEvidencePanel
-                            key={selected.id}
-                            document={selected}
-                            entries={entries.filter((entry) => entry.documentId === selected.id)}
-                            canEdit={live && canEdit}
-                            canAddEvidence={selected.canAddEvidence !== false}
-                            canUploadReport={Boolean(selected.canUploadReport)}
-                            maxReportKb={maxReportKb}
-                            onAdd={add}
-                            onUpdate={update}
-                            onDelete={remove}
-                        />
-                    </div>
+                    {selected ? (
+                        <div className="mt-5">
+                            <RealBenefitEvidencePanel
+                                key={selected.id}
+                                document={selected}
+                                entries={entries.filter((entry) => entry.documentId === selected.id)}
+                                canEdit={live && canEdit}
+                                canAddEvidence={selected.canAddEvidence !== false}
+                                canUploadReport={Boolean(selected.canUploadReport)}
+                                maxReportKb={maxReportKb}
+                                backHref={backHrefOf(selected, role)}
+                                initialAction={action}
+                                onAdd={add}
+                                onUpdate={update}
+                                onDelete={remove}
+                            />
+                        </div>
+                    ) : (
+                        // ASUMSI (teks): belum ada desain untuk naskah yang tidak ditemukan.
+                        <p role="status" className="mt-6 text-[14px] text-fg-muted">
+                            Naskah yang dibuka tidak ditemukan. Pilih naskah lain dari daftar di atas.
+                        </p>
+                    )}
                 </>
             ) : (
                 <p className="mt-6 text-[14px] text-fg-muted">Belum ada naskah.</p>
