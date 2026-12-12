@@ -5,6 +5,7 @@ import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
 import NaskahViewDrawer from '../list/NaskahViewDrawer';
+import NaskahRelationTreeDialog from '../shared/NaskahRelationTreeDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
 
@@ -44,7 +45,7 @@ const longDate = (value) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', m
  * `parents`: naskah induk (MoU) untuk kolom/baris Induk PKS.
  * Panel Komentar Ketidaksesuaian dihapus: tidak ada lagi di Figma KSDAS (150:16110 dst.).
  */
-export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [] }) {
+export default function NaskahUserListPage({ type, items, details, role, asOf, options, pdfPages, parents = [], relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     const [query, setQuery] = useState('');
@@ -54,6 +55,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     const [filterAnchor, setFilterAnchor] = useState(null);
     const [activeRow, setActiveRow] = useState(null);
     const [viewing, setViewing] = useState(null);
+    const [treeOf, setTreeOf] = useState(null);
 
     const roleCodes = role.fakultasIds ? options.fakultas.filter((fak) => role.fakultasIds.includes(fak.id)).map((fak) => fak.code) : [];
     const visible = useMemo(() => items.filter((item) => !item.isDraft && (!role.lockedScope || inScope(item, role))), [items, role]);
@@ -105,7 +107,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         const actions = [
             // Ikon Figma KSDAS 594:38429 / 594:38706 (9 Des 2026): mata 17px, pohon relasi 16px, unduh 15px.
             { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', onSelect: () => setViewing(item) },
-            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', iconSize: 16, onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
+            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', iconSize: 16, onSelect: () => setTreeOf(item) },
         ];
         if (role.download !== 'none') {
             actions.push({
@@ -131,7 +133,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         const codes = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id)).map((fak) => fak.code);
         const actions = [
             { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', iconSize: 17, onSelect: () => setViewing(item) },
-            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', onSelect: () => toast.show('Pohon relasi: halaman ini belum didesain.') },
+            { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', onSelect: () => setTreeOf(item) },
         ];
         if (role.download !== 'none') {
             actions.push({
@@ -374,9 +376,19 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                     download={downloadInfo(viewing)}
                     onClose={() => setViewing(null)}
                     onDownload={() => toast.show(`Unduh ${viewing.id}: simulasi Fase 1 (berkas belum tersedia).`)}
-                    onRelationTree={() => toast.show('Pohon relasi: halaman ini belum didesain.')}
+                    onRelationTree={() => setTreeOf(viewing)}
                 />
             ) : null}
+
+            <NaskahRelationTreeDialog
+                open={Boolean(treeOf)}
+                onClose={() => setTreeOf(null)}
+                item={treeOf ? { ...treeOf, type } : null}
+                childrenOf={treeOf ? (details[treeOf.id]?.children ?? []).filter((child) => !child.isDraft) : []}
+                parents={parents}
+                relationNodes={relationNodes}
+                asOf={asOf}
+            />
         </div>
     );
 }

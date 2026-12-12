@@ -8,7 +8,7 @@ import { loadDetails, loadItems, loadParents } from '../../../components/naskah/
  * Modul B — Detail naskah Admin (/admin/{mou,pks,ia}/{id}).
  * Ketika `useApi` aktif (Fase 2), data diambil langsung dari PostgreSQL via Livewire.
  */
-export default function AdminDetailPage({ type, layout, id, items, details, asOf, options, parents = [], useApi = false }) {
+export default function AdminDetailPage({ type, layout, id, items, details, asOf, options, parents = [], relationNodes = null, useApi = false }) {
     const resolvedItems = useApi ? items : loadItems(type, items);
     const resolvedDetails = useApi ? details : loadDetails(type, details);
     const resolvedParents = useApi ? parents : loadParents(parents);
@@ -16,7 +16,7 @@ export default function AdminDetailPage({ type, layout, id, items, details, asOf
 
     return (
         <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
-            <NaskahDetailPage type={type} item={item} detail={resolvedDetails[id] ?? null} asOf={asOf} options={options} listHref={`/admin/${type}`} parents={resolvedParents} />
+            <NaskahDetailPage type={type} item={item} detail={resolvedDetails[id] ?? null} asOf={asOf} options={options} listHref={`/admin/${type}`} parents={resolvedParents} relationNodes={useApi ? relationNodes : null} />
         </AppLayout>
     );
 }
