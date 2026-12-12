@@ -20,10 +20,11 @@ class UpdateNaskahRequest extends FormRequest
             'induk_id' => ['nullable', 'integer', 'exists:naskah,id'],
             'perpanjangan_dari_id' => ['nullable', 'integer', 'exists:naskah,id'],
             'mitra_id' => ['nullable', 'integer', 'exists:mitra,id'],
-            // Edit (koreksi): data mitra yang terhubung ikut dikoreksi (nama / asal / bidang).
+            // Edit (koreksi): data mitra yang terhubung ikut dikoreksi (nama / asal / bidang / alamat).
             'mitra_nama' => ['sometimes', 'nullable', 'string', 'max:255'],
             'asal_mitra' => ['sometimes', 'nullable', 'string', Rule::in(Mitra::ASAL_OPTIONS)],
             'bidang_mitra' => ['sometimes', 'nullable', 'string', Rule::in(Mitra::BIDANG_OPTIONS)],
+            'alamat_mitra' => ['sometimes', 'nullable', 'string', 'max:500'],
             'nomor_dokumen' => ['nullable', 'string', 'max:150'],
             'judul' => ['nullable', 'string'],
             'tgl_mulai' => ['nullable', 'date'],

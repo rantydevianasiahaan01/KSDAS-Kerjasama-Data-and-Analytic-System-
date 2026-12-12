@@ -38,6 +38,7 @@ export function addendumFormOf(item, detail) {
         partnerName: item.partner.name ?? '',
         origin: item.partner.origin ?? '',
         field: item.partner.field ?? '',
+        partnerAddress: item.partner.address ?? '',
         scope: item.scope ?? {
             institutionLevel: false,
             fakultasIds: [],
@@ -75,6 +76,7 @@ export function addendumChanges(before, after, options) {
     if (text(before.partnerName) !== text(after.partnerName)) push('partnerName', 'Nama mitra', text(before.partnerName), text(after.partnerName));
     if (before.origin !== after.origin) push('origin', 'Asal mitra', optionLabel(options.asalMitra, before.origin), optionLabel(options.asalMitra, after.origin));
     if (before.field !== after.field) push('field', 'Bidang mitra', optionLabel(options.bidangMitra, before.field), optionLabel(options.bidangMitra, after.field));
+    if (text(before.partnerAddress) !== text(after.partnerAddress)) push('partnerAddress', 'Alamat mitra', text(before.partnerAddress), text(after.partnerAddress));
     if (!sameScope(before.scope, after.scope)) push('scope', 'Fakultas / Prodi', scopeText(before.scope, options.fakultas), scopeText(after.scope, options.fakultas));
     if (!sameList(before.triDharma, after.triDharma)) {
         const added = after.triDharma.filter((key) => !before.triDharma.includes(key)).map((key) => `+ ${TRI_DHARMA_LABELS[key]}`);

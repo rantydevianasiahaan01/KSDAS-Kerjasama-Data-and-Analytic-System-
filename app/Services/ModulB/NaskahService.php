@@ -26,6 +26,7 @@ class NaskahService
         'mitra_nama' => 'Nama mitra',
         'asal_mitra' => 'Asal mitra',
         'bidang_mitra' => 'Bidang mitra',
+        'alamat_mitra' => 'Alamat mitra',
         'cakupan' => 'Fakultas / Prodi',
         'tridharma' => 'Tri Dharma',
         'is_magang' => 'Kerjasama magang',
@@ -305,7 +306,8 @@ class NaskahService
 
         $koreksiMitra = array_key_exists('mitra_nama', $data)
             || array_key_exists('asal_mitra', $data)
-            || array_key_exists('bidang_mitra', $data);
+            || array_key_exists('bidang_mitra', $data)
+            || array_key_exists('alamat_mitra', $data);
 
         try {
             $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId): Naskah {
@@ -455,7 +457,7 @@ class NaskahService
     }
 
     /**
-     * Koreksi data mitra yang terhubung ke naskah (salah ketik nama / asal / bidang).
+     * Koreksi data mitra yang terhubung ke naskah (salah ketik nama / asal / bidang / alamat).
      * - Nama baru sama dengan mitra lain yang sudah ada: naskah dipindah ke mitra tersebut (nama mitra unik).
      * - Selain itu mitra yang terhubung diganti namanya, sehingga naskah lain dengan mitra yang sama ikut terkoreksi.
      * - Naskah belum punya mitra: dicari berdasarkan nama, dibuat bila belum ada.
@@ -492,6 +494,11 @@ class NaskahService
             $mitra->{$field} = $data[$field];
         }
 
+        if (array_key_exists('alamat_mitra', $data)) {
+            $alamat = trim((string) $data['alamat_mitra']);
+            $mitra->alamat = $alamat !== '' ? $alamat : null;
+        }
+
         if (! $mitra->exists || $mitra->isDirty()) {
             $mitra->save();
         }
@@ -519,6 +526,7 @@ class NaskahService
             'mitra_nama' => $naskah->mitra?->nama,
             'asal_mitra' => $asal === 'Lokal' ? 'Lokal/Wilayah' : $asal,
             'bidang_mitra' => $naskah->mitra?->bidang_mitra,
+            'alamat_mitra' => $naskah->mitra?->alamat,
             'cakupan' => $this->teksCakupan($naskah),
             'tridharma' => $tridharma ? implode(', ', $tridharma) : null,
             'is_magang' => $naskah->is_magang ? 'Ya' : 'Tidak',

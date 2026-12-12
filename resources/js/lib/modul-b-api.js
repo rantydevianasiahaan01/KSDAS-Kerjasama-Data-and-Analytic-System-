@@ -40,9 +40,10 @@ async function parseJsonResponse(res) {
     return json;
 }
 
-export async function findOrCreateMitra({ name, origin, field }) {
+export async function findOrCreateMitra({ name, origin, field, address }) {
     const trimmed = (name || '').trim();
     if (!trimmed) return null;
+    const alamat = (address || '').trim();
 
     const searchRes = await fetch(`/api/modul-b/mitra?q=${encodeURIComponent(trimmed)}&per_page=50`, {
         headers: { Accept: 'application/json' },
@@ -51,6 +52,15 @@ export async function findOrCreateMitra({ name, origin, field }) {
     const norm = trimmed.toLowerCase();
     const existing = (searchJson.data ?? []).find((m) => (m.nama || '').trim().toLowerCase() === norm);
     if (existing) {
+        // Alamat diisi di form dan berbeda dari data mitra: perbarui alamat mitra yang sudah ada.
+        if (alamat && alamat !== (existing.alamat ?? '').trim()) {
+            const updateRes = await fetch(`/api/modul-b/mitra/${existing.id}`, {
+                method: 'PUT',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ alamat }),
+            });
+            await parseJsonResponse(updateRes);
+        }
         return existing.id;
     }
 
@@ -64,6 +74,7 @@ export async function findOrCreateMitra({ name, origin, field }) {
             nama: trimmed,
             asal_mitra: origin ? (ORIGIN_TO_API[origin] ?? null) : null,
             bidang_mitra: field ? (BIDANG_TO_API[field] ?? null) : null,
+            alamat: alamat || null,
         }),
     });
     const createJson = await parseJsonResponse(createRes);
@@ -108,6 +119,7 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
         name: form.partnerName,
         origin: form.origin,
         field: form.field,
+        address: form.partnerAddress,
     });
 
     const units = buildUnitsPayload(form.scope, options);
@@ -187,10 +199,11 @@ export async function updateNaskahToApi(dbId, { form, options }) {
 
     const fd = new FormData();
     fd.append('_method', 'PUT');
-    // Koreksi data mitra yang terhubung (BE mengganti nama/asal/bidang mitra, atau memindah ke mitra yang sudah ada).
+    // Koreksi data mitra yang terhubung (BE mengganti nama/asal/bidang/alamat mitra, atau memindah ke mitra yang sudah ada).
     fd.append('mitra_nama', form.partnerName.trim());
     fd.append('asal_mitra', form.origin ? (ORIGIN_TO_API[form.origin] ?? '') : '');
     fd.append('bidang_mitra', form.field ? (BIDANG_TO_API[form.field] ?? '') : '');
+    fd.append('alamat_mitra', (form.partnerAddress ?? '').trim());
     fd.append('nomor_dokumen', form.documentNumber.trim());
     fd.append('judul', form.title.trim());
     fd.append('tingkat', form.scope?.institutionLevel || !units.length ? 'Institusi' : 'Unit');
