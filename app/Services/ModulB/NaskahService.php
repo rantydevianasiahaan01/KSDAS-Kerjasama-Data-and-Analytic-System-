@@ -471,7 +471,9 @@ class NaskahService
             $sama = Mitra::query()->whereRaw('lower(btrim(nama)) = lower(?)', [$nama])->first();
 
             if ($sama && (! $mitra || (int) $sama->id !== (int) $mitra->id)) {
-                $mitra = $sama;
+                // Audit N2 / B13: naskah dipindah ke mitra yang sudah ada. Asal, bidang, dan alamat di form
+                // masih milik mitra lama, jadi jangan ditimpakan ke mitra tujuan (dipakai naskah lain dan peta Beranda).
+                return (int) $sama->id;
             } elseif ($mitra) {
                 $mitra->nama = $nama;
             } else {
