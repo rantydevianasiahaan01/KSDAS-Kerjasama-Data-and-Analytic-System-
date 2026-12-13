@@ -43,6 +43,7 @@ class NaskahService
         'perpanjangan_dari_id' => 'Naskah asal perpanjangan',
         'tgl_mulai' => 'Tanggal mulai',
         'tgl_berakhir' => 'Tanggal berakhir',
+        'is_tanpa_batas_waktu' => 'Tanpa batas waktu',
     ];
 
     /**
@@ -53,14 +54,15 @@ class NaskahService
 
     /**
      * Syarat naskah boleh berstatus Aktif (audit siklus hidup #5), dengan label untuk pesan ke admin.
-     * Sama dengan constraint chk_naskah_terbit_wajib, ditambah: IA wajib punya induk dan tingkat Unit
-     * wajib punya minimal satu unit. Kolom `berkas_pdf` sendirian = label "Perlu PDF".
+     * Sama dengan constraint chk_naskah_terbit_wajib, ditambah: IA wajib punya induk, tingkat Unit
+     * wajib punya minimal satu unit, dan tgl_berakhir wajib kecuali ditandai tanpa batas waktu (#7). Kolom `berkas_pdf` sendirian = label "Perlu PDF".
      */
     public const SYARAT_TERBIT = [
         'mitra_id' => 'Mitra',
         'nomor_dokumen' => 'Nomor dokumen',
         'judul' => 'Judul dokumen',
         'tgl_mulai' => 'Tanggal mulai',
+        'tgl_berakhir' => 'Tanggal berakhir (atau tandai Tanpa batas waktu)',
         'tingkat' => 'Tingkat',
         'induk_id' => 'Naskah induk',
         'units' => 'Fakultas / Prodi',
@@ -157,7 +159,10 @@ class NaskahService
     public function kolomKurang(array $attrs, array $units): array
     {
         $kurang = [];
-        foreach (['mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tingkat'] as $kolom) {
+        foreach (['mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat'] as $kolom) {
+            if ($kolom === 'tgl_berakhir' && ! empty($attrs['is_tanpa_batas_waktu'])) {
+                continue;
+            }
             if (blank($attrs[$kolom] ?? null)) {
                 $kurang[] = $kolom;
             }
@@ -207,6 +212,9 @@ class NaskahService
         ?UploadedFile $pdfFile = null,
         ?UploadedFile $lampiranFile = null
     ): Naskah {
+        // Audit #7: dicek sebelum berkas disimpan agar tidak ada berkas yatim saat ditolak.
+        $this->tolakTanpaBatasBertentangan($data);
+
         // Audit B3: path berkas hanya dari unggahan, tidak pernah dari teks kiriman klien.
         $pdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : null;
         $lampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : null;
@@ -228,6 +236,7 @@ class NaskahService
             'tgl_berakhir' => $data['tgl_berakhir'] ?? null,
             'tingkat' => $data['tingkat'] ?? null,
             'is_magang' => (bool) ($data['is_magang'] ?? false),
+            'is_tanpa_batas_waktu' => (bool) ($data['is_tanpa_batas_waktu'] ?? false),
             'penandatangan_itdel' => $data['penandatangan_itdel'] ?? null,
             'penandatangan_mitra' => $data['penandatangan_mitra'] ?? null,
             'berkas_pdf_path' => $pdfPath,
@@ -340,6 +349,7 @@ class NaskahService
             'tgl_berakhir',
             'tingkat',
             'is_magang',
+            'is_tanpa_batas_waktu',
             'penandatangan_itdel',
             'penandatangan_mitra',
             // berkas_pdf_path / berkas_lampiran_path sengaja tidak ada (audit B3): hanya diisi dari unggahan di bawah.
@@ -371,9 +381,11 @@ class NaskahService
         $perubahanAlamat = null;
         $this->diturunkanKeDraf = false;
         $this->kolomKurang = [];
-        $kurangSebelum = $this->kolomKurang($naskah->only([
-            'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tingkat', 'berkas_pdf_path',
-        ]), $naskah->units()->get(['fakultas_id'])->all());
+        $kolomKelengkapan = [
+            'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir',
+            'is_tanpa_batas_waktu', 'tingkat', 'berkas_pdf_path',
+        ];
+        $kurangSebelum = $this->kolomKurang($naskah->only($kolomKelengkapan), $naskah->units()->get(['fakultas_id'])->all());
 
         try {
             $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId, &$perubahanAlamat, $statusTerkini, $kurangSebelum): Naskah {
@@ -394,9 +406,12 @@ class NaskahService
 
                 // Gabungkan state akhir untuk menghitung label_draf otomatis
                 $merged = array_merge($naskah->only([
-                    'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul',
-                    'tgl_mulai', 'tingkat', 'berkas_pdf_path', 'status',
+                    'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir',
+                    'is_tanpa_batas_waktu', 'tingkat', 'berkas_pdf_path', 'status',
                 ]), $updates);
+
+                // Audit #7 (di dalam transaksi: berkas baru ikut dihapus bila ditolak).
+                $this->tolakTanpaBatasBertentangan($merged);
 
                 // Audit #5: status akhir ditentukan server dari kelengkapan data.
                 $kurang = $this->kolomKurang($merged, $units);
@@ -517,6 +532,16 @@ class NaskahService
     /**
      * Tolak perubahan kolom terkunci pada naskah Aktif. Nilai yang sama dengan data sekarang tetap diterima.
      */
+    /**
+     * Audit #7: tgl_berakhir terisi sekaligus ditandai tanpa batas waktu = isian bertentangan, ditolak 422.
+     */
+    protected function tolakTanpaBatasBertentangan(array $attrs): void
+    {
+        if (! empty($attrs['is_tanpa_batas_waktu']) && filled($attrs['tgl_berakhir'] ?? null)) {
+            throw new UnprocessableEntityHttpException(Naskah::PESAN_TANPA_BATAS_BERTENTANGAN);
+        }
+    }
+
     protected function tolakKolomTerkunci(Naskah $naskah, array $data): void
     {
         foreach (self::KOLOM_TERKUNCI_AKTIF as $field => $label) {
@@ -530,6 +555,9 @@ class NaskahService
             if (str_starts_with($field, 'tgl_')) {
                 $lama = $lama?->format('Y-m-d');
                 $baru = $baru !== null ? date('Y-m-d', strtotime((string) $baru)) : null;
+            } elseif (str_starts_with($field, 'is_')) {
+                $lama = (bool) $lama ? '1' : '0';
+                $baru = filter_var($baru, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
             }
 
             if ((string) ($lama ?? '') !== (string) ($baru ?? '')) {
