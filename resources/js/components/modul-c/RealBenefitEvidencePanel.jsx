@@ -20,8 +20,11 @@ import ProgressBar from '../ui/ProgressBar';
 import RowActionsMenu from '../ui/RowActionsMenu';
 import SearchInput from '../ui/SearchInput';
 import { useToast } from '../ui/Toast';
+import ActivityFormModal from './ActivityFormModal';
+import ActivityTable from './ActivityTable';
 import AssetIcon from './AssetIcon';
 import BenefitFormModal from './BenefitFormModal';
+import EvidenceSource from './EvidenceSource';
 import EvidenceTraceCard from './EvidenceTraceCard';
 import EvidenceTraceMatrix from './EvidenceTraceMatrix';
 import EvidenceUploadModal from './EvidenceUploadModal';
@@ -60,16 +63,19 @@ const unavailable = async () => ({ ok: false, message: 'Aksi belum tersedia.' })
 const WAITING_BE = 'Menunggu BE: data ini belum tersedia.';
 const ALL_KINDS = 'ALL';
 /** Tab pembuka untuk tiap `initialAction`. */
-const INITIAL_TABS = { manfaat: 'manfaat', bukti: 'bukti', telusur: 'telusur' };
+const INITIAL_TABS = { kegiatan: 'kegiatan', manfaat: 'manfaat', bukti: 'bukti', telusur: 'telusur' };
 
 /** Isian entri yang tidak diubah saat hanya buktinya yang diganti (BE `ubah` meminta semua kolom). */
 const entryFields = (entry) => ({ date: entry.date, type: entry.type, description: entry.description });
 
 /** Judul halaman (Figma 154:1770 / 105:3735): kembali, jejak, judul, naskah; kanan = Mode lihat atau tombol admin. */
-function PageTitle({ document, backHref, canEdit, canRecord, canUpload, onRecord }) {
-    const recordOptions = [{ value: 'manfaat', label: 'Catat manfaat nyata' }, ...(canUpload ? [{ value: 'bukti', label: 'Unggah bukti dukung' }] : [])];
-    // ASUMSI: pilihan "Catat kegiatan" disembunyikan (BE belum punya data kegiatan). "Unggah bukti dukung" hanya muncul
-    // bila sudah ada manfaat yang bisa diberi bukti (bukti wajib tertaut ke manfaat).
+function PageTitle({ document, backHref, canEdit, canRecord, canRecordActivity, canUpload, onRecord }) {
+    // ASUMSI: "Unggah bukti dukung" hanya muncul bila sudah ada manfaat yang bisa diberi bukti (bukti wajib tertaut ke manfaat).
+    const recordOptions = [
+        ...(canRecordActivity ? [{ value: 'kegiatan', label: 'Catat kegiatan' }] : []),
+        { value: 'manfaat', label: 'Catat manfaat nyata' },
+        ...(canUpload ? [{ value: 'bukti', label: 'Unggah bukti dukung' }] : []),
+    ];
 
     return (
         <div className="flex items-start gap-2.5 max-sm:flex-wrap">
@@ -266,7 +272,7 @@ function BenefitTable({ entries, canEdit, canUpload, onEdit, onDelete, onShowEvi
     const headClass = 'px-3 py-2.5 text-left text-[12px] leading-normal font-normal text-fg-subtle';
 
     return (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
             <table className="w-full min-w-[560px] table-fixed border-collapse leading-normal">
                 <caption className="sr-only">Daftar manfaat nyata</caption>
                 <colgroup>
@@ -310,6 +316,7 @@ function BenefitTable({ entries, canEdit, canUpload, onEdit, onDelete, onShowEvi
                                 </td>
                                 <td className="px-3 py-3.5">
                                     <p className="line-clamp-2 text-[12.5px] font-semibold break-words text-fg">{entry.description}</p>
+                                    <EvidenceSource source={entry.source} />
                                     {/* S5-04: entri lama di naskah non-IA terkunci (keterangan hanya relevan untuk admin). */}
                                     {canEdit && locked ? <p className="text-[11.5px] text-fg-subtle">Terkunci: naskah bukan IA, hanya dapat dihapus</p> : null}
                                 </td>
@@ -330,13 +337,16 @@ function BenefitTable({ entries, canEdit, canUpload, onEdit, onDelete, onShowEvi
                                 </td>
                                 {canEdit ? (
                                     <td className="px-3 py-3.5 text-center">
-                                        <RowActionsMenu
-                                            label={`Aksi untuk manfaat ${entry.description}`}
-                                            actions={[
-                                                ...(locked ? [] : [{ key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => onEdit(entry) }]),
-                                                { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onDelete(entry) },
-                                            ]}
-                                        />
+                                        {/* ASUMSI: bukti IA turunan hanya dibaca di halaman MoU/PKS; diubah di halaman IA asalnya. */}
+                                        {entry.source ? null : (
+                                            <RowActionsMenu
+                                                label={`Aksi untuk manfaat ${entry.description}`}
+                                                actions={[
+                                                    ...(locked ? [] : [{ key: 'edit', label: 'Ubah', icon: 'edit', onSelect: () => onEdit(entry) }]),
+                                                    { key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onDelete(entry) },
+                                                ]}
+                                            />
+                                        )}
                                     </td>
                                 ) : null}
                             </tr>
@@ -358,7 +368,7 @@ function EvidenceTable({ files, canEdit, onRemove }) {
     const actionClass = 'inline-flex items-center gap-[5px] text-[12.5px] font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link';
 
     return (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
             <table className="w-full min-w-[640px] table-fixed border-collapse leading-normal">
                 <caption className="sr-only">Daftar bukti dukung</caption>
                 <colgroup>
@@ -397,6 +407,7 @@ function EvidenceTable({ files, canEdit, onRemove }) {
                                 <p className="truncate text-[12.5px] text-fg-label" title={file.entry.description}>
                                     Manfaat · {file.entry.description}
                                 </p>
+                                <EvidenceSource source={file.entry.source} />
                             </td>
                             <td className="px-3 py-3.5 text-[12.5px] text-fg-label">{file.entry.date ? formatShortDate(file.entry.date) : '-'}</td>
                             <td className="px-3 py-3.5">
@@ -414,8 +425,9 @@ function EvidenceTable({ files, canEdit, onRemove }) {
                             </td>
                             {canEdit ? (
                                 <td className="px-3 py-3.5 text-center">
-                                    {/* Entri lama di naskah non-IA tidak bisa diubah BE (S5-04), jadi buktinya juga tidak bisa dilepas satu per satu. */}
-                                    {file.entry.editable === false ? null : (
+                                    {/* Entri lama di naskah non-IA tidak bisa diubah BE (S5-04), jadi buktinya juga tidak bisa dilepas satu per satu.
+                                        Bukti IA turunan dilepas di halaman IA asalnya. */}
+                                    {file.entry.editable === false || file.entry.source ? null : (
                                         <RowActionsMenu label={`Aksi untuk berkas ${file.name}`} actions={[{ key: 'delete', label: 'Hapus', icon: 'trash', tone: 'danger', onSelect: () => onRemove(file) }]} />
                                     )}
                                 </td>
@@ -500,19 +512,24 @@ function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
  * UI-C04 RealBenefitEvidencePanel (US-2.15): halaman "Manfaat Nyata & Bukti Asesor" satu naskah (Figma KSDAS 105:3720,
  * 154:1718, 154:1911, 154:3362; modal 105:1822 & 105:5189). Data masuk lewat props; simpan/ubah/hapus/unggah lewat
  * callback (halaman yang memanggil BE). Tab Manfaat Nyata = daftar manfaat; tab Bukti Dukung = PDF laporan & tautan;
- * tab Telusur Asesor = matriks (admin, 747:2761) atau kartu jejak (mode lihat, 747:2766).
+ * tab Telusur Asesor = matriks (admin, 747:2761) atau kartu jejak (mode lihat, 747:2766). Tab Kegiatan & Kunjungan
+ * (747:2754) masih memakai data contoh dan belum bisa menyimpan: BE belum punya tabel kegiatan.
  *
  * Props:
  * - document: { id, type, title, partner, canAddEvidence?, canUploadReport? } | null
  * - entries: { id: string(uuid), documentId, date: 'YYYY-MM-DD'|null, type, description, link: string|null,
- *     editable?: boolean, report: { id, name, size, url }|null }[] = []
+ *     editable?: boolean, report: { id, name, size, url }|null,
+ *     source?: { id, type, title, href? } }[] = []   `source` = bukti milik IA turunan (H8): asalnya ditampilkan, baca saja
  * - canEdit: boolean = false            false = mode lihat (asesor/auditor/non-admin)
  * - canAddEvidence: boolean = true      S5-04: false untuk naskah non-IA (tidak bisa mencatat, entri lama hanya dihapus)
  * - canUploadReport: boolean = true     false = modal unggah hanya menerima tautan
  * - maxReportKb: number = 10240         batas ukuran PDF dari BE
  * - backHref: string|null = null        tujuan tombol kembali (detail/daftar naskah); null = tombol tidak tampil
- * - initialAction: 'manfaat'|'bukti'|'telusur'|null = null   dibuka langsung dari menu naskah: form Catat manfaat,
- *     tab Bukti Dukung + form unggah, atau tab Telusur Asesor (form hanya untuk admin yang boleh mencatat)
+ * - sampleActivities: Activity[]|null = null   kegiatan CONTOH (lib/modul-c/activities.js), selalu diberi label
+ *     "Data contoh" dan tidak ikut dihitung di kartu ringkasan; null = tab Kegiatan & Kunjungan nonaktif
+ * - initialAction: 'kegiatan'|'manfaat'|'bukti'|'telusur'|null = null   dibuka langsung dari menu naskah: form Catat
+ *     kegiatan, form Catat manfaat, tab Bukti Dukung + form unggah, atau tab Telusur Asesor (form hanya untuk admin yang
+ *     boleh mencatat)
  * - onAdd(data, file) / onUpdate(id, data, file, removeReport, { onProgress }) / onDelete(id)
  *     → Promise<{ ok: boolean, entry?, message?, errors?: { field: pesan } }>
  *     `file` = PDF laporan (null = tidak diganti), `removeReport` = hapus PDF lama, `onProgress(persen)` saat mengunggah.
@@ -527,6 +544,7 @@ export default function RealBenefitEvidencePanel({
     canUploadReport = true,
     maxReportKb = DEFAULT_MAX_REPORT_KB,
     backHref = null,
+    sampleActivities = null,
     initialAction = null,
     onAdd = unavailable,
     onUpdate = unavailable,
@@ -535,10 +553,13 @@ export default function RealBenefitEvidencePanel({
     const boundsRef = useRef(null);
     const toast = useToast();
     const canRecord = canEdit && canAddEvidence;
+    const canRecordActivity = canRecord && sampleActivities !== null;
+    const hasDerived = entries.some((entry) => entry.source);
     // Bukti wajib tertaut ke manfaat yang masih bisa diubah (entri lama di naskah non-IA terkunci, S5-04).
-    const uploadTargets = canRecord ? sortByNewest(entries).filter((entry) => entry.editable !== false) : [];
+    const uploadTargets = canRecord ? sortByNewest(entries).filter((entry) => entry.editable !== false && !entry.source) : [];
     const firstMissing = uploadTargets.find((entry) => evidenceCount(entry) === 0) ?? null;
-    const [activeTab, setActiveTab] = useState(INITIAL_TABS[initialAction] ?? 'manfaat');
+    const [activeTab, setActiveTab] = useState(initialAction === 'kegiatan' && !sampleActivities ? 'manfaat' : (INITIAL_TABS[initialAction] ?? 'manfaat'));
+    const [recordingActivity, setRecordingActivity] = useState(initialAction === 'kegiatan' && canRecordActivity);
     // null = modal tertutup; { entry: null } = catat baru; { entry } = ubah.
     const [editing, setEditing] = useState(initialAction === 'manfaat' && canRecord ? { entry: null } : null);
     // null = modal unggah tertutup; { entryId } = manfaat yang langsung terpilih (boleh null).
@@ -591,6 +612,14 @@ export default function RealBenefitEvidencePanel({
     };
 
     const openUpload = (entryId = null) => setUploading({ entryId });
+    /** Pilihan tombol "+ Catat". */
+    const record = (value) => {
+        if (value === 'kegiatan') {
+            setActiveTab('kegiatan');
+            setRecordingActivity(true);
+        } else if (value === 'bukti') openUpload(firstMissing?.id ?? null);
+        else setEditing({ entry: null });
+    };
     const showEvidenceOf = (entry) => {
         setSearch(entry.description);
         setKind(ALL_KINDS);
@@ -598,8 +627,8 @@ export default function RealBenefitEvidencePanel({
     };
 
     const tabs = [
-        // ASUMSI: tab "Kegiatan & Kunjungan" nonaktif, BE belum punya data kegiatan.
-        { id: 'kegiatan', label: 'Kegiatan & Kunjungan', disabled: true, reason: WAITING_BE },
+        // BE belum punya data kegiatan: tanpa data contoh tab ini nonaktif, dan jumlahnya tidak ditampilkan agar tidak dikira asli.
+        { id: 'kegiatan', label: 'Kegiatan & Kunjungan', disabled: !sampleActivities, reason: WAITING_BE },
         { id: 'manfaat', label: 'Manfaat Nyata', count: entries.length },
         { id: 'bukti', label: 'Bukti Dukung', count: stats.files },
         { id: 'telusur', label: 'Telusur Asesor' },
@@ -618,17 +647,30 @@ export default function RealBenefitEvidencePanel({
                 backHref={backHref}
                 canEdit={canEdit}
                 canRecord={canRecord}
+                canRecordActivity={canRecordActivity}
                 canUpload={uploadTargets.length > 0}
-                onRecord={(value) => (value === 'bukti' ? openUpload(firstMissing?.id ?? null) : setEditing({ entry: null }))}
+                onRecord={record}
             />
             {document ? <DocumentInfo document={document} /> : null}
             {!canEdit ? <Banner>Anda melihat dalam mode baca. Penambahan dan perubahan kegiatan, manfaat, atau bukti dilakukan oleh Admin Biro Kerja Sama.</Banner> : null}
-            {canEdit && !canAddEvidence ? <Banner>Bukti kegiatan hanya dapat ditempatkan pada naskah IA. Entri lama di naskah ini hanya dapat dihapus.</Banner> : null}
+            {canEdit && !canAddEvidence ? (
+                <Banner>
+                    Bukti kegiatan hanya dapat ditempatkan pada naskah IA. Entri lama di naskah ini hanya dapat dihapus.
+                    {hasDerived ? ' Bukti dari IA turunan ikut ditampilkan dan diubah di halaman IA asalnya.' : ''}
+                </Banner>
+            ) : null}
             {/* ASUMSI: kartu ringkasan hanya untuk admin, mengikuti desain (frame mode lihat 154:1718 tanpa ringkasan). */}
             {canEdit ? <StatCards stats={stats} /> : null}
             <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
             <section id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`} className="rounded-dialog bg-surface px-6 py-5">
-                {entries.length === 0 ? (
+                {activeTab === 'kegiatan' ? (
+                    <>
+                        <div className="mb-4">
+                            <Banner>Data contoh: daftar ini bukan kegiatan naskah yang sebenarnya. Kegiatan belum bisa dicatat karena tabelnya belum ada di database.</Banner>
+                        </div>
+                        <ActivityTable activities={sampleActivities} canEdit={canRecord} />
+                    </>
+                ) : entries.length === 0 ? (
                     <EmptyState canRecord={canRecord} />
                 ) : (
                     <>
@@ -650,7 +692,14 @@ export default function RealBenefitEvidencePanel({
                                 <ul aria-label="Jejak bukti" className="flex flex-col gap-3">
                                     {/* Desain: kartu pertama terbuka; di sini manfaat terbaru yang sudah berbukti agar berkasnya langsung terlihat. */}
                                     {sortByNewest(entries).map((entry) => (
-                                        <EvidenceTraceCard key={entry.id} entry={entry} documentType={document.type} partner={document.partner} defaultOpen={entry.id === firstWithEvidence?.id} />
+                                        <EvidenceTraceCard
+                                            key={entry.id}
+                                            // Bukti IA turunan: kotak NASKAH menampilkan kode dan judul IA asalnya.
+                                            entry={entry.source ? { ...entry, naskahTitle: entry.source.title } : entry}
+                                            documentType={entry.source?.type ?? document.type}
+                                            partner={entry.source ? null : document.partner}
+                                            defaultOpen={entry.id === firstWithEvidence?.id}
+                                        />
                                     ))}
                                 </ul>
                             )
@@ -676,6 +725,7 @@ export default function RealBenefitEvidencePanel({
                 )}
             </section>
 
+            {recordingActivity ? <ActivityFormModal document={document} entries={entries} onClose={() => setRecordingActivity(false)} boundsRef={boundsRef} /> : null}
             {editing ? <BenefitFormModal key={editing.entry?.id ?? 'baru'} entry={editing.entry} document={document} onSubmit={save} onClose={() => setEditing(null)} boundsRef={boundsRef} /> : null}
             {uploading ? (
                 <EvidenceUploadModal

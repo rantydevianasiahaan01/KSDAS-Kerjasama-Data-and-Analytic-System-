@@ -4,6 +4,7 @@ import AppLayout from '../../components/layout/AppLayout';
 import RealBenefitEvidencePanel from '../../components/modul-c/RealBenefitEvidencePanel';
 import SelectField from '../../components/ui/SelectField';
 import { documentCode } from '../../lib/modul-c/benefits';
+import sampleActivities from '../../mocks/modul-c/benefit-activities';
 
 const documentLabel = (document) => `${document.type} · ${document.title} · ${document.partner}`;
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
@@ -26,6 +27,26 @@ function rememberDocument(id) {
 const backHrefOf = (document, role) => (role === 'admin' ? `/admin/${document.type.toLowerCase()}/${documentCode(document)}` : `/${document.type.toLowerCase()}`);
 
 /**
+ * Bukti yang tampil saat `selected` dipilih: miliknya sendiri dan, untuk MoU/PKS, milik semua IA turunannya
+ * (`evidenceDocumentIds` dari BE, temuan H8). Bukti turunan diberi `source` (naskah asal) supaya asalnya terlihat.
+ */
+function entriesOf(selected, entries, documents) {
+    const ids = selected.evidenceDocumentIds ?? [selected.id];
+
+    return entries
+        .filter((entry) => ids.includes(entry.documentId))
+        .map((entry) => {
+            if (entry.documentId === selected.id) return entry;
+            const origin = documents.find((document) => document.id === entry.documentId);
+
+            return {
+                ...entry,
+                source: { id: entry.documentId, type: origin?.type ?? 'IA', title: origin?.title ?? '', href: `${window.location.pathname}?naskah=${entry.documentId}` },
+            };
+        });
+}
+
+/**
  * Unggah PDF ke properti Livewire `laporanPdf` (WithFileUploads); file lalu diproses saat simpan/ubah.
  * `onProgress(persen)` menerima progres unggah dari Livewire (event.detail.progress, 0–100).
  */
@@ -44,7 +65,7 @@ function uploadReport(wire, file, onProgress) {
 /**
  * Pratinjau sementara panel bukti manfaat (US-2.15); nanti panel dipasang di Detail Naskah (Modul B).
  * Naskah tertentu dibuka lewat ?naskah=<naskah.id> (mis. /admin/bukti-manfaat?naskah=12); tanpa itu naskah pertama.
- * ?buka=manfaat|bukti|telusur langsung membuka form/tab yang sesuai menu ⋮ di daftar naskah.
+ * ?buka=kegiatan|manfaat|bukti|telusur langsung membuka form/tab yang sesuai menu ⋮ di daftar naskah.
  * ID yang tidak ada di daftar tidak diganti diam-diam ke naskah lain, supaya bukti tidak tercatat di naskah yang salah.
  * BE: BenefitEvidenceLivewire (simpan/ubah/hapus). `maxReportKb` hanya dikirim bila database siap,
  * jadi tanpa nilai itu halaman memakai data contoh dalam mode baca saja.
@@ -127,12 +148,14 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
                             <RealBenefitEvidencePanel
                                 key={selected.id}
                                 document={selected}
-                                entries={entries.filter((entry) => entry.documentId === selected.id)}
+                                entries={entriesOf(selected, entries, documents)}
                                 canEdit={live && canEdit}
                                 canAddEvidence={selected.canAddEvidence !== false}
                                 canUploadReport={Boolean(selected.canUploadReport)}
                                 maxReportKb={maxReportKb}
                                 backHref={backHrefOf(selected, role)}
+                                // Data contoh hanya untuk admin di naskah IA, agar asesor tidak melihat kegiatan yang tidak nyata.
+                                sampleActivities={role === 'admin' && selected.canAddEvidence !== false ? sampleActivities : null}
                                 initialAction={action}
                                 onAdd={add}
                                 onUpdate={update}
