@@ -33,6 +33,9 @@ Artisan::command('ami:hitung {tahun? : Nama tahun akademik, mis. 2025/2026}', fu
         fn ($entity) => [$entity['kode'], $entity['name'], "{$entity['achieved']}/{$entity['total']}", $entity['status']],
         $result['entities'],
     ));
+    if ($result['withoutTridharma'] > 0) {
+        $this->warn("{$result['withoutTridharma']} naskah aktif di TS ini tidak dihitung karena belum punya kategori Tri Dharma.");
+    }
 
     return 0;
 })->purpose('Hitung 6 indikator AMI dari data naskah (Modul C)');

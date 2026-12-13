@@ -79,12 +79,10 @@ class DiktiReportTest extends TestCase
         ?int $parent = null, ?string $number = null, string $status = 'Aktif'): int
     {
         $id = $this->naskahUji(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai,
-            'tgl_berakhir' => $berakhir, 'induk_id' => $parent, 'status' => $status, ...($number !== null ? ['nomor_dokumen' => $number] : [])]);
+            'tgl_berakhir' => $berakhir, 'induk_id' => $parent, 'status' => $status, 'tridharma' => $tridharma,
+            ...($number !== null ? ['nomor_dokumen' => $number] : [])]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
-        }
-        foreach ($tridharma as $bidang) {
-            DB::table('naskah_tridharma')->insert(['naskah_id' => $id, 'tridharma' => $bidang]);
         }
 
         return $id;

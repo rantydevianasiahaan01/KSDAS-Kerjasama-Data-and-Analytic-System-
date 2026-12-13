@@ -180,7 +180,7 @@ class AmiAnalysisService
 
     /**
      * Tab "Naskah Carry-over" (US-3.1): status tiap naskah entitas pada satu TS.
-     * Aturan sama dengan AmiCalculationService (naskah Draft tidak dihitung):
+     * Aturan sama dengan AmiCalculationService (naskah Draft dan naskah tanpa Tri Dharma tidak dihitung):
      *   BARU         aktif di TS dan dimulai di dalam TS
      *   TERBAWA      aktif di TS tetapi dimulai sebelum TS (carry-over otomatis)
      *   KEDALUWARSA  aktif di TS-1 tetapi sudah berakhir sebelum TS dimulai
@@ -212,6 +212,7 @@ class AmiAnalysisService
             ->when($entity !== self::INSTITUSI, fn ($query) => $query->whereExists(fn ($exists) => $exists->from('naskah_prodi as np')
                 ->whereColumn('np.naskah_id', 'n.id')->where('np.prodi_id', $entity)))
             ->whereRaw(NaskahModulB::terbit())
+            ->whereExists(fn ($exists) => $exists->from('naskah_tridharma as t')->whereColumn('t.naskah_id', 'n.id'))   // H1
             ->where('n.tgl_mulai', '<=', $year->end_date)
             ->where(fn ($query) => $query->where('n.is_tanpa_batas_waktu', true)->orWhereNull('n.tgl_berakhir')->orWhere('n.tgl_berakhir', '>=', $prevStart))
             ->orderBy('n.tgl_mulai')->orderBy('n.id')

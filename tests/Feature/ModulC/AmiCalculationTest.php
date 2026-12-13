@@ -75,10 +75,12 @@ class AmiCalculationTest extends TestCase
         return $id;
     }
 
-    private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'Aktif'): int
+    /** @param  ?list<string>  $tridharma  null = bawaan helper (Pendidikan); [] = tanpa Tri Dharma */
+    private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'Aktif', ?array $tridharma = null): int
     {
         $id = $this->naskahUji(['jenis' => $jenis, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir,
-            'induk_id' => $parent, 'is_magang' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status]);
+            'induk_id' => $parent, 'is_magang' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status,
+            ...($tridharma !== null ? ['tridharma' => $tridharma] : [])]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }
@@ -151,6 +153,38 @@ class AmiCalculationTest extends TestCase
         $this->assertSame(100.0, $if['IND-6']['value']);
 
         $this->assertSame(18, DB::table('ami_results')->count());   // 6 indikator x (institusi + 2 prodi)
+    }
+
+    /**
+     * H1 (keputusan PM 14/12): naskah tanpa Tri Dharma tidak dihitung, PKS tidak mewarisi Tri Dharma MoU induknya,
+     * tetapi PKS tanpa Tri Dharma tetap menjadikan MoU induknya "ditindaklanjuti".
+     *   + MoU  PT D (lokal) 2025-09-01 s.d. 2027-09-01  SI  ber-Tri Dharma
+     *   + PKS  PT D, turunan MoU D, 2025-10-01 s.d. 2026-10-01  SI  TANPA Tri Dharma
+     */
+    public function test_naskah_tanpa_tridharma_tidak_dihitung_tetapi_tetap_tindak_lanjut(): void
+    {
+        $d = $this->mitraUji('PT D', 'Lokal/Wilayah');
+        $mou = $this->naskah('MoU', $d, '2025-09-01', '2027-09-01', [$this->si]);
+        $pks = $this->naskah('PKS', $d, '2025-10-01', '2026-10-01', [$this->si], parent: $mou, tridharma: []);
+
+        $result = $this->calculate();
+        $si = $this->entity($result, 'S1-SI')['raw'];
+
+        // Lokal hanya MoU D (PKS tidak ikut walau induknya ber-Tri Dharma); MoU D ditindaklanjuti oleh PKS tanpa Tri Dharma.
+        $this->assertSame(
+            ['kerjasama_lokal' => 1, 'total_mitra' => 3, 'kerjasama_ts' => 3, 'total_mou' => 3, 'mou_ditindaklanjuti' => 2],
+            array_intersect_key($si, array_flip(['kerjasama_lokal', 'total_mitra', 'kerjasama_ts', 'total_mou', 'mou_ditindaklanjuti'])),
+        );
+        $this->assertSame(1, $result['withoutTridharma']);
+
+        // Tab carry-over memakai aturan yang sama.
+        $carryover = array_column(app(AmiAnalysisService::class)->carryover($this->si, $this->ts)['documents'], 'id');
+        $this->assertContains($mou, $carryover);
+        $this->assertNotContains($pks, $carryover);
+
+        $this->artisan('ami:hitung', ['tahun' => '2025/2026'])
+            ->expectsOutputToContain('1 naskah aktif di TS ini tidak dihitung karena belum punya kategori Tri Dharma.')
+            ->assertExitCode(0);
     }
 
     /** C1 (keputusan PM 13/12): IND-4 dan badge MBKM di drawer membaca is_magang; flag lama is_pembelajaran_luar_kampus diabaikan. */

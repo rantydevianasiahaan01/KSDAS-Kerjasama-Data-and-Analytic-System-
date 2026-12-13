@@ -434,12 +434,11 @@ class QaSprint5IntegrationTest extends TestCase
     public function test_it5_07_laporan_dikti_tanpa_batas_isian_kosong_dan_log_per_unduhan(): void
     {
         $a = $this->mitraUji('PT A', 'Nasional');
-        $mou = $this->naskah('MoU', 'MoU Tanpa Batas', $a, '2024-01-01', null, [$this->if], ['is_tanpa_batas_waktu' => true, 'nomor_dokumen' => '001/MOU/2024']);
-        DB::table('naskah_tridharma')->insert(['naskah_id' => $mou, 'tridharma' => 'Pendidikan']);
+        $mou = $this->naskah('MoU', 'MoU Tanpa Batas', $a, '2024-01-01', null, [$this->if], ['is_tanpa_batas_waktu' => true, 'nomor_dokumen' => '001/MOU/2024', 'tridharma' => ['Pendidikan']]);
         $pks = $this->naskah('PKS', 'PKS perantara', $a, '2024-02-01', '2026-02-01', [], ['induk_id' => $mou]);
         $ia = $this->naskah('IA', 'IA Magang', $a, '2025-02-01', '2026-02-01', [], ['induk_id' => $pks]);
         BenefitModel::create(['naskah_id' => $ia, 'benefit_type' => 'MAGANG', 'description' => 'Magang mahasiswa', 'tanggal_manfaat' => '2025-06-01']);
-        $this->naskah('PKS', 'PKS Mitra Tanpa Asal', $this->mitraUji('CV C'), '2025-03-01', '2026-03-01', [$this->if]);
+        $this->naskah('PKS', 'PKS Mitra Tanpa Asal', $this->mitraUji('CV C'), '2025-03-01', '2026-03-01', [$this->if], ['tridharma' => []]);
 
         $report = app(DiktiReportGenerator::class)->build($this->if, $this->y2526);
         $sections = collect($report['sections'])->keyBy('key');
