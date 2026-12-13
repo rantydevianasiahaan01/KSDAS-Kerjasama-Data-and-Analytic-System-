@@ -3,6 +3,7 @@
 namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
+use App\Services\ModulC\AmiAnalysisService;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
  * TS = 2025/2026 (2025-08-01 s.d. 2026-07-31), TS-1 = 2024/2025.
  *   #1 MoU  PT A (nasional)        2023-01-01 s.d. 2027-01-01  IF, SI   aktif TS & TS-1, carry-over
  *   #2 PKS  PT A, turunan #1       2025-09-01 s.d. 2026-09-01  IF
- *   #3 PKS  PT A, turunan #1, MBKM  2025-10-01, tanpa tgl berakhir  IF
+ *   #3 PKS  PT A, turunan #1, magang (MBKM)  2025-10-01, tanpa tgl berakhir  IF
  *   #4 MoU  Univ B (internasional) 2025-09-01, tanpa batas     SI
  *   #5 IA   Univ B, DRAFT (belum terbit)                        SI   tidak dihitung
  *   #6 MoU  CV C (lokal)           2022-01-01 s.d. 2025-06-30  IF   hanya TS-1
@@ -77,7 +78,7 @@ class AmiCalculationTest extends TestCase
     private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'Aktif'): int
     {
         $id = $this->naskahUji(['jenis' => $jenis, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir,
-            'induk_id' => $parent, 'is_pembelajaran_luar_kampus' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status]);
+            'induk_id' => $parent, 'is_magang' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }
@@ -150,6 +151,18 @@ class AmiCalculationTest extends TestCase
         $this->assertSame(100.0, $if['IND-6']['value']);
 
         $this->assertSame(18, DB::table('ami_results')->count());   // 6 indikator x (institusi + 2 prodi)
+    }
+
+    /** C1 (keputusan PM 13/12): IND-4 dan badge MBKM di drawer membaca is_magang; flag lama is_pembelajaran_luar_kampus diabaikan. */
+    public function test_ind4_memakai_is_magang_bukan_flag_lama(): void
+    {
+        DB::table('naskah')->where('id', $this->n[4])->update(['is_pembelajaran_luar_kampus' => true]);   // Univ B: hanya flag lama
+
+        $this->assertSame(1, $this->entity($this->calculate(), 'INSTITUSI')['raw']['mitra_mbkm']);   // hanya PT A (#3 magang)
+
+        $evidence = app(AmiAnalysisService::class)->evidence(AmiAnalysisService::INSTITUSI, $this->ts, 'IND-4');
+        $this->assertSame([[$this->n[3], true]], array_map(fn ($doc) => [$doc['id'], $doc['mbkm']], $evidence['documents']));
+        $this->assertStringContainsString('naskah.is_magang', DB::table('ami_indicators')->where('code', 'IND-4')->value('formula_note'));
     }
 
     /** Migrasi N3: hasil lama berpenyebut 0 (0% atau 100%) menjadi kosong; hasil lain tidak berubah. */

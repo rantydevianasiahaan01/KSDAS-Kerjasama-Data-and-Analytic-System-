@@ -157,7 +157,7 @@ class AmiAnalysisService
             ->where('d.result_id', $result->id)
             ->orderBy('n.tgl_mulai')->orderBy('n.id')
             ->get(['n.id as naskah_id', 'n.jenis', 'n.nomor_dokumen as nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu',
-                'n.status as status_validasi', 'n.is_pembelajaran_luar_kampus', 'n.induk_id as parent_id', 'm.nama',
+                'n.status as status_validasi', 'n.is_magang', 'n.induk_id as parent_id', 'm.nama',
                 DB::raw(NaskahModulB::skala().' as skala_wilayah')])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
@@ -170,7 +170,7 @@ class AmiAnalysisService
                 'endDate' => $row->tgl_berakhir !== null ? substr((string) $row->tgl_berakhir, 0, 10) : null,
                 'unlimited' => (bool) $row->is_tanpa_batas_waktu,
                 'validation' => $row->status_validasi,
-                'mbkm' => (bool) $row->is_pembelajaran_luar_kampus,
+                'mbkm' => (bool) $row->is_magang,   // sama dengan sumber IND-4 di AmiCalculationService
                 'programNames' => $prodi->get($row->naskah_id, collect())->pluck('name')->all(),
             ])
             ->all();
