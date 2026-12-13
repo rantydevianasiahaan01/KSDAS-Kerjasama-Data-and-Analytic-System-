@@ -52,6 +52,31 @@ class NaskahService
     public ?array $perubahanAlamatMitra = null;
 
     /**
+     * Syarat naskah boleh berstatus Aktif (audit siklus hidup #5), dengan label untuk pesan ke admin.
+     * Sama dengan constraint chk_naskah_terbit_wajib, ditambah: IA wajib punya induk dan tingkat Unit
+     * wajib punya minimal satu unit. Kolom `berkas_pdf` sendirian = label "Perlu PDF".
+     */
+    public const SYARAT_TERBIT = [
+        'mitra_id' => 'Mitra',
+        'nomor_dokumen' => 'Nomor dokumen',
+        'judul' => 'Judul dokumen',
+        'tgl_mulai' => 'Tanggal mulai',
+        'tingkat' => 'Tingkat',
+        'induk_id' => 'Naskah induk',
+        'units' => 'Fakultas / Prodi',
+        'berkas_pdf' => 'Dokumen PDF',
+    ];
+
+    /**
+     * Hasil status create() / update() terakhir untuk balasan controller:
+     * true bila klien meminta Aktif tetapi data belum lengkap sehingga disimpan sebagai Draft.
+     */
+    public bool $diturunkanKeDraf = false;
+
+    /** @var list<string> Kolom syarat terbit yang masih kurang pada naskah hasil create() / update() terakhir. */
+    public array $kolomKurang = [];
+
+    /**
      * Deteksi potensi duplikat berdasarkan:
      * 1) (jenis, lower(nomor_dokumen))
      * 2) (jenis, mitra_id, lower(judul), tgl_mulai)
@@ -125,38 +150,55 @@ class NaskahService
     }
 
     /**
-     * Hitung label_draf otomatis bila status = Draft.
+     * Kolom syarat terbit (kunci SYARAT_TERBIT) yang masih kosong.
+     *
+     * @return list<string>
      */
-    public function hitungLabelDraf(array $attrs, array $units): ?string
+    public function kolomKurang(array $attrs, array $units): array
     {
-        $status = $attrs['status'] ?? 'Draft';
-        if ($status !== 'Draft') {
-            return null;
+        $kurang = [];
+        foreach (['mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tingkat'] as $kolom) {
+            if (blank($attrs[$kolom] ?? null)) {
+                $kurang[] = $kolom;
+            }
         }
 
-        $metadataLengkap = ! empty($attrs['mitra_id'])
-            && ! empty($attrs['nomor_dokumen'])
-            && ! empty($attrs['judul'])
-            && ! empty($attrs['tgl_mulai'])
-            && ! empty($attrs['tingkat']);
-
-        if (($attrs['jenis'] ?? null) === 'IA' && empty($attrs['induk_id'])) {
-            $metadataLengkap = false;
+        if (($attrs['jenis'] ?? null) === 'IA' && blank($attrs['induk_id'] ?? null)) {
+            $kurang[] = 'induk_id';
         }
 
         if (($attrs['tingkat'] ?? null) === 'Unit' && count($units) < 1) {
-            $metadataLengkap = false;
+            $kurang[] = 'units';
         }
 
-        if (! $metadataLengkap) {
-            return 'Belum lengkap';
+        if (blank($attrs['berkas_pdf_path'] ?? null)) {
+            $kurang[] = 'berkas_pdf';
         }
 
-        if (empty($attrs['berkas_pdf_path'])) {
-            return 'Perlu PDF';
+        return $kurang;
+    }
+
+    /** Label kolom kurang untuk pesan, mis. "Nomor dokumen, Dokumen PDF". */
+    public function teksKolomKurang(array $kolom): string
+    {
+        return implode(', ', array_map(fn ($k) => self::SYARAT_TERBIT[$k] ?? $k, $kolom));
+    }
+
+    /**
+     * Hitung label_draf otomatis bila status = Draft. Selalu dihitung server (audit #5), kiriman klien diabaikan.
+     */
+    public function hitungLabelDraf(array $attrs, array $units): ?string
+    {
+        if (($attrs['status'] ?? 'Draft') !== 'Draft') {
+            return null;
         }
 
-        return null;
+        $kurang = $this->kolomKurang($attrs, $units);
+        if ($kurang === []) {
+            return null;
+        }
+
+        return $kurang === ['berkas_pdf'] ? 'Perlu PDF' : 'Belum lengkap';
     }
 
     public function create(
@@ -172,6 +214,8 @@ class NaskahService
         $units = $this->normalizeUnits($data['units'] ?? []);
         $tridharma = $this->normalizeTridharma($data['tridharma'] ?? []);
 
+        // Audit #5: status dari klien hanya niat. Tanpa status = Draft; minta Aktif tetapi data belum
+        // lengkap = tetap disimpan sebagai Draft (bukan error). Nonaktif ditangani terpisah (audit #6).
         $status = $data['status'] ?? 'Draft';
         $payload = [
             'jenis' => $data['jenis'],
@@ -193,9 +237,13 @@ class NaskahService
             'dibuat_oleh' => $penggunaId,
         ];
 
-        $payload['label_draf'] = $status === 'Draft'
-            ? ($data['label_draf'] ?? $this->hitungLabelDraf($payload, $units))
-            : null;
+        $this->kolomKurang = $this->kolomKurang($payload, $units);
+        $this->diturunkanKeDraf = $status === 'Aktif' && $this->kolomKurang !== [];
+        if ($this->diturunkanKeDraf) {
+            $payload['status'] = 'Draft';
+        }
+
+        $payload['label_draf'] = $this->hitungLabelDraf($payload, $units);
 
         $this->perubahanAlamatMitra = null;
         $alamatMitra = isset($data['alamat_mitra']) ? trim((string) $data['alamat_mitra']) : '';
@@ -296,7 +344,7 @@ class NaskahService
             'penandatangan_mitra',
             // berkas_pdf_path / berkas_lampiran_path sengaja tidak ada (audit B3): hanya diisi dari unggahan di bawah.
             'status',
-            'label_draf',
+            // label_draf sengaja tidak ada (audit #5): selalu dihitung server.
             'alasan_tetap_simpan',
         ];
 
@@ -321,9 +369,14 @@ class NaskahService
 
         $this->perubahanAlamatMitra = null;
         $perubahanAlamat = null;
+        $this->diturunkanKeDraf = false;
+        $this->kolomKurang = [];
+        $kurangSebelum = $this->kolomKurang($naskah->only([
+            'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tingkat', 'berkas_pdf_path',
+        ]), $naskah->units()->get(['fakultas_id'])->all());
 
         try {
-            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId, &$perubahanAlamat): Naskah {
+            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId, &$perubahanAlamat, $statusTerkini, $kurangSebelum): Naskah {
                 if ($koreksiMitra) {
                     $kandidat = array_key_exists('mitra_id', $updates) ? $updates['mitra_id'] : $naskah->mitra_id;
                     $alamatSebelum = $kandidat ? Mitra::query()->whereKey($kandidat)->value('alamat') : null;
@@ -345,11 +398,23 @@ class NaskahService
                     'tgl_mulai', 'tingkat', 'berkas_pdf_path', 'status',
                 ]), $updates);
 
-                if (($merged['status'] ?? 'Draft') !== 'Draft') {
-                    $updates['label_draf'] = null;
-                } elseif (! array_key_exists('label_draf', $data)) {
-                    $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
+                // Audit #5: status akhir ditentukan server dari kelengkapan data.
+                $kurang = $this->kolomKurang($merged, $units);
+                if (($merged['status'] ?? 'Draft') === 'Aktif' && $kurang !== []) {
+                    if ($statusTerkini === 'Draft') {
+                        // Menerbitkan Draft yang belum lengkap: tetap tersimpan sebagai Draft.
+                        $merged['status'] = $updates['status'] = 'Draft';
+                        $this->diturunkanKeDraf = true;
+                    } elseif ($baruKurang = array_values(array_diff($kurang, $kurangSebelum))) {
+                        // Naskah Aktif tidak turun ke Draft lewat Edit: kolom wajib tidak boleh dikosongkan.
+                        throw new UnprocessableEntityHttpException(
+                            'Naskah Aktif wajib lengkap. Kolom berikut tidak boleh dikosongkan: '
+                            . $this->teksKolomKurang($baruKurang) . '.'
+                        );
+                    }
                 }
+                $this->kolomKurang = $kurang;
+                $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
 
                 $naskah->fill($updates);
                 $naskah->save();
