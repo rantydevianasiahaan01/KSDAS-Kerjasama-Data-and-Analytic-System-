@@ -88,6 +88,45 @@ class ModulBHakAksesTest extends ModulBTestCase
     }
 
     /**
+     * Audit keamanan #4: pembuat naskah hanya dari sesi login. Header X-Pengguna-Id dan input
+     * dibuat_oleh / pengguna_id dari klien diabaikan, jadi tidak bisa mengatasnamakan orang lain.
+     */
+    public function test_pembuat_naskah_dari_sesi_login_bukan_dari_header_atau_input(): void
+    {
+        $this->loginSebagai('admin');
+        $penggunaLain = Pengguna::create(['nama' => 'Pengguna Lain', 'peran' => 'Pengguna']);
+
+        $res = $this->withHeader('X-Pengguna-Id', (string) $penggunaLain->id)
+            ->postJson('/api/modul-b/naskah', [
+                'jenis' => 'MoU',
+                'mitra_id' => Mitra::firstOrFail()->id,
+                'judul' => 'Draft dari admin demo',
+                'status' => 'Draft',
+                'dibuat_oleh' => $penggunaLain->id,
+                'pengguna_id' => $penggunaLain->id,
+            ])->assertCreated();
+
+        $pembuat = Pengguna::findOrFail(Naskah::findOrFail($res->json('data.id'))->dibuat_oleh);
+
+        $this->assertNotSame($penggunaLain->id, $pembuat->id);
+        $this->assertSame(config('ksdas.demo_accounts.admin.id'), (string) $pembuat->user_id);
+    }
+
+    public function test_pengguna_context_tanpa_login_membalas_401(): void
+    {
+        $this->loginSebagai(null);
+        $request = \Illuminate\Http\Request::create('/api/modul-b/naskah', 'POST');
+        $request->headers->set('X-Pengguna-Id', (string) Pengguna::firstOrFail()->id);
+
+        try {
+            app(\App\Services\ModulB\PenggunaContext::class)->resolveId($request);
+            $this->fail('resolveId tanpa login seharusnya ditolak.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            $this->assertSame(401, $e->getStatusCode());
+        }
+    }
+
+    /**
      * Penjaga regresi: setiap route API Modul B wajib login, dan setiap route yang bukan GET
      * (serta seluruh alur impor) wajib admin. Route baru yang lupa dijaga membuat tes ini gagal.
      */
