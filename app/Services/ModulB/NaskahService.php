@@ -228,6 +228,7 @@ class NaskahService
         $payload = [
             'jenis' => $data['jenis'],
             'induk_id' => $data['induk_id'] ?? null,
+            // Audit #8: request simpan/edit tidak lagi menerima kolom ini; hanya perpanjang() yang mengisinya.
             'perpanjangan_dari_id' => $data['perpanjangan_dari_id'] ?? null,
             'mitra_id' => $data['mitra_id'] ?? null,
             'nomor_dokumen' => isset($data['nomor_dokumen']) ? trim((string) $data['nomor_dokumen']) : null,
@@ -341,7 +342,7 @@ class NaskahService
 
         $updatableFields = [
             'induk_id',
-            'perpanjangan_dari_id',
+            // perpanjangan_dari_id sengaja tidak ada (audit #8): hanya lewat perpanjang().
             'mitra_id',
             'nomor_dokumen',
             'judul',
