@@ -253,7 +253,7 @@ class DiktiReportTest extends TestCase
     public function test_pratinjau_dan_batas_peran(): void
     {
         $kaprodi = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $this->si]);
         $modal = fn (?string $userId) => Livewire::test(DiktiReportLivewire::class, ['role' => $userId ? 'user' : 'admin', 'title' => 'Laporan Dikti', 'actingUserId' => $userId]);
 
