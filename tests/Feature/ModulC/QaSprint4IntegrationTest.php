@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PHPUnit\Framework\AssertionFailedError;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 use Throwable;
 
@@ -33,6 +35,7 @@ use Throwable;
 class QaSprint4IntegrationTest extends TestCase
 {
     use BuatDataNaskah;
+    use LoginUji;
     use RefreshDatabase;
 
     /** Isi minimal berkas PDF yang sah. */
@@ -142,6 +145,7 @@ class QaSprint4IntegrationTest extends TestCase
     {
         $entry = $this->benefitWithReport($this->realPdf())['entry'];
         $tautan = EvidenceFileModel::where('is_tautan', true)->sole();
+        $this->loginAdminUji();
 
         $this->get(route('modul-c.laporan.unduh', $tautan->id))->assertNotFound();          // ID milik link, bukan PDF
         $this->get(route('modul-c.laporan.unduh', (string) Str::uuid()))->assertNotFound(); // ID tidak ada
@@ -157,6 +161,7 @@ class QaSprint4IntegrationTest extends TestCase
     public function test_it03_unduhan_berisi_file_asli_dengan_header_pdf(): void
     {
         $entry = $this->benefitWithReport($this->realPdf('Laporan Magang 2026.pdf'))['entry'];
+        $this->loginAdminUji();
 
         $response = $this->get($entry['report']['url']);
 
@@ -189,6 +194,7 @@ class QaSprint4IntegrationTest extends TestCase
     /** IT-05: ekspor tanpa hasil tetap berisi header dan keterangan "Tidak ada data" (SRS 3.2.10). */
     public function test_it05_ekspor_tanpa_hasil_berisi_header_dan_keterangan_tidak_ada_data(): void
     {
+        $this->loginAdminUji();
         $response = $this->get('/modul-c/ekspor/naskah?jenis=LoI')->assertOk();
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
         file_put_contents($path, $response->streamedContent());
@@ -221,7 +227,7 @@ class QaSprint4IntegrationTest extends TestCase
             $service->import(['rows' => [$row('S1-IF', $this->if, $this->tahun, 9), $row('S1-SI', $this->si, 999999, 1)]], null);
             $this->fail('Impor dengan baris rusak seharusnya gagal.');
         } catch (Throwable $e) {
-            $this->assertNotInstanceOf(\PHPUnit\Framework\AssertionFailedError::class, $e);
+            $this->assertNotInstanceOf(AssertionFailedError::class, $e);
         }
 
         $this->assertSame($before, DB::table('ami_results')->orderBy('indicator_id')->pluck('value', 'indicator_id')->all());
@@ -231,10 +237,10 @@ class QaSprint4IntegrationTest extends TestCase
     /** IT-07: kaprodi yang belum terhubung ke prodi tidak bisa mengekspor apa pun. */
     public function test_it07_kaprodi_tanpa_prodi_ditolak_saat_ekspor(): void
     {
-        $kaprodi = $this->user('kaprodi');
+        $this->loginUji($this->user('kaprodi'));
 
-        $this->get('/modul-c/ekspor/naskah?sebagai='.$kaprodi)->assertForbidden();
-        $this->get('/modul-c/ekspor/ami?sebagai='.$kaprodi)->assertForbidden();
+        $this->get('/modul-c/ekspor/naskah')->assertForbidden();
+        $this->get('/modul-c/ekspor/ami')->assertForbidden();
         $this->assertSame(0, DB::table('export_logs')->count());
     }
 
