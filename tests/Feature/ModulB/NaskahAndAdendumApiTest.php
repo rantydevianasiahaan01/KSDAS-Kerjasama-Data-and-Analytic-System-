@@ -456,6 +456,67 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
         $this->assertSame(2, DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->count());
     }
 
+    /**
+     * Audit B5 (S3) + kasus uji SQA TC-DUP-08..13 (BUG-010, BUG-012): duplikat dijaga server.
+     * Simpan duplikat tanpa alasan ditolak 409 beserta daftar naskah yang mirip; alasan 5..1000 karakter.
+     */
+    public function test_simpan_duplikat_wajib_alasan_audit_b5(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Duplikat']);
+        $asli = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'DUP/B5/001',
+            'judul' => 'MoU asli',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/asli-b5.pdf',
+            'status' => 'Aktif',
+            'dibuat_oleh' => Pengguna::firstOrFail()->id,
+        ]);
+        $duplikat = fn (array $extra = []) => array_merge([
+            'jenis' => 'MoU',
+            'nomor_dokumen' => 'dup/b5/001', // huruf kecil tetap terdeteksi
+            'judul' => 'MoU duplikat',
+            'status' => 'Draft',
+        ], $extra);
+        $jumlahAwal = Naskah::count();
+
+        // TC-DUP-08: tanpa alasan ditolak 409, berisi daftar naskah yang mirip, tidak ada yang tersimpan.
+        $this->postJson('/api/modul-b/naskah', $duplikat())
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('data.terdeteksi_duplikat', true)
+            ->assertJsonPath('data.daftar_duplikat.0.id', $asli->id)
+            ->assertJsonPath('data.daftar_duplikat.0.kode_dokumen', Naskah::findOrFail($asli->id)->kode_dokumen);
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => '     ']))->assertStatus(409);
+
+        // TC-DUP-10 dan TC-DUP-13: alasan 4 dan 1001 karakter ditolak 422 pada alasan_tetap_simpan.
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('a', 4)]))
+            ->assertStatus(422)->assertJsonValidationErrors('alasan_tetap_simpan');
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('a', 1001)]))
+            ->assertStatus(422)->assertJsonValidationErrors('alasan_tetap_simpan');
+        $this->assertSame($jumlahAwal, Naskah::count());
+
+        // TC-DUP-09, 11, 12: dengan alasan 5 sampai 1000 karakter tersimpan dan alasannya tercatat.
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => 'Nomor sama dari mitra, sudah dicek Biro']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.alasan_tetap_simpan', 'Nomor sama dari mitra, sudah dicek Biro');
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('b', 5)]))->assertStatus(201);
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('c', 1000)]))->assertStatus(201);
+
+        // Naskah unik tetap tersimpan tanpa alasan; kombinasi mitra + judul + tanggal mulai juga terdeteksi.
+        $this->postJson('/api/modul-b/naskah', $duplikat(['nomor_dokumen' => 'UNIK/B5/999']))->assertStatus(201);
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'MOU ASLI',
+            'tgl_mulai' => now()->toDateString(),
+            'status' => 'Draft',
+        ])->assertStatus(409);
+    }
+
     public function test_pencarian_karakter_wildcard_dan_paginasi_per_page_huruf_bug_006_bug_007(): void
     {
         $mitra = Mitra::firstOrFail();
