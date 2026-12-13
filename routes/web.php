@@ -63,7 +63,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
 
         // Halaman setelah login: frontend React dibungkus Livewire dengan backend Laravel.
         // Admin di /admin/* (resources/js/pages/admin), user di /* (resources/js/pages/user).
-        Route::prefix('admin')->name('admin.')->group(function () {
+        Route::prefix('admin')->middleware('role:admin')->name('admin.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
             Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
             Route::post('/hak-akses/accounts', [HakAksesController::class, 'store'])->name('hak-akses.store');

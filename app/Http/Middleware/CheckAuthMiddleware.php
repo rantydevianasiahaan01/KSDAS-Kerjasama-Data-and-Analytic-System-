@@ -139,6 +139,7 @@ class CheckAuthMiddleware
         }
 
         $auth->akses = $aksesList;
+        $auth->peran = $isActive ? $record->peran : null;
         $auth->is_master_admin = $isActive && (bool) $record->is_master_admin;
     }
 }
