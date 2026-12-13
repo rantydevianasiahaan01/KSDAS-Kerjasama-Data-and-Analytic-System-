@@ -18,7 +18,7 @@ class UpdateNaskahRequest extends FormRequest
     {
         return [
             'induk_id' => ['nullable', 'integer', 'exists:naskah,id'],
-            'perpanjangan_dari_id' => ['nullable', 'integer', 'exists:naskah,id'],
+            // perpanjangan_dari_id tidak diterima (audit #8): hanya diisi lewat POST /naskah/{id}/perpanjang.
             'mitra_id' => ['nullable', 'integer', 'exists:mitra,id'],
             // Edit (koreksi): data mitra yang terhubung ikut dikoreksi (nama / asal / bidang / alamat).
             'mitra_nama' => ['sometimes', 'nullable', 'string', 'max:255'],
