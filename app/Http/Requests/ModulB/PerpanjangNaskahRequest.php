@@ -29,7 +29,7 @@ class PerpanjangNaskahRequest extends FormRequest
             'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
             'berkas_lampiran' => ['nullable', 'file', 'max:20480'],
             'status' => ['sometimes', 'string', Rule::in(Naskah::STATUS_OPTIONS)],
-            'alasan_tetap_simpan' => ['nullable', 'string'],
+            'alasan_tetap_simpan' => ['nullable', 'string', 'min:5', 'max:1000'], // Audit B5 / TC-DUP-10..13
             'units' => ['sometimes', 'array'],
             'units.*.fakultas_id' => ['required', 'integer', 'exists:fakultas,id'],
             'units.*.prodi_id' => ['nullable', 'integer', 'exists:modul_b_prodi,id'],
