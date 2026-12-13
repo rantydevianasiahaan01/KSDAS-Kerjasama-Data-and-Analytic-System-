@@ -116,10 +116,28 @@ class NaskahController extends ModulBController
 
     public function store(StoreNaskahRequest $request): JsonResponse
     {
+        $validated = $request->validated();
+
+        // Audit B5 / TC-DUP-08: duplikat hanya boleh disimpan dengan alasan_tetap_simpan (dijaga server, bukan hanya FE).
+        // Respons 409 membawa daftar naskah yang mirip untuk dialog Batal / Lihat / Tetap Simpan di FE.
+        $duplikat = $this->naskahService->cekDuplikat($validated);
+        if ($duplikat->isNotEmpty() && blank($validated['alasan_tetap_simpan'] ?? null)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terdeteksi potensi duplikat naskah. Isi alasan tetap simpan (5–1000 karakter) untuk tetap menyimpan.',
+                'data' => [
+                    'terdeteksi_duplikat' => true,
+                    'jumlah' => $duplikat->count(),
+                    'daftar_duplikat' => $duplikat->values()->all(),
+                ],
+                'meta' => (object) [],
+            ], 409);
+        }
+
         $penggunaId = $this->penggunaContext->resolveId($request);
 
         $naskah = $this->naskahService->create(
-            $request->validated(),
+            $validated,
             $penggunaId,
             $request->file('berkas_pdf'),
             $request->file('berkas_lampiran'),
