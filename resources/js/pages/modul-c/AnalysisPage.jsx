@@ -106,7 +106,7 @@ function DiktiReportButton({ onClick, disabledReason }) {
  * Plus Jakarta Sans Medium 14 (`font-sans` ditulis karena bar hasil memakai font-inter). Berupa tautan <a> karena
  * berpindah halaman (ui/Button hanya <button>); warnanya sama dengan ui/Button primary agar mode gelap ikut.
  * ASUMSI: desain hanya menampilkan tampilan admin; tautan juga tampil untuk peran lain karena halaman SPMI & AMI
- * terbuka untuk semua peran dan membatasi isinya sendiri (capaian hanya admin, US-3.5; carry-over untuk semua, US-3.1).
+ * terbuka untuk semua peran dan membatasi isinya sendiri (capaian untuk admin, wr, dekan, kaprodi sesuai keputusan PM 14/12; carry-over untuk semua, US-3.1).
  */
 function SpmiPageLink() {
     const href = typeof window !== 'undefined' ? spmiPageUrl(window.location) : undefined;

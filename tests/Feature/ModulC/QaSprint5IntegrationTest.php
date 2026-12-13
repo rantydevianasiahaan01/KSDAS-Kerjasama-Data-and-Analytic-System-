@@ -378,9 +378,9 @@ class QaSprint5IntegrationTest extends TestCase
     // ================================================================ US-3.5, US-3.6
 
     /**
-     * IT5-06: hak melihat capaian AMI ditentukan peran di tabel users.
-     *   - user berperan admin yang membuka halaman user tetap boleh,
-     *   - user berperan wr yang membuka halaman admin tetap ditolak,
+     * IT5-06: hak melihat capaian AMI ditentukan peran di tabel users, bukan route.
+     *   - admin, wr (Pejabat), dekan, kaprodi boleh (keputusan PM 14/12); user berperan admin di halaman user tetap boleh,
+     *   - user berperan dosen yang membuka halaman admin tetap ditolak (peran dosen tidak dipakai),
      *   - ekspor capaian mengikuti aturan yang sama; identitas dari login, ?sebagai= diabaikan.
      */
     public function test_it5_06_rbac_capaian_mengikuti_peran_di_database(): void
@@ -389,6 +389,7 @@ class QaSprint5IntegrationTest extends TestCase
         $this->hitung($this->y2526);
         $adminDb = $this->user('admin');
         $wr = $this->user('wr');
+        $dosen = $this->user('dosen', $this->if);
         $forbidden = ['ok' => false, 'status' => 403, 'message' => ModulCAccess::CAPAIAN_MESSAGE];
 
         $asAdmin = $this->props($this->amiPage($adminDb, 'user'));
@@ -396,23 +397,30 @@ class QaSprint5IntegrationTest extends TestCase
         $this->assertTrue($asAdmin['detail']['hasData']);
         $this->assertTrue($this->invoke($this->amiPage($adminDb, 'user'), 'muat', $this->if, $this->y2526)['ok']);
 
-        $asWr = $this->props($this->amiPage($wr, 'admin'));
-        $this->assertFalse($asWr['canViewCapaian']);
-        $this->assertNull($asWr['detail']);
-        $this->assertSame([], $asWr['trend']);
-        $this->assertSame($forbidden, $this->invoke($this->amiPage($wr, 'admin'), 'muat', $this->if, $this->y2526));
-        $this->assertSame($forbidden, $this->invoke($this->amiPage($wr, 'admin'), 'bukti', 'IND-2', $this->if, $this->y2526));
-        // WR tetap boleh membaca tab carry-over (read-only).
-        $this->assertTrue($this->invoke($this->amiPage($wr, 'admin'), 'muatCarryover', $this->if, $this->y2526)['ok']);
+        $asWr = $this->props($this->amiPage($wr, 'user'));
+        $this->assertTrue($asWr['canViewCapaian']);
+        $this->assertTrue($asWr['detail']['hasData']);
+        $this->assertTrue($this->invoke($this->amiPage($wr, 'user'), 'bukti', 'IND-2', $this->if, $this->y2526)['ok']);
+
+        $asDosen = $this->props($this->amiPage($dosen, 'admin'));
+        $this->assertFalse($asDosen['canViewCapaian']);
+        $this->assertNull($asDosen['detail']);
+        $this->assertSame([], $asDosen['trend']);
+        $this->assertSame($forbidden, $this->invoke($this->amiPage($dosen, 'admin'), 'muat', $this->if, $this->y2526));
+        $this->assertSame($forbidden, $this->invoke($this->amiPage($dosen, 'admin'), 'bukti', 'IND-2', $this->if, $this->y2526));
+        // Tab carry-over tetap boleh dibaca (read-only).
+        $this->assertTrue($this->invoke($this->amiPage($dosen, 'admin'), 'muatCarryover', $this->if, $this->y2526)['ok']);
 
         $this->loginUji($adminDb);
         $this->get('/modul-c/ekspor/ami')->assertOk();
         $this->loginUji($wr);
+        $this->get('/modul-c/ekspor/ami')->assertOk();
+        $this->loginUji($dosen);
         $this->get('/modul-c/ekspor/ami')->assertForbidden();
         $this->get('/modul-c/ekspor/ami?sebagai='.$adminDb)->assertForbidden();   // tidak bisa menyamar jadi admin
 
         // Hanya ekspor yang berhasil yang tercatat.
-        $this->assertSame([$adminDb], DB::table('export_logs')->where('export_type', 'EXCEL_AMI')->pluck('user_id')->all());
+        $this->assertEqualsCanonicalizing([$adminDb, $wr], DB::table('export_logs')->where('export_type', 'EXCEL_AMI')->pluck('user_id')->all());
     }
 
     // ================================================================ US-2.14, US-2.13

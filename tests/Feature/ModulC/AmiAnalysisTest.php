@@ -199,7 +199,11 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame([$ia, 'IA'], [$activity['naskahId'], $activity['naskahType']]);
     }
 
-    public function test_capaian_hanya_untuk_admin(): void
+    /**
+     * Keputusan PM 14/12: chart, drawer bukti, dan ekspor AMI terbuka untuk Admin, Pejabat ('wr'), Dekan, dan Kaprodi.
+     * Isinya tetap dibatasi ProdiScope. Peran 'dosen' tidak dipakai, jadi tetap ditolak.
+     */
+    public function test_capaian_untuk_admin_pejabat_dekan_kaprodi(): void
     {
         $admin = $this->props($this->page());
         $this->assertTrue($admin['canViewCapaian']);
@@ -208,18 +212,37 @@ class AmiAnalysisTest extends TestCase
         foreach (['wr' => [], 'kaprodi' => ['prodi' => $this->if], 'dekan' => ['faculty' => DB::table('prodi')->where('id', $this->if)->value('faculty_id')]] as $role => $scope) {
             $userId = $this->user($role, ...$scope);
             $props = $this->props($this->page($userId));
-            $this->assertFalse($props['canViewCapaian'], $role);
-            $this->assertNull($props['detail'], $role);   // data capaian tidak terkirim
-            $this->assertSame([], $props['trend'], $role);
-            $this->assertNotNull($props['carryover'], $role);   // tab carry-over tetap ada
+            $this->assertTrue($props['canViewCapaian'], $role);
+            $this->assertNotNull($props['detail'], $role);
+            $this->assertNotSame([], $props['trend'], $role);
 
             $entity = $props['entities'][0]['id'];
-            $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin.'];
-            $this->assertSame($forbidden, $this->invoke($this->page($userId), 'muat', $entity, $this->y2526), $role);
-            $this->assertSame($forbidden, $this->invoke($this->page($userId), 'bukti', 'IND-6', $entity, $this->y2526), $role);
+            $this->assertTrue($this->invoke($this->page($userId), 'muat', $entity, $this->y2526)['ok'], $role);
+            $this->assertTrue($this->invoke($this->page($userId), 'bukti', 'IND-6', $entity, $this->y2526)['ok'], $role);
             $this->loginUji($userId);
-            $this->get('/modul-c/ekspor/ami')->assertStatus(403);
+            $this->get('/modul-c/ekspor/ami')->assertOk();
         }
+
+        // Batas prodi tetap berlaku: kaprodi tidak bisa membuka angka Institusi.
+        $kaprodi = $this->user('kaprodi', prodi: $this->if);
+        $this->assertSame([$this->if], array_column($this->props($this->page($kaprodi))['entities'], 'id'));
+        $this->assertFalse($this->invoke($this->page($kaprodi), 'muat', 'INSTITUSI', $this->y2526)['ok']);
+    }
+
+    public function test_capaian_ditolak_untuk_peran_dosen(): void
+    {
+        $dosen = $this->user('dosen', prodi: $this->if);
+        $props = $this->props($this->page($dosen));
+        $this->assertFalse($props['canViewCapaian']);
+        $this->assertNull($props['detail']);   // data capaian tidak terkirim
+        $this->assertSame([], $props['trend']);
+        $this->assertNotNull($props['carryover']);   // tab carry-over tetap ada
+
+        $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin, Pejabat, Dekan, dan Kaprodi.'];
+        $this->assertSame($forbidden, $this->invoke($this->page($dosen), 'muat', $this->if, $this->y2526));
+        $this->assertSame($forbidden, $this->invoke($this->page($dosen), 'bukti', 'IND-6', $this->if, $this->y2526));
+        $this->loginUji($dosen);
+        $this->get('/modul-c/ekspor/ami')->assertStatus(403);
     }
 
     public function test_carryover_baru_terbawa_dan_kedaluwarsa(): void

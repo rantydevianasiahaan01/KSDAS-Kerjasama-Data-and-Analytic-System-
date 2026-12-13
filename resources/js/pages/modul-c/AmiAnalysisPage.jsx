@@ -130,7 +130,7 @@ function AmiAnalysisContent({
     const toast = useToast();
     const getWire = useWire();
     const idPrefix = useId();
-    // Izin dari BE (ModulCAccess::canViewCapaian, Admin saja); cadangan entitas Institusi hanya untuk data contoh.
+    // Izin dari BE (ModulCAccess::canViewCapaian: admin, wr, dekan, kaprodi); cadangan entitas Institusi hanya untuk data contoh.
     const allowed = canViewAchievement({ canViewCapaian, entities });
     const tabs = TABS.filter((tab) => allowed || !tab.restricted);
     const [tab, setTab] = useState(tabs[0].id);
@@ -416,7 +416,7 @@ function AmiAnalysisContent({
  * - formulas, entities [{ id: 'INSTITUSI'|uuid, label }], academicYears [{ id, name }], selected { entity, academicYearId },
  *   detail (6 indikator), trend (semua tahun), message (pesan bila pengguna tidak boleh melihat data),
  *   exportUrl (null = data contoh).
- * - canViewCapaian: boolean dari BE (ModulCAccess, Admin saja). false → hanya tab Naskah Carry-over (ringkas);
+ * - canViewCapaian: boolean dari BE (ModulCAccess: admin, wr, dekan, kaprodi). false → hanya tab Naskah Carry-over (ringkas);
  *   BE tidak mengirim `detail`/`trend` dan menolak muat/bukti/ekspor AMI (403).
  * - carryover: data tab Carry-over dari BE (kontrak di lib/modul-c/carryover.js); null = belum ada data. Hanya di mode
  *   data contoh (kunci tidak dikirim) tab memakai `sampleCarryover` dari mock dengan badge "Data contoh"

@@ -1,8 +1,11 @@
 import lockIcon from './icons/lock.svg';
 
-/** Teks banner gembok di desain SPMI & AMI untuk peran selain Admin Penuh (Figma KSDAS 125:1529). */
+/**
+ * Teks banner gembok SPMI & AMI untuk peran di luar ModulCAccess::CAPAIAN_ROLES (Figma KSDAS 125:1529).
+ * Daftar peran disesuaikan keputusan PM 14/12 (capaian AMI terbuka untuk Admin, Pejabat, Dekan, Kaprodi).
+ */
 export const AMI_LOCKED_MESSAGE =
-    'Tab “Capaian Indikator” dan “Tren Antar Tahun” hanya tersedia untuk Admin Penuh (WR3, Kabiro, Staf Biro). Hubungi Biro Kerja Sama jika memerlukan rekap capaian.';
+    'Tab “Capaian Indikator” dan “Tren Antar Tahun” hanya tersedia untuk Admin, Pejabat (Rektor, WR1, WR2), Dekan, dan Kaprodi. Hubungi Biro Kerja Sama jika memerlukan rekap capaian.';
 
 /**
  * Banner gembok (Figma KSDAS 125:1529): ikon gembok 17 px, padding 12/16, jarak 10, sudut 10, Inter Medium 12,5.
@@ -28,10 +31,10 @@ export function AccessNotice({ message }) {
  * Kunci yang sebenarnya WAJIB juga di BE (403 / data tidak dikirim), karena data yang terkirim ke browser tetap bisa dibaca.
  *
  * Props:
- * - allowed: boolean = false       boleh melihat capaian (Admin Penuh)
+ * - allowed: boolean = false       boleh melihat capaian (admin, wr, dekan, kaprodi)
  * - message: string = AMI_LOCKED_MESSAGE   teks banner saat terkunci
  * - fallback: ReactNode = null     isi yang tetap boleh dilihat saat terkunci
- * - children: ReactNode            isi khusus Admin Penuh
+ * - children: ReactNode            isi capaian AMI
  *
  * Contoh:
  *   <AmiRoleGuard allowed={canViewAchievement({ canViewCapaian, entities })} fallback={<CarryOverPanel compact />}>
