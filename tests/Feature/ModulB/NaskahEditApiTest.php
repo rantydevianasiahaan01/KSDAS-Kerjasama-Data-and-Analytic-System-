@@ -10,6 +10,7 @@ use App\Models\ModulB\Pengguna;
 use App\Models\ModulB\Prodi;
 use App\Models\ModulB\VNaskah;
 use App\Services\ModulB\FrontendDataService;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Backend fitur Edit (koreksi data) naskah Aktif / Akan berakhir: PUT /api/modul-b/naskah/{id}
@@ -126,6 +127,59 @@ class NaskahEditApiTest extends ModulBTestCase
         $this->assertDatabaseHas('mitra', ['id' => $tujuan->id, 'nama' => 'PT B Sudah Ada', 'asal_mitra' => 'Internasional', 'bidang_mitra' => 'Pendidikan', 'alamat' => 'Jl. B']);
         $this->assertDatabaseHas('mitra', ['id' => $asal->id, 'nama' => 'PT A Typo', 'asal_mitra' => 'Nasional', 'bidang_mitra' => 'Industri', 'alamat' => 'Jl. A']);
         $this->assertSame($tujuan->id, $naskahTujuan->refresh()->mitra_id);
+    }
+
+    /**
+     * Audit F11 (N1): halaman Adendum menyimpan lewat API dengan urutan yang sama seperti NaskahAdendumForm.save():
+     * PUT data naskah (hanya bila ada perubahan, FormData + _method), lalu POST adendum dengan PDF.
+     * Setelah halaman Detail dimuat ulang, adendum tetap tampil dari database.
+     */
+    public function test_adendum_dari_halaman_tersimpan_dan_tampil_di_detail_audit_f11(): void
+    {
+        $naskah = $this->buatAktif(['judul' => 'Judul Sebelum Adendum']);
+        $kode = Naskah::findOrFail($naskah->id)->kode_dokumen;
+        $tanggal = now()->toDateString();
+
+        // 1. Data naskah yang diubah di form Adendum (dikirim seperti updateNaskahToApi()).
+        $this->post("/api/modul-b/naskah/{$naskah->id}", [
+            '_method' => 'PUT',
+            'judul' => 'Judul Setelah Adendum',
+            'nomor_dokumen' => $naskah->nomor_dokumen,
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        // 2. Adendum (dikirim seperti createAdendumToApi()).
+        $this->post("/api/modul-b/naskah/{$naskah->id}/adendum", [
+            'tanggal' => $tanggal,
+            'keterangan' => 'Perubahan judul kegiatan',
+            'berkas_pdf' => UploadedFile::fake()->create('adendum-ttd.pdf', 120, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        // 3. Detail dimuat ulang dari database.
+        $detail = app(FrontendDataService::class)->detailProps('mou', $kode)['details'][$kode];
+
+        $this->assertCount(1, $detail['addenda']);
+        $adendum = $detail['addenda'][0];
+        $this->assertSame(1, $adendum['number']);
+        $this->assertSame($tanggal, $adendum['date']);
+        $this->assertSame('Perubahan judul kegiatan', $adendum['reason']);
+        $this->assertNotNull($adendum['pdf']);
+        $this->assertStringEndsWith("/api/modul-b/adendum/{$adendum['dbId']}/unduh-pdf", $adendum['pdf']['downloadUrl']);
+
+        $judulRiwayat = array_column($detail['history'], 'title');
+        $this->assertContains('Adendum ke-1 disimpan', $judulRiwayat);
+        $this->assertContains('Data diedit: judul dokumen', $judulRiwayat);
+        $this->assertDatabaseHas('naskah', ['id' => $naskah->id, 'judul' => 'Judul Setelah Adendum', 'status' => 'Aktif']);
+
+        // 4. Adendum kedua tampil di atas sebagai Adendum ke-2.
+        $this->post("/api/modul-b/naskah/{$naskah->id}/adendum", [
+            'tanggal' => $tanggal,
+            'keterangan' => 'Adendum kedua',
+            'berkas_pdf' => UploadedFile::fake()->create('adendum-2.pdf', 80, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        $detail = app(FrontendDataService::class)->detailProps('mou', $kode)['details'][$kode];
+        $this->assertSame([2, 1], array_column($detail['addenda'], 'number'));
+        $this->assertSame('Adendum kedua', $detail['addenda'][0]['reason']);
     }
 
     public function test_edit_asal_lokal_tidak_tertimpa_lokal_wilayah(): void

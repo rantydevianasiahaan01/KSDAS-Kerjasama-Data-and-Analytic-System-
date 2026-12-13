@@ -161,7 +161,7 @@ class FrontendDataService
                 'tridharma',
                 'induk',
                 'anak',
-                'adendum',
+                'adendum.pembuat',
                 'pembuat',
                 'riwayat.pembuat',
             ])
@@ -348,13 +348,39 @@ class FrontendDataService
             ],
         ];
 
-        foreach ($row->adendum as $add) {
+        // Audit F11: adendum dari database ikut dikirim ke Detail (kartu "Riwayat adendum", jumlah, dan PDF adendum).
+        // Nomor "Adendum ke-N" mengikuti urutan tanggal (relasi adendum sudah urut tanggal, id); FE menampilkan terbaru di atas.
+        $addenda = [];
+        foreach ($row->adendum->values() as $index => $add) {
+            $number = $index + 1;
+            $actor = $add->pembuat?->nama ?? 'Admin';
+            $at = $add->dibuat_pada?->toIso8601String();
+
             $history[] = [
-                'title' => 'Adendum ' . ($add->nomor ?: "#{$add->id}") . ' ditambahkan',
-                'actor' => 'Admin',
-                'at' => $add->dibuat_pada?->toIso8601String(),
+                'title' => "Adendum ke-{$number} disimpan",
+                'actor' => $actor,
+                'at' => $at,
+            ];
+
+            $addenda[] = [
+                'dbId' => (int) $add->id,
+                'number' => $number,
+                'documentNumber' => $add->nomor,
+                'date' => $add->tanggal?->format('Y-m-d'),
+                'reason' => $add->keterangan,
+                // Perubahan data naskah dicatat terpisah di Riwayat ("Data diedit: …", naskah_riwayat).
+                'changes' => [],
+                'pdf' => $add->berkas_pdf_path ? [
+                    'name' => basename($add->berkas_pdf_path),
+                    'sizeBytes' => Storage::disk('local')->exists($add->berkas_pdf_path) ? Storage::disk('local')->size($add->berkas_pdf_path) : 0,
+                    'uploadedAt' => $at,
+                    'downloadUrl' => url("/api/modul-b/adendum/{$add->id}/unduh-pdf"),
+                ] : null,
+                'by' => $actor,
+                'at' => $at,
             ];
         }
+        $addenda = array_reverse($addenda);
 
         foreach ($row->riwayat as $riwayat) {
             $history[] = [
@@ -388,6 +414,7 @@ class FrontendDataService
             'completeness' => null,
             'history' => $history,
             'children' => $children,
+            'addenda' => $addenda,
         ];
     }
 
