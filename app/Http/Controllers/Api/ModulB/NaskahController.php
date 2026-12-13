@@ -312,6 +312,26 @@ class NaskahController extends ModulBController
             );
         }
 
+        // Audit #8: satu naskah hanya bisa diperpanjang sekali (dijaga juga index unik di database).
+        $perpanjangan = VNaskah::query()->where('perpanjangan_dari_id', $sumber->id)->first();
+        if ($perpanjangan) {
+            return response()->json([
+                'success' => false,
+                'message' => "Naskah ini sudah diperpanjang oleh {$perpanjangan->kode_dokumen}. Lanjutkan naskah perpanjangan tersebut.",
+                'data' => [
+                    'sudah_diperpanjang' => true,
+                    'perpanjangan' => [
+                        'id' => (int) $perpanjangan->id,
+                        'kode_dokumen' => $perpanjangan->kode_dokumen,
+                        'judul' => $perpanjangan->judul,
+                        'status' => $perpanjangan->status,
+                        'status_terkini' => $perpanjangan->status_terkini,
+                    ],
+                ],
+                'meta' => (object) [],
+            ], 409);
+        }
+
         $penggunaId = $this->penggunaContext->resolveId($request);
 
         $baru = $this->naskahService->perpanjang(

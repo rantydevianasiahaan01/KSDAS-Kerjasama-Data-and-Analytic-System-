@@ -18,7 +18,7 @@ class StoreNaskahRequest extends FormRequest
         return [
             'jenis' => ['required', 'string', Rule::in(Naskah::JENIS_OPTIONS)],
             'induk_id' => ['nullable', 'integer', 'exists:naskah,id'],
-            'perpanjangan_dari_id' => ['nullable', 'integer', 'exists:naskah,id'],
+            // perpanjangan_dari_id tidak diterima (audit #8): hanya diisi lewat POST /naskah/{id}/perpanjang.
             'mitra_id' => ['nullable', 'integer', 'exists:mitra,id'],
             // Audit B14: alamat mitra dari form Catat diterapkan BE dalam transaksi simpan naskah.
             'alamat_mitra' => ['sometimes', 'nullable', 'string', 'max:500'],
