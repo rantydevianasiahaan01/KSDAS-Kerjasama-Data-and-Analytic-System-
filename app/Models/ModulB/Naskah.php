@@ -19,6 +19,8 @@ class Naskah extends Model
      */
     public const STATUS_PILIHAN_KLIEN = ['Draft', 'Aktif'];
 
+    public const PESAN_TANPA_BATAS_BERTENTANGAN = 'Pilih salah satu: isi Tanggal berakhir, atau tandai Tanpa batas waktu (Tanggal berakhir dikosongkan).';
+
     public const PESAN_STATUS_NONAKTIF_MANUAL = 'Status hanya boleh Draft atau Aktif. Status Nonaktif tidak dapat diisi manual. Naskah otomatis menjadi Nonaktif setelah tanggal berakhir terlewati.';
     public const LABEL_DRAF_OPTIONS = ['Perlu PDF', 'Belum lengkap'];
     public const TRIDHARMA_OPTIONS = ['Pendidikan', 'Penelitian', 'PKM'];
@@ -39,6 +41,7 @@ class Naskah extends Model
         'tgl_berakhir',
         'tingkat',
         'is_magang',
+        'is_tanpa_batas_waktu',
         'penandatangan_itdel',
         'penandatangan_mitra',
         'berkas_pdf_path',
@@ -53,6 +56,7 @@ class Naskah extends Model
         'tgl_mulai' => 'date:Y-m-d',
         'tgl_berakhir' => 'date:Y-m-d',
         'is_magang' => 'boolean',
+        'is_tanpa_batas_waktu' => 'boolean',
         'dibuat_pada' => 'datetime',
         'diubah_pada' => 'datetime',
     ];

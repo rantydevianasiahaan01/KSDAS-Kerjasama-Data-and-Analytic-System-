@@ -28,6 +28,8 @@ class StoreNaskahRequest extends FormRequest
             'tgl_berakhir' => ['nullable', 'date', 'after_or_equal:tgl_mulai'],
             'tingkat' => ['nullable', 'string', Rule::in(Naskah::TINGKAT_OPTIONS)],
             'is_magang' => ['sometimes', 'boolean'],
+            // Audit #7: naskah tanpa batas waktu = tgl_berakhir kosong yang disengaja.
+            'is_tanpa_batas_waktu' => ['sometimes', 'boolean'],
             'penandatangan_itdel' => ['nullable', 'string', 'max:150'],
             'penandatangan_mitra' => ['nullable', 'string', 'max:150'],
             'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
