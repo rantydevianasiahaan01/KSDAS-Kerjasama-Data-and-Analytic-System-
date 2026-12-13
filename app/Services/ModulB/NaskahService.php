@@ -159,8 +159,9 @@ class NaskahService
         ?UploadedFile $pdfFile = null,
         ?UploadedFile $lampiranFile = null
     ): Naskah {
-        $pdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : ($data['berkas_pdf_path'] ?? null);
-        $lampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : ($data['berkas_lampiran_path'] ?? null);
+        // Audit B3: path berkas hanya dari unggahan, tidak pernah dari teks kiriman klien.
+        $pdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : null;
+        $lampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : null;
 
         $units = $this->normalizeUnits($data['units'] ?? []);
         $tridharma = $this->normalizeTridharma($data['tridharma'] ?? []);
@@ -225,13 +226,7 @@ class NaskahService
         }
 
         if ($statusTerkini === 'Aktif') {
-            $mencobaGantiPdf = $pdfFile !== null
-                || (
-                    array_key_exists('berkas_pdf_path', $data)
-                    && $data['berkas_pdf_path'] !== $naskah->berkas_pdf_path
-                );
-
-            if ($mencobaGantiPdf) {
+            if ($pdfFile !== null) {
                 throw new UnprocessableEntityHttpException(
                     'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.'
                 );
@@ -283,8 +278,7 @@ class NaskahService
             'is_magang',
             'penandatangan_itdel',
             'penandatangan_mitra',
-            'berkas_pdf_path',
-            'berkas_lampiran_path',
+            // berkas_pdf_path / berkas_lampiran_path sengaja tidak ada (audit B3): hanya diisi dari unggahan di bawah.
             'status',
             'label_draf',
             'alasan_tetap_simpan',
