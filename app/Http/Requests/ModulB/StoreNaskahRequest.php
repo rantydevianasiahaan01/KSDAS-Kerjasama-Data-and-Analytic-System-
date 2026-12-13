@@ -20,6 +20,8 @@ class StoreNaskahRequest extends FormRequest
             'induk_id' => ['nullable', 'integer', 'exists:naskah,id'],
             'perpanjangan_dari_id' => ['nullable', 'integer', 'exists:naskah,id'],
             'mitra_id' => ['nullable', 'integer', 'exists:mitra,id'],
+            // Audit B14: alamat mitra dari form Catat diterapkan BE dalam transaksi simpan naskah.
+            'alamat_mitra' => ['sometimes', 'nullable', 'string', 'max:500'],
             'nomor_dokumen' => ['nullable', 'string', 'max:150'],
             'judul' => ['nullable', 'string'],
             'tgl_mulai' => ['nullable', 'date'],

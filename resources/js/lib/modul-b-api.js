@@ -52,15 +52,8 @@ export async function findOrCreateMitra({ name, origin, field, address }) {
     const norm = trimmed.toLowerCase();
     const existing = (searchJson.data ?? []).find((m) => (m.nama || '').trim().toLowerCase() === norm);
     if (existing) {
-        // Alamat diisi di form dan berbeda dari data mitra: perbarui alamat mitra yang sudah ada.
-        if (alamat && alamat !== (existing.alamat ?? '').trim()) {
-            const updateRes = await fetch(`/api/modul-b/mitra/${existing.id}`, {
-                method: 'PUT',
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-                body: JSON.stringify({ alamat }),
-            });
-            await parseJsonResponse(updateRes);
-        }
+        // Audit F12: mitra lama tidak diubah di sini. Alamat dari form dikirim bersama naskah (alamat_mitra),
+        // lalu BE menerapkannya dalam transaksi simpan naskah dan mencatatnya di riwayat.
         return existing.id;
     }
 
@@ -149,6 +142,9 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
     }
 
     if (mitraId !== null) fd.append('mitra_id', String(mitraId));
+    // Audit B14/F12: alamat ikut transaksi simpan naskah. Kosong = alamat mitra lama dibiarkan.
+    const alamatMitra = (form.partnerAddress ?? '').trim();
+    if (mitraId !== null && alamatMitra) fd.append('alamat_mitra', alamatMitra);
     if (indukDbId !== null) fd.append('induk_id', String(indukDbId));
     if (form.documentNumber?.trim()) fd.append('nomor_dokumen', form.documentNumber.trim());
     if (form.title?.trim()) fd.append('judul', form.title.trim());
