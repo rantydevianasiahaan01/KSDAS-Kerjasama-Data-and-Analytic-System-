@@ -14,6 +14,9 @@ use Illuminate\Support\Str;
  *     tgl_mulai <= akhir TS dan (tanpa batas / tgl_berakhir kosong / tgl_berakhir >= awal TS).
  *     Naskah multi-tahun otomatis ikut dihitung di setiap TS (carry-over / retensi).
  *   - Hanya naskah terbit (status Modul B Aktif/Nonaktif); Draft tidak dihitung (NaskahModulB::terbit).
+ *   - Hanya naskah Tridharma (punya baris naskah_tridharma), AC US-3.2. Keputusan PM 14/12 (H1):
+ *     naskah tanpa Tri Dharma tidak dihitung dan PKS/IA tidak mewarisi Tri Dharma MoU induknya,
+ *     tetapi PKS/IA tanpa Tri Dharma tetap menjadikan MoU induknya "ditindaklanjuti" (IND-6).
  *   - Dihitung per prodi (lewat naskah_prodi) dan untuk INSTITUSI (semua naskah, unik).
  *
  * Indikator (angka mentah yang sama dengan impor Excel S4-04):
@@ -49,7 +52,9 @@ class AmiCalculationService
     /**
      * Menghitung & menyimpan 6 indikator untuk semua prodi aktif + institusi pada satu TS.
      *
-     * @return array{academicYear: array{id: int, name: string}, entities: list<array<string, mixed>>, carryovers: int}
+     * withoutTridharma = naskah terbit yang aktif di TS tetapi tidak dihitung karena belum punya kategori Tri Dharma.
+     *
+     * @return array{academicYear: array{id: int, name: string}, entities: list<array<string, mixed>>, carryovers: int, withoutTridharma: int}
      */
     public function calculate(int $academicYearId, ?string $userId = null): array
     {
@@ -59,10 +64,13 @@ class AmiCalculationService
         $start = Carbon::parse($year->start_date)->startOfDay();
         $end = Carbon::parse($year->end_date)->startOfDay();
         $documents = $this->documents();
+        $tridharma = array_values(array_filter($documents, fn ($doc) => $doc['tridharma']));
 
-        $active = array_values(array_filter($documents, fn ($doc) => $this->isActive($doc, $start, $end)));
-        $previous = array_values(array_filter($documents, fn ($doc) => $this->isActive($doc, $start->copy()->subYear(), $end->copy()->subYear())));
+        $active = array_values(array_filter($tridharma, fn ($doc) => $this->isActive($doc, $start, $end)));
+        $previous = array_values(array_filter($tridharma, fn ($doc) => $this->isActive($doc, $start->copy()->subYear(), $end->copy()->subYear())));
+        // Tindak lanjut MoU dilihat dari semua turunan terbit, termasuk PKS/IA yang belum punya Tri Dharma (keputusan PM 14/12).
         $followedMou = $this->followedMouIds($documents, $end);
+        $withoutTridharma = count(array_filter($documents, fn ($doc) => ! $doc['tridharma'] && $this->isActive($doc, $start, $end)));
 
         $prodis = DB::table('prodi')->where('is_active', true)->orderBy('name')->get(['id', 'kode', 'name']);
         $indicators = $this->ami->indicators();
@@ -101,11 +109,13 @@ class AmiCalculationService
             'academicYear' => ['id' => (int) $year->id, 'name' => $year->name],
             'entities' => $entities,
             'carryovers' => $this->syncCarryovers($academicYearId, $active, $start),
+            'withoutTridharma' => $withoutTridharma,
         ];
     }
 
     /**
-     * Naskah yang boleh dihitung (bukan "ditolak") beserta mitra & prodinya.
+     * Naskah terbit beserta mitra, prodi, dan tanda Tri Dharma-nya. Naskah tanpa Tri Dharma tetap dimuat
+     * karena dipakai untuk tindak lanjut MoU (IND-6); penyaringannya di calculate().
      *
      * @return list<array<string, mixed>>
      */
@@ -119,7 +129,8 @@ class AmiCalculationService
             ->orderBy('n.id')
             ->get(['n.id as naskah_id', 'n.jenis', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'n.is_magang',
                 'n.induk_id as parent_id', 'm.id as mitra_id', 'm.nama', DB::raw(NaskahModulB::namaNormal().' as nama_normalisasi'),
-                DB::raw(NaskahModulB::skala().' as skala_wilayah')])
+                DB::raw(NaskahModulB::skala().' as skala_wilayah'),
+                DB::raw('EXISTS (SELECT 1 FROM naskah_tridharma t WHERE t.naskah_id = n.id) as has_tridharma')])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
                 'type' => $row->jenis,
@@ -128,6 +139,7 @@ class AmiCalculationService
                 'unlimited' => (bool) $row->is_tanpa_batas_waktu,
                 // IND-4: magang dihitung sebagai MBKM (keputusan PM 13/12). Flag is_magang diisi Modul B (form, impor, perpanjangan).
                 'mbkm' => (bool) $row->is_magang,
+                'tridharma' => (bool) $row->has_tridharma,
                 'parentId' => $row->parent_id !== null ? (int) $row->parent_id : null,
                 'partnerKey' => $this->partnerKey($row),
                 'scope' => $row->skala_wilayah,
