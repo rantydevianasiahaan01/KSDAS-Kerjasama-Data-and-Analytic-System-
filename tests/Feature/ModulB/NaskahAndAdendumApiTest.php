@@ -331,8 +331,9 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             'dibuat_oleh' => $pengguna->id,
         ]);
 
-        // 1. Terbit Aktif tanpa unggahan PDF, hanya menempelkan path naskah lain: ditolak, tidak ada naskah baru.
-        $this->postJson('/api/modul-b/naskah', [
+        // 1. Terbit Aktif tanpa unggahan PDF, hanya menempelkan path naskah lain: path diabaikan, sehingga
+        //    data dianggap belum lengkap dan tersimpan sebagai Draft tanpa PDF (audit #5), bukan Aktif.
+        $palsu = $this->postJson('/api/modul-b/naskah', [
             'jenis' => 'MoU',
             'mitra_id' => $mitra->id,
             'nomor_dokumen' => 'PALSU/001',
@@ -342,8 +343,10 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             'tingkat' => 'Institusi',
             'status' => 'Aktif',
             'berkas_pdf_path' => $pathKorban,
-        ])->assertStatus(422);
-        $this->assertDatabaseMissing('naskah', ['nomor_dokumen' => 'PALSU/001']);
+        ])->assertStatus(201)
+            ->assertJsonPath('data.status', 'Draft')
+            ->assertJsonPath('data.label_draf', 'Perlu PDF');
+        $this->assertNull(Naskah::findOrFail($palsu->json('data.id'))->berkas_pdf_path);
         $this->assertSame(1, Naskah::where('berkas_pdf_path', $pathKorban)->count());
 
         // 2. Draft: path teks tidak tersimpan.
@@ -394,16 +397,24 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
     {
         $mitra = Mitra::create(['nama' => 'PT Alamat Lama', 'alamat' => 'Jl. Lama No. 1']);
 
-        // 1. Simpan naskah gagal di database (terbit Aktif tanpa PDF): alamat mitra tidak boleh berubah.
-        $this->postJson('/api/modul-b/naskah', [
+        // 1. Simpan naskah gagal di database (trigger hierarki: induk IA harus PKS, bukan MoU):
+        //    alamat mitra tidak boleh berubah. (Aktif tanpa PDF kini tersimpan sebagai Draft, audit #5.)
+        $indukMou = Naskah::create([
             'jenis' => 'MoU',
+            'judul' => 'MoU bukan induk IA',
+            'status' => 'Draft',
+            'dibuat_oleh' => Pengguna::firstOrFail()->id,
+        ]);
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'IA',
+            'induk_id' => $indukMou->id,
             'mitra_id' => $mitra->id,
             'alamat_mitra' => 'Jl. Baru No. 2',
             'nomor_dokumen' => 'ALAMAT/GAGAL',
             'judul' => 'Naskah gagal',
             'tgl_mulai' => now()->toDateString(),
             'tingkat' => 'Institusi',
-            'status' => 'Aktif',
+            'status' => 'Draft',
         ])->assertStatus(422);
         $this->assertDatabaseMissing('naskah', ['nomor_dokumen' => 'ALAMAT/GAGAL']);
         $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Lama No. 1']);

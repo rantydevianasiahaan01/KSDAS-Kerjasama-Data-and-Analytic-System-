@@ -164,8 +164,9 @@ class NaskahController extends ModulBController
 
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
-            'Naskah berhasil disimpan.',
-            201
+            $this->pesanStatus('Naskah berhasil disimpan.'),
+            201,
+            $this->metaStatus()
         );
     }
 
@@ -248,8 +249,33 @@ class NaskahController extends ModulBController
 
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
-            'Naskah berhasil diperbarui.'
+            $this->pesanStatus('Naskah berhasil diperbarui.'),
+            200,
+            $this->metaStatus()
         );
+    }
+
+    /**
+     * Audit #5: bila klien meminta Aktif tetapi data belum lengkap, naskah tersimpan sebagai Draft
+     * dan pesan menyebut kolom yang masih harus dilengkapi.
+     */
+    protected function pesanStatus(string $pesanBerhasil): string
+    {
+        if (! $this->naskahService->diturunkanKeDraf) {
+            return $pesanBerhasil;
+        }
+
+        return 'Data belum lengkap, naskah disimpan sebagai Draft. Lengkapi: '
+            . $this->naskahService->teksKolomKurang($this->naskahService->kolomKurang) . '.';
+    }
+
+    /** @return array{diturunkan_ke_draf: bool, kolom_kurang: list<string>} */
+    protected function metaStatus(): array
+    {
+        return [
+            'diturunkan_ke_draf' => $this->naskahService->diturunkanKeDraf,
+            'kolom_kurang' => $this->naskahService->kolomKurang,
+        ];
     }
 
     /**
