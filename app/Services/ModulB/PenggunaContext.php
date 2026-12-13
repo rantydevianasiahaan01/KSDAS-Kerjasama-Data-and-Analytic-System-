@@ -3,6 +3,7 @@
 namespace App\Services\ModulB;
 
 use App\Helper\ToolsHelper;
+use App\Http\Middleware\ApiSessionAuthMiddleware;
 use App\Http\Middleware\CheckAuthMiddleware;
 use App\Models\ModulB\Pengguna;
 use App\Services\CrossModuleSyncService;
@@ -14,12 +15,13 @@ use Illuminate\Support\Str;
 class PenggunaContext
 {
     /**
-     * Mengambil ID pengguna aktif untuk kolom dibuat_oleh / pengguna_id.
-     * Urutan prioritas:
-     * 1. User login Modul A (CheckAuthMiddleware -> attributes->get('auth')) yang ditautkan via pengguna.user_id
+     * Mengambil ID pengguna aktif untuk kolom dibuat_oleh / pengguna_id, HANYA dari sesi login:
+     * 1. User login (CheckAuthMiddleware -> attribute `auth`) yang ditautkan via pengguna.user_id
      * 2. User terautentikasi Laravel ($request->user())
-     * 3. Header X-Pengguna-Id atau input dibuat_oleh / pengguna_id
-     * 4. Pengguna stub pertama di tabel `pengguna` (fallback development/testing)
+     *
+     * Audit keamanan Modul B: identitas tidak lagi diambil dari header X-Pengguna-Id, input
+     * dibuat_oleh / pengguna_id, atau "pengguna pertama", karena klien bisa memalsukannya.
+     * Tanpa sesi login yang bisa dipetakan ke tabel `pengguna` dibalas 401.
      */
     public function resolveId(Request $request): int
     {
@@ -53,32 +55,11 @@ class PenggunaContext
         }
 
         $authUser = $request->user();
-        if ($authUser && isset($authUser->id) && Pengguna::whereKey($authUser->id)->exists()) {
+        if ($authUser && isset($authUser->id) && is_numeric($authUser->id) && Pengguna::whereKey((int) $authUser->id)->exists()) {
             return (int) $authUser->id;
         }
 
-        $candidate = $request->header('X-Pengguna-Id')
-            ?? $request->input('dibuat_oleh')
-            ?? $request->input('pengguna_id');
-
-        if ($candidate !== null && is_numeric($candidate)) {
-            $id = (int) $candidate;
-            if (Pengguna::whereKey($id)->exists()) {
-                return $id;
-            }
-        }
-
-        $default = Pengguna::query()->orderBy('id')->first();
-        if ($default) {
-            return (int) $default->id;
-        }
-
-        $created = Pengguna::create([
-            'nama' => 'Admin Kerjasama IT Del',
-            'peran' => 'Admin',
-        ]);
-
-        return (int) $created->id;
+        abort(401, ApiSessionAuthMiddleware::MESSAGE);
     }
 
     /**
