@@ -52,7 +52,7 @@ class NaskahStatusServerTest extends ModulBTestCase
             ->assertJsonPath('data.status', 'Draft')
             ->assertJsonPath('data.label_draf', 'Belum lengkap')
             ->assertJsonPath('meta.diturunkan_ke_draf', true)
-            ->assertJsonPath('meta.kolom_kurang', ['nomor_dokumen', 'tgl_mulai', 'tingkat', 'berkas_pdf']);
+            ->assertJsonPath('meta.kolom_kurang', ['nomor_dokumen', 'tgl_mulai', 'tgl_berakhir', 'tingkat', 'berkas_pdf']);
     }
 
     public function test_minta_aktif_lengkap_dengan_pdf_menjadi_aktif(): void

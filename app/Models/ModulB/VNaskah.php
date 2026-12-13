@@ -24,6 +24,8 @@ class VNaskah extends Model
         'tgl_berakhir' => 'date:Y-m-d',
         'is_magang' => 'boolean',
         'akan_berakhir' => 'boolean',
+        'is_tanpa_batas_waktu' => 'boolean',
+        'perlu_tgl_berakhir' => 'boolean',
         'dibuat_pada' => 'datetime',
         'diubah_pada' => 'datetime',
     ];
