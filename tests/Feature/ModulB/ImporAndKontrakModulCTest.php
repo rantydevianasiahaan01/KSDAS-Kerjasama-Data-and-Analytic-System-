@@ -194,7 +194,7 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
 
         $batchId = $previewRes->json('data.id');
 
-        // Eksekusi mode 'Semua' (seperti TC-IMP-29) memastikan baris NA jadi 'Perlu PDF' dan baris anomali jadi 'Belum lengkap' tanpa error
+        // Eksekusi mode 'Semua' (seperti TC-IMP-29) memastikan baris NA (tgl_berakhir kosong, audit #7) dan baris anomali jadi 'Belum lengkap' tanpa error
         $execRes = $this->postJson("/api/modul-b/impor/{$batchId}/eksekusi", [
             'mode_impor' => 'Semua',
         ]);
@@ -210,7 +210,8 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
             'nomor_dokumen' => 'MOU-NA-001',
             'tgl_berakhir' => null,
             'status' => 'Draft',
-            'label_draf' => 'Perlu PDF',
+            // Audit #7: tgl_berakhir NA (kosong) dan belum ditandai tanpa batas waktu = belum lengkap.
+            'label_draf' => 'Belum lengkap',
         ]);
         $this->assertDatabaseHas('naskah', [
             'id' => $naskahUnderscoreId,
