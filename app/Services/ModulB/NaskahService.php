@@ -46,6 +46,12 @@ class NaskahService
     ];
 
     /**
+     * Perubahan alamat mitra pada create() / update() terakhir yang berhasil (untuk dicatat controller di audit log),
+     * bentuk ['mitra_id' => int, 'lama' => ?string, 'baru' => string]; null bila tidak ada perubahan.
+     */
+    public ?array $perubahanAlamatMitra = null;
+
+    /**
      * Deteksi potensi duplikat berdasarkan:
      * 1) (jenis, lower(nomor_dokumen))
      * 2) (jenis, mitra_id, lower(judul), tgl_mulai)
@@ -191,14 +197,24 @@ class NaskahService
             ? ($data['label_draf'] ?? $this->hitungLabelDraf($payload, $units))
             : null;
 
+        $this->perubahanAlamatMitra = null;
+        $alamatMitra = isset($data['alamat_mitra']) ? trim((string) $data['alamat_mitra']) : '';
+
         try {
-            return DB::transaction(function () use ($payload, $units, $tridharma): Naskah {
+            $hasil = DB::transaction(function () use ($payload, $units, $tridharma, $alamatMitra): array {
+                // Audit B14: alamat mitra ikut transaksi naskah. Bila simpan naskah gagal, alamat ikut batal.
+                $perubahan = $this->terapkanAlamatMitra($payload['mitra_id'], $alamatMitra);
+
                 $naskah = Naskah::create($payload);
                 $this->syncUnits($naskah->id, $units);
                 $this->syncTridharma($naskah->id, $tridharma);
 
-                return $naskah->refresh();
+                return [$naskah->refresh(), $perubahan];
             });
+
+            [$naskah, $this->perubahanAlamatMitra] = $hasil;
+
+            return $naskah;
         } catch (\Throwable $e) {
             if ($pdfFile && $pdfPath) {
                 Storage::disk('local')->delete($pdfPath);
@@ -303,13 +319,24 @@ class NaskahService
             || array_key_exists('bidang_mitra', $data)
             || array_key_exists('alamat_mitra', $data);
 
+        $this->perubahanAlamatMitra = null;
+        $perubahanAlamat = null;
+
         try {
-            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId): Naskah {
+            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId, &$perubahanAlamat): Naskah {
                 if ($koreksiMitra) {
-                    $updates['mitra_id'] = $this->koreksiMitra(
-                        array_key_exists('mitra_id', $updates) ? $updates['mitra_id'] : $naskah->mitra_id,
-                        $data
-                    );
+                    $kandidat = array_key_exists('mitra_id', $updates) ? $updates['mitra_id'] : $naskah->mitra_id;
+                    $alamatSebelum = $kandidat ? Mitra::query()->whereKey($kandidat)->value('alamat') : null;
+
+                    $updates['mitra_id'] = $this->koreksiMitra($kandidat, $data);
+
+                    // Audit B14: alamat mitra yang berubah lewat simpan naskah (termasuk Lanjutkan Draf) dicatat controller.
+                    if ($kandidat && (int) $updates['mitra_id'] === (int) $kandidat && array_key_exists('alamat_mitra', $data)) {
+                        $alamatSesudah = Mitra::query()->whereKey($kandidat)->value('alamat');
+                        if ($alamatSesudah !== $alamatSebelum) {
+                            $perubahanAlamat = ['mitra_id' => (int) $kandidat, 'lama' => $alamatSebelum, 'baru' => $alamatSesudah];
+                        }
+                    }
                 }
 
                 // Gabungkan state akhir untuk menghitung label_draf otomatis
@@ -357,6 +384,8 @@ class NaskahService
         if ($newLampiranPath !== null && $oldLampiranPath && $oldLampiranPath !== $newLampiranPath) {
             Storage::disk('local')->delete($oldLampiranPath);
         }
+
+        $this->perubahanAlamatMitra = $perubahanAlamat;
 
         return $updated;
     }
@@ -448,6 +477,34 @@ class NaskahService
                 );
             }
         }
+    }
+
+    /**
+     * Audit B14: perbarui alamat mitra dari form Catat. Dipanggil di dalam transaksi simpan naskah.
+     * Alamat kosong tidak menghapus alamat lama; alamat yang sama tidak dianggap perubahan.
+     *
+     * @return array{mitra_id: int, lama: ?string, baru: string}|null
+     */
+    protected function terapkanAlamatMitra(?int $mitraId, string $alamat): ?array
+    {
+        if (! $mitraId || $alamat === '') {
+            return null;
+        }
+
+        $mitra = Mitra::query()->lockForUpdate()->find($mitraId);
+        if (! $mitra) {
+            return null;
+        }
+
+        $lama = $mitra->alamat;
+        if (trim((string) $lama) === $alamat) {
+            return null;
+        }
+
+        $mitra->alamat = $alamat;
+        $mitra->save();
+
+        return ['mitra_id' => (int) $mitra->id, 'lama' => $lama, 'baru' => $alamat];
     }
 
     /**
