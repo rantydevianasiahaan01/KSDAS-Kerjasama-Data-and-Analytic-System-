@@ -174,7 +174,7 @@ class QaSprint5IntegrationTest extends TestCase
 
         // Kaprodi IF: tautan Beranda membuka Analisis IF yang terkunci.
         $kaprodiUrl = $this->props(Livewire::test(AnalyticsDashboardLivewire::class, ['role' => 'user', 'title' => 'Beranda', 'actingUserId' => $kaprodi]))['ami']['detailUrl'];
-        $this->loginUserUji();
+        $this->loginUji($kaprodi);
         $page = $this->pageProps($kaprodiUrl);
         $this->assertSame([$this->if], $page['defaultProgramIds']);
         $this->assertSame([$this->if], $page['lockedProgramIds']);
@@ -187,6 +187,7 @@ class QaSprint5IntegrationTest extends TestCase
 
         // Dosen SI: tautannya membuka prodinya sendiri.
         $dosenUrl = $this->props(Livewire::test(AnalyticsDashboardLivewire::class, ['role' => 'user', 'title' => 'Beranda', 'actingUserId' => $dosen]))['ami']['detailUrl'];
+        $this->loginUji($dosen);
         $this->assertSame([$this->si], $this->pageProps($dosenUrl)['defaultProgramIds']);
     }
 
@@ -379,7 +380,7 @@ class QaSprint5IntegrationTest extends TestCase
      * IT5-06: hak melihat capaian AMI ditentukan peran di tabel users.
      *   - user berperan admin yang membuka halaman user tetap boleh,
      *   - user berperan wr yang membuka halaman admin tetap ditolak,
-     *   - ekspor capaian mengikuti aturan yang sama; identitas tidak valid ditolak 422.
+     *   - ekspor capaian mengikuti aturan yang sama; identitas dari login, ?sebagai= diabaikan.
      */
     public function test_it5_06_rbac_capaian_mengikuti_peran_di_database(): void
     {
@@ -403,10 +404,11 @@ class QaSprint5IntegrationTest extends TestCase
         // WR tetap boleh membaca tab carry-over (read-only).
         $this->assertTrue($this->invoke($this->amiPage($wr, 'admin'), 'muatCarryover', $this->if, $this->y2526)['ok']);
 
-        $this->get('/modul-c/ekspor/ami?sebagai='.$adminDb)->assertOk();
-        $this->get('/modul-c/ekspor/ami?sebagai='.$wr)->assertForbidden();
-        $this->get('/modul-c/ekspor/ami?sebagai=bukan-uuid')->assertStatus(422);
-        $this->get('/modul-c/ekspor/ami?sebagai='.Str::uuid())->assertStatus(422);
+        $this->loginUji($adminDb);
+        $this->get('/modul-c/ekspor/ami')->assertOk();
+        $this->loginUji($wr);
+        $this->get('/modul-c/ekspor/ami')->assertForbidden();
+        $this->get('/modul-c/ekspor/ami?sebagai='.$adminDb)->assertForbidden();   // tidak bisa menyamar jadi admin
 
         // Hanya ekspor yang berhasil yang tercatat.
         $this->assertSame([$adminDb], DB::table('export_logs')->where('export_type', 'EXCEL_AMI')->pluck('user_id')->all());
@@ -445,7 +447,8 @@ class QaSprint5IntegrationTest extends TestCase
         $this->assertFalse($report['isComplete']);
 
         $kaprodi = $this->user('kaprodi', prodi: $this->if);
-        $query = '?prodi='.$this->if.'&tahun_akademik='.$this->y2526.'&sebagai='.$kaprodi;
+        $query = '?prodi='.$this->if.'&tahun_akademik='.$this->y2526;
+        $this->loginUji($kaprodi);
 
         $excel = $this->get('/modul-c/laporan-dikti'.$query)->assertOk();
         $path = tempnam(sys_get_temp_dir(), 'dikti');
@@ -457,7 +460,8 @@ class QaSprint5IntegrationTest extends TestCase
         $this->get('/modul-c/laporan-dikti'.$query)->assertOk();
         $this->get('/modul-c/laporan-dikti/pdf'.$query)->assertOk();
         // Dekan tidak boleh membuat laporan Dikti: tidak ada arsip & log tambahan.
-        $this->get('/modul-c/laporan-dikti?prodi='.$this->if.'&tahun_akademik='.$this->y2526.'&sebagai='.$this->user('dekan', faculty: $this->fite))->assertForbidden();
+        $this->loginUji($this->user('dekan', faculty: $this->fite));
+        $this->get('/modul-c/laporan-dikti'.$query)->assertForbidden();
 
         $logs = DB::table('export_logs')->where('export_type', 'LAPORAN_DIKTI')->orderBy('created_at')->get();
         $this->assertCount(3, $logs);
