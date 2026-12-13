@@ -66,6 +66,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         // Modul C US-5.4: centang di lonceng notifikasi admin = komentar "Sudah Ditindaklanjuti".
         // Wajib login (identitas dari check.auth, tanpa ?sebagai=): hanya admin, selain itu 403.
         Route::patch('/modul-c/komentar/{commentId}/tindaklanjuti', [NaskahCommentController::class, 'followUp'])
+            ->middleware('role:admin')
             ->name('modul-c.komentar.tindaklanjuti');
 
         // Modul C (US-2.15): unduh PDF laporan tindak lanjut. Wajib login.
@@ -75,12 +76,16 @@ Route::middleware(['throttle:req-limit'])->group(function () {
 
         // Modul C (S4-04, S5-05): ekspor Excel, template impor AMI, laporan Dikti. Wajib login;
         // identitas & batas prodi dari pengguna login (ModulCExportController, tanpa ?sebagai=).
+        // Ekspor naskah & template AMI terbuka untuk semua peran; capaian AMI hanya admin (US-3.5);
+        // laporan Dikti hanya admin & kaprodi (US-2.14).
         Route::prefix('modul-c')->name('modul-c.')->group(function () {
             Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
-            Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
+            Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->middleware('role:admin')->name('ekspor.ami');
             Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
-            Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
-            Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
+            Route::middleware('role:admin,kaprodi')->group(function () {
+                Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
+                Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
+            });
         });
 
         Route::get('/panduan-sop/attachments/{attachmentId}/download', [GuideController::class, 'downloadAttachment'])
@@ -93,7 +98,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
 
         // Halaman setelah login: frontend React dibungkus Livewire dengan backend Laravel.
         // Admin di /admin/* (resources/js/pages/admin), user di /* (resources/js/pages/user).
-        Route::prefix('admin')->name('admin.')->group(function () {
+        Route::prefix('admin')->middleware('role:admin')->name('admin.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
             Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
             Route::post('/hak-akses/accounts', [HakAksesController::class, 'store'])->name('hak-akses.store');
@@ -112,8 +117,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
             Route::put('/panduan-sop/guides/{id}', [GuideController::class, 'update'])->name('panduan-sop.guides.update');
             Route::patch('/panduan-sop/guides/{id}/status', [GuideController::class, 'toggleStatus'])->name('panduan-sop.guides.status');
             Route::delete('/panduan-sop/guides/{id}', [GuideController::class, 'destroy'])->name('panduan-sop.guides.destroy');
-            Route::post('/panduan-sop/guides/{id}/attachments', [GuideController::class, 'storeAttachment'])->name('panduan-sop.guides.attachments.store');
-            Route::delete('/panduan-sop/attachments/{attachmentId}', [GuideController::class, 'destroyAttachment'])->name('panduan-sop.attachments.destroy');
             Route::patch('/comments/{commentId}/decision', [DocumentModuleAController::class, 'decideComment'])->name('comments.decision');
             // Modul C: halaman Analisis, Bukti Manfaat, SPMI & AMI (sebelum placeholder agar tidak tertangkap {slug}).
             // Nama route memakai awalan preview.admin./preview.user. karena dipakai AnalysisLink.
