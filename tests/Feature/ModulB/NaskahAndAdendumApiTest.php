@@ -260,7 +260,9 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             'tgl_mulai' => now()->subYears(3)->toDateString(),
             'tgl_berakhir' => now()->subDay()->toDateString(),
             'tingkat' => 'Institusi',
-            'status' => 'Nonaktif',
+            // Audit #6: Nonaktif tidak diisi manual. Naskah lama dicatat Aktif; karena tgl_berakhir sudah lewat,
+            // sistem (v_naskah.status_terkini) otomatis menganggapnya Nonaktif.
+            'status' => 'Aktif',
             'berkas_pdf' => $pdfNonaktif,
         ])->assertStatus(201)->json('data.id');
 
