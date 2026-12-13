@@ -100,6 +100,34 @@ class NaskahEditApiTest extends ModulBTestCase
         $this->assertSame(1, Mitra::whereRaw('lower(nama) = ?', ['universitas sudah ada'])->count());
     }
 
+    /**
+     * Audit N2 / B13: form Edit masih berisi asal, bidang, dan alamat mitra lama. Bila nama dikoreksi menjadi
+     * mitra yang sudah ada, naskah dipindah ke mitra itu tanpa menimpa data mitra tujuan maupun mitra lama.
+     */
+    public function test_pindah_ke_mitra_yang_sudah_ada_tidak_menimpa_data_mitra_tujuan(): void
+    {
+        $tujuan = Mitra::create(['nama' => 'PT B Sudah Ada', 'asal_mitra' => 'Internasional', 'bidang_mitra' => 'Pendidikan', 'alamat' => 'Jl. B']);
+        $naskahTujuan = $this->buatAktif(['mitra_id' => $tujuan->id, 'judul' => 'Naskah milik PT B']);
+        $asal = Mitra::create(['nama' => 'PT A Typo', 'asal_mitra' => 'Nasional', 'bidang_mitra' => 'Industri', 'alamat' => 'Jl. A']);
+        $naskah = $this->buatAktif(['mitra_id' => $asal->id]);
+
+        // Payload seperti dikirim updateNaskahToApi(): nama baru, tetapi asal/bidang/alamat masih milik PT A.
+        $this->putJson("/api/modul-b/naskah/{$naskah->id}", [
+            'mitra_nama' => 'PT B Sudah Ada',
+            'asal_mitra' => 'Nasional',
+            'bidang_mitra' => 'Industri',
+            'alamat_mitra' => 'Jl. A',
+        ])->assertOk()
+            ->assertJsonPath('data.mitra_id', $tujuan->id)
+            ->assertJsonPath('data.mitra_nama', 'PT B Sudah Ada')
+            ->assertJsonPath('data.asal_mitra', 'Internasional')
+            ->assertJsonPath('data.bidang_mitra', 'Pendidikan');
+
+        $this->assertDatabaseHas('mitra', ['id' => $tujuan->id, 'nama' => 'PT B Sudah Ada', 'asal_mitra' => 'Internasional', 'bidang_mitra' => 'Pendidikan', 'alamat' => 'Jl. B']);
+        $this->assertDatabaseHas('mitra', ['id' => $asal->id, 'nama' => 'PT A Typo', 'asal_mitra' => 'Nasional', 'bidang_mitra' => 'Industri', 'alamat' => 'Jl. A']);
+        $this->assertSame($tujuan->id, $naskahTujuan->refresh()->mitra_id);
+    }
+
     public function test_edit_asal_lokal_tidak_tertimpa_lokal_wilayah(): void
     {
         $mitra = Mitra::create(['nama' => 'Pemkab Toba', 'asal_mitra' => 'Lokal']);
