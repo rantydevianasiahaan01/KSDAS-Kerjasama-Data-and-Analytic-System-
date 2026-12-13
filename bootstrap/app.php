@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'check.auth' => \App\Http\Middleware\CheckAuthMiddleware::class,
             'api.check.auth' => \App\Http\Middleware\ApiCheckTokenMiddleware::class,
+            'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 
         $middleware->trustProxies(at: '*');
