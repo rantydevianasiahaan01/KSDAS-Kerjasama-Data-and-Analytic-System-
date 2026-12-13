@@ -152,6 +152,30 @@ class AmiCalculationTest extends TestCase
         $this->assertSame(18, DB::table('ami_results')->count());   // 6 indikator x (institusi + 2 prodi)
     }
 
+    /** Migrasi N3: hasil lama berpenyebut 0 (0% atau 100%) menjadi kosong; hasil lain tidak berubah. */
+    public function test_migrasi_mengosongkan_hasil_lama_yang_penyebutnya_nol(): void
+    {
+        $this->calculate();
+        $ami = app(AmiService::class);
+        $raw = [...array_fill_keys(array_keys(AmiService::INPUTS), 0), 'kerjasama_ts' => 3];
+        $ami->store($this->if, $this->ts, $ami->calculate($raw), AmiService::SOURCE_IMPORT, null);
+        $value = fn (?string $prodiId) => DB::table('ami_results as r')->join('ami_indicators as i', 'i.id', '=', 'r.indicator_id')
+            ->where('r.academic_year_id', $this->ts)
+            ->when($prodiId === null, fn ($q) => $q->whereNull('r.prodi_id'), fn ($q) => $q->where('r.prodi_id', $prodiId))
+            ->orderBy('i.code')->get(['i.code', 'r.value', 'r.is_tercapai'])
+            ->mapWithKeys(fn ($row) => [$row->code => [$row->value !== null ? (float) $row->value : null, (bool) $row->is_tercapai]])->all();
+        $institusi = $value(null);
+        $migration = require database_path('migrations/2026_12_13_000001_allow_null_ami_result_value.php');
+
+        $migration->down();
+        $this->assertSame([[0.0, false], [100.0, true], [0.0, false]], array_values(array_slice($value($this->if), 3)));
+
+        $migration->up();
+        $this->assertSame(['IND-1' => [0.0, false], 'IND-2' => [0.0, false], 'IND-3' => [0.0, false],
+            'IND-4' => [null, false], 'IND-5' => [null, false], 'IND-6' => [null, false]], $value($this->if));
+        $this->assertSame($institusi, $value(null));
+    }
+
     public function test_mou_unik_dihitung_sekali_dan_naskah_tercatat_sebagai_bukti(): void
     {
         $this->calculate();

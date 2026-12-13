@@ -185,6 +185,24 @@ class BenefitEvidenceTest extends TestCase
         $this->assertSame(0, BenefitModel::count());
     }
 
+    /** Temuan H8: saat MoU/PKS dipilih, bukti semua IA turunannya ikut ditampilkan; IA hanya buktinya sendiri. */
+    public function test_naskah_induk_menyertakan_bukti_ia_turunannya(): void
+    {
+        $pks = $this->naskahUji(['jenis' => 'PKS', 'induk_id' => $this->mou]);
+        $ia = $this->naskahUji(['jenis' => 'IA', 'induk_id' => $pks]);
+        $lain = $this->naskahUji(['jenis' => 'IA', 'induk_id' => $pks]);
+        $draft = $this->naskahUji(['jenis' => 'IA', 'induk_id' => $pks, 'status' => 'Draft']);
+
+        $ids = collect(app(BenefitEvidenceService::class)->documents())->pluck('evidenceDocumentIds', 'id');
+
+        $this->assertSame($this->mou, $ids[$this->mou][0]);
+        $this->assertEqualsCanonicalizing([$this->mou, $ia, $lain], $ids[$this->mou]);   // cucu ikut, Draft tidak
+        $this->assertEqualsCanonicalizing([$pks, $ia, $lain], $ids[$pks]);
+        $this->assertSame([$ia], $ids[$ia]);
+        $this->assertSame([$this->ia], $ids[$this->ia]);
+        $this->assertNotContains($draft, $ids[$pks]);
+    }
+
     public function test_file_selain_pdf_dan_file_terlalu_besar_ditolak(): void
     {
         $this->admin()
