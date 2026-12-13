@@ -145,3 +145,10 @@ export function validateEvidenceUpload({ entry, file, link, maxKb = DEFAULT_MAX_
     if (!file && nextLink === (entry.link ?? '')) errors.report = 'Pilih berkas PDF atau isi tautan eksternal.';
     return errors;
 }
+
+/**
+ * Alamat halaman Bukti Manfaat untuk satu naskah. Dipakai menu ⋮ daftar IA Modul B.
+ * `action`: 'kegiatan' (form Catat kegiatan), 'manfaat' (form Catat manfaat), 'bukti' (unggah bukti), 'telusur' (tab Telusur Asesor), atau null.
+ */
+export const benefitEvidenceHref = (role, naskahId, action = null) =>
+    `${role === 'admin' ? '/admin' : ''}/bukti-manfaat?naskah=${naskahId}${action ? `&buka=${action}` : ''}`;

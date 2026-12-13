@@ -1,4 +1,5 @@
 import { benefitLabel, documentCode, evidenceCount, formatShortDate, sortByNewest, summarizeBenefits } from '../../lib/modul-c/benefits';
+import EvidenceSource from './EvidenceSource';
 import MaskIcon from './MaskIcon';
 import traceArrowIcon from './icons/trace-arrow-bold.svg';
 import traceCapIcon from './icons/trace-cap.svg';
@@ -95,6 +96,7 @@ export default function EvidenceTraceMatrix({ document, entries = [], onShowEvid
                                             <p className="mt-0.5 text-[12px] leading-4 font-medium text-fg-subtle">
                                                 {[benefitLabel(entry.type), entry.date ? formatShortDate(entry.date) : null].filter(Boolean).join(' · ')}
                                             </p>
+                                            <EvidenceSource source={entry.source} />
                                         </td>
                                         <td className="py-[9px] pr-3 text-[12px] leading-4 font-medium">
                                             {files > 0 ? (
