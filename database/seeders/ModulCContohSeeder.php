@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Helper\ToolsHelper;
 use App\Models\BenefitModel;
 use App\Models\CommentModel;
 use App\Models\EvidenceFileModel;
@@ -58,7 +59,44 @@ class ModulCContohSeeder extends Seeder
         $this->seedNaskah();
         $this->seedMitraLokasi();
         $this->seedUsers();
+        $this->seedDemoAccounts();
         $this->seedComments();
+    }
+
+    /**
+     * Akun login demo (config ksdas.demo_accounts) dicatat juga di tabel users dengan id yang sama.
+     * Tanpa baris ini panel komentar menampilkan "Komentar belum dapat dikirim." (comments.user_id
+     * ber-FK ke users) dan admin demo tidak menerima notifikasi KOMENTAR_BARU di lonceng.
+     * Admin demo = peran admin; akun demo lain = dosen (pengguna CIS non-admin).
+     */
+    private function seedDemoAccounts(): void
+    {
+        if (! config('ksdas.demo_login')) {
+            return;
+        }
+
+        $added = 0;
+        foreach ((array) config('ksdas.demo_accounts') as $username => $account) {
+            $id = $account['id'] ?? null;
+            $email = "{$username}.demo@example.com";
+            if (! is_string($id) || ! Str::isUuid($id)
+                || DB::table('users')->where('id', $id)->orWhere('email', $email)->exists()) {
+                continue;
+            }
+
+            $role = ToolsHelper::hasFullMenuAccess($account['roles'] ?? []) ? 'admin' : 'dosen';
+            DB::table('users')->insert([
+                'id' => $id,
+                'email' => $email,
+                // Login demo memakai password di config, bukan kolom ini; hanya mengisi kolom wajib.
+                'password_hash' => Hash::make(Str::random(40)),
+                'role_id' => DB::table('roles')->where('name', $role)->value('id'),
+                'is_active' => true,
+            ]);
+            $added++;
+        }
+
+        $this->command->info("Akun demo dicatat di tabel users: {$added}.");
     }
 
     private function seedProdi(): void

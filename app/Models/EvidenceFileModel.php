@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Model;
  *   PDF diunggah : is_tautan = false, file_url = path di disk "local"
  *
  * @property string $id
- * @property int|null $kegiatan_id
  * @property string|null $benefit_id
  * @property string $file_name
  * @property string $file_url
@@ -35,7 +34,6 @@ class EvidenceFileModel extends Model
     protected $table = 'evidence_files';
 
     protected $fillable = [
-        'kegiatan_id',
         'benefit_id',
         'file_name',
         'file_url',

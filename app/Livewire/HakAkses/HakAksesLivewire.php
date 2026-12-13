@@ -7,6 +7,7 @@ use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Api\UserApi;
 use App\Models\HakAksesModel;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 class HakAksesLivewire extends Component
@@ -64,7 +65,7 @@ class HakAksesLivewire extends Component
         $aksesList = HakAksesModel::get();
         $response = UserApi::postReqUsersByIds(
             ToolsHelper::getAuthToken(),
-            $aksesList->pluck('user_id')->unique()->toArray()
+            $aksesList->map(fn ($akses) => $akses->sso_user_id ?: $akses->id)->filter()->unique()->values()->all()
         );
         $usersList = [];
         if ($response && isset($response->data->users)) {
@@ -74,7 +75,7 @@ class HakAksesLivewire extends Component
         }
 
         foreach ($aksesList as $akses) {
-            $akses->user = collect($usersList)->firstWhere('id', $akses->user_id);
+            $akses->user = collect($usersList)->firstWhere('id', $akses->sso_user_id ?: $akses->id);
         }
 
         if ($this->search) {
@@ -130,13 +131,20 @@ class HakAksesLivewire extends Component
             'addHakAkses.array' => 'Hak akses harus berupa array.',
         ]);
 
-        HakAksesModel::where('user_id', $this->addUserId)->delete();
+        $akses = HakAksesModel::query()
+            ->where('id', $this->addUserId)
+            ->orWhere('sso_user_id', $this->addUserId)
+            ->first();
 
-        HakAksesModel::create([
-            'id' => ToolsHelper::generateId(),
-            'user_id' => $this->addUserId,
-            'akses' => implode(',', $this->addHakAkses),
-        ]);
+        if ($akses) {
+            $akses->update(['akses' => implode(',', $this->addHakAkses)]);
+        } else {
+            HakAksesModel::create([
+                'id' => Str::isUuid((string) $this->addUserId) ? $this->addUserId : ToolsHelper::generateId(),
+                'sso_user_id' => $this->addUserId,
+                'akses' => implode(',', $this->addHakAkses),
+            ]);
+        }
 
         $this->reset(['addUserId', 'addHakAkses']);
         $this->dispatch('closeModal', id: 'addModal');
@@ -186,7 +194,7 @@ class HakAksesLivewire extends Component
 
         $response = UserApi::getUserById(
             ToolsHelper::getAuthToken(),
-            $targetAkses->user_id,
+            $targetAkses->sso_user_id ?: $targetAkses->id,
         );
         $name = isset($response->data->user) ? $response->data->user->name : '-';
 

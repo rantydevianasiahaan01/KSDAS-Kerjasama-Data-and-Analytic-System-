@@ -527,7 +527,7 @@ export default function StrukturOrganisasiView({
                         <Field label="Fakultas" required>
                             <select
                                 value={prodiForm.faculty_id}
-                                onChange={(e) => setProdiForm((f) => ({ ...f, faculty_id: Number(e.target.value) }))}
+                                onChange={(e) => setProdiForm((f) => ({ ...f, faculty_id: e.target.value }))}
                                 className="h-10 w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg"
                             >
                                 {faculties.map((fac) => (
