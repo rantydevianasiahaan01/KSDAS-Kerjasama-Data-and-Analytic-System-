@@ -11,6 +11,15 @@ class Naskah extends Model
     public const JENIS_OPTIONS = ['MoU', 'PKS', 'IA'];
     public const TINGKAT_OPTIONS = ['Institusi', 'Unit'];
     public const STATUS_OPTIONS = ['Draft', 'Aktif', 'Nonaktif'];
+
+    /**
+     * Status yang boleh diminta klien lewat API simpan / edit (audit siklus hidup #6).
+     * Nonaktif hanya ditetapkan sistem dari tgl_berakhir (v_naskah.status_terkini dan
+     * fn_perbarui_status_naskah), tidak pernah diisi manual.
+     */
+    public const STATUS_PILIHAN_KLIEN = ['Draft', 'Aktif'];
+
+    public const PESAN_STATUS_NONAKTIF_MANUAL = 'Status hanya boleh Draft atau Aktif. Status Nonaktif tidak dapat diisi manual. Naskah otomatis menjadi Nonaktif setelah tanggal berakhir terlewati.';
     public const LABEL_DRAF_OPTIONS = ['Perlu PDF', 'Belum lengkap'];
     public const TRIDHARMA_OPTIONS = ['Pendidikan', 'Penelitian', 'PKM'];
 
