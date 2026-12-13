@@ -6,6 +6,9 @@ use App\Models\ModulB\Fakultas;
 use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
+use App\Services\CrossModuleSyncService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -65,6 +68,7 @@ class FrontendDataService
             'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
             'details' => $details,
             'parents' => $this->loadParentItems(),
+            'relationNodes' => $this->loadRelationNodes(),
             'options' => $this->buildOptions(),
             'useApi' => true,
         ];
@@ -136,6 +140,7 @@ class FrontendDataService
             'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
             'details' => $details,
             'parents' => $this->loadParentItems(),
+            'relationNodes' => $this->loadRelationNodes(includeDraft: false),
             'options' => $this->buildOptions(),
             'useApi' => true,
         ];
@@ -150,6 +155,7 @@ class FrontendDataService
     {
         return VNaskah::query()
             ->with([
+                'mitra:id,alamat',
                 'units.fakultas',
                 'units.prodi',
                 'tridharma',
@@ -167,11 +173,36 @@ class FrontendDataService
     protected function loadParentItems(): array
     {
         return VNaskah::query()
-            ->with(['units.fakultas', 'units.prodi', 'induk', 'anak'])
+            ->with(['mitra:id,alamat', 'units.fakultas', 'units.prodi', 'induk', 'anak'])
             ->whereIn('jenis', ['MoU', 'PKS'])
             ->orderByDesc('id')
             ->get()
             ->map(fn (VNaskah $row) => $this->mapItem($row))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Semua naskah dalam bentuk ringkas (id = kode_dokumen, parentId = kode induk) untuk pohon relasi
+     * MoU → PKS → IA di frontend. Pohon disusun di React dari daftar datar ini.
+     */
+    protected function loadRelationNodes(bool $includeDraft = true): array
+    {
+        return Naskah::query()
+            ->with('induk:id,kode_dokumen')
+            ->when(! $includeDraft, fn ($q) => $q->where('status', '!=', 'Draft'))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Naskah $n): array => [
+                'id' => $n->kode_dokumen,
+                'dbId' => (int) $n->id,
+                'type' => strtolower($n->jenis),
+                'title' => $n->judul ?? '(Tanpa judul)',
+                'startDate' => $n->tgl_mulai?->format('Y-m-d'),
+                'endDate' => $n->tgl_berakhir?->format('Y-m-d'),
+                'isDraft' => $n->status === 'Draft',
+                'parentId' => $n->induk?->kode_dokumen,
+            ])
             ->values()
             ->all();
     }
@@ -262,6 +293,7 @@ class FrontendDataService
                 'name' => $row->mitra_nama ?? '',
                 'origin' => $row->asal_mitra ? (self::ORIGIN_TO_FE[$row->asal_mitra] ?? strtolower($row->asal_mitra)) : null,
                 'field' => $row->bidang_mitra ? strtolower($row->bidang_mitra) : null,
+                'address' => $row->mitra?->alamat,
             ],
             'startDate' => $row->tgl_mulai?->format('Y-m-d'),
             'endDate' => $row->tgl_berakhir?->format('Y-m-d'),
@@ -361,6 +393,10 @@ class FrontendDataService
 
     protected function buildOptions(): array
     {
+        if (Schema::hasTable('fakultas') && Fakultas::query()->count() === 0 && Schema::hasTable('faculties') && DB::table('faculties')->exists()) {
+            app(CrossModuleSyncService::class)->syncAcademicUnits();
+        }
+
         $fakultas = Fakultas::query()
             ->with(['prodi' => fn ($q) => $q->orderBy('id')])
             ->orderBy('id')
