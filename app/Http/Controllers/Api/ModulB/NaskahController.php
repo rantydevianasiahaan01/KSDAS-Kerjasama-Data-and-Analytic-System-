@@ -142,6 +142,8 @@ class NaskahController extends ModulBController
             $request->ip(),
         );
 
+        $this->catatPerubahanAlamatMitra($request, $this->penggunaContext->resolveUserUuid($request, $penggunaId));
+
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
             'Naskah berhasil disimpan.',
@@ -224,9 +226,32 @@ class NaskahController extends ModulBController
             $request->ip(),
         );
 
+        $this->catatPerubahanAlamatMitra($request, $this->penggunaContext->resolveUserUuid($request, $naskah->dibuat_oleh));
+
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
             'Naskah berhasil diperbarui.'
+        );
+    }
+
+    /**
+     * Audit B14: alamat mitra yang ikut berubah saat simpan naskah dicatat di audit log (menu Riwayat), lama -> baru.
+     */
+    protected function catatPerubahanAlamatMitra(Request $request, ?string $userUuid): void
+    {
+        $perubahan = $this->naskahService->perubahanAlamatMitra;
+        if ($perubahan === null) {
+            return;
+        }
+
+        $this->auditLog->record(
+            $userUuid,
+            'UPDATE_MITRA',
+            'mitra',
+            (string) $perubahan['mitra_id'],
+            ['alamat' => $perubahan['lama']],
+            ['alamat' => $perubahan['baru']],
+            $request->ip(),
         );
     }
 
