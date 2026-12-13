@@ -117,7 +117,7 @@ class AmiCalculationService
             ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->whereRaw(NaskahModulB::terbit())
             ->orderBy('n.id')
-            ->get(['n.id as naskah_id', 'n.jenis', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'n.is_pembelajaran_luar_kampus',
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu', 'n.is_magang',
                 'n.induk_id as parent_id', 'm.id as mitra_id', 'm.nama', DB::raw(NaskahModulB::namaNormal().' as nama_normalisasi'),
                 DB::raw(NaskahModulB::skala().' as skala_wilayah')])
             ->map(fn ($row) => [
@@ -126,7 +126,8 @@ class AmiCalculationService
                 'start' => Carbon::parse($row->tgl_mulai)->startOfDay(),
                 'end' => $row->tgl_berakhir !== null ? Carbon::parse($row->tgl_berakhir)->startOfDay() : null,
                 'unlimited' => (bool) $row->is_tanpa_batas_waktu,
-                'mbkm' => (bool) $row->is_pembelajaran_luar_kampus,
+                // IND-4: magang dihitung sebagai MBKM (keputusan PM 13/12). Flag is_magang diisi Modul B (form, impor, perpanjangan).
+                'mbkm' => (bool) $row->is_magang,
                 'parentId' => $row->parent_id !== null ? (int) $row->parent_id : null,
                 'partnerKey' => $this->partnerKey($row),
                 'scope' => $row->skala_wilayah,

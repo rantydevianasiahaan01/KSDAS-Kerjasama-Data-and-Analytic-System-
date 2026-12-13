@@ -220,7 +220,7 @@ class QaSprint5IntegrationTest extends TestCase
         $c = $this->mitraUji('CV C', 'Lokal/Wilayah');
 
         $n1 = $this->naskah('MoU', 'MoU #1', $a, '2025-08-01', '2027-08-01', [$this->if]);
-        $this->naskah('PKS', 'PKS #2', $a, '2025-09-01', '2026-09-01', [$this->if], ['induk_id' => $n1, 'is_pembelajaran_luar_kampus' => true]);
+        $this->naskah('PKS', 'PKS #2', $a, '2025-09-01', '2026-09-01', [$this->if], ['induk_id' => $n1, 'is_magang' => true]);
         $this->naskah('PKS', 'PKS #3', $a, '2025-10-01', '2026-10-01', [$this->if], ['induk_id' => $n1]);
         $n4 = $this->naskah('MoU', 'MoU #4', $b, '2024-01-01', '2025-08-01', [$this->if], ['status' => 'Nonaktif']);
         $this->naskah('MoU', 'MoU #5', $c, '2023-01-01', '2025-07-31', [$this->if]);
