@@ -96,7 +96,7 @@ class ModulCExportController extends Controller
             'prodi' => ['nullable', 'uuid'],
         ]);
         $actor = LoginUser::from($request);
-        // Capaian AMI hanya untuk Admin (S5-04/US-3.5), ditentukan dari pengguna login.
+        // Capaian AMI untuk peran ModulCAccess::CAPAIAN_ROLES (keputusan PM 14/12), ditentukan dari pengguna login; baris dibatasi ProdiScope.
         abort_unless(app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::CAPAIAN_MESSAGE);
 
         $allowed = $this->allowed($actor);

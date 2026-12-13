@@ -24,13 +24,13 @@ use Throwable;
  *   trend     : [{ academicYear, values: { 'IND-1': angka | null, ... }, achieved | null }]  null = tampil "-"
  *   message   : pesan bila pengguna tidak boleh melihat data
  *   exportUrl : alamat ekspor Excel AMI (route modul-c.ekspor.ami); tidak dikirim saat tabel AMI belum ada (FE = data contoh)
- *   canViewCapaian : true hanya untuk Admin. Bila false, detail = null & trend = [] (data capaian tidak dikirim)
+ *   canViewCapaian : true untuk admin, wr, dekan, kaprodi (ModulCAccess). Bila false, detail = null & trend = [] (data capaian tidak dikirim)
  *   carryover : tab Naskah Carry-over { academicYear, previousAcademicYear, documents[{ ..., status }] }
  *               (kontrak resources/js/lib/modul-c/carryover.js); dikirim untuk semua peran yang membuka halaman
  *
  * Aksi:
- *   wire().call('muat', entity, academicYearId)        -> { ok, selected, detail, trend, carryover }   Admin saja
- *   wire().call('bukti', kodeIndikator, entity, tahunId) -> { ok, indicator, source, documents[] }    Admin saja (drawer)
+ *   wire().call('muat', entity, academicYearId)        -> { ok, selected, detail, trend, carryover }   peran CAPAIAN_ROLES
+ *   wire().call('bukti', kodeIndikator, entity, tahunId) -> { ok, indicator, source, documents[] }    peran CAPAIAN_ROLES (drawer)
  *     documents[].activities: bukti kegiatan naskah itu + IA turunannya (S5-04), bentuk entri bukti manfaat
  *     + naskahId, naskahType (jenis naskah sumber), naskahTitle
  *   wire().call('muatCarryover', entity, academicYearId) -> { ok, selected, carryover }               semua peran

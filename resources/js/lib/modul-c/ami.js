@@ -16,10 +16,10 @@ const TREND_CODE = 'IND-5';
 const OPERATORS = { '>=': '≥', '>': '>', '<=': '≤', '<': '<', '=': '=' };
 
 /**
- * Boleh melihat tab "Capaian Indikator" & "Tren Antar Tahun" (US-3.5: hanya Admin Penuh = WR3, Kabiro, Staf Biro;
- * di database selalu berperan 'admin', kesepakatan Modul A 07/12).
+ * Boleh melihat tab "Capaian Indikator" & "Tren Antar Tahun". Keputusan PM 14/12: Admin (WR3, Kabiro, Staf Biro),
+ * Pejabat (Rektor, WR1, WR2; peran 'wr'), Dekan, dan Kaprodi; isinya dibatasi prodi masing-masing (ProdiScope).
  * 1. Izin dari BE (`canViewCapaian: boolean`, AmiAnalysisLivewire → ModulCAccess::canViewCapaian). Kunci juga ada di BE:
- *    non-admin tidak menerima `detail`/`trend`, dan `muat`/`bukti`/ekspor AMI menjawab 403.
+ *    peran lain tidak menerima `detail`/`trend`, dan `muat`/`bukti`/ekspor AMI menjawab 403.
  * 2. Cadangan hanya untuk mode data contoh (mock, tanpa `canViewCapaian`): boleh bila ada pilihan entitas "Institusi".
  * Tidak memakai `role === 'admin'`: `role` hanya menandai tampilan admin/user dari route, bukan peran pengguna.
  */
