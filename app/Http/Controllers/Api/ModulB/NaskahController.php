@@ -177,13 +177,7 @@ class NaskahController extends ModulBController
 
         // 2. Aktif & Akan berakhir: boleh koreksi data entry (typo), tetapi dokumen PDF yang sudah TTD tidak boleh diganti lewat Edit.
         if ($statusTerkini === 'Aktif') {
-            $mencobaGantiPdf = $request->hasFile('berkas_pdf')
-                || (
-                    array_key_exists('berkas_pdf_path', $validated)
-                    && $validated['berkas_pdf_path'] !== $naskah->berkas_pdf_path
-                );
-
-            if ($mencobaGantiPdf) {
+            if ($request->hasFile('berkas_pdf')) {
                 return $this->error(
                     'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.',
                     422

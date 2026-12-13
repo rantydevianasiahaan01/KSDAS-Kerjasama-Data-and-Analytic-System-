@@ -306,6 +306,85 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             ->assertJsonPath('success', true);
     }
 
+    /**
+     * Audit B3 (K1): berkas hanya boleh masuk lewat unggahan. Path berkas berupa teks dari klien
+     * (berkas_pdf_path / berkas_lampiran_path) diabaikan, sehingga naskah tidak bisa terbit dengan PDF naskah lain.
+     */
+    public function test_path_berkas_dari_klien_diabaikan_audit_b3(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Path Berkas']);
+        $pengguna = Pengguna::firstOrFail();
+        $pathKorban = 'modul-b/naskah/pdf/milik-naskah-lain.pdf';
+        $lampiranKorban = 'modul-b/naskah/lampiran/milik-naskah-lain.xlsx';
+        Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'KORBAN/001',
+            'judul' => 'Naskah korban',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+            'status' => 'Aktif',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+
+        // 1. Terbit Aktif tanpa unggahan PDF, hanya menempelkan path naskah lain: ditolak, tidak ada naskah baru.
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'PALSU/001',
+            'judul' => 'Naskah palsu',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'status' => 'Aktif',
+            'berkas_pdf_path' => $pathKorban,
+        ])->assertStatus(422);
+        $this->assertDatabaseMissing('naskah', ['nomor_dokumen' => 'PALSU/001']);
+        $this->assertSame(1, Naskah::where('berkas_pdf_path', $pathKorban)->count());
+
+        // 2. Draft: path teks tidak tersimpan.
+        $draftId = $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'Draft dengan path palsu',
+            'status' => 'Draft',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+        ])->assertStatus(201)->json('data.id');
+        $this->assertDatabaseHas('naskah', ['id' => $draftId, 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+
+        // 3. Edit Draft: path teks tidak bisa ditempelkan.
+        $this->putJson("/api/modul-b/naskah/{$draftId}", [
+            'judul' => 'Draft diedit',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+        ])->assertStatus(200);
+        $this->assertDatabaseHas('naskah', ['id' => $draftId, 'judul' => 'Draft diedit', 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+
+        // 4. Perpanjang: path teks tidak ikut ke naskah baru.
+        $kedaluwarsa = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'LAMA/001',
+            'judul' => 'Naskah kedaluwarsa',
+            'tgl_mulai' => now()->subYears(2)->toDateString(),
+            'tgl_berakhir' => now()->subDay()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/lama.pdf',
+            'status' => 'Aktif',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+        $baruId = $this->postJson("/api/modul-b/naskah/{$kedaluwarsa->id}/perpanjang", [
+            'status' => 'Draft',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+        ])->assertStatus(201)->json('data.id');
+        $this->assertDatabaseHas('naskah', ['id' => $baruId, 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+    }
+
     public function test_pencarian_karakter_wildcard_dan_paginasi_per_page_huruf_bug_006_bug_007(): void
     {
         $mitra = Mitra::firstOrFail();
