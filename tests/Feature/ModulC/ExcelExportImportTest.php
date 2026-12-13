@@ -239,7 +239,7 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([5.0, false], [$values['IND-2']['value'], $values['IND-2']['tercapai']]);  // ≥ 6
         $this->assertSame([15.0, false], [$values['IND-4']['value'], $values['IND-4']['tercapai']]); // 3/20 < 17%
         $this->assertSame([-10.0, false], [$values['IND-5']['value'], $values['IND-5']['tercapai']]); // turun 10%
-        $this->assertSame([0.0, false], [$values['IND-6']['value'], $values['IND-6']['tercapai']]);  // tanpa MoU
+        $this->assertSame([null, false], [$values['IND-6']['value'], $values['IND-6']['tercapai']]); // tanpa MoU: "–"
     }
 
     /** SRS 3.2.16: target tren (IND-5) adalah > 0%, jadi tren 0% belum tercapai. */
@@ -253,7 +253,7 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([0.0, false], [$flat['IND-5']['value'], $flat['IND-5']['tercapai']]);
 
         $none = $service->calculate([...$raw, 'kerjasama_ts' => 0, 'kerjasama_ts_lalu' => 0]);
-        $this->assertSame([0.0, false], [$none['IND-5']['value'], $none['IND-5']['tercapai']]);
+        $this->assertSame([null, false], [$none['IND-5']['value'], $none['IND-5']['tercapai']]);   // TS-1 kosong: "–"
 
         $up = $service->calculate([...$raw, 'kerjasama_ts' => 11, 'kerjasama_ts_lalu' => 10]);
         $this->assertSame([10.0, true], [$up['IND-5']['value'], $up['IND-5']['tercapai']]);
@@ -353,6 +353,8 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([...array_slice(self::HEADER, 0, 2), 'Nama Prodi', ...array_slice(self::HEADER, 2)], array_slice($rows[0], 0, 12));
         $this->assertSame(['S1-IF', '2025/2026', 'S1 Informatika', 3, 6, 2, 4, 20, 12, 10, 5, 10], array_slice($rows[1], 0, 12));
         $this->assertSame('Tercapai', end($rows[1]));
+        // S1-SI: TS-1 = 0 dan total MoU = 0, jadi nilai IND-5 & IND-6 ditulis "–" (N3).
+        $this->assertSame(['–', 'Tidak', '–', 'Tidak', 'Belum tercapai'], array_slice($rows[2], 20));
 
         $path = tempnam(sys_get_temp_dir(), 'ami').'.xlsx';
         (new Xlsx($exported))->save($path);

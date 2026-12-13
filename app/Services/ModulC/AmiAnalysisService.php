@@ -62,7 +62,7 @@ class AmiAnalysisService
 
     /**
      * Nilai 6 indikator satu entitas pada satu TS (bar chart & MoU unik).
-     * Indikator tanpa data: value/numerator/denominator null.
+     * Indikator tanpa data: value/numerator/denominator null. Penyebut 0: hanya value yang null.
      *
      * @return array<string, mixed>
      */
@@ -81,7 +81,7 @@ class AmiAnalysisService
                 'unit' => $formula['unit'],
                 'targetOperator' => $formula['targetOperator'],
                 'targetValue' => $formula['targetValue'],
-                'value' => $row !== null ? (float) $row->value : null,
+                'value' => $row?->value !== null ? (float) $row->value : null,
                 'numerator' => $row !== null && $row->numerator !== null ? (int) $row->numerator : null,
                 'denominator' => $row !== null && $row->denominator !== null ? (int) $row->denominator : null,
                 'tercapai' => $row !== null && (bool) $row->is_tercapai,
@@ -109,7 +109,8 @@ class AmiAnalysisService
     }
 
     /**
-     * Tren antar tahun: semua tahun akademik, nilai null bila tahun itu tanpa data (tampil "-").
+     * Tren antar tahun: semua tahun akademik, nilai null bila tahun itu tanpa data atau
+     * persentasenya tidak bisa dihitung karena penyebut 0 (tampil "–").
      *
      * @return list<array{academicYear: array{id: int, name: string}, values: array<string, ?float>, achieved: ?int}>
      */
@@ -122,7 +123,8 @@ class AmiAnalysisService
             $byCode = $rows->get($year['id'], collect())->keyBy('code');
             $values = [];
             foreach ($codes as $code) {
-                $values[$code] = $byCode->has($code) ? (float) $byCode[$code]->value : null;
+                $value = $byCode->get($code)?->value;
+                $values[$code] = $value !== null ? (float) $value : null;
             }
 
             return [
