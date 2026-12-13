@@ -212,6 +212,8 @@ class ModuleAPdmFeaturesTest extends TestCase
 
         $res = $this->postJson('/admin/panduan-sop/guides', [
             'title' => 'Panduan Baru',
+            'audience' => 'umum',
+            'summary' => 'Alur pengajuan.',
             'content' => 'Langkah-langkah pengajuan kerja sama.',
         ])->assertCreated();
 
@@ -219,6 +221,8 @@ class ModuleAPdmFeaturesTest extends TestCase
 
         $this->putJson("/admin/panduan-sop/guides/{$guideId}", [
             'title' => 'Panduan Diperbarui',
+            'audience' => 'kaprodi',
+            'summary' => 'Alur pengajuan terbaru.',
             'content' => 'Konten diperbarui.',
         ])->assertOk();
 
@@ -228,6 +232,7 @@ class ModuleAPdmFeaturesTest extends TestCase
         $this->assertDatabaseHas('guides', [
             'id' => $guideId,
             'title' => 'Panduan Diperbarui',
+            'audience' => 'kaprodi',
             'status' => 'Archived',
         ]);
 

@@ -3,6 +3,7 @@
 namespace App\Livewire\Ksdas;
 
 use App\Services\GuideService;
+use Illuminate\Http\UploadedFile;
 
 class PanduanSopLivewire extends RoleScopedLivewire
 {
@@ -18,6 +19,8 @@ class PanduanSopLivewire extends RoleScopedLivewire
 
         return array_merge($props, [
             'guides' => app(GuideService::class)->listGuides($isAdmin),
+            // Batas aplikasi 10 MB, atau lebih kecil bila php.ini membatasinya.
+            'maxUploadBytes' => (int) min(10 * 1024 * 1024, UploadedFile::getMaxFilesize()),
         ]);
     }
 }

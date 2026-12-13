@@ -6,8 +6,8 @@ use App\Helper\ToolsHelper;
 use App\Services\GuideService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class GuideController extends Controller
 {
@@ -16,8 +16,7 @@ class GuideController extends Controller
         $this->authorizeAdmin($request);
 
         $validated = $request->validate([
-            'title' => 'required|string|max:200',
-            'content' => 'required|string',
+            ...$this->guideRules(),
             'status' => 'nullable|string|in:Active,Archived',
         ]);
 
@@ -25,7 +24,7 @@ class GuideController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'guides' => $service->createGuide($validated, $auth->id ?? null, $request->ip()),
+            'guides' => $service->createGuide($validated, $request->file('file'), $auth->id ?? null, $request->ip()),
         ], 201);
     }
 
@@ -34,18 +33,24 @@ class GuideController extends Controller
         $this->authorizeAdmin($request);
 
         $validated = $request->validate([
-            'title' => 'required|string|max:200',
-            'content' => 'required|string',
+            ...$this->guideRules(),
+            'remove_attachment' => 'nullable|boolean',
         ]);
 
         $auth = $request->attributes->get('auth');
 
         return response()->json([
             'status' => 'success',
-            'guides' => $service->updateGuide($id, $validated, $auth->id ?? null, $request->ip()),
+            'guides' => $service->updateGuide(
+                $id,
+                $validated,
+                $request->file('file'),
+                $request->boolean('remove_attachment'),
+                $auth->id ?? null,
+                $request->ip(),
+            ),
         ]);
     }
-
     public function toggleStatus(Request $request, int $id, GuideService $service): JsonResponse
     {
         $this->authorizeAdmin($request);
@@ -75,7 +80,7 @@ class GuideController extends Controller
         $this->authorizeAdmin($request);
 
         $request->validate([
-            'file' => 'required|file|max:10240',
+            'file' => 'required|file|mimes:pdf|max:10240',
         ]);
 
         $auth = $request->attributes->get('auth');
@@ -98,18 +103,38 @@ class GuideController extends Controller
         ]);
     }
 
-    public function downloadAttachment(int $attachmentId)
+    public function downloadAttachment(Request $request, int $attachmentId, GuideService $service)
     {
-        $att = DB::table('guide_attachments')->where('id', $attachmentId)->first();
+        $att = $service->findDownloadable($attachmentId, $this->isAdmin($request));
         abort_unless($att, 404, 'Lampiran tidak ditemukan.');
         abort_unless($att->file_url && Storage::disk('local')->exists($att->file_url), 404, 'Berkas lampiran tidak ditemukan di server.');
 
         return Storage::disk('local')->download($att->file_url, $att->file_name);
     }
 
-    private function authorizeAdmin(Request $request): void
+    /**
+     * @return array<string, mixed>
+     */
+    private function guideRules(): array
+    {
+        return [
+            'title' => 'required|string|max:200',
+            'audience' => ['required', Rule::in(GuideService::AUDIENCES)],
+            'summary' => 'required|string|max:255',
+            'content' => 'required|string',
+            'file' => 'nullable|file|mimes:pdf|max:10240',
+        ];
+    }
+
+    private function isAdmin(Request $request): bool
     {
         $auth = $request->attributes->get('auth');
-        abort_unless(ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []), 403, 'Hanya Admin yang dapat mengelola panduan.');
+
+        return ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
+    }
+
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless($this->isAdmin($request), 403, 'Hanya Admin yang dapat mengelola panduan.');
     }
 }

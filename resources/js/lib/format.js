@@ -15,6 +15,11 @@ export function formatDate(value) {
     return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' }).format(toDate(value));
 }
 
+/** "11 Des 2026" */
+export function formatDateShort(value) {
+    return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric' }).format(toDate(value));
+}
+
 /** "11.21.52" */
 export function formatClock(value) {
     return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(toDate(value));

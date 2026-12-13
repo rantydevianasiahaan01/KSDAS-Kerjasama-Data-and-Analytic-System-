@@ -19,7 +19,7 @@ export default function Header({ user, notifications, homeHref, title, sidebarOp
                     title={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'}
                     className="inline-flex size-9 shrink-0 items-center justify-center rounded-control-sm text-icon hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
                 >
-                    <Icon name="menu" size={18} />
+                    <Icon name="menu" size={14} />
                 </button>
                 <Breadcrumb homeHref={homeHref} title={title} />
             </div>
