@@ -34,6 +34,7 @@ class Mitra extends Model
         'nama',
         'asal_mitra',
         'bidang_mitra',
+        'alamat',
     ];
 
     protected $casts = [

@@ -31,7 +31,7 @@ class HakAksesLivewire extends ReactPageLivewire
             ->get()
             ->map(function (HakAksesModel $record) use ($pdmUsers) {
                 $arr = $record->toFrontendArray();
-                $u = $pdmUsers[$record->user_id ?: $record->id] ?? null;
+                $u = $pdmUsers[$record->id] ?? null;
                 if ($u) {
                     $arr['termStart'] = $u->term_start;
                     $arr['termEnd'] = $u->term_end;

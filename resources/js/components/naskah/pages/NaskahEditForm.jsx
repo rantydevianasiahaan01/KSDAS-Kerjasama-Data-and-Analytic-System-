@@ -86,7 +86,7 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
                     ...item,
                     title: form.title.trim(),
                     documentNumber: form.documentNumber.trim() || null,
-                    partner: { ...item.partner, name: form.partnerName.trim(), origin: form.origin || null, field: form.field || null },
+                    partner: { ...item.partner, name: form.partnerName.trim(), origin: form.origin || null, field: form.field || null, address: form.partnerAddress.trim() || null },
                     scope: form.scope,
                 },
                 {
@@ -184,6 +184,9 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
                             </FormField>
                             <FormField label="Bidang mitra" note={<OldValue show={changed.has('field')}>{oldValueText('field', before, options)}</OldValue>}>
                                 {(props) => <SelectInput {...props} changed={changed.has('field')} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
+                            </FormField>
+                            <FormField label="Alamat mitra" className="col-span-2" note={<OldValue show={changed.has('partnerAddress')}>{oldValueText('partnerAddress', before, options)}</OldValue>}>
+                                {(props) => <TextInput {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
                             </FormField>
 
                             <FormField label="Tanggal mulai">{(props) => <LockedValue {...props}>{item.startDate ? formatDate(item.startDate) : '—'}</LockedValue>}</FormField>
