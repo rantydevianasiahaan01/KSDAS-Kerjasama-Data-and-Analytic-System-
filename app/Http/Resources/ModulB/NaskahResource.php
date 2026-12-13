@@ -37,6 +37,9 @@ class NaskahResource extends JsonResource
             'tgl_berakhir' => $this->tgl_berakhir?->format('Y-m-d'),
             'tingkat' => $this->tingkat,
             'is_magang' => (bool) $this->is_magang,
+            // Audit #7: tgl_berakhir kosong hanya sah bila ditandai tanpa batas waktu.
+            'is_tanpa_batas_waktu' => (bool) ($this->is_tanpa_batas_waktu ?? false),
+            'perlu_tgl_berakhir' => isset($this->perlu_tgl_berakhir) ? (bool) $this->perlu_tgl_berakhir : false,
             'penandatangan_itdel' => $this->penandatangan_itdel,
             'penandatangan_mitra' => $this->penandatangan_mitra,
             'berkas_pdf_path' => $this->berkas_pdf_path,
