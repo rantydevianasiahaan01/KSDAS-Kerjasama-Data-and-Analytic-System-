@@ -65,24 +65,26 @@ class AmiCalculationTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array<string, int>, string, float}>
+     * @return array<string, array{array<string, int>, string}>
      */
     public static function penyebutNol(): array
     {
         return [
-            'IND-4 total mitra 0' => [['mitra_mbkm' => 0, 'total_mitra' => 0], 'IND-4', 0.0],
-            'IND-6 total MoU 0' => [['mou_ditindaklanjuti' => 0, 'total_mou' => 0], 'IND-6', 0.0],
-            'IND-5 TS-1 = 0 dan TS = 0' => [['kerjasama_ts' => 0, 'kerjasama_ts_lalu' => 0], 'IND-5', 0.0],
-            'IND-5 tumbuh dari nol' => [['kerjasama_ts' => 3, 'kerjasama_ts_lalu' => 0], 'IND-5', 100.0],
+            'IND-4 total mitra 0' => [['mitra_mbkm' => 0, 'total_mitra' => 0], 'IND-4'],
+            'IND-6 total MoU 0' => [['mou_ditindaklanjuti' => 0, 'total_mou' => 0], 'IND-6'],
+            'IND-5 TS-1 = 0 dan TS = 0' => [['kerjasama_ts' => 0, 'kerjasama_ts_lalu' => 0], 'IND-5'],
+            'IND-5 TS-1 = 0 dan TS > 0' => [['kerjasama_ts' => 3, 'kerjasama_ts_lalu' => 0], 'IND-5'],
         ];
     }
 
+    /** Keputusan PM 13/12 (N3): tanpa pembanding, nilai kosong (tampil "–") dan belum tercapai. */
     #[DataProvider('penyebutNol')]
-    public function test_penyebut_nol_tidak_menyebabkan_pembagian_dengan_nol(array $override, string $code, float $expected): void
+    public function test_penyebut_nol_menghasilkan_nilai_kosong_dan_belum_tercapai(array $override, string $code): void
     {
         $result = $this->service->calculate($this->raw($override), $this->indicators());
 
-        $this->assertSame($expected, $result[$code]['value']);
+        $this->assertNull($result[$code]['value']);
+        $this->assertFalse($result[$code]['tercapai']);
     }
 
     public function test_persentase_dibulatkan_dua_desimal(): void

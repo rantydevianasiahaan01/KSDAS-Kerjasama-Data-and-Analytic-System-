@@ -311,14 +311,15 @@ class QaSprint5IntegrationTest extends TestCase
             $this->assertSame(array_fill_keys(['IND-1', 'IND-2', 'IND-3', 'IND-4', 'IND-5', 'IND-6'], null), $trend[0]['values'], $entity);
             $this->assertNull($trend[0]['achieved'], $entity);
 
-            // Tahun yang dihitung tetapi kosong: angka 0, bukan null.
-            $this->assertNotContains(null, $trend[1]['values'], $entity);
-            $this->assertSame(0, $trend[1]['values']['IND-2'], $entity);
-            $this->assertIsInt($trend[1]['achieved'], $entity);
+            // Tahun yang dihitung tetapi kosong: jumlah naskah (IND-1..3) = 0, bukan null. Persentase
+            // (IND-4..6) tidak punya pembanding -> null, tampil "–" (keputusan PM 13/12, temuan N3).
+            $this->assertSame(['IND-1' => 0, 'IND-2' => 0, 'IND-3' => 0, 'IND-4' => null, 'IND-5' => null, 'IND-6' => null], $trend[1]['values'], $entity);
+            $this->assertSame(0, $trend[1]['achieved'], $entity);
         }
 
         $if = $this->invoke($this->amiPage(), 'muat', $this->if, $this->y2526)['trend'];
         $this->assertSame(1, $if[2]['values']['IND-2']);
+        $this->assertNull($if[2]['values']['IND-5']);   // TS-1 tanpa naskah: bukan 100%
         $si = $this->invoke($this->amiPage(), 'muat', $this->si, $this->y2526)['trend'];
         $this->assertSame(0, $si[2]['values']['IND-2']);   // SI dihitung tanpa naskah -> 0, bukan "-"
     }

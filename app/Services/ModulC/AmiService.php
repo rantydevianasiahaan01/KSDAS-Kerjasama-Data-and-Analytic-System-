@@ -71,16 +71,16 @@ class AmiService
     /**
      * Nilai tiap indikator dari angka mentah.
      *
-     * Penyebut 0: IND-4/IND-6 bernilai 0%; IND-5 bernilai 0% bila TS juga 0,
-     * dan 100% bila TS > 0 (tumbuh dari nol).
+     * Penyebut 0 (IND-4 tanpa mitra, IND-5 tanpa naskah TS-1, IND-6 tanpa MoU): persentase tidak bisa
+     * dihitung, jadi value null (tampil "–") dan belum tercapai (keputusan PM 13/12, temuan N3).
      *
      * @param  array<string, int>  $raw
-     * @return array<string, array{value: float, numerator: ?int, denominator: ?int, tercapai: bool}>
+     * @return array<string, array{value: ?float, numerator: ?int, denominator: ?int, tercapai: bool}>
      */
     public function calculate(array $raw, ?Collection $indicators = null): array
     {
         $indicators ??= $this->indicators();
-        $percent = fn (int $part, int $whole) => $whole > 0 ? round($part / $whole * 100, 2) : 0.0;
+        $percent = fn (int $part, int $whole) => $whole > 0 ? round($part / $whole * 100, 2) : null;
 
         $results = [
             'IND-1' => ['value' => (float) $raw['kerjasama_internasional'], 'numerator' => null, 'denominator' => null],
@@ -88,9 +88,7 @@ class AmiService
             'IND-3' => ['value' => (float) $raw['kerjasama_lokal'], 'numerator' => null, 'denominator' => null],
             'IND-4' => ['value' => $percent($raw['mitra_mbkm'], $raw['total_mitra']), 'numerator' => $raw['mitra_mbkm'], 'denominator' => $raw['total_mitra']],
             'IND-5' => [
-                'value' => $raw['kerjasama_ts_lalu'] > 0
-                    ? round(($raw['kerjasama_ts'] - $raw['kerjasama_ts_lalu']) / $raw['kerjasama_ts_lalu'] * 100, 2)
-                    : ($raw['kerjasama_ts'] > 0 ? 100.0 : 0.0),
+                'value' => $percent($raw['kerjasama_ts'] - $raw['kerjasama_ts_lalu'], $raw['kerjasama_ts_lalu']),
                 'numerator' => $raw['kerjasama_ts'],
                 'denominator' => $raw['kerjasama_ts_lalu'],
             ],
@@ -99,7 +97,7 @@ class AmiService
 
         foreach ($results as $code => $result) {
             $indicator = $indicators->get($code);
-            $results[$code]['tercapai'] = $indicator !== null && $this->meetsTarget($result['value'], $indicator);
+            $results[$code]['tercapai'] = $indicator !== null && $result['value'] !== null && $this->meetsTarget($result['value'], $indicator);
         }
 
         return $results;
@@ -138,7 +136,7 @@ class AmiService
                 'nama_prodi' => $first->lingkup_data === self::INSTITUSI ? 'Institusi' : $first->prodi_name,
                 'tahun_akademik' => $first->tahun,
                 'raw' => $raw,
-                'values' => $byCode->map(fn ($row) => ['value' => (float) $row->value, 'tercapai' => (bool) $row->is_tercapai])->all(),
+                'values' => $byCode->map(fn ($row) => ['value' => $row->value !== null ? (float) $row->value : null, 'tercapai' => (bool) $row->is_tercapai])->all(),
                 'status' => $results->count() === 6 && $results->every(fn ($row) => (bool) $row->is_tercapai) ? 'TERCAPAI' : 'BELUM_TERCAPAI',
             ];
         })->values()->all();
@@ -190,7 +188,7 @@ class AmiService
                 'unit' => $indicator->unit,
                 'targetOperator' => $indicator->target_operator,
                 'targetValue' => $indicator->target_value !== null ? (float) $indicator->target_value : null,
-                'value' => $byCode->has($indicator->code) ? (float) $byCode[$indicator->code]->value : null,
+                'value' => ($value = $byCode->get($indicator->code)?->value) !== null ? (float) $value : null,
                 'tercapai' => $byCode->has($indicator->code) && (bool) $byCode[$indicator->code]->is_tercapai,
             ])->all();
             $achieved = count(array_filter($items, fn ($item) => $item['tercapai']));
@@ -382,7 +380,7 @@ class AmiService
      * Menyimpan 6 nilai indikator satu entitas (prodi, atau institusi bila $prodiId null)
      * pada satu tahun akademik. Data lama entitas + tahun itu ditimpa. Panggil di dalam transaksi.
      *
-     * @param  array<string, array{value: float, numerator: ?int, denominator: ?int, tercapai: bool}>  $values  hasil calculate()
+     * @param  array<string, array{value: ?float, numerator: ?int, denominator: ?int, tercapai: bool}>  $values  hasil calculate()
      * @param  array<string, list<int>>  $documents  naskah_id yang dihitung per kode indikator (ami_result_documents)
      */
     public function store(?string $prodiId, int $academicYearId, array $values, string $source, ?string $userId, ?Collection $indicators = null, array $documents = []): void
