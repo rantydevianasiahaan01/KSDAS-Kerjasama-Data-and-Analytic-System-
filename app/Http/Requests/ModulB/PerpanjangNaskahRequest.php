@@ -28,13 +28,21 @@ class PerpanjangNaskahRequest extends FormRequest
             'penandatangan_mitra' => ['nullable', 'string', 'max:150'],
             'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
             'berkas_lampiran' => ['nullable', 'file', 'max:20480'],
-            'status' => ['sometimes', 'string', Rule::in(Naskah::STATUS_OPTIONS)],
+            // Audit #6: Nonaktif tidak bisa diminta klien, termasuk lewat Perpanjang.
+            'status' => ['sometimes', 'string', Rule::in(Naskah::STATUS_PILIHAN_KLIEN)],
             'alasan_tetap_simpan' => ['nullable', 'string', 'min:5', 'max:1000'], // Audit B5 / TC-DUP-10..13
             'units' => ['sometimes', 'array'],
             'units.*.fakultas_id' => ['required', 'integer', 'exists:fakultas,id'],
             'units.*.prodi_id' => ['nullable', 'integer', 'exists:modul_b_prodi,id'],
             'tridharma' => ['sometimes', 'array'],
             'tridharma.*' => ['string', Rule::in(Naskah::TRIDHARMA_OPTIONS)],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'status.in' => Naskah::PESAN_STATUS_NONAKTIF_MANUAL,
         ];
     }
 }
