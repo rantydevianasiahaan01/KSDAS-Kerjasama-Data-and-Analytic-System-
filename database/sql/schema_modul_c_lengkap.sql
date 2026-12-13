@@ -23,6 +23,7 @@
 --   [S5-02]  asal angka capaian AMI (migration 2026_12_06_000001)
 --   [TL]     tindak lanjut komentar: dibaca/ditindaklanjuti admin (migration 2026_12_08_000001
 --            dan 2026_12_09_000001)
+--   [N3]     nilai indikator boleh kosong (migration 2026_12_13_000001)
 --   tanpa label = sama persis dengan master
 --
 -- PEMETAAN VERSI 1 -> VERSI LENGKAP
@@ -344,7 +345,7 @@ CREATE TABLE IF NOT EXISTS ami_results (
     prodi_id         UUID          NULL REFERENCES prodi(id) ON DELETE CASCADE,   -- [v2] NULL = institusi
     academic_year_id INT           NOT NULL REFERENCES academic_years(id) ON DELETE RESTRICT,
     indicator_id     INT           NOT NULL REFERENCES ami_indicators(id) ON DELETE RESTRICT,
-    value            NUMERIC(12,2) NOT NULL DEFAULT 0,
+    value            NUMERIC(12,2) NULL,                     -- [N3] NULL = penyebut 0, tampil "–"
     numerator        NUMERIC(12,2) NULL,                     -- pembilang (Indikator 4-6)
     denominator      NUMERIC(12,2) NULL,                     -- penyebut  (Indikator 4-6)
     calculated_at    TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
