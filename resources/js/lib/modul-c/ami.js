@@ -100,10 +100,13 @@ function previousYearName(academicYears, academicYearId) {
  *   desain "mahasiswa aktif ikut program mitra" (ASUMSI, tanyakan ke Discha).
  * - IND-5: "b naskah aktif (TS-1) → a naskah (TS)" dengan nama tahun akademik bila ada.
  * - IND-6: "a dari b MoU sudah punya PKS/IA turunan".
+ * - nilai kosong: penyebut 0 → "Tidak ada pembanding, …" (temuan N3); selain itu → "Belum ada data …".
  */
 export function indicatorNote(indicator, { academicYears = [], academicYearId = null } = {}) {
     const { code, unit, value, targetValue, numerator, denominator } = indicator;
-    if (value === null || value === undefined) return 'Belum ada data pada tahun akademik ini.';
+    if (value === null || value === undefined) {
+        return denominator === 0 ? 'Tidak ada pembanding, persentase tidak dapat dihitung.' : 'Belum ada data pada tahun akademik ini.';
+    }
 
     if (unit !== 'persen') {
         const gap = Math.ceil((targetValue ?? 0) - value);
