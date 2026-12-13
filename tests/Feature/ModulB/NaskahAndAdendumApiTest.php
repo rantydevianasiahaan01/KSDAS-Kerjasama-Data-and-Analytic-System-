@@ -8,6 +8,7 @@ use App\Models\ModulB\Naskah;
 use App\Models\ModulB\Pengguna;
 use App\Models\ModulB\Prodi;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 class NaskahAndAdendumApiTest extends ModulBTestCase
 {
@@ -383,6 +384,76 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             'berkas_lampiran_path' => $lampiranKorban,
         ])->assertStatus(201)->json('data.id');
         $this->assertDatabaseHas('naskah', ['id' => $baruId, 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+    }
+
+    /**
+     * Audit B14 / F12 (N3): alamat mitra dari form Catat dikirim bersama naskah (alamat_mitra) dan diterapkan
+     * dalam transaksi yang sama. Simpan gagal tidak mengubah mitra; perubahan berhasil tercatat di audit log.
+     */
+    public function test_alamat_mitra_dari_form_catat_ikut_transaksi_naskah_audit_b14(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Alamat Lama', 'alamat' => 'Jl. Lama No. 1']);
+
+        // 1. Simpan naskah gagal di database (terbit Aktif tanpa PDF): alamat mitra tidak boleh berubah.
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => 'Jl. Baru No. 2',
+            'nomor_dokumen' => 'ALAMAT/GAGAL',
+            'judul' => 'Naskah gagal',
+            'tgl_mulai' => now()->toDateString(),
+            'tingkat' => 'Institusi',
+            'status' => 'Aktif',
+        ])->assertStatus(422);
+        $this->assertDatabaseMissing('naskah', ['nomor_dokumen' => 'ALAMAT/GAGAL']);
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Lama No. 1']);
+
+        // 2. Simpan berhasil: alamat diperbarui dan tercatat (lama -> baru) di audit log.
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => '  Jl. Baru No. 2 ',
+            'judul' => 'Draft dengan alamat baru',
+            'status' => 'Draft',
+        ])->assertStatus(201);
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Baru No. 2']);
+
+        $log = DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->where('entity_id', (string) $mitra->id)->sole();
+        $this->assertSame(['alamat' => 'Jl. Lama No. 1'], json_decode($log->old_value, true));
+        $this->assertSame(['alamat' => 'Jl. Baru No. 2'], json_decode($log->new_value, true));
+
+        // 3. Alamat kosong atau sama tidak menghapus / tidak mencatat apa pun.
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => '',
+            'judul' => 'Draft tanpa alamat',
+            'status' => 'Draft',
+        ])->assertStatus(201);
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => 'Jl. Baru No. 2',
+            'judul' => 'Draft alamat sama',
+            'status' => 'Draft',
+        ])->assertStatus(201);
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Baru No. 2']);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->count());
+
+        // 4. Lanjutkan Draf (PUT dari saveNaskahToApi): alamat juga lewat transaksi naskah dan tercatat.
+        $draftId = Naskah::where('judul', 'Draft tanpa alamat')->value('id');
+        $this->post("/api/modul-b/naskah/{$draftId}", [
+            '_method' => 'PUT',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => 'Jl. Ketiga No. 3',
+            'judul' => 'Draft dilanjutkan',
+            'status' => 'Draft',
+        ], ['Accept' => 'application/json'])->assertOk();
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Ketiga No. 3']);
+        $log = DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->orderByDesc('created_at')->orderByDesc('seq')->first();
+        $this->assertSame(['alamat' => 'Jl. Baru No. 2'], json_decode($log->old_value, true));
+        $this->assertSame(['alamat' => 'Jl. Ketiga No. 3'], json_decode($log->new_value, true));
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->count());
     }
 
     public function test_pencarian_karakter_wildcard_dan_paginasi_per_page_huruf_bug_006_bug_007(): void
