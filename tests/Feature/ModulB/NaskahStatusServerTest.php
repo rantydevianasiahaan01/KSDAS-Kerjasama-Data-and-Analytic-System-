@@ -118,6 +118,26 @@ class NaskahStatusServerTest extends ModulBTestCase
             ->assertJsonPath('meta.diturunkan_ke_draf', false);
     }
 
+    /** Audit siklus hidup #6: Nonaktif hanya dari sistem (tgl_berakhir), tidak bisa diisi manual. */
+    public function test_status_nonaktif_tidak_bisa_diisi_manual(): void
+    {
+        $this->post('/api/modul-b/naskah', $this->dataLengkap(['status' => 'Nonaktif', 'berkas_pdf' => $this->pdf()]), ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status' => 'Status Nonaktif tidak dapat diisi manual']);
+        $this->assertDatabaseMissing('naskah', ['status' => 'Nonaktif']);
+
+        $draftId = $this->postJson('/api/modul-b/naskah', $this->dataLengkap(['judul' => 'Draft Nonaktif Manual']))->json('data.id');
+        $this->putJson("/api/modul-b/naskah/{$draftId}", ['status' => 'Nonaktif'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('status');
+        $this->assertSame('Draft', Naskah::findOrFail($draftId)->status);
+
+        $aktifId = $this->post('/api/modul-b/naskah', $this->dataLengkap(['judul' => 'Aktif Nonaktif Manual', 'status' => 'Aktif', 'berkas_pdf' => $this->pdf()]), ['Accept' => 'application/json'])
+            ->json('data.id');
+        $this->putJson("/api/modul-b/naskah/{$aktifId}", ['status' => 'Nonaktif'])->assertStatus(422);
+        $this->assertSame('Aktif', Naskah::findOrFail($aktifId)->status);
+    }
+
     public function test_edit_naskah_aktif_tidak_boleh_mengosongkan_kolom_wajib(): void
     {
         $id = $this->post('/api/modul-b/naskah', $this->dataLengkap(['status' => 'Aktif', 'berkas_pdf' => $this->pdf()]), ['Accept' => 'application/json'])
