@@ -55,7 +55,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
         DB::table('users')->insert([
             'id' => $id,
             'email' => $email,
-            'password_hash' => 'x',
+            'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'),
         ]);
 
@@ -137,6 +137,15 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
         $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
         $this->assertSame(2, $this->unreadAdminNotifications());
+    }
+
+    public function test_admin_yang_dinonaktifkan_ditolak(): void
+    {
+        DB::table('users')->where('id', $this->adminUser)->update(['is_active' => false]);
+        $this->loginUji($this->adminUser);   // login SSO akun nonaktif: roles & akses kosong
+
+        $this->patchJson($this->url())->assertForbidden();
+        $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
     }
 
     public function test_belum_login_dialihkan_ke_login_dan_komentar_tidak_berubah(): void

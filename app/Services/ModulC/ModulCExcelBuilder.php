@@ -103,7 +103,8 @@ class ModulCExcelBuilder
             $line = [$row['kode_prodi'], $row['tahun_akademik'], $row['nama_prodi'], ...array_values($row['raw'])];
             foreach ($indicators as $indicator) {
                 $result = $row['values'][$indicator->code] ?? null;
-                $line[] = $result['value'] ?? null;
+                // Penyebut 0: persentase tidak bisa dihitung, ditulis "–" seperti di halaman.
+                $line[] = $result === null ? null : ($result['value'] ?? '–');
                 $line[] = $result === null ? '' : ($result['tercapai'] ? 'Ya' : 'Tidak');
             }
             $line[] = $row['status'] === 'TERCAPAI' ? 'Tercapai' : 'Belum tercapai';

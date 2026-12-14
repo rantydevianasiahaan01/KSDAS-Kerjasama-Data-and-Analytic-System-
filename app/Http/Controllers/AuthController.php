@@ -6,6 +6,8 @@ use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Http\Api\UserApi;
 use App\Livewire\Auth\LoginLivewire;
+use App\Services\AuditLogService;
+use App\Services\CrossModuleSyncService;
 use App\Services\OidcService;
 use App\Support\Oidc\OidcException;
 use Illuminate\Http\Request;
@@ -26,7 +28,6 @@ class AuthController extends Controller
     public function logout()
     {
         DemoAuthHelper::logout();
-        session()->forget('ksdas_master_admin_id');
 
         $authToken = ToolsHelper::getAuthToken();
         if($authToken) {
@@ -71,8 +72,25 @@ class AuthController extends Controller
 
         $request->session()->regenerate(); // cegah session fixation
         ToolsHelper::setAuthToken($result['access_token']);
+        $this->recordLogin($me->data->user, $request->ip());
 
         return redirect()->route('app.beranda');
+    }
+
+    /** Catat LOGIN di riwayat. Kegagalan mencatat tidak boleh menggagalkan login. */
+    private function recordLogin(object $user, ?string $ip): void
+    {
+        try {
+            $record = app(CrossModuleSyncService::class)->syncExternalAuth($user);
+            if ($record) {
+                app(AuditLogService::class)->record($record->id, 'LOGIN', 'users', $record->id, null, [
+                    'name' => $record->name,
+                    'email' => $record->email,
+                ], $ip);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function oidcFail(string $message)

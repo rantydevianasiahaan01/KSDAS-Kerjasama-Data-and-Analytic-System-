@@ -9,12 +9,14 @@ use App\Models\HakAksesModel;
 use App\Services\ModulC\NaskahCommentService;
 use App\Services\ModulC\ProdiScope;
 use App\Services\ModuleADashboardService;
+use App\Services\OidcService;
 use Database\Seeders\MasterAdminSeeder;
 use Database\Seeders\ModulBSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -24,17 +26,64 @@ class CrossModuleIntegrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_master_admin_login_accepts_enrolled_status(): void
+    /** Login lewat callback SDI sebagai $nim; $this berikutnya membawa sesi token tersebut. */
+    private function loginSdi(string $nim): HakAksesModel
+    {
+        config(['sdi.api_users_url' => 'https://users.test/api/v1']);
+        Http::fake(['users.test/api/v1/users/me' => Http::response([
+            'status' => 'success',
+            'data' => ['user' => [
+                'id' => 'b8e087c7-f205-42d8-9227-27e2f8a5b600',
+                'username' => $nim,
+                'name' => "Master Admin ({$nim})",
+                'email' => "{$nim}@del.ac.id",
+                'roles' => ['Mahasiswa'],
+            ]],
+        ])]);
+        $this->mock(OidcService::class)->shouldReceive('complete')->once()
+            ->andReturn(['access_token' => 'token-sdi', 'claims' => []]);
+
+        $this->get('/auth/openid/callback?code=x&state=y')->assertRedirect(route('app.beranda'));
+        $this->assertSame('token-sdi', session('auth_token'));
+
+        return HakAksesModel::where('nim', $nim)->firstOrFail();
+    }
+
+    public function test_master_admin_enters_admin_pages_via_sdi(): void
     {
         $this->seed(MasterAdminSeeder::class);
+        $master = $this->loginSdi('ifs24039');
 
-        Livewire::test(LoginLivewire::class)
-            ->set('username', 'ifs24039')
-            ->set('password', 'admin123')
-            ->call('submit')
-            ->assertRedirect(route('app.beranda'));
+        $this->assertTrue($master->is_master_admin);
+        $this->assertSame('Enrolled', $master->status);
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $master->id, 'action' => 'LOGIN']);
+        $this->withSession(['auth_token' => 'token-sdi'])->get('/admin/dashboard')->assertOk();
+    }
 
-        $this->assertSame('Enrolled', HakAksesModel::where('nim', 'ifs24039')->value('status'));
+    public function test_local_password_login_is_rejected_for_all_master_admins(): void
+    {
+        $this->seed(MasterAdminSeeder::class);
+        HakAksesModel::query()->update(['password_hash' => Hash::make('sandi-lokal')]);
+
+        foreach (MasterAdminSeeder::MASTER_ADMIN_NIMS as $nim) {
+            foreach (['admin123', 'sandi-lokal'] as $password) {
+                Livewire::test(LoginLivewire::class)
+                    ->set('username', $nim)
+                    ->set('password', $password)
+                    ->call('submit')
+                    ->assertHasErrors('username')
+                    ->assertNoRedirect();
+            }
+        }
+    }
+
+    public function test_old_local_master_session_is_not_accepted(): void
+    {
+        $this->seed(MasterAdminSeeder::class);
+        $id = HakAksesModel::where('nim', 'ifs24039')->value('id');
+
+        $this->withSession(['ksdas_master_admin_id' => $id])
+            ->get('/admin/dashboard')->assertRedirect(route('auth.login'));
     }
 
     public function test_sso_auth_uses_users_id_as_canonical_identity(): void
@@ -161,14 +210,8 @@ class CrossModuleIntegrationTest extends TestCase
     {
         $this->seed(MasterAdminSeeder::class);
 
-        Livewire::test(LoginLivewire::class)
-            ->set('username', 'ifs24039')
-            ->set('password', 'admin123')
-            ->call('submit')
-            ->assertRedirect(route('app.beranda'));
-
-        $master = HakAksesModel::where('nim', 'ifs24039')->firstOrFail();
-        $session = $this->withSession(['ksdas_master_admin_id' => $master->id]);
+        $this->loginSdi('ifs24039');
+        $session = $this->withSession(['auth_token' => 'token-sdi']);
 
         $response = $session->postJson('/admin/hak-akses/accounts', [
             'name' => 'Pengguna Test',
@@ -208,14 +251,8 @@ class CrossModuleIntegrationTest extends TestCase
         $this->seed(ModulBSeeder::class);
         $this->seed(MasterAdminSeeder::class);
 
-        // 1. Login lokal Master Admin (Modul A) -> tercatat di users, pengguna, dan audit_logs
-        Livewire::test(LoginLivewire::class)
-            ->set('username', 'ifs24039')
-            ->set('password', 'admin123')
-            ->call('submit')
-            ->assertRedirect(route('app.beranda'));
-
-        $masterRecord = HakAksesModel::where('nim', 'ifs24039')->firstOrFail();
+        // 1. Login SDI Master Admin (Modul A) -> tercatat di users, pengguna, dan audit_logs
+        $masterRecord = $this->loginSdi('ifs24039');
         $masterUserId = (string) $masterRecord->id;
         $this->assertNotEmpty($masterUserId);
         $this->assertDatabaseHas('users', ['id' => $masterUserId]);
@@ -224,7 +261,7 @@ class CrossModuleIntegrationTest extends TestCase
 
         // 2. Master Admin mendaftarkan Kaprodi S1-IF lewat /admin/hak-akses/accounts (Modul A)
         //    -> otomatis tersambung ke prodi UUID (Modul C ProdiScope) dan pengguna INT (Modul B)
-        $session = $this->withSession(['ksdas_master_admin_id' => $masterRecord->id]);
+        $session = $this->withSession(['auth_token' => 'token-sdi']);
 
         $enrollRes = $session->postJson('/admin/hak-akses/accounts', [
             'name' => 'Kaprodi Informatika',

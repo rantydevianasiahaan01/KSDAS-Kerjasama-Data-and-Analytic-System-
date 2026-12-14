@@ -78,7 +78,7 @@ class NaskahCommentSectionTest extends TestCase
         DB::table('users')->insert([
             'id' => $id,
             'email' => $email,
-            'password_hash' => 'x',
+            'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'),
         ]);
 
@@ -118,6 +118,7 @@ class NaskahCommentSectionTest extends TestCase
         $this->assertSame('dosen@uji.test', $dosen['viewer']['email']);
         $this->assertTrue($dosen['canComment']);
         $this->assertSame(NaskahCommentService::MAX_LENGTH, $dosen['maxLength']);
+        $this->assertSame(NaskahCommentService::MAX_NILAI_LENGTH, $dosen['maxNilaiLength']);
         $this->assertSame(NaskahCommentService::JENIS_OPTIONS, $dosen['jenisOptions']);
         $this->assertSame(NaskahCommentService::BAGIAN_OPTIONS, $dosen['bagianOptions']);
         $this->assertSame(NaskahCommentService::STATUS_LABELS, $dosen['statusLabels']);
@@ -163,6 +164,31 @@ class NaskahCommentSectionTest extends TestCase
 
         $page->call('komentarHapus', $comment->id)->assertReturned(['ok' => true]);
         $this->assertSame(0, CommentModel::count());
+    }
+
+    public function test_nilai_seharusnya_opsional_dan_tampil_di_notifikasi_admin(): void
+    {
+        $page = $this->page($this->dosen);
+        $messages = fn () => DB::table('notifications')->where('user_id', $this->adminUser)->where('type', NaskahCommentService::NOTIFY_NEW)->pluck('message')->all();
+
+        // Tanpa nilai (bentuk panggilan React saat ini) tetap berhasil.
+        $page->call('komentarKirim', $this->pks, 'Nama mitra keliru', null, null)
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['comment']['nilaiSeharusnya'] === null);
+        $this->assertSame(['dosen@uji.test melaporkan ketidaksesuaian pada PKS "PKS uji": Nama mitra keliru'], $messages());
+
+        $page->call('komentarKirim', $this->pks, 'Nama mitra keliru', null, 'Para pihak', '  CV Contoh  ')
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['comment']['nilaiSeharusnya'] === 'CV Contoh');
+        $this->assertContains('dosen@uji.test melaporkan ketidaksesuaian pada PKS "PKS uji": Nama mitra keliru (seharusnya: CV Contoh)', $messages());
+
+        $comment = CommentModel::where('nilai_seharusnya', 'CV Contoh')->sole();
+        $page->call('komentarUbah', $comment->id, 'Nama mitra keliru', null, null, '')
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['comment']['nilaiSeharusnya'] === null);
+
+        foreach ([str_repeat('a', NaskahCommentService::MAX_NILAI_LENGTH + 1), ['bukan teks']] as $invalid) {
+            $page->call('komentarKirim', $this->pks, 'Isi', null, null, $invalid)
+                ->assertReturned(fn ($result) => $result['ok'] === false && array_keys($result['errors']) === ['nilaiSeharusnya']);
+        }
+        $this->assertSame(2, CommentModel::count());
     }
 
     public function test_komentar_orang_lain_tidak_terlihat_dan_ditolak_403(): void
@@ -211,9 +237,9 @@ class NaskahCommentSectionTest extends TestCase
         $page->call('komentarMuat', $this->pks)->assertReturned(fn ($result) => $result['comments'][0]['statusLabel'] === 'Sudah Ditindaklanjuti'
             && $result['comments'][0]['canEdit'] === false && $result['comments'][0]['canDelete'] === false);
         $page->call('komentarUbah', $comment->id, 'Ubah')
-            ->assertReturned(fn ($result) => $result['message'] === 'Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
+            ->assertReturned(fn ($result) => $result['status'] === 409 && $result['message'] === 'Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
         $page->call('komentarHapus', $comment->id)
-            ->assertReturned(fn ($result) => $result['message'] === 'Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.');
+            ->assertReturned(fn ($result) => $result['status'] === 409 && $result['message'] === 'Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.');
     }
 
     public function test_identitas_tidak_bisa_diganti_dari_browser(): void
@@ -274,10 +300,9 @@ class NaskahCommentSectionTest extends TestCase
     }
 
     /**
-     * Halaman daftar MoU/PKS/IA Modul B tidak lewat check.auth (Fase 1 tanpa login), jadi attribute
-     * `auth` kosong. Panel komentar membaca sesi login sendiri (naskahCommentLogin), di sini login dummy.
+     * Panel komentar di daftar MoU/PKS/IA Modul B memakai pengguna yang login, di sini login dummy.
      */
-    public function test_halaman_modul_b_tanpa_check_auth_tetap_membaca_pengguna_login(): void
+    public function test_halaman_modul_b_membaca_pengguna_login(): void
     {
         config([
             'ksdas.demo_login' => true,

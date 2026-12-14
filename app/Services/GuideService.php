@@ -15,10 +15,10 @@ use Throwable;
 class GuideService
 {
     /** Sasaran panduan (kolom guides.audience). Sama dengan resources/js/features/panduan-sop/guides.js. */
-    public const AUDIENCES = ['admin', 'dekan_kaprodi', 'kaprodi', 'pimpinan', 'umum'];
+    public const AUDIENCES = ['admin_biro', 'dekan_kaprodi', 'kaprodi', 'pimpinan', 'umum'];
 
     /** Sasaran "Admin Biro": tidak pernah dikirim ke halaman user. */
-    public const AUDIENCE_ADMIN = 'admin';
+    public const AUDIENCE_ADMIN = 'admin_biro';
 
     private const DISK = 'local';
 
@@ -36,24 +36,45 @@ class GuideService
             return;
         }
 
+        $this->seedDefaults();
+    }
+
+    /** Menambahkan panduan awal (database/seeders/data/panduan-sop.php) yang judulnya belum ada, beserta PDF-nya. */
+    public function seedDefaults(): void
+    {
         $creatorId = $this->resolveDefaultCreatorId();
         if (! $creatorId) {
             return;
         }
 
-        $now = now();
-        $rows = array_map(fn (array $guide) => [
-            'title' => $guide['title'],
-            'summary' => $guide['summary'],
-            'audience' => $guide['audience'],
-            'content' => implode("\n", array_map(fn (int $i, string $step) => ($i + 1).". {$step}", array_keys($guide['steps']), $guide['steps'])),
-            'status' => 'Active',
-            'created_by' => $creatorId,
-            'updated_at' => $now,
-        ], DefaultGuides::all());
+        foreach (require database_path('seeders/data/panduan-sop.php') as $guide) {
+            if (DB::table('guides')->where('title', $guide['title'])->exists()) {
+                continue;
+            }
 
-        // Daftar diurutkan id menurun untuk waktu yang sama, jadi panduan pertama disimpan terakhir.
-        DB::table('guides')->insert(array_reverse($rows));
+            $id = DB::table('guides')->insertGetId([
+                'title' => $guide['title'],
+                'summary' => $guide['summary'],
+                'audience' => $guide['audience'],
+                'content' => implode("\n", array_map(fn (int $i, string $step) => ($i + 1).". {$step}", array_keys($guide['steps']), $guide['steps'])),
+                'status' => 'Active',
+                'created_by' => $creatorId,
+                'updated_at' => $guide['updated_at'],
+            ]);
+
+            if ($guide['file']) {
+                $contents = file_get_contents(database_path("seeders/files/panduan-sop/{$guide['file']}"));
+                $path = 'guides/'.Str::uuid().'.pdf';
+                Storage::disk(self::DISK)->put($path, $contents);
+                DB::table('guide_attachments')->insert([
+                    'guide_id' => $id,
+                    'file_name' => $guide['file'],
+                    'file_url' => $path,
+                    'file_size' => strlen($contents),
+                    'uploaded_at' => $guide['updated_at'],
+                ]);
+            }
+        }
     }
 
     /**

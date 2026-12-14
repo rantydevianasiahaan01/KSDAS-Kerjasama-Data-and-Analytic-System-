@@ -88,7 +88,7 @@ class RoleMiddleware
 
     /**
      * Halaman admin dialihkan ke dashboard user (perilaku lama KsdasController); selain itu 403.
-     * Respons JSON dibuat langsung karena handler api/* di bootstrap/app.php mengubah abort(403) menjadi 500.
+     * Respons JSON dibuat langsung agar bentuknya sama untuk api/* dan web.
      */
     private function deny(Request $request): Response
     {
@@ -96,7 +96,7 @@ class RoleMiddleware
             return response()->json(['ok' => false, 'status' => 'error', 'message' => self::MESSAGE], 403);
         }
 
-        if ($request->isMethod('GET') && $request->routeIs('admin.*')) {
+        if ($request->isMethod('GET') && $request->routeIs('admin.*', 'preview.modul-b.admin.*')) {
             return redirect()->route('user.dashboard');
         }
 

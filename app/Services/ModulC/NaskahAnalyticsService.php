@@ -5,10 +5,11 @@ namespace App\Services\ModulC;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Data naskah & ringkasan halaman Analisis (US-1.1), dipakai bersama oleh
- * ekspor Excel (S4-04) dan query dasbor (S4-05).
+ * ekspor Excel (S4-04) dan AnalysisReportService (H3).
  *
  * Aturan hitung SAMA dengan resources/js/lib/modul-c/analytics.js
  * (summarizeDocuments); ubah keduanya bersamaan.
@@ -30,13 +31,22 @@ class NaskahAnalyticsService
 
     public const SCOPES = ['nasional' => 'Nasional', 'lokal' => 'Lokal', 'internasional' => 'Internasional'];
 
+    /** Bidang mitra; kode & label sama dengan CATEGORIES di analytics.js. */
+    public const CATEGORIES = [
+        'PENDIDIKAN' => 'Pendidikan',
+        'INDUSTRI' => 'Industri',
+        'PEMERINTAH' => 'Pemerintah',
+        'ORGANISASI' => 'Organisasi',
+        'LEMBAGA' => 'Lembaga',
+        'YAYASAN' => 'Yayasan',
+        'UMKM' => 'UMKM',
+    ];
+
     /**
      * Semua naskah dalam bentuk yang dipakai halaman Analisis.
      *
-     * Kunci partnerCategory/partnerProvince/partnerCountry dipakai dasbor Beranda (S4-05).
-     *
      * @return list<array{id: int, type: string, number: ?string, title: string, partnerId: ?int, partner: ?string,
-     *   partnerScope: ?string, partnerCategory: ?string, partnerProvince: ?string, partnerCountry: ?string,
+     *   partnerScope: ?string, partnerCategory: ?string,
      *   startDate: string, endDate: ?string, programIds: list<string>, programNames: list<string>}>
      */
     public function documents(): array
@@ -54,8 +64,7 @@ class NaskahAnalyticsService
             ->orderBy('n.tgl_mulai')
             ->orderBy('n.id')
             ->get(['n.id as naskah_id', 'n.jenis', 'n.nomor_dokumen as nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'm.id as mitra_id', 'm.nama',
-                DB::raw(NaskahModulB::skala().' as skala_wilayah'), DB::raw(NaskahModulB::kategori().' as kategori_mitra'),
-                'm.provinsi_kode', 'm.negara'])
+                DB::raw(NaskahModulB::skala().' as skala_wilayah'), DB::raw(NaskahModulB::kategori().' as kategori_mitra')])
             ->map(function ($row) use ($programs) {
                 $linked = $programs->get($row->naskah_id, collect());
 
@@ -68,8 +77,6 @@ class NaskahAnalyticsService
                     'partner' => $row->nama,
                     'partnerScope' => $row->skala_wilayah !== null ? strtolower($row->skala_wilayah) : null,
                     'partnerCategory' => $row->kategori_mitra,
-                    'partnerProvince' => $row->provinsi_kode,
-                    'partnerCountry' => $row->negara !== null && trim($row->negara) !== '' ? trim($row->negara) : null,
                     'startDate' => substr((string) $row->tgl_mulai, 0, 10),
                     'endDate' => $row->tgl_berakhir !== null ? substr((string) $row->tgl_berakhir, 0, 10) : null,
                     'programIds' => $linked->pluck('id')->values()->all(),
@@ -119,6 +126,62 @@ class NaskahAnalyticsService
     {
         return $document['startDate'] <= substr($end, 0, 10)
             && ($document['endDate'] === null || $document['endDate'] >= substr($start, 0, 10));
+    }
+
+    /**
+     * Naskah yang cocok dengan kotak pencarian daftar MoU/PKS/IA (N14). Aturan sama dengan matchesQuery di
+     * naskah-utils.js: seluruh teks dicari di kode dokumen (DOC-xx), nomor, judul, atau nama mitra.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    public function search(array $documents, ?string $query): array
+    {
+        $query = Str::lower(trim((string) $query));
+        if ($query === '') {
+            return $documents;
+        }
+
+        return array_values(array_filter($documents, function (array $document) use ($query) {
+            // Sama dengan kolom kode_dokumen Modul B (dibuat dari id).
+            $code = 'DOC-'.str_pad((string) $document['id'], 2, '0', STR_PAD_LEFT);
+            foreach ([$code, $document['number'], $document['title'], $document['partner']] as $value) {
+                if (str_contains(Str::lower((string) $value), $query)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * Persempit ke satu tahun akademik dan/atau status (null = tanpa batas). Dipakai bersama layar Analisis (muat) dan
+     * ekspor Excel, sehingga kartu Total selalu sama dengan jumlah baris file.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    public function narrow(array $documents, ?int $academicYearId, ?string $status, CarbonInterface $now): array
+    {
+        $year = $academicYearId !== null ? DB::table('academic_years')->where('id', $academicYearId)->first(['start_date', 'end_date']) : null;
+        if ($academicYearId !== null && $year === null) {
+            return [];
+        }
+
+        return array_values(array_filter($documents, fn (array $document) => ($year === null || $this->inAcademicYear($document, (string) $year->start_date, (string) $year->end_date))
+            && ($status === null || $this->status($document, $now) === $status)));
+    }
+
+    /**
+     * Pilihan filter Jenis: jenis yang ada datanya + MAIN_TYPES, urut TYPES (sama dengan typeOptions di React, tanpa "Semua").
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<string>
+     */
+    public function typeOptions(array $documents): array
+    {
+        return array_values(array_intersect(self::TYPES, [...self::MAIN_TYPES, ...array_column($documents, 'type')]));
     }
 
     /** Status saling lepas. Tanpa tanggal berakhir = tanpa batas waktu (aktif). */

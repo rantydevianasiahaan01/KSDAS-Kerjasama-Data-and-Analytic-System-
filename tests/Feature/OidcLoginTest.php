@@ -112,6 +112,27 @@ class OidcLoginTest extends TestCase
         $this->assertNull(session('oidc_login'), 'data OIDC sementara harus dihapus');
     }
 
+    /** Gangguan koneksi sesaat ke SDI dicoba sekali lagi; bila tetap gagal, pesan & jenis galatnya dicatat. */
+    public function test_connection_failure_is_retried_once(): void
+    {
+        foreach ([1 => true, 2 => false] as $failures => $succeeds) {
+            session()->flush();
+            Http::swap(new \Illuminate\Http\Client\Factory);
+            [$state, $nonce] = $this->startLogin();
+            $calls = 0;
+            Http::fake(function ($request) use (&$calls, $failures) {
+                if (str_ends_with($request->url(), '/token') && ++$calls <= $failures) {
+                    throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Connection timed out');
+                }
+            });
+            $this->fakeIdp($nonce);
+
+            $this->get('/auth/openid/callback?code=abc&state='.$state)
+                ->assertRedirect(route($succeeds ? 'app.beranda' : 'auth.login'));
+            $this->assertSame(2, $calls);
+        }
+    }
+
     public function test_state_mismatch_is_rejected(): void
     {
         [, $nonce] = $this->startLogin();

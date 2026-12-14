@@ -3,6 +3,7 @@
 namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
+use App\Services\ModulC\AmiAnalysisService;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
  * TS = 2025/2026 (2025-08-01 s.d. 2026-07-31), TS-1 = 2024/2025.
  *   #1 MoU  PT A (nasional)        2023-01-01 s.d. 2027-01-01  IF, SI   aktif TS & TS-1, carry-over
  *   #2 PKS  PT A, turunan #1       2025-09-01 s.d. 2026-09-01  IF
- *   #3 PKS  PT A, turunan #1, MBKM  2025-10-01, tanpa tgl berakhir  IF
+ *   #3 PKS  PT A, turunan #1, magang (MBKM)  2025-10-01, tanpa tgl berakhir  IF
  *   #4 MoU  Univ B (internasional) 2025-09-01, tanpa batas     SI
  *   #5 IA   Univ B, DRAFT (belum terbit)                        SI   tidak dihitung
  *   #6 MoU  CV C (lokal)           2022-01-01 s.d. 2025-06-30  IF   hanya TS-1
@@ -44,6 +45,8 @@ class AmiCalculationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
 
         $faculty = (string) Str::uuid();
         DB::table('faculties')->insert(['id' => $faculty, 'name' => 'FITE']);
@@ -51,7 +54,7 @@ class AmiCalculationTest extends TestCase
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
 
         DB::table('academic_years')->insert(['name' => '2024/2025', 'start_date' => '2024-08-01', 'end_date' => '2025-07-31']);
-        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
+        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31']);
 
         $a = $this->mitraUji('PT A', 'Nasional');
         $b = $this->mitraUji('Univ B', 'Internasional');
@@ -74,10 +77,12 @@ class AmiCalculationTest extends TestCase
         return $id;
     }
 
-    private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'Aktif'): int
+    /** @param  ?list<string>  $tridharma  null = bawaan helper (Pendidikan); [] = tanpa Tri Dharma */
+    private function naskah(string $jenis, int $mitra, string $mulai, ?string $berakhir, array $prodi, ?int $parent = null, bool $mbkm = false, bool $unlimited = false, string $status = 'Aktif', ?array $tridharma = null): int
     {
         $id = $this->naskahUji(['jenis' => $jenis, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai, 'tgl_berakhir' => $berakhir,
-            'induk_id' => $parent, 'is_pembelajaran_luar_kampus' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status]);
+            'induk_id' => $parent, 'is_magang' => $mbkm, 'is_tanpa_batas_waktu' => $unlimited, 'status' => $status,
+            ...($tridharma !== null ? ['tridharma' => $tridharma] : [])]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
         }
@@ -152,6 +157,74 @@ class AmiCalculationTest extends TestCase
         $this->assertSame(18, DB::table('ami_results')->count());   // 6 indikator x (institusi + 2 prodi)
     }
 
+    /**
+     * H1 (keputusan PM 14/12): naskah tanpa Tri Dharma tidak dihitung, PKS tidak mewarisi Tri Dharma MoU induknya,
+     * tetapi PKS tanpa Tri Dharma tetap menjadikan MoU induknya "ditindaklanjuti".
+     *   + MoU  PT D (lokal) 2025-09-01 s.d. 2027-09-01  SI  ber-Tri Dharma
+     *   + PKS  PT D, turunan MoU D, 2025-10-01 s.d. 2026-10-01  SI  TANPA Tri Dharma
+     */
+    public function test_naskah_tanpa_tridharma_tidak_dihitung_tetapi_tetap_tindak_lanjut(): void
+    {
+        $d = $this->mitraUji('PT D', 'Lokal/Wilayah');
+        $mou = $this->naskah('MoU', $d, '2025-09-01', '2027-09-01', [$this->si]);
+        $pks = $this->naskah('PKS', $d, '2025-10-01', '2026-10-01', [$this->si], parent: $mou, tridharma: []);
+
+        $result = $this->calculate();
+        $si = $this->entity($result, 'S1-SI')['raw'];
+
+        // Lokal hanya MoU D (PKS tidak ikut walau induknya ber-Tri Dharma); MoU D ditindaklanjuti oleh PKS tanpa Tri Dharma.
+        $this->assertSame(
+            ['kerjasama_lokal' => 1, 'total_mitra' => 3, 'kerjasama_ts' => 3, 'total_mou' => 3, 'mou_ditindaklanjuti' => 2],
+            array_intersect_key($si, array_flip(['kerjasama_lokal', 'total_mitra', 'kerjasama_ts', 'total_mou', 'mou_ditindaklanjuti'])),
+        );
+        $this->assertSame(1, $result['withoutTridharma']);
+
+        // Tab carry-over memakai aturan yang sama.
+        $carryover = array_column(app(AmiAnalysisService::class)->carryover($this->si, $this->ts)['documents'], 'id');
+        $this->assertContains($mou, $carryover);
+        $this->assertNotContains($pks, $carryover);
+
+        $this->artisan('ami:hitung', ['tahun' => '2025/2026'])
+            ->expectsOutputToContain('1 naskah aktif di TS ini tidak dihitung karena belum punya kategori Tri Dharma.')
+            ->assertExitCode(0);
+    }
+
+    /** C1 (keputusan PM 13/12): IND-4 dan badge MBKM di drawer membaca is_magang; flag lama is_pembelajaran_luar_kampus diabaikan. */
+    public function test_ind4_memakai_is_magang_bukan_flag_lama(): void
+    {
+        DB::table('naskah')->where('id', $this->n[4])->update(['is_pembelajaran_luar_kampus' => true]);   // Univ B: hanya flag lama
+
+        $this->assertSame(1, $this->entity($this->calculate(), 'INSTITUSI')['raw']['mitra_mbkm']);   // hanya PT A (#3 magang)
+
+        $evidence = app(AmiAnalysisService::class)->evidence(AmiAnalysisService::INSTITUSI, $this->ts, 'IND-4');
+        $this->assertSame([[$this->n[3], true]], array_map(fn ($doc) => [$doc['id'], $doc['mbkm']], $evidence['documents']));
+        $this->assertStringContainsString('naskah.is_magang', DB::table('ami_indicators')->where('code', 'IND-4')->value('formula_note'));
+    }
+
+    /** Migrasi N3: hasil lama berpenyebut 0 (0% atau 100%) menjadi kosong; hasil lain tidak berubah. */
+    public function test_migrasi_mengosongkan_hasil_lama_yang_penyebutnya_nol(): void
+    {
+        $this->calculate();
+        $ami = app(AmiService::class);
+        $raw = [...array_fill_keys(array_keys(AmiService::INPUTS), 0), 'kerjasama_ts' => 3];
+        $ami->store($this->if, $this->ts, $ami->calculate($raw), AmiService::SOURCE_IMPORT, null);
+        $value = fn (?string $prodiId) => DB::table('ami_results as r')->join('ami_indicators as i', 'i.id', '=', 'r.indicator_id')
+            ->where('r.academic_year_id', $this->ts)
+            ->when($prodiId === null, fn ($q) => $q->whereNull('r.prodi_id'), fn ($q) => $q->where('r.prodi_id', $prodiId))
+            ->orderBy('i.code')->get(['i.code', 'r.value', 'r.is_tercapai'])
+            ->mapWithKeys(fn ($row) => [$row->code => [$row->value !== null ? (float) $row->value : null, (bool) $row->is_tercapai]])->all();
+        $institusi = $value(null);
+        $migration = require database_path('migrations/2026_12_13_000001_allow_null_ami_result_value.php');
+
+        $migration->down();
+        $this->assertSame([[0.0, false], [100.0, true], [0.0, false]], array_values(array_slice($value($this->if), 3)));
+
+        $migration->up();
+        $this->assertSame(['IND-1' => [0.0, false], 'IND-2' => [0.0, false], 'IND-3' => [0.0, false],
+            'IND-4' => [null, false], 'IND-5' => [null, false], 'IND-6' => [null, false]], $value($this->if));
+        $this->assertSame($institusi, $value(null));
+    }
+
     public function test_mou_unik_dihitung_sekali_dan_naskah_tercatat_sebagai_bukti(): void
     {
         $this->calculate();
@@ -211,7 +284,7 @@ class AmiCalculationTest extends TestCase
     {
         $admin = fn () => Livewire::test(AmiImportLivewire::class, ['role' => 'admin', 'title' => 'SPMI & AMI']);
 
-        // Tanpa tahun = tahun akademik berjalan (is_current).
+        // Tanpa tahun = tahun akademik berjalan (memuat hari ini).
         $admin()->call('hitung', null)
             ->assertReturned(fn ($r) => $r['ok'] === true && $r['result']['academicYear']['name'] === '2025/2026' && count($r['result']['entities']) === 3);
 

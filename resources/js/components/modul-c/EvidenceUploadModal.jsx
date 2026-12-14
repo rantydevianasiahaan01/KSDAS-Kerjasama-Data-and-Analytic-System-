@@ -1,17 +1,16 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { DEFAULT_MAX_REPORT_KB, benefitLabel, documentCode, evidenceCount, formatFileSize, validateEvidenceUpload } from '../../lib/modul-c/benefits';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import ProgressBar from '../ui/ProgressBar';
 import SelectField from '../ui/SelectField';
 import AssetIcon from './AssetIcon';
+import FileDropzone from './FileDropzone';
 import closeSmallIcon from './icons/close-small.svg';
 import fileIcon from './icons/file.svg';
 import linkInputIcon from './icons/link-input.svg';
-import uploadIcon from './icons/upload.svg';
 
 const ICONS = {
-    upload: { src: uploadIcon, box: 20, width: 20, height: 20 },
     file: { src: fileIcon, box: 16, width: 16, height: 16 },
     close: { src: closeSmallIcon, box: 14, width: 14, height: 14 },
     link: { src: linkInputIcon, box: 15, width: 15, height: 15 },
@@ -28,8 +27,8 @@ function FieldError({ id, message }) {
     ) : null;
 }
 
-/** Label pilihan "Ditautkan ke": uraian · kategori, ditandai bila belum berbukti; dibuat unik (SelectField memakai label sebagai nilai). */
-function entryOptions(entries) {
+/** Label pilihan "Ditautkan ke": uraian · kategori, ditandai bila belum berbukti; dibuat unik (SelectField memakai label sebagai nilai). Juga dipakai ActivityFormModal. */
+export function entryOptions(entries) {
     const seen = new Map();
 
     return entries.map((entry) => {
@@ -90,7 +89,6 @@ export function SelectedFile({ file, progress, onRemove }) {
  */
 export default function EvidenceUploadModal({ entries = [], initialEntryId = null, document, canUploadReport = true, maxReportKb = DEFAULT_MAX_REPORT_KB, onSubmit, onClose, boundsRef }) {
     const formId = useId();
-    const fileInputRef = useRef(null);
     const options = entryOptions(entries);
     const [entryId, setEntryId] = useState(initialEntryId);
     const entry = entries.find((item) => item.id === entryId) ?? null;
@@ -98,7 +96,6 @@ export default function EvidenceUploadModal({ entries = [], initialEntryId = nul
     const [link, setLink] = useState(entry?.link ?? '');
     const [errors, setErrors] = useState({});
     const [progress, setProgress] = useState(null);
-    const [dragOver, setDragOver] = useState(false);
     const saving = progress !== null;
     const maxMb = Math.round(maxReportKb / 1024);
 
@@ -156,50 +153,14 @@ export default function EvidenceUploadModal({ entries = [], initialEntryId = nul
 
                 {canUploadReport ? (
                     <div className="flex flex-col gap-2">
-                        <div
-                            role="group"
-                            aria-label="Pilih berkas PDF"
-                            onDragOver={(event) => {
-                                event.preventDefault();
-                                setDragOver(true);
-                            }}
-                            onDragLeave={() => setDragOver(false)}
-                            onDrop={(event) => {
-                                event.preventDefault();
-                                setDragOver(false);
-                                if (!saving) chooseFile(event.dataTransfer.files?.[0]);
-                            }}
-                            className={`flex flex-col items-center justify-center gap-1.5 rounded-control border border-dashed px-4 py-6 text-center leading-normal ${dragOver ? 'border-link bg-surface-selected' : 'border-border-input bg-bg'}`}
-                        >
-                            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-[20px] bg-surface-selected">
-                                <AssetIcon icon={ICONS.upload} />
-                            </span>
-                            <p className="text-[12px] text-fg">
-                                Seret berkas ke sini atau{' '}
-                                <button
-                                    type="button"
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={saving}
-                                    className="font-bold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link"
-                                >
-                                    pilih berkas
-                                </button>
-                            </p>
-                            {/* ASUMSI: BE hanya menerima PDF laporan tindak lanjut, satu berkas per manfaat (desain: PDF/JPG/PNG/DOCX/XLSX). */}
-                            <p className="text-[11px] text-fg-subtle">PDF · maks. {maxMb} MB · satu berkas per manfaat</p>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="application/pdf,.pdf"
-                                tabIndex={-1}
-                                aria-hidden="true"
-                                className="hidden"
-                                onChange={(event) => {
-                                    chooseFile(event.target.files?.[0]);
-                                    event.target.value = '';
-                                }}
-                            />
-                        </div>
+                        {/* ASUMSI: BE hanya menerima PDF laporan tindak lanjut, satu berkas per manfaat (desain: PDF/JPG/PNG/DOCX/XLSX). */}
+                        <FileDropzone
+                            label="Pilih berkas PDF"
+                            hint={`PDF · maks. ${maxMb} MB · satu berkas per manfaat`}
+                            accept="application/pdf,.pdf"
+                            disabled={saving}
+                            onSelect={([next]) => chooseFile(next)}
+                        />
                         {file ? <SelectedFile file={file} progress={progress} onRemove={() => chooseFile(null)} /> : null}
                         {file && entry?.report ? <p className="pl-1 text-[11.5px] leading-normal text-fg-subtle">PDF lama ({entry.report.name}) akan diganti berkas ini.</p> : null}
                         <FieldError message={errors.report} />
