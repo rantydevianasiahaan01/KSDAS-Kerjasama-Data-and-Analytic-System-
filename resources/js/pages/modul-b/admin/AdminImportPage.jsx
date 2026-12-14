@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { TYPE_META } from '../../../components/naskah/lib/naskah-utils';
 import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahImportPage from '../../../components/naskah/pages/NaskahImportPage';
 import NaskahErrorBoundary from '../../../components/naskah/shared/NaskahErrorBoundary';
@@ -10,7 +11,7 @@ import { loadItems } from '../../../components/naskah/lib/naskah-store';
  */
 export default function AdminImportPage({ type, layout, items, template, sampleRows, options, useApi = false }) {
     return (
-        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" title={TYPE_META[type]?.code} user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             <NaskahErrorBoundary message="Pratinjau impor gagal ditampilkan. Muat ulang halaman lalu unggah file lagi.">
                 <NaskahImportPage
                     type={type}

@@ -7,6 +7,7 @@ import NaskahIcon from '../shared/NaskahIcon';
 import NaskahRelationTree, { RelationLegend } from '../shared/NaskahRelationTree';
 import { buildRelationTree, collectRelationNodes } from '../lib/naskah-relation';
 import SaveToast from '../shared/SaveToast';
+import RenewalBadge, { renewalId, visibleRenewal } from '../shared/RenewalBadge';
 import { canAddendum } from '../lib/naskah-adendum';
 import { clearFlash, peekFlash } from '../lib/naskah-store';
 import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
@@ -162,7 +163,7 @@ function AddendumHistory({ addenda, onNotYet }) {
  * `parents`: naskah induk yang dikenal (MoU untuk PKS), dicari per ID untuk baris "induk" di Relasi naskah.
  * `parentHref`: alamat detail induk (mis. `/admin/mou`).
  */
-export default function NaskahDetailPage({ type, item, detail, asOf, options, listHref, parents = [], parentHref = null, relationNodes = null }) {
+export default function NaskahDetailPage({ type, item, detail, items = [], asOf, options, listHref, parents = [], parentHref = null, relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
     // Toast "Adendum ke-N disimpan" / "Perubahan disimpan" setelah kembali dari form adendum atau edit (Figma 594:44925, 594:46734).
@@ -242,6 +243,15 @@ export default function NaskahDetailPage({ type, item, detail, asOf, options, li
                             · {item.documentNumber ?? 'Nomor belum tercatat'} · {item.partner.name}
                         </span>
                         <StatusBadge status={status} />
+                        <RenewalBadge item={item} />
+                        {visibleRenewal(item) ? (
+                            <a
+                                href={`${listHref}/${encodeURIComponent(renewalId(item, items))}${item.renewalStatus === 'Proses perpanjangan' ? '/lanjutkan-draf' : ''}`}
+                                className="text-[11.5px] font-bold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link"
+                            >
+                                {item.renewalStatus === 'Proses perpanjangan' ? 'Lanjutkan perpanjangan' : 'Lihat perpanjangan'} {renewalId(item, items)}
+                            </a>
+                        ) : null}
                         {addenda.length ? <span className="inline-flex h-[18px] items-center rounded-[10px] bg-(--modul-b-addendum-banner-bg) px-[9px] text-[10px] font-semibold text-(--modul-b-addendum-pill-fg)">{addenda.length} adendum</span> : null}
                     </p>
                 </div>
