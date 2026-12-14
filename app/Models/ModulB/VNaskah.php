@@ -25,6 +25,7 @@ class VNaskah extends Model
         'is_magang' => 'boolean',
         'akan_berakhir' => 'boolean',
         'is_tanpa_batas_waktu' => 'boolean',
+        'is_pembelajaran_luar_kampus' => 'boolean',
         'perlu_tgl_berakhir' => 'boolean',
         'dibuat_pada' => 'datetime',
         'diubah_pada' => 'datetime',
