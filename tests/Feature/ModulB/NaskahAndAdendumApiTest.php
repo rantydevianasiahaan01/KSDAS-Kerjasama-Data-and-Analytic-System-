@@ -617,4 +617,53 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             ->assertJsonPath('data.id', 111)
             ->assertJsonPath('data.kode_dokumen', 'DOC-111');
     }
+
+    /**
+     * Audit BUG-015 (TC-UND-11): respons API tidak boleh membocorkan path penyimpanan berkas di server.
+     * Klien cukup memakai unduh_pdf_url / unduh_lampiran_url.
+     */
+    public function test_respons_tidak_membocorkan_path_berkas_audit_bug015(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Bocor Path']);
+        $pengguna = Pengguna::firstOrFail();
+        $naskah = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'BOCOR/001',
+            'judul' => 'Naskah uji bocor path',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/rahasia.pdf',
+            'berkas_lampiran_path' => 'modul-b/naskah/lampiran/rahasia.xlsx',
+            'status' => 'Aktif',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+        DB::table('adendum')->insert([
+            'naskah_id' => $naskah->id,
+            'tanggal' => now()->toDateString(),
+            'berkas_pdf_path' => 'modul-b/adendum/pdf/rahasia.pdf',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+
+        $detail = $this->getJson("/api/modul-b/naskah/{$naskah->id}")->assertStatus(200);
+        $this->assertArrayNotHasKey('berkas_pdf_path', $detail->json('data'));
+        $this->assertArrayNotHasKey('berkas_lampiran_path', $detail->json('data'));
+        $this->assertStringEndsWith("/api/modul-b/naskah/{$naskah->id}/unduh-pdf", $detail->json('data.unduh_pdf_url'));
+        $this->assertStringEndsWith("/api/modul-b/naskah/{$naskah->id}/unduh-lampiran", $detail->json('data.unduh_lampiran_url'));
+
+        $daftar = $this->getJson('/api/modul-b/naskah?q=BOCOR/001')->assertStatus(200);
+        $this->assertNotEmpty($daftar->json('data'));
+        foreach ($daftar->json('data') as $item) {
+            $this->assertArrayNotHasKey('berkas_pdf_path', $item);
+            $this->assertArrayNotHasKey('berkas_lampiran_path', $item);
+        }
+
+        $adendum = $this->getJson("/api/modul-b/naskah/{$naskah->id}/adendum")->assertStatus(200);
+        $this->assertCount(1, $adendum->json('data'));
+        $this->assertArrayNotHasKey('berkas_pdf_path', $adendum->json('data.0'));
+        $this->assertNotEmpty($adendum->json('data.0.unduh_pdf_url'));
+
+        $this->assertStringNotContainsString('rahasia', $detail->getContent().$daftar->getContent().$adendum->getContent());
+    }
 }
