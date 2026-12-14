@@ -107,7 +107,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const [flash, setFlash] = useState(() => peekFlash());
     useEffect(() => clearFlash(), []);
     const highlightIds = flash ? (flash.ids ?? (flash.kind !== 'deleted' ? [flash.id] : [])) : [];
-    const highlightDraft = flash?.kind === 'draft';
+    const highlightDraft = flash?.kind === 'draft' || flash?.kind === 'downgraded';
     const [query, setQuery] = useState('');
     const [tab, setTab] = useState('semua');
     const [filters, setFilters] = useState(EMPTY_FILTERS);
