@@ -8,6 +8,8 @@ import NaskahViewDrawer from '../list/NaskahViewDrawer';
 import NaskahRelationTreeDialog from '../shared/NaskahRelationTreeDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
 import RenewalBadge from '../shared/RenewalBadge';
+import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
+import { buildListExportUrl, downloadExcel } from '../../../lib/modul-c/exportExcel';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
 
 const USER_STATUSES = ['aktif', 'akan-berakhir', 'nonaktif'];
@@ -57,6 +59,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     const [activeRow, setActiveRow] = useState(null);
     const [viewing, setViewing] = useState(null);
     const [treeOf, setTreeOf] = useState(null);
+    const [exporting, setExporting] = useState(false);
 
     const roleCodes = role.fakultasIds ? options.fakultas.filter((fak) => role.fakultasIds.includes(fak.id)).map((fak) => fak.code) : [];
     const visible = useMemo(() => items.filter((item) => !item.isDraft && (!role.lockedScope || inScope(item, role))), [items, role]);
@@ -117,6 +120,27 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         else toast.show(`Unduh ${item.id}: berkas belum tersedia.`);
     };
 
+    /**
+     * Ekspor Excel naskah yang sedang tampil (BE: GET /modul-c/ekspor/naskah?id=, audit N14). Mengikuti daftar:
+     * terbuka untuk semua pengguna login, tidak dipersempit ke prodi (keputusan PM 14/12); Draft tidak ikut.
+     */
+    const exportList = async () => {
+        setExporting(true);
+        try {
+            await downloadExcel(buildListExportUrl(rows, meta.code));
+        } catch (error) {
+            toast.show(error.message);
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    /** Halaman Bukti Manfaat Modul C untuk naskah ini (audit N10, US-2.15); `action`: 'manfaat' atau 'telusur'. */
+    const openBenefit = (item, action) => {
+        if (item.dbId) window.location.assign(benefitEvidenceHref('user', item.dbId, action));
+        else toast.show(`Manfaat nyata ${item.id}: data naskah belum tersedia.`);
+    };
+
     const actionsFor = (item) => {
         const info = downloadInfo(item);
         if (type === 'ia') return iaActionsFor(item, info);
@@ -143,7 +167,8 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     /**
      * Menu User IA (Figma KSDAS 594:42603 dalam cakupan, 594:42795 luar cakupan; 9 Des 2026):
      * Lihat, Lihat pohon relasi, Unduh PDF (luar cakupan: abu-abu + gembok + "Hanya untuk Fakultas …"),
-     * lalu bagian "Manfaat nyata & bukti asesor" (hanya lihat). Fitur bagian itu belum didesain, jadi memberi toast.
+     * lalu bagian "Manfaat nyata & bukti asesor" (hanya lihat), yang membuka halaman Bukti Manfaat Modul C (audit N10).
+     * Label "Lihat manfaat nyata": tab Kegiatan & Kunjungan ditunda PM (14/12, audit N9).
      */
     const iaActionsFor = (item, info) => {
         const codes = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id)).map((fak) => fak.code);
@@ -163,8 +188,8 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
             });
         }
         actions.push(
-            { key: 'benefit', label: 'Lihat kegiatan & manfaat nyata', description: 'Hanya lihat', icon: 'm:gift', dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: () => toast.show('Kegiatan & manfaat nyata: halaman ini belum didesain.') },
-            { key: 'trace', label: 'Telusur bukti asesor', description: 'Naskah → kegiatan → manfaat → bukti', icon: 'm:route', onSelect: () => toast.show('Telusur bukti asesor: halaman ini belum didesain.') },
+            { key: 'benefit', label: 'Lihat manfaat nyata', description: 'Hanya lihat', icon: 'm:gift', dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: () => openBenefit(item, 'manfaat') },
+            { key: 'trace', label: 'Telusur bukti asesor', description: 'Naskah → manfaat → bukti', icon: 'm:route', onSelect: () => openBenefit(item, 'telusur') },
         );
         return actions;
     };
@@ -220,10 +245,11 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
             <div className="mt-3.5 flex justify-end">
                 <button
                     type="button"
-                    onClick={() => window.location.assign(`/modul-c/ekspor/naskah?jenis=${meta.code}`)}
-                    className="h-[34px] rounded-[7px] border border-primary bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+                    onClick={exportList}
+                    disabled={exporting}
+                    className="h-[34px] rounded-[7px] border border-primary bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-wait disabled:opacity-60"
                 >
-                    Ekspor Excel
+                    {exporting ? 'Mengekspor…' : 'Ekspor Excel'}
                 </button>
             </div>
 
