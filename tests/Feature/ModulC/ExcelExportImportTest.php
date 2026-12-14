@@ -173,6 +173,25 @@ class ExcelExportImportTest extends TestCase
         $this->get('/modul-c/ekspor/naskah?tahun_akademik=9999')->assertStatus(422);
     }
 
+    /** N14: tombol Ekspor di daftar MoU/PKS/IA mengirim kata pencarian; aturannya sama dengan matchesQuery di React. */
+    public function test_ekspor_naskah_mengikuti_pencarian_daftar(): void
+    {
+        $titles = fn (array $query) => array_column(array_slice($this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query($query))), 'Daftar Naskah'), 1), 3);
+        $pks = DB::table('naskah')->where('judul', 'PKS informatika')->first(['kode_dokumen', 'nomor_dokumen']);
+
+        $this->assertSame(['PKS informatika'], $titles(['cari' => '  INFORMATIKA ']));
+        $this->assertSame(['MoU bersama', 'PKS informatika'], $titles(['cari' => 'mitra nasional']));
+        $this->assertSame(['PKS informatika'], $titles(['cari' => 'mitra nasional', 'jenis' => 'PKS']));
+        $this->assertSame(['PKS informatika'], $titles(['cari' => strtolower($pks->nomor_dokumen)]));
+        $this->assertContains('PKS informatika', $titles(['cari' => $pks->kode_dokumen]));
+        $this->assertSame('mitra nasional', json_decode(DB::table('export_logs')->where('filters', 'like', '%mitra nasional%')->value('filters'), true)['search']);
+
+        // Tidak membuka naskah prodi lain.
+        $this->loginUji($this->user('kaprodi', $this->si));
+        $this->assertSame(['MoU bersama'], $titles(['cari' => 'mitra nasional']));
+        $this->get('/modul-c/ekspor/naskah?cari='.str_repeat('a', 101))->assertStatus(422);
+    }
+
     public function test_teks_berawalan_sama_dengan_tidak_menjadi_rumus(): void
     {
         $sheet = $this->workbook($this->get('/modul-c/ekspor/naskah?jenis=IA'))->getSheetByName('Daftar Naskah');

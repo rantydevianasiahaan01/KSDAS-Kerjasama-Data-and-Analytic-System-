@@ -116,7 +116,7 @@ class BenefitEvidenceTest extends TestCase
         $entry = $this->createEntry();
         $user = Livewire::test(BenefitEvidenceLivewire::class, ['role' => 'user', 'title' => 'Bukti Manfaat']);
 
-        $forbidden = fn ($result) => $result['ok'] === false && $result['message'] === 'Hanya admin yang dapat mengubah bukti manfaat.';
+        $forbidden = fn ($result) => $result['ok'] === false && $result['status'] === 403 && $result['message'] === 'Hanya admin yang dapat mengubah bukti manfaat.';
         $user->call('simpan', $this->input())->assertReturned($forbidden);
         $user->call('ubah', $entry['id'], $this->input(['description' => 'Diubah']))->assertReturned($forbidden);
         $user->call('hapus', $entry['id'])->assertReturned($forbidden);
