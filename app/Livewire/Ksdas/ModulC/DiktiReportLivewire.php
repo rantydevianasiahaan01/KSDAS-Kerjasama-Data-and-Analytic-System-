@@ -85,6 +85,8 @@ class DiktiReportLivewire extends RoleScopedLivewire
     public function pratinjau(mixed $prodiId, mixed $academicYearId, DiktiReportGenerator $generator): array
     {
         if (! app(ModulCAccess::class)->canGenerateDikti($this->actingUserId, $this->role)) {
+            app(ModulCAccess::class)->recordDenied($this->actingUserId, 'accreditation_reports', 'pratinjau', $prodiId);
+
             return ['ok' => false, 'status' => 403, 'message' => ModulCAccess::DIKTI_MESSAGE];
         }
 

@@ -56,14 +56,13 @@ class ModulCExportController extends Controller
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
         $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed($actor));
-        $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name', 'start_date', 'end_date']) : null;
+        $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name']) : null;
         $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
 
         $now = now();
         $documents = $analytics->documents();
-        // TA & status dipersempit dulu; sumbu "per tahun mulai" tetap memakai seluruh naskah.
-        $narrowed = $period === null && $status === null ? $documents : array_values(array_filter($documents, fn (array $document) => ($period === null || $analytics->inAcademicYear($document, (string) $period->start_date, (string) $period->end_date))
-            && ($status === null || $analytics->status($document, $now) === $status)));
+        // TA & status dipersempit dulu (fungsi yang sama dengan layar Analisis); sumbu "per tahun mulai" tetap memakai seluruh naskah.
+        $narrowed = $analytics->narrow($documents, $period !== null ? (int) $period->id : null, $status, $now);
         $selected = $analytics->filter($narrowed, $filter);
         $summary = $analytics->summarize($narrowed, $filter, $now, $documents);
 
@@ -97,7 +96,10 @@ class ModulCExportController extends Controller
         ]);
         $actor = LoginUser::from($request);
         // Capaian AMI untuk peran ModulCAccess::CAPAIAN_ROLES (keputusan PM 14/12), ditentukan dari pengguna login; baris dibatasi ProdiScope.
-        abort_unless(app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::CAPAIAN_MESSAGE);
+        if (! app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole())) {
+            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'ami_results', 'ekspor', $input['prodi'] ?? null);
+            abort(403, ModulCAccess::CAPAIAN_MESSAGE);
+        }
 
         $allowed = $this->allowed($actor);
         $requested = isset($input['prodi']) ? [$input['prodi']] : [];
@@ -156,7 +158,10 @@ class ModulCExportController extends Controller
             'tahun_akademik.required' => 'Pilih tahun akademik.',
         ]);
         $actor = LoginUser::from($request);
-        abort_unless(app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::DIKTI_MESSAGE);
+        if (! app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole())) {
+            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'accreditation_reports', "unduh {$format}", $input['prodi']);
+            abort(403, ModulCAccess::DIKTI_MESSAGE);
+        }
 
         $allowed = $this->allowed($actor);
         abort_if($allowed !== null && ! in_array($input['prodi'], $allowed, true), 403, 'Anda tidak memiliki akses ke prodi ini.');

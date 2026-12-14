@@ -121,6 +121,35 @@ class NaskahAnalyticsService
             && ($document['endDate'] === null || $document['endDate'] >= substr($start, 0, 10));
     }
 
+    /**
+     * Persempit ke satu tahun akademik dan/atau status (null = tanpa batas). Dipakai bersama layar Analisis (muat) dan
+     * ekspor Excel, sehingga kartu Total selalu sama dengan jumlah baris file.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    public function narrow(array $documents, ?int $academicYearId, ?string $status, CarbonInterface $now): array
+    {
+        $year = $academicYearId !== null ? DB::table('academic_years')->where('id', $academicYearId)->first(['start_date', 'end_date']) : null;
+        if ($academicYearId !== null && $year === null) {
+            return [];
+        }
+
+        return array_values(array_filter($documents, fn (array $document) => ($year === null || $this->inAcademicYear($document, (string) $year->start_date, (string) $year->end_date))
+            && ($status === null || $this->status($document, $now) === $status)));
+    }
+
+    /**
+     * Pilihan filter Jenis: jenis yang ada datanya + MAIN_TYPES, urut TYPES (sama dengan typeOptions di React, tanpa "Semua").
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<string>
+     */
+    public function typeOptions(array $documents): array
+    {
+        return array_values(array_intersect(self::TYPES, [...self::MAIN_TYPES, ...array_column($documents, 'type')]));
+    }
+
     /** Status saling lepas. Tanpa tanggal berakhir = tanpa batas waktu (aktif). */
     public function status(array $document, CarbonInterface $now): string
     {

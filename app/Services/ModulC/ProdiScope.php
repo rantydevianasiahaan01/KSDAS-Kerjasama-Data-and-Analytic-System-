@@ -15,13 +15,17 @@ use Illuminate\Support\Str;
  *   dekan            : prodi di fakultasnya        -> allowed = [uuid, ...]
  *   kaprodi, dosen   : prodinya sendiri            -> allowed = [uuid]
  *   belum terhubung ke prodi/fakultas              -> allowed = [] + message
+ *   tidak dikenal (H7): tidak ada di tabel users,
+ *   peran kosong/tak dikenal, id bukan UUID        -> allowed = [] + UNKNOWN_MESSAGE
  *
- * Id = pengguna login non-admin (LoginUser::scopeUserId); admin dikirim null.
- * Pengguna login yang belum tercatat di tabel users belum dibatasi (Bagian 2, menunggu Modul A).
+ * Hanya id null yang berarti "tidak dibatasi": dikirim untuk admin (LoginUser::scopeUserId, halaman /admin).
+ * Non-admin tanpa id dikirim sebagai '' sehingga ikut ditolak.
  */
 class ProdiScope
 {
     public const NO_PRODI_MESSAGE = 'Akun kaprodi belum terhubung ke prodi.';
+
+    public const UNKNOWN_MESSAGE = 'Akun Anda belum memiliki peran untuk melihat data ini. Hubungi admin.';
 
     private const MESSAGES = [
         'kaprodi' => self::NO_PRODI_MESSAGE,
@@ -70,8 +74,11 @@ class ProdiScope
      */
     private function resolve(?string $userId): array
     {
-        if (! is_string($userId) || ! Str::isUuid($userId)) {
+        if ($userId === null) {
             return ['allowed' => null, 'message' => null];
+        }
+        if (! Str::isUuid($userId)) {
+            return ['allowed' => [], 'message' => self::UNKNOWN_MESSAGE];
         }
 
         return $this->cache[$userId] ??= $this->lookup($userId);
@@ -87,23 +94,20 @@ class ProdiScope
             ->where('u.id', $userId)
             ->first(['r.name as role', 'u.prodi_id', 'u.faculty_id']);
 
-        if ($user === null) {
-            return ['allowed' => null, 'message' => null];
-        }
-
-        $allowed = match ($user->role) {
+        $allowed = match ($user?->role) {
+            'admin', 'wr' => null,
             'kaprodi', 'dosen' => $user->prodi_id !== null ? [$user->prodi_id] : [],
             'dekan' => $user->faculty_id !== null
                 ? DB::table('prodi')->where('faculty_id', $user->faculty_id)->orderBy('name')->pluck('id')->all()
                 : [],
-            default => null,
+            default => [],
         };
 
         $message = null;
         if ($allowed === []) {
-            $message = $user->role === 'dekan' && $user->faculty_id !== null
+            $message = $user?->role === 'dekan' && $user->faculty_id !== null
                 ? 'Belum ada prodi di fakultas Anda.'
-                : self::MESSAGES[$user->role];
+                : self::MESSAGES[$user->role ?? ''] ?? self::UNKNOWN_MESSAGE;
         }
 
         return ['allowed' => $allowed, 'message' => $message];

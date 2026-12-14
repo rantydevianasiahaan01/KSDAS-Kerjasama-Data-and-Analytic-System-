@@ -95,7 +95,7 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
     public function muat(mixed $entity, mixed $academicYearId, AmiAnalysisService $service): array
     {
         if (! $this->canViewCapaian()) {
-            return $this->forbidden();
+            return $this->forbidden('muat', $entity);
         }
         if ($error = $this->check($entity, $academicYearId, $service)) {
             return $error;
@@ -138,7 +138,7 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
     public function bukti(mixed $code, mixed $entity, mixed $academicYearId, AmiAnalysisService $service): array
     {
         if (! $this->canViewCapaian()) {
-            return $this->forbidden();
+            return $this->forbidden('bukti', $entity);
         }
         if ($error = $this->check($entity, $academicYearId, $service)) {
             return $error;
@@ -176,10 +176,14 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
     }
 
     /**
+     * Ditolak karena peran: dicatat ke audit_logs (H5), dan pesannya ditampilkan di halaman (keputusan PM 13/12).
+     *
      * @return array{ok: false, status: 403, message: string}
      */
-    private function forbidden(): array
+    private function forbidden(string $action, mixed $entity): array
     {
+        app(ModulCAccess::class)->recordDenied($this->actingUserId, 'ami_results', $action, $entity);
+
         return ['ok' => false, 'status' => 403, 'message' => ModulCAccess::CAPAIAN_MESSAGE];
     }
 
