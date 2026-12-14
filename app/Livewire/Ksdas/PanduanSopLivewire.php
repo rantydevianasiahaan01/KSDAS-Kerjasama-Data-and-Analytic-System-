@@ -3,9 +3,14 @@
 namespace App\Livewire\Ksdas;
 
 use App\Services\GuideService;
+use Livewire\Attributes\Locked;
 
 class PanduanSopLivewire extends RoleScopedLivewire
 {
+    /** Dikunci: menentukan apakah panduan Admin Biro & arsip ikut dikirim ke browser. */
+    #[Locked]
+    public string $role = 'admin';
+
     protected function reactPage(): string
     {
         return "{$this->role}/panduan-sop";
@@ -13,11 +18,8 @@ class PanduanSopLivewire extends RoleScopedLivewire
 
     protected function reactProps(): array
     {
-        $props = parent::reactProps();
-        $isAdmin = $this->role === 'admin';
-
-        return array_merge($props, [
-            'guides' => app(GuideService::class)->listGuides($isAdmin),
+        return array_merge(parent::reactProps(), [
+            'guides' => app(GuideService::class)->listGuides($this->role === 'admin'),
         ]);
     }
 }

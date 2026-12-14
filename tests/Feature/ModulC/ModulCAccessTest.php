@@ -6,6 +6,7 @@ use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Models\BenefitModel;
+use App\Services\DocumentModuleAService;
 use App\Services\ModulC\BenefitEvidenceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -142,6 +143,24 @@ class ModulCAccessTest extends TestCase
 
         $this->loginAdminUji();
         $this->get($url)->assertOk()->assertDownload('uji.pdf');
+    }
+
+    /** Aturan unduh Modul A membaca status naskah: tanpa status, naskah dianggap Draft dan semua non-admin ditolak. */
+    public function test_unduh_laporan_mengirim_status_naskah_ke_aturan_modul_a(): void
+    {
+        Storage::disk(BenefitEvidenceService::DISK)->put('modul-c/laporan-tindak-lanjut/uji.pdf', '%PDF-1.4');
+        $benefit = BenefitModel::create(['naskah_id' => $this->ia, 'benefit_type' => 'MAGANG', 'description' => 'Ada PDF', 'tanggal_manfaat' => '2025-10-01']);
+        $report = $benefit->evidenceFiles()->create(['file_name' => 'uji.pdf', 'file_url' => 'modul-c/laporan-tindak-lanjut/uji.pdf',
+            'jenis_bukti' => 'LAPORAN_TINDAK_LANJUT', 'is_tautan' => false, 'mime_type' => 'application/pdf']);
+        $status = DB::table('naskah')->where('id', $this->ia)->value('status');
+        $this->assertNotNull($status);
+
+        $this->mock(DocumentModuleAService::class)->shouldReceive('canDownload')->once()
+            ->withArgs(fn (object $doc, string $format) => $doc->id === $this->ia && $doc->type === 'IA' && $doc->status === $status && $format === 'pdf')
+            ->andReturn(true);
+
+        $this->loginUserUji();
+        $this->get(route('modul-c.laporan.unduh', $report->id))->assertOk()->assertDownload('uji.pdf');
     }
 
     private function fakultas(string $name): string
