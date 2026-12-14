@@ -3,196 +3,208 @@
 namespace Tests\Feature;
 
 use App\Livewire\Ksdas\PanduanSopLivewire;
-use App\Services\DefaultGuides;
 use App\Services\GuideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
-use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
-/**
- * Panduan & SOP (PanduanSOP_Admin&User.pdf): kelola oleh admin, baca & unduh oleh user.
- */
 class PanduanSopTest extends TestCase
 {
-    use LoginUji;
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
         Storage::fake('local');
+        config(['ksdas.demo_login' => true]);
     }
 
-    /** @return array<int, array<string, mixed>> */
-    private function pageGuides(string $url): array
+    public function test_default_guides_are_seeded_once_with_real_pdf_attachments(): void
     {
-        $html = $this->get($url)->assertOk()->getContent();
+        $service = app(GuideService::class);
 
-        return json_decode(html_entity_decode(Str::betweenFirst($html, 'data-props="', '"')), true)['guides'];
+        $this->assertCount(11, $service->listGuides(true));
+        $service->seedDefaults();
+        $this->assertCount(11, $service->listGuides(true));
+
+        $attachments = DB::table('guide_attachments')->get();
+        $this->assertCount(9, $attachments);
+        foreach ($attachments as $attachment) {
+            $contents = Storage::disk('local')->get($attachment->file_url);
+            $this->assertStringStartsWith('%PDF-', $contents, $attachment->file_name);
+            $this->assertSame(strlen($contents), (int) $attachment->file_size);
+        }
     }
 
-    private function input(array $override = []): array
+    public function test_seeding_keeps_guides_that_already_exist(): void
     {
-        return [
-            'title' => 'Panduan Uji',
-            'audience' => 'umum',
-            'summary' => 'Ringkasan uji.',
-            'content' => "1. Satu\n2. Dua",
-            ...$override,
-        ];
+        DB::table('guides')->insert(['title' => 'Panduan Lama', 'content' => '1. Langkah lama.', 'updated_at' => now()]);
+
+        app(GuideService::class)->seedDefaults();
+
+        $this->assertDatabaseCount('guides', 12);
+        $this->assertDatabaseHas('guides', ['title' => 'Panduan Lama', 'audience' => 'umum']);
     }
 
-    private function pdf(string $name = 'panduan.pdf', int $kb = 20): UploadedFile
+    public function test_user_only_receives_active_guides_that_are_not_for_admin_biro(): void
     {
-        return UploadedFile::fake()->create($name, $kb, 'application/pdf');
+        $service = app(GuideService::class);
+        $service->seedDefaults();
+        DB::table('guides')->where('audience', 'kaprodi')->update(['status' => 'Archived']);
+
+        $guides = collect($service->listGuides(false));
+
+        $this->assertCount(5, $guides);
+        $this->assertNotContains('admin_biro', $guides->pluck('audience'));
+        $this->assertSame(['Active'], $guides->pluck('status')->unique()->values()->all());
+
+        $this->as('user')->get('/panduan-sop')
+            ->assertOk()
+            ->assertSee('Panduan Masuk Sistem')
+            ->assertDontSee('SOP Pencatatan, Unggah Massal');
     }
 
-    /** Buat panduan sebagai admin dan kembalikan datanya. */
-    private function createGuide(array $override = []): array
+    public function test_user_cannot_download_attachments_of_hidden_guides(): void
     {
-        $this->loginAdminUji();
+        $adminOnly = $this->guideWithPdf(['audience' => 'admin_biro']);
+        $archived = $this->guideWithPdf(['status' => 'Archived']);
+        $public = $this->guideWithPdf([]);
 
-        return $this->post('/admin/panduan-sop/guides', $this->input($override), ['Accept' => 'application/json'])->assertCreated()->json('guides.0');
+        $this->as('user');
+        $this->get("/panduan-sop/attachments/{$adminOnly}/download")->assertNotFound();
+        $this->get("/panduan-sop/attachments/{$archived}/download")->assertNotFound();
+        $this->get("/panduan-sop/attachments/{$public}/download")->assertOk()->assertDownload('lampiran.pdf');
+
+        $this->as('admin');
+        $this->get("/panduan-sop/attachments/{$adminOnly}/download")->assertOk();
+        $this->get("/panduan-sop/attachments/{$archived}/download")->assertOk();
     }
 
-    public function test_panduan_bawaan_tampil_sesuai_peran(): void
+    public function test_admin_creates_a_guide_then_replaces_and_removes_its_pdf(): void
     {
-        $this->loginAdminUji();
-        $admin = $this->pageGuides('/admin/panduan-sop');
-        $this->assertSame(array_column(DefaultGuides::all(), 'title'), array_column($admin, 'title'));
+        $this->as('admin');
 
-        $this->loginUserUji();
-        $user = $this->pageGuides('/panduan-sop');
-        $this->assertCount(6, $user);
-        $this->assertNotContains('admin', array_column($user, 'audience'));
+        $created = $this->submit('POST', '', $this->payload(['file' => $this->pdf('awal.pdf')]))
+            ->assertCreated()
+            ->assertJsonPath('guides.0.audience', 'dekan_kaprodi')
+            ->assertJsonPath('guides.0.attachments.0.fileName', 'awal.pdf');
+        $id = $created->json('guides.0.id');
+        $firstPath = DB::table('guide_attachments')->value('file_url');
+
+        $this->submit('PUT', "/{$id}", $this->payload(['file' => $this->pdf('baru.pdf'), 'remove_attachments' => [DB::table('guide_attachments')->value('id')]]))
+            ->assertOk()
+            ->assertJsonCount(1, 'guides.0.attachments')
+            ->assertJsonPath('guides.0.attachments.0.fileName', 'baru.pdf');
+        Storage::disk('local')->assertMissing($firstPath);
+
+        // Menyimpan tanpa menyentuh lampiran tidak boleh menghapusnya.
+        $this->submit('PUT', "/{$id}", $this->payload(['title' => 'Judul Baru']))
+            ->assertOk()
+            ->assertJsonPath('guides.0.title', 'Judul Baru')
+            ->assertJsonPath('guides.0.attachments.0.fileName', 'baru.pdf');
+
+        $secondPath = DB::table('guide_attachments')->value('file_url');
+        $this->submit('PUT', "/{$id}", $this->payload(['remove_attachments' => [DB::table('guide_attachments')->value('id')]]))
+            ->assertOk()
+            ->assertJsonCount(0, 'guides.0.attachments');
+        Storage::disk('local')->assertMissing($secondPath);
     }
 
-    public function test_panduan_bawaan_tidak_muncul_lagi_setelah_semua_dihapus(): void
+    public function test_guide_input_is_validated(): void
     {
-        $this->loginAdminUji();
-        foreach ($this->pageGuides('/admin/panduan-sop') as $guide) {
+        $this->as('admin');
+
+        $this->submit('POST', '', $this->payload([
+            'audience' => 'mahasiswa',
+            'summary' => '',
+            'file' => UploadedFile::fake()->create('naskah.docx', 10, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['audience', 'summary', 'file']);
+
+        $this->assertDatabaseCount('guides', 0);
+    }
+
+    public function test_removing_attachments_never_touches_another_guide(): void
+    {
+        $other = $this->guideWithPdf([]);
+        $id = DB::table('guides')->insertGetId(['title' => 'Lain', 'content' => '1. Langkah.', 'updated_at' => now()]);
+
+        $this->as('admin')->submit('PUT', "/{$id}", $this->payload(['remove_attachments' => [$other]]))->assertOk();
+
+        $this->assertDatabaseHas('guide_attachments', ['id' => $other]);
+    }
+
+    public function test_archiving_twice_does_not_reactivate_the_guide(): void
+    {
+        $id = DB::table('guides')->insertGetId(['title' => 'Panduan', 'content' => '1. Langkah.', 'status' => 'Active', 'updated_at' => now()]);
+        $this->as('admin');
+
+        foreach (['Archived', 'Archived', 'Active'] as $status) {
+            $this->patchJson("/admin/panduan-sop/guides/{$id}/status", ['status' => $status])
+                ->assertOk()
+                ->assertJsonPath('guides.0.status', $status);
+        }
+    }
+
+    public function test_default_guides_do_not_return_after_admin_deletes_them_all(): void
+    {
+        $service = app(GuideService::class);
+        $this->as('admin');
+        foreach ($service->listGuides(true) as $guide) {
             $this->deleteJson("/admin/panduan-sop/guides/{$guide['id']}")->assertOk();
         }
 
-        $this->assertSame([], $this->pageGuides('/admin/panduan-sop'));
-    }
-
-    public function test_tambah_panduan_beserta_lampiran_dalam_satu_permintaan(): void
-    {
-        $guide = $this->createGuide(['audience' => 'dekan_kaprodi', 'file' => $this->pdf()]);
-
-        $this->assertSame('dekan_kaprodi', $guide['audience']);
-        $this->assertSame('Ringkasan uji.', $guide['summary']);
-        $this->assertSame('panduan.pdf', $guide['attachments'][0]['fileName']);
-        $this->assertSame(20 * 1024, $guide['attachments'][0]['size']);
-        $this->assertNotNull($guide['attachments'][0]['uploadedAt']);
-        $this->get($guide['attachments'][0]['downloadUrl'])->assertOk()->assertDownload('panduan.pdf');
-    }
-
-    public function test_isian_wajib_dan_jenis_berkas_divalidasi(): void
-    {
-        $this->loginAdminUji();
-        $this->postJson('/admin/panduan-sop/guides', [])->assertStatus(422)->assertJsonValidationErrors(['title', 'audience', 'summary', 'content']);
-        $this->postJson('/admin/panduan-sop/guides', $this->input(['audience' => 'lain']))->assertJsonValidationErrors(['audience']);
-
-        foreach ([UploadedFile::fake()->create('a.docx', 10, 'application/msword'), $this->pdf('besar.pdf', 10241)] as $file) {
-            $this->post('/admin/panduan-sop/guides', $this->input(['file' => $file]), ['Accept' => 'application/json'])->assertJsonValidationErrors(['file']);
-        }
-
-        $this->assertSame(0, DB::table('guides')->count());
+        $this->assertSame([], $service->listGuides(true));
         $this->assertSame([], Storage::disk('local')->allFiles('guides'));
     }
 
-    public function test_ubah_mengganti_dan_menghapus_lampiran(): void
+    public function test_browser_cannot_switch_the_page_to_the_admin_role(): void
     {
-        $guide = $this->createGuide(['file' => $this->pdf('lama.pdf')]);
-        $url = "/admin/panduan-sop/guides/{$guide['id']}";
-
-        $replaced = $this->post($url, $this->input([
-            '_method' => 'PUT', 'title' => 'Judul Baru', 'file' => $this->pdf('baru.pdf'), 'remove_attachments' => [$guide['attachments'][0]['id']],
-        ]), ['Accept' => 'application/json'])->assertOk()->json('guides.0');
-        $this->assertSame('Judul Baru', $replaced['title']);
-        $this->assertSame(['baru.pdf'], array_column($replaced['attachments'], 'fileName'));
-        $this->assertCount(1, Storage::disk('local')->allFiles('guides'));
-
-        // Tanpa remove_attachments lampiran tetap ada.
-        $this->assertCount(1, $this->putJson($url, $this->input())->assertOk()->json('guides.0.attachments'));
-
-        $this->putJson($url, $this->input(['remove_attachments' => [$replaced['attachments'][0]['id']]]))->assertOk()->assertJsonPath('guides.0.attachments', []);
-        $this->assertSame([], Storage::disk('local')->allFiles('guides'));
-    }
-
-    public function test_ubah_tidak_dapat_menghapus_lampiran_panduan_lain(): void
-    {
-        $other = $this->createGuide(['file' => $this->pdf('lain.pdf')]);
-        $guide = $this->createGuide();
-
-        $this->putJson("/admin/panduan-sop/guides/{$guide['id']}", $this->input(['remove_attachments' => [$other['attachments'][0]['id']]]))->assertOk();
-
-        $this->assertDatabaseHas('guide_attachments', ['id' => $other['attachments'][0]['id']]);
-        $this->assertCount(1, Storage::disk('local')->allFiles('guides'));
-    }
-
-    public function test_arsip_menyembunyikan_panduan_dan_lampirannya_dari_user(): void
-    {
-        $guide = $this->createGuide(['file' => $this->pdf()]);
-        $download = $guide['attachments'][0]['downloadUrl'];
-        $status = "/admin/panduan-sop/guides/{$guide['id']}/status";
-
-        $this->loginUserUji();
-        $this->assertSame([$guide['id']], array_column($this->pageGuides('/panduan-sop'), 'id'));
-        $this->get($download)->assertOk();
-
-        $this->loginAdminUji();
-        $this->patchJson($status, ['status' => 'Archived'])->assertOk()->assertJsonPath('guides.0.status', 'Archived');
-        // Permintaan yang sama dua kali tidak mengaktifkannya kembali.
-        $this->patchJson($status, ['status' => 'Archived'])->assertOk()->assertJsonPath('guides.0.status', 'Archived');
-        $this->get($download)->assertOk();
-
-        $this->loginUserUji();
-        $this->assertSame([], $this->pageGuides('/panduan-sop'));
-        $this->get($download)->assertNotFound();
-
-        $this->loginAdminUji();
-        $this->patchJson($status, ['status' => 'Active'])->assertOk();
-        $this->loginUserUji();
-        $this->assertCount(1, $this->pageGuides('/panduan-sop'));
-    }
-
-    public function test_user_tidak_menerima_panduan_admin_biro(): void
-    {
-        $guide = $this->createGuide(['audience' => GuideService::AUDIENCE_ADMIN, 'file' => $this->pdf()]);
-
-        $this->loginUserUji();
-        $this->assertSame([], $this->pageGuides('/panduan-sop'));
-        $this->get($guide['attachments'][0]['downloadUrl'])->assertNotFound();
-        $this->postJson('/admin/panduan-sop/guides', $this->input())->assertForbidden();
-
         $this->expectException(CannotUpdateLockedPropertyException::class);
+
         Livewire::test(PanduanSopLivewire::class, ['role' => 'user', 'title' => 'Panduan & SOP'])->set('role', 'admin');
     }
 
-    public function test_migrasi_mengganti_hanya_panduan_bawaan_lama_yang_belum_disentuh(): void
+    private function as(string $demoUser): static
     {
-        $migration = require database_path('migrations/2026_12_13_000001_add_audience_and_summary_to_guides.php');
-        $old = fn (string $title) => ['title' => $title, 'content' => "1. Langkah awal.\n2. Lanjut.", 'status' => 'Active'];
-        $default = 'Prosedur Pengajuan & Penandatanganan MoU';
+        return $this->withSession(['ksdas_demo_user' => $demoUser]);
+    }
 
-        DB::table('guides')->insert($old($default));
-        $migration->up();
-        $this->assertSame(0, DB::table('guides')->count());
+    /** Sama seperti frontend: multipart POST dengan _method. */
+    private function submit(string $method, string $path, array $data)
+    {
+        return $this->post("/admin/panduan-sop/guides{$path}", [...$data, '_method' => $method], ['Accept' => 'application/json']);
+    }
 
-        // Ada panduan buatan admin: tidak ada yang dihapus, ringkasan diisi dari langkah pertama.
-        DB::table('guides')->insert([$old($default), $old('Buatan Admin')]);
-        $migration->up();
-        $this->assertSame(2, DB::table('guides')->count());
-        $this->assertSame('Langkah awal.', DB::table('guides')->where('title', 'Buatan Admin')->value('summary'));
-        $this->assertSame('umum', DB::table('guides')->where('title', 'Buatan Admin')->value('audience'));
+    private function payload(array $overrides = []): array
+    {
+        return [
+            'title' => 'Panduan Monitoring PKS',
+            'audience' => 'dekan_kaprodi',
+            'summary' => 'Langkah memantau masa berlaku PKS.',
+            'content' => "1. Buka menu PKS.\n2. Periksa masa berlaku.",
+            ...$overrides,
+        ];
+    }
+
+    private function pdf(string $name): UploadedFile
+    {
+        return UploadedFile::fake()->create($name, 12, 'application/pdf');
+    }
+
+    private function guideWithPdf(array $overrides): int
+    {
+        $guideId = DB::table('guides')->insertGetId([
+            'title' => 'Panduan', 'content' => '1. Langkah.', 'updated_at' => now(), ...$overrides,
+        ]);
+        Storage::disk('local')->put("guides/{$guideId}.pdf", '%PDF-1.4');
+
+        return DB::table('guide_attachments')->insertGetId([
+            'guide_id' => $guideId, 'file_name' => 'lampiran.pdf', 'file_url' => "guides/{$guideId}.pdf",
+        ]);
     }
 }

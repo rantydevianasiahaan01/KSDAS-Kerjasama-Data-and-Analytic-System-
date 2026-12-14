@@ -30,6 +30,7 @@ class NaskahService
         'cakupan' => 'Fakultas / Prodi',
         'tridharma' => 'Tri Dharma',
         'is_magang' => 'Kerjasama magang',
+        'is_pembelajaran_luar_kampus' => 'Pembelajaran luar kampus (MBKM)',
         'penandatangan_itdel' => 'Penandatangan IT Del',
         'penandatangan_mitra' => 'Penandatangan mitra',
     ];
@@ -43,7 +44,40 @@ class NaskahService
         'perpanjangan_dari_id' => 'Naskah asal perpanjangan',
         'tgl_mulai' => 'Tanggal mulai',
         'tgl_berakhir' => 'Tanggal berakhir',
+        'is_tanpa_batas_waktu' => 'Tanpa batas waktu',
     ];
+
+    /**
+     * Perubahan alamat mitra pada create() / update() terakhir yang berhasil (untuk dicatat controller di audit log),
+     * bentuk ['mitra_id' => int, 'lama' => ?string, 'baru' => string]; null bila tidak ada perubahan.
+     */
+    public ?array $perubahanAlamatMitra = null;
+
+    /**
+     * Syarat naskah boleh berstatus Aktif (audit siklus hidup #5), dengan label untuk pesan ke admin.
+     * Sama dengan constraint chk_naskah_terbit_wajib, ditambah: IA wajib punya induk, tingkat Unit
+     * wajib punya minimal satu unit, dan tgl_berakhir wajib kecuali ditandai tanpa batas waktu (#7). Kolom `berkas_pdf` sendirian = label "Perlu PDF".
+     */
+    public const SYARAT_TERBIT = [
+        'mitra_id' => 'Mitra',
+        'nomor_dokumen' => 'Nomor dokumen',
+        'judul' => 'Judul dokumen',
+        'tgl_mulai' => 'Tanggal mulai',
+        'tgl_berakhir' => 'Tanggal berakhir (atau tandai Tanpa batas waktu)',
+        'tingkat' => 'Tingkat',
+        'induk_id' => 'Naskah induk',
+        'units' => 'Fakultas / Prodi',
+        'berkas_pdf' => 'Dokumen PDF',
+    ];
+
+    /**
+     * Hasil status create() / update() terakhir untuk balasan controller:
+     * true bila klien meminta Aktif tetapi data belum lengkap sehingga disimpan sebagai Draft.
+     */
+    public bool $diturunkanKeDraf = false;
+
+    /** @var list<string> Kolom syarat terbit yang masih kurang pada naskah hasil create() / update() terakhir. */
+    public array $kolomKurang = [];
 
     /**
      * Deteksi potensi duplikat berdasarkan:
@@ -119,38 +153,58 @@ class NaskahService
     }
 
     /**
-     * Hitung label_draf otomatis bila status = Draft.
+     * Kolom syarat terbit (kunci SYARAT_TERBIT) yang masih kosong.
+     *
+     * @return list<string>
      */
-    public function hitungLabelDraf(array $attrs, array $units): ?string
+    public function kolomKurang(array $attrs, array $units): array
     {
-        $status = $attrs['status'] ?? 'Draft';
-        if ($status !== 'Draft') {
-            return null;
+        $kurang = [];
+        foreach (['mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat'] as $kolom) {
+            if ($kolom === 'tgl_berakhir' && ! empty($attrs['is_tanpa_batas_waktu'])) {
+                continue;
+            }
+            if (blank($attrs[$kolom] ?? null)) {
+                $kurang[] = $kolom;
+            }
         }
 
-        $metadataLengkap = ! empty($attrs['mitra_id'])
-            && ! empty($attrs['nomor_dokumen'])
-            && ! empty($attrs['judul'])
-            && ! empty($attrs['tgl_mulai'])
-            && ! empty($attrs['tingkat']);
-
-        if (($attrs['jenis'] ?? null) === 'IA' && empty($attrs['induk_id'])) {
-            $metadataLengkap = false;
+        if (($attrs['jenis'] ?? null) === 'IA' && blank($attrs['induk_id'] ?? null)) {
+            $kurang[] = 'induk_id';
         }
 
         if (($attrs['tingkat'] ?? null) === 'Unit' && count($units) < 1) {
-            $metadataLengkap = false;
+            $kurang[] = 'units';
         }
 
-        if (! $metadataLengkap) {
-            return 'Belum lengkap';
+        if (blank($attrs['berkas_pdf_path'] ?? null)) {
+            $kurang[] = 'berkas_pdf';
         }
 
-        if (empty($attrs['berkas_pdf_path'])) {
-            return 'Perlu PDF';
+        return $kurang;
+    }
+
+    /** Label kolom kurang untuk pesan, mis. "Nomor dokumen, Dokumen PDF". */
+    public function teksKolomKurang(array $kolom): string
+    {
+        return implode(', ', array_map(fn ($k) => self::SYARAT_TERBIT[$k] ?? $k, $kolom));
+    }
+
+    /**
+     * Hitung label_draf otomatis bila status = Draft. Selalu dihitung server (audit #5), kiriman klien diabaikan.
+     */
+    public function hitungLabelDraf(array $attrs, array $units): ?string
+    {
+        if (($attrs['status'] ?? 'Draft') !== 'Draft') {
+            return null;
         }
 
-        return null;
+        $kurang = $this->kolomKurang($attrs, $units);
+        if ($kurang === []) {
+            return null;
+        }
+
+        return $kurang === ['berkas_pdf'] ? 'Perlu PDF' : 'Belum lengkap';
     }
 
     public function create(
@@ -159,16 +213,23 @@ class NaskahService
         ?UploadedFile $pdfFile = null,
         ?UploadedFile $lampiranFile = null
     ): Naskah {
-        $pdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : ($data['berkas_pdf_path'] ?? null);
-        $lampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : ($data['berkas_lampiran_path'] ?? null);
+        // Audit #7: dicek sebelum berkas disimpan agar tidak ada berkas yatim saat ditolak.
+        $this->tolakTanpaBatasBertentangan($data);
+
+        // Audit B3: path berkas hanya dari unggahan, tidak pernah dari teks kiriman klien.
+        $pdfPath = $pdfFile ? $this->storeFile($pdfFile, 'modul-b/naskah/pdf') : null;
+        $lampiranPath = $lampiranFile ? $this->storeFile($lampiranFile, 'modul-b/naskah/lampiran') : null;
 
         $units = $this->normalizeUnits($data['units'] ?? []);
         $tridharma = $this->normalizeTridharma($data['tridharma'] ?? []);
 
+        // Audit #5: status dari klien hanya niat. Tanpa status = Draft; minta Aktif tetapi data belum
+        // lengkap = tetap disimpan sebagai Draft (bukan error). Nonaktif ditangani terpisah (audit #6).
         $status = $data['status'] ?? 'Draft';
         $payload = [
             'jenis' => $data['jenis'],
             'induk_id' => $data['induk_id'] ?? null,
+            // Audit #8: request simpan/edit tidak lagi menerima kolom ini; hanya perpanjang() yang mengisinya.
             'perpanjangan_dari_id' => $data['perpanjangan_dari_id'] ?? null,
             'mitra_id' => $data['mitra_id'] ?? null,
             'nomor_dokumen' => isset($data['nomor_dokumen']) ? trim((string) $data['nomor_dokumen']) : null,
@@ -177,6 +238,8 @@ class NaskahService
             'tgl_berakhir' => $data['tgl_berakhir'] ?? null,
             'tingkat' => $data['tingkat'] ?? null,
             'is_magang' => (bool) ($data['is_magang'] ?? false),
+            'is_tanpa_batas_waktu' => (bool) ($data['is_tanpa_batas_waktu'] ?? false),
+            'is_pembelajaran_luar_kampus' => (bool) ($data['is_pembelajaran_luar_kampus'] ?? false),
             'penandatangan_itdel' => $data['penandatangan_itdel'] ?? null,
             'penandatangan_mitra' => $data['penandatangan_mitra'] ?? null,
             'berkas_pdf_path' => $pdfPath,
@@ -186,18 +249,32 @@ class NaskahService
             'dibuat_oleh' => $penggunaId,
         ];
 
-        $payload['label_draf'] = $status === 'Draft'
-            ? ($data['label_draf'] ?? $this->hitungLabelDraf($payload, $units))
-            : null;
+        $this->kolomKurang = $this->kolomKurang($payload, $units);
+        $this->diturunkanKeDraf = $status === 'Aktif' && $this->kolomKurang !== [];
+        if ($this->diturunkanKeDraf) {
+            $payload['status'] = 'Draft';
+        }
+
+        $payload['label_draf'] = $this->hitungLabelDraf($payload, $units);
+
+        $this->perubahanAlamatMitra = null;
+        $alamatMitra = isset($data['alamat_mitra']) ? trim((string) $data['alamat_mitra']) : '';
 
         try {
-            return DB::transaction(function () use ($payload, $units, $tridharma): Naskah {
+            $hasil = DB::transaction(function () use ($payload, $units, $tridharma, $alamatMitra): array {
+                // Audit B14: alamat mitra ikut transaksi naskah. Bila simpan naskah gagal, alamat ikut batal.
+                $perubahan = $this->terapkanAlamatMitra($payload['mitra_id'], $alamatMitra);
+
                 $naskah = Naskah::create($payload);
                 $this->syncUnits($naskah->id, $units);
                 $this->syncTridharma($naskah->id, $tridharma);
 
-                return $naskah->refresh();
+                return [$naskah->refresh(), $perubahan];
             });
+
+            [$naskah, $this->perubahanAlamatMitra] = $hasil;
+
+            return $naskah;
         } catch (\Throwable $e) {
             if ($pdfFile && $pdfPath) {
                 Storage::disk('local')->delete($pdfPath);
@@ -225,13 +302,7 @@ class NaskahService
         }
 
         if ($statusTerkini === 'Aktif') {
-            $mencobaGantiPdf = $pdfFile !== null
-                || (
-                    array_key_exists('berkas_pdf_path', $data)
-                    && $data['berkas_pdf_path'] !== $naskah->berkas_pdf_path
-                );
-
-            if ($mencobaGantiPdf) {
+            if ($pdfFile !== null) {
                 throw new UnprocessableEntityHttpException(
                     'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.'
                 );
@@ -273,7 +344,7 @@ class NaskahService
 
         $updatableFields = [
             'induk_id',
-            'perpanjangan_dari_id',
+            // perpanjangan_dari_id sengaja tidak ada (audit #8): hanya lewat perpanjang().
             'mitra_id',
             'nomor_dokumen',
             'judul',
@@ -281,12 +352,13 @@ class NaskahService
             'tgl_berakhir',
             'tingkat',
             'is_magang',
+            'is_tanpa_batas_waktu',
+            'is_pembelajaran_luar_kampus',
             'penandatangan_itdel',
             'penandatangan_mitra',
-            'berkas_pdf_path',
-            'berkas_lampiran_path',
+            // berkas_pdf_path / berkas_lampiran_path sengaja tidak ada (audit B3): hanya diisi dari unggahan di bawah.
             'status',
-            'label_draf',
+            // label_draf sengaja tidak ada (audit #5): selalu dihitung server.
             'alasan_tetap_simpan',
         ];
 
@@ -309,26 +381,59 @@ class NaskahService
             || array_key_exists('bidang_mitra', $data)
             || array_key_exists('alamat_mitra', $data);
 
+        $this->perubahanAlamatMitra = null;
+        $perubahanAlamat = null;
+        $this->diturunkanKeDraf = false;
+        $this->kolomKurang = [];
+        $kolomKelengkapan = [
+            'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir',
+            'is_tanpa_batas_waktu', 'tingkat', 'berkas_pdf_path',
+        ];
+        $kurangSebelum = $this->kolomKurang($naskah->only($kolomKelengkapan), $naskah->units()->get(['fakultas_id'])->all());
+
         try {
-            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId): Naskah {
+            $updated = DB::transaction(function () use ($naskah, $updates, $hasUnitsInput, $units, $hasTridharmaInput, $data, $koreksiMitra, $catatRiwayat, $sebelum, $penggunaId, &$perubahanAlamat, $statusTerkini, $kurangSebelum): Naskah {
                 if ($koreksiMitra) {
-                    $updates['mitra_id'] = $this->koreksiMitra(
-                        array_key_exists('mitra_id', $updates) ? $updates['mitra_id'] : $naskah->mitra_id,
-                        $data
-                    );
+                    $kandidat = array_key_exists('mitra_id', $updates) ? $updates['mitra_id'] : $naskah->mitra_id;
+                    $alamatSebelum = $kandidat ? Mitra::query()->whereKey($kandidat)->value('alamat') : null;
+
+                    $updates['mitra_id'] = $this->koreksiMitra($kandidat, $data);
+
+                    // Audit B14: alamat mitra yang berubah lewat simpan naskah (termasuk Lanjutkan Draf) dicatat controller.
+                    if ($kandidat && (int) $updates['mitra_id'] === (int) $kandidat && array_key_exists('alamat_mitra', $data)) {
+                        $alamatSesudah = Mitra::query()->whereKey($kandidat)->value('alamat');
+                        if ($alamatSesudah !== $alamatSebelum) {
+                            $perubahanAlamat = ['mitra_id' => (int) $kandidat, 'lama' => $alamatSebelum, 'baru' => $alamatSesudah];
+                        }
+                    }
                 }
 
                 // Gabungkan state akhir untuk menghitung label_draf otomatis
                 $merged = array_merge($naskah->only([
-                    'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul',
-                    'tgl_mulai', 'tingkat', 'berkas_pdf_path', 'status',
+                    'jenis', 'induk_id', 'mitra_id', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir',
+                    'is_tanpa_batas_waktu', 'tingkat', 'berkas_pdf_path', 'status',
                 ]), $updates);
 
-                if (($merged['status'] ?? 'Draft') !== 'Draft') {
-                    $updates['label_draf'] = null;
-                } elseif (! array_key_exists('label_draf', $data)) {
-                    $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
+                // Audit #7 (di dalam transaksi: berkas baru ikut dihapus bila ditolak).
+                $this->tolakTanpaBatasBertentangan($merged);
+
+                // Audit #5: status akhir ditentukan server dari kelengkapan data.
+                $kurang = $this->kolomKurang($merged, $units);
+                if (($merged['status'] ?? 'Draft') === 'Aktif' && $kurang !== []) {
+                    if ($statusTerkini === 'Draft') {
+                        // Menerbitkan Draft yang belum lengkap: tetap tersimpan sebagai Draft.
+                        $merged['status'] = $updates['status'] = 'Draft';
+                        $this->diturunkanKeDraf = true;
+                    } elseif ($baruKurang = array_values(array_diff($kurang, $kurangSebelum))) {
+                        // Naskah Aktif tidak turun ke Draft lewat Edit: kolom wajib tidak boleh dikosongkan.
+                        throw new UnprocessableEntityHttpException(
+                            'Naskah Aktif wajib lengkap. Kolom berikut tidak boleh dikosongkan: '
+                            . $this->teksKolomKurang($baruKurang) . '.'
+                        );
+                    }
                 }
+                $this->kolomKurang = $kurang;
+                $updates['label_draf'] = $this->hitungLabelDraf($merged, $units);
 
                 $naskah->fill($updates);
                 $naskah->save();
@@ -364,6 +469,8 @@ class NaskahService
             Storage::disk('local')->delete($oldLampiranPath);
         }
 
+        $this->perubahanAlamatMitra = $perubahanAlamat;
+
         return $updated;
     }
 
@@ -390,6 +497,7 @@ class NaskahService
             'judul' => $sumber->judul,
             'tingkat' => $sumber->tingkat,
             'is_magang' => $sumber->is_magang,
+            'is_pembelajaran_luar_kampus' => $sumber->is_pembelajaran_luar_kampus,
             'penandatangan_itdel' => $sumber->penandatangan_itdel,
             'penandatangan_mitra' => $sumber->penandatangan_mitra,
             'units' => $defaultUnits,
@@ -429,6 +537,16 @@ class NaskahService
     /**
      * Tolak perubahan kolom terkunci pada naskah Aktif. Nilai yang sama dengan data sekarang tetap diterima.
      */
+    /**
+     * Audit #7: tgl_berakhir terisi sekaligus ditandai tanpa batas waktu = isian bertentangan, ditolak 422.
+     */
+    protected function tolakTanpaBatasBertentangan(array $attrs): void
+    {
+        if (! empty($attrs['is_tanpa_batas_waktu']) && filled($attrs['tgl_berakhir'] ?? null)) {
+            throw new UnprocessableEntityHttpException(Naskah::PESAN_TANPA_BATAS_BERTENTANGAN);
+        }
+    }
+
     protected function tolakKolomTerkunci(Naskah $naskah, array $data): void
     {
         foreach (self::KOLOM_TERKUNCI_AKTIF as $field => $label) {
@@ -442,6 +560,9 @@ class NaskahService
             if (str_starts_with($field, 'tgl_')) {
                 $lama = $lama?->format('Y-m-d');
                 $baru = $baru !== null ? date('Y-m-d', strtotime((string) $baru)) : null;
+            } elseif (str_starts_with($field, 'is_')) {
+                $lama = (bool) $lama ? '1' : '0';
+                $baru = filter_var($baru, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
             }
 
             if ((string) ($lama ?? '') !== (string) ($baru ?? '')) {
@@ -454,6 +575,34 @@ class NaskahService
                 );
             }
         }
+    }
+
+    /**
+     * Audit B14: perbarui alamat mitra dari form Catat. Dipanggil di dalam transaksi simpan naskah.
+     * Alamat kosong tidak menghapus alamat lama; alamat yang sama tidak dianggap perubahan.
+     *
+     * @return array{mitra_id: int, lama: ?string, baru: string}|null
+     */
+    protected function terapkanAlamatMitra(?int $mitraId, string $alamat): ?array
+    {
+        if (! $mitraId || $alamat === '') {
+            return null;
+        }
+
+        $mitra = Mitra::query()->lockForUpdate()->find($mitraId);
+        if (! $mitra) {
+            return null;
+        }
+
+        $lama = $mitra->alamat;
+        if (trim((string) $lama) === $alamat) {
+            return null;
+        }
+
+        $mitra->alamat = $alamat;
+        $mitra->save();
+
+        return ['mitra_id' => (int) $mitra->id, 'lama' => $lama, 'baru' => $alamat];
     }
 
     /**
@@ -471,7 +620,9 @@ class NaskahService
             $sama = Mitra::query()->whereRaw('lower(btrim(nama)) = lower(?)', [$nama])->first();
 
             if ($sama && (! $mitra || (int) $sama->id !== (int) $mitra->id)) {
-                $mitra = $sama;
+                // Audit N2 / B13: naskah dipindah ke mitra yang sudah ada. Asal, bidang, dan alamat di form
+                // masih milik mitra lama, jadi jangan ditimpakan ke mitra tujuan (dipakai naskah lain dan peta Beranda).
+                return (int) $sama->id;
             } elseif ($mitra) {
                 $mitra->nama = $nama;
             } else {
@@ -530,6 +681,7 @@ class NaskahService
             'cakupan' => $this->teksCakupan($naskah),
             'tridharma' => $tridharma ? implode(', ', $tridharma) : null,
             'is_magang' => $naskah->is_magang ? 'Ya' : 'Tidak',
+            'is_pembelajaran_luar_kampus' => $naskah->is_pembelajaran_luar_kampus ? 'Ya' : 'Tidak',
             'penandatangan_itdel' => $naskah->penandatangan_itdel,
             'penandatangan_mitra' => $naskah->penandatangan_mitra,
         ];

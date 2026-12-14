@@ -170,7 +170,7 @@ class SyncSdiMasterData extends Command
                     'email' => $email,
                     'akses' => '',
                     'peran' => strtolower((string) $alias) === 'dosen' ? 'pegawai' : 'pegawai',
-                    'jabatan' => $alias ?: 'Pengguna SDI',
+                    'position' => $alias ?: 'Pengguna SDI',
                     'cakupan' => 'Sesuai unit kerja',
                     'is_active' => true,
                     'status' => 'Enrolled',

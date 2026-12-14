@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Support\Oidc\JwtVerifier;
 use App\Support\Oidc\OidcException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -98,7 +100,7 @@ class OidcService
             'client_id' => config('sdi.oidc_client_id'),
             'code_verifier' => $saved['verifier'],
         ];
-        $http = Http::asForm()->acceptJson()->timeout(10);
+        $http = $this->http()->asForm();
         if (config('sdi.oidc_client_auth') === 'basic') {
             $http = $http->withBasicAuth(config('sdi.oidc_client_id'), config('sdi.oidc_client_secret'));
         } else {
@@ -108,7 +110,7 @@ class OidcService
         try {
             $res = $http->post($this->endpoints()['token_endpoint'], $body);
         } catch (\Throwable $e) {
-            throw new OidcException('Layanan login SDI tidak dapat dihubungi.', get_class($e));
+            throw new OidcException('Layanan login SDI tidak dapat dihubungi.', 'token '.self::connectionDetail($e));
         }
         $json = $res->json();
         if (! $res->successful() || ! is_array($json)) {
@@ -147,7 +149,7 @@ class OidcService
         ];
         $found = Cache::remember('oidc.discovery', 3600, function () use ($issuer) {
             try {
-                $res = Http::acceptJson()->timeout(8)->get($issuer.'/.well-known/openid-configuration');
+                $res = $this->http()->get($issuer.'/.well-known/openid-configuration');
                 $json = $res->json();
 
                 return $res->successful() && is_array($json) && ($json['issuer'] ?? null) === $issuer ? $json : [];
@@ -171,10 +173,10 @@ class OidcService
 
         return Cache::remember('oidc.jwks', 3600, function () {
             try {
-                $res = Http::acceptJson()->timeout(8)->get($this->endpoints()['jwks_uri']);
+                $res = $this->http()->get($this->endpoints()['jwks_uri']);
                 $json = $res->json();
-            } catch (\Throwable) {
-                throw new OidcException('Layanan login SDI tidak dapat dihubungi.', 'jwks tidak terjangkau');
+            } catch (\Throwable $e) {
+                throw new OidcException('Layanan login SDI tidak dapat dihubungi.', 'jwks '.self::connectionDetail($e));
             }
             if (! $res->successful() || empty($json['keys'])) {
                 throw new OidcException('Layanan login SDI tidak dapat dihubungi.', 'jwks kosong');
@@ -182,6 +184,19 @@ class OidcService
 
             return $json;
         });
+    }
+
+    /** Koneksi ke SDI kadang tersendat sesaat: gagal tersambung dicoba sekali lagi. Jawaban HTTP (mis. 400) tidak diulang. */
+    private function http(): PendingRequest
+    {
+        return Http::acceptJson()->connectTimeout(5)->timeout(10)
+            ->retry(2, 300, fn (\Throwable $e) => $e instanceof ConnectionException, throw: false);
+    }
+
+    /** Jenis galat + nomor cURL untuk log (28 = waktu habis, 60 = sertifikat); pesan lengkap tidak dicatat. */
+    private static function connectionDetail(\Throwable $e): string
+    {
+        return class_basename($e).(preg_match('/cURL error \d+/', $e->getMessage(), $m) ? ' '.$m[0] : '');
     }
 
     private static function random(int $bytes): string

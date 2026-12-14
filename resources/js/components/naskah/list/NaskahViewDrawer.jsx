@@ -3,6 +3,7 @@ import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useF
 import { formatDate } from '../../../lib/format';
 import Icon from '../../icons/Icon';
 import NaskahIcon from '../shared/NaskahIcon';
+import RenewalBadge from '../shared/RenewalBadge';
 import { STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = { pendidikan: 'Pendidikan', penelitian: 'Penelitian', pengabdian: 'Pengabdian' };
@@ -29,7 +30,7 @@ function formatSize(bytes) {
 /**
  * Drawer "Lihat" naskah untuk User (Figma 2001:13327 dalam cakupan, 2001:13641 luar cakupan):
  * pratinjau PDF (tiruan halaman pertama), DATA NASKAH 12 kolom, relasi, dan footer Tutup/Unduh.
- * `download`: { allowed: boolean, note: string }.
+ * `download`: { allowed: boolean, note: string, locked?: boolean, hint?: string }; locked = dokumen tidak boleh dilihat akun ini.
  */
 export default function NaskahViewDrawer({ type, item, detail, asOf, options, pages = 1, download, onClose, onDownload, onRelationTree, parent = null }) {
     const titleId = useId();
@@ -78,6 +79,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                         {meta.code} · {item.partner.name} · {item.documentNumber ?? 'Nomor belum tercatat'}
                                     </span>
                                     <Badge status={status} />
+                                    <RenewalBadge item={item} adminView={false} />
                                 </p>
                             </div>
                             <button type="button" aria-label="Tutup" onClick={onClose} className="inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-fg-subtle hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
@@ -90,7 +92,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                             <section aria-label="Pratinjau PDF" className="flex min-h-0 flex-col bg-(--modul-b-preview-bg)">
                                 <div className="flex items-center justify-between px-5 py-3 text-[11px] text-fg-subtle">
                                     <span className="truncate">
-                                        {detail?.pdf ? `${detail.pdf.name} · ${formatSize(detail.pdf.sizeBytes)}` : 'Berkas PDF belum diunggah'}
+                                        {detail?.pdf ? `${detail.pdf.name} · ${formatSize(detail.pdf.sizeBytes)}` : download.locked ? 'Dokumen terbatas' : 'Berkas PDF belum diunggah'}
                                     </span>
                                     {detail?.pdf ? (
                                         <span className="flex items-center gap-1">
@@ -139,7 +141,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="mt-10 text-center text-[12px] text-fg-subtle">Belum ada berkas untuk dipratinjau.</p>
+                                        <p className="mt-10 text-center text-[12px] text-fg-subtle">{download.locked ? download.hint : 'Belum ada berkas untuk dipratinjau.'}</p>
                                     )}
                                 </div>
                             </section>

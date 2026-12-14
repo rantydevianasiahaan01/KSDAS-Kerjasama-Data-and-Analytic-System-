@@ -51,7 +51,7 @@ function FlowStrip() {
 }
 
 function AudienceBadge({ guide }) {
-    const highlighted = guide.audience === 'admin' && guide.status === 'Active';
+    const highlighted = guide.audience === 'admin_biro' && guide.status === 'Active';
     return (
         <span className={`inline-flex h-6 items-center rounded-[6px] px-2.5 text-[11px] font-bold whitespace-nowrap ${highlighted ? 'bg-surface-selected text-fg' : 'bg-bg text-fg-subtle'}`}>
             {audienceLabel(guide.audience)}
@@ -86,7 +86,7 @@ export default function PanduanSopView({ guides: initialGuides = [], role }) {
     const [page, setPage] = useState(1);
     const [dialog, setDialog] = useState(null); // { kind: 'read'|'form'|'archive'|'activate'|'delete', guide? }
 
-    const audienceOptions = useMemo(() => [{ value: 'all', label: 'Semua Sasaran' }, ...audiences.filter((item) => isAdmin || item.value !== 'admin')], [isAdmin]);
+    const audienceOptions = useMemo(() => [{ value: 'all', label: 'Semua Sasaran' }, ...audiences.filter((item) => isAdmin || item.value !== 'admin_biro')], [isAdmin]);
 
     const rows = useMemo(() => {
         const q = query.trim().toLowerCase();

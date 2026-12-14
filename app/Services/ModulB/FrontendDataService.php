@@ -2,11 +2,13 @@
 
 namespace App\Services\ModulB;
 
+use App\Helper\ToolsHelper;
 use App\Models\ModulB\Fakultas;
 use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
 use App\Services\CrossModuleSyncService;
+use App\Services\DocumentModuleAService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -121,23 +123,67 @@ class FrontendDataService
         ];
     }
 
-    public function userListProps(string $jenisSlug, string $peran): array
+    /**
+     * Identitas & cakupan akun login untuk daftar naskah User (bentuk PreviewRole di mocks/modul-b/peran.js).
+     * Semua naskah non-Draft tetap bisa dilihat; datanya. `canDownload` per naskah menentukan hak
+     * melihat & mengunduh PDF.
+     */
+    public function viewerProps(?object $auth): array
     {
+        $isAdmin = $auth && ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
+        $scope = $auth ? app(DocumentModuleAService::class)->userScope($auth) : ['peran' => 'pegawai', 'scope' => null, 'faculty_id' => null, 'prodi_id' => null];
+
+        $fakultas = $scope['peran'] === 'dekan' && $scope['faculty_id'] !== null
+            ? DB::table('faculties')->where('id', $scope['faculty_id'])->value('name')
+            : null;
+        $prodi = in_array($scope['peran'], ['kaprodi', 'dosen', 'pegawai'], true) && $scope['prodi_id'] !== null
+            ? DB::table('prodi')->where('id', $scope['prodi_id'])->value('name')
+            : null;
+
+        $subtitle = $isAdmin ? 'Admin Kerja Sama' : match ($scope['peran']) {
+            'pejabat', 'wr' => ($scope['scope'] === 'rektor' ? 'Rektor' : 'Pejabat').' · Seluruh Institusi',
+            'dekan' => 'Dekan · '.($fakultas ?? 'belum terhubung ke fakultas'),
+            'kaprodi' => 'Kaprodi · '.($prodi ?? 'belum terhubung ke prodi'),
+            default => $prodi ? "Pegawai · {$prodi}" : 'Pegawai',
+        };
+
+        return [
+            'user' => ['id' => $auth->id ?? null, 'name' => $auth->name ?? ($auth->username ?? 'Pengguna'), 'role' => 'user'],
+            'subtitle' => $subtitle,
+            'fakultasIds' => null,
+            'lockedScope' => false,
+            'download' => 'server',
+        ];
+    }
+
+    public function userListProps(string $jenisSlug, ?object $auth): array
+    {
+        $documents = app(DocumentModuleAService::class);
         $jenis = $this->normalizeJenis($jenisSlug);
         $records = $this->loadNaskahByJenis($jenis)
             ->filter(fn (VNaskah $row) => $row->status !== 'Draft')
             ->values();
 
         $details = [];
+        $allowed = [];
         foreach ($records as $row) {
+            $allowed[$row->id] = $documents->canDownload((object) ['id' => $row->id, 'type' => $row->jenis, 'status' => $row->status], 'pdf', $auth);
             $details[$row->kode_dokumen] = $this->mapDetail($row);
+            if (! $allowed[$row->id]) {
+                // Nama & alamat berkas tidak dikirim ke browser bila dokumennya tidak boleh dilihat.
+                $details[$row->kode_dokumen]['pdf'] = null;
+            }
         }
 
         return [
             'type' => $jenisSlug,
-            'role' => $peran,
+            'viewer' => $this->viewerProps($auth),
             'asOf' => now()->toDateString(),
-            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'items' => $records->map(fn (VNaskah $row) => [
+                ...$this->mapItem($row),
+                'hasPdf' => (bool) $row->berkas_pdf_path,
+                'canDownload' => $row->berkas_pdf_path && $allowed[$row->id],
+            ])->values()->all(),
             'details' => $details,
             'parents' => $this->loadParentItems(),
             'relationNodes' => $this->loadRelationNodes(includeDraft: false),
@@ -161,7 +207,7 @@ class FrontendDataService
                 'tridharma',
                 'induk',
                 'anak',
-                'adendum',
+                'adendum.pembuat',
                 'pembuat',
                 'riwayat.pembuat',
             ])
@@ -297,6 +343,12 @@ class FrontendDataService
             ],
             'startDate' => $row->tgl_mulai?->format('Y-m-d'),
             'endDate' => $row->tgl_berakhir?->format('Y-m-d'),
+            // Audit #7: tanpa batas waktu. endDateText dipakai FE saat endDate kosong ("s.d. Tanpa batas waktu").
+            'noEndDate' => (bool) $row->is_tanpa_batas_waktu,
+            'endDateText' => $row->is_tanpa_batas_waktu ? 'Tanpa batas waktu' : null,
+            // Audit #8: null | 'Proses perpanjangan' | 'Diperpanjang'.
+            'renewalStatus' => $row->status_perpanjangan ?? null,
+            'renewalDbId' => $row->perpanjangan_id ? (int) $row->perpanjangan_id : null,
             'scope' => [
                 'institutionLevel' => $row->tingkat === 'Institusi',
                 'fakultasIds' => $fakultasIds,
@@ -348,13 +400,39 @@ class FrontendDataService
             ],
         ];
 
-        foreach ($row->adendum as $add) {
+        // Audit F11: adendum dari database ikut dikirim ke Detail (kartu "Riwayat adendum", jumlah, dan PDF adendum).
+        // Nomor "Adendum ke-N" mengikuti urutan tanggal (relasi adendum sudah urut tanggal, id); FE menampilkan terbaru di atas.
+        $addenda = [];
+        foreach ($row->adendum->values() as $index => $add) {
+            $number = $index + 1;
+            $actor = $add->pembuat?->nama ?? 'Admin';
+            $at = $add->dibuat_pada?->toIso8601String();
+
             $history[] = [
-                'title' => 'Adendum ' . ($add->nomor ?: "#{$add->id}") . ' ditambahkan',
-                'actor' => 'Admin',
-                'at' => $add->dibuat_pada?->toIso8601String(),
+                'title' => "Adendum ke-{$number} disimpan",
+                'actor' => $actor,
+                'at' => $at,
+            ];
+
+            $addenda[] = [
+                'dbId' => (int) $add->id,
+                'number' => $number,
+                'documentNumber' => $add->nomor,
+                'date' => $add->tanggal?->format('Y-m-d'),
+                'reason' => $add->keterangan,
+                // Perubahan data naskah dicatat terpisah di Riwayat ("Data diedit: …", naskah_riwayat).
+                'changes' => [],
+                'pdf' => $add->berkas_pdf_path ? [
+                    'name' => basename($add->berkas_pdf_path),
+                    'sizeBytes' => Storage::disk('local')->exists($add->berkas_pdf_path) ? Storage::disk('local')->size($add->berkas_pdf_path) : 0,
+                    'uploadedAt' => $at,
+                    'downloadUrl' => url("/api/modul-b/adendum/{$add->id}/unduh-pdf"),
+                ] : null,
+                'by' => $actor,
+                'at' => $at,
             ];
         }
+        $addenda = array_reverse($addenda);
 
         foreach ($row->riwayat as $riwayat) {
             $history[] = [
@@ -388,6 +466,7 @@ class FrontendDataService
             'completeness' => null,
             'history' => $history,
             'children' => $children,
+            'addenda' => $addenda,
         ];
     }
 
@@ -419,16 +498,44 @@ class FrontendDataService
             Mitra::BIDANG_OPTIONS
         );
 
+        // "Lokal/Wilayah" tidak lagi bisa dipilih (permintaan tim). Data lama berasal Lokal tetap terbaca (ORIGIN_TO_FE).
         $asalMitra = [
-            ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
             ['id' => 'nasional', 'label' => 'Nasional', 'dbValue' => 'Nasional'],
-            ['id' => 'lokal', 'label' => 'Lokal/Wilayah', 'dbValue' => 'Lokal/Wilayah'],
+            ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
         ];
 
         return [
             'fakultas' => $fakultas,
             'bidangMitra' => $bidangMitra,
             'asalMitra' => $asalMitra,
+            'wilayah' => $this->loadWilayah(),
         ];
+    }
+
+    /**
+     * Pilihan "Alamat mitra": provinsi (Nasional) dan negara (Internasional) dari tabel referensi `provinsi`
+     * milik Modul A (juga dipakai peta Beranda). Kolom `lingkup` ('nasional' | 'internasional') disiapkan Modul A;
+     * selama kolom itu belum ada, semua baris dianggap provinsi nasional.
+     *
+     * @return list<array{kode: string, nama: string, lingkup: string}>
+     */
+    protected function loadWilayah(): array
+    {
+        if (! Schema::hasTable('provinsi')) {
+            return [];
+        }
+
+        $hasLingkup = Schema::hasColumn('provinsi', 'lingkup');
+
+        return DB::table('provinsi')
+            ->orderBy('nama')
+            ->get($hasLingkup ? ['kode', 'nama', 'lingkup'] : ['kode', 'nama'])
+            ->map(fn ($row) => [
+                'kode' => (string) $row->kode,
+                'nama' => $row->nama,
+                'lingkup' => $hasLingkup ? strtolower((string) $row->lingkup) : 'nasional',
+            ])
+            ->values()
+            ->all();
     }
 }

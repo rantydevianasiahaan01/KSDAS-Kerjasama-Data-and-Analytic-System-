@@ -116,10 +116,28 @@ class NaskahController extends ModulBController
 
     public function store(StoreNaskahRequest $request): JsonResponse
     {
+        $validated = $request->validated();
+
+        // Audit B5 / TC-DUP-08: duplikat hanya boleh disimpan dengan alasan_tetap_simpan (dijaga server, bukan hanya FE).
+        // Respons 409 membawa daftar naskah yang mirip untuk dialog Batal / Lihat / Tetap Simpan di FE.
+        $duplikat = $this->naskahService->cekDuplikat($validated);
+        if ($duplikat->isNotEmpty() && blank($validated['alasan_tetap_simpan'] ?? null)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terdeteksi potensi duplikat naskah. Isi alasan tetap simpan (5–1000 karakter) untuk tetap menyimpan.',
+                'data' => [
+                    'terdeteksi_duplikat' => true,
+                    'jumlah' => $duplikat->count(),
+                    'daftar_duplikat' => $duplikat->values()->all(),
+                ],
+                'meta' => (object) [],
+            ], 409);
+        }
+
         $penggunaId = $this->penggunaContext->resolveId($request);
 
         $naskah = $this->naskahService->create(
-            $request->validated(),
+            $validated,
             $penggunaId,
             $request->file('berkas_pdf'),
             $request->file('berkas_lampiran'),
@@ -142,10 +160,13 @@ class NaskahController extends ModulBController
             $request->ip(),
         );
 
+        $this->catatPerubahanAlamatMitra($request, $this->penggunaContext->resolveUserUuid($request, $penggunaId));
+
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
-            'Naskah berhasil disimpan.',
-            201
+            $this->pesanStatus('Naskah berhasil disimpan.'),
+            201,
+            $this->metaStatus()
         );
     }
 
@@ -177,13 +198,7 @@ class NaskahController extends ModulBController
 
         // 2. Aktif & Akan berakhir: boleh koreksi data entry (typo), tetapi dokumen PDF yang sudah TTD tidak boleh diganti lewat Edit.
         if ($statusTerkini === 'Aktif') {
-            $mencobaGantiPdf = $request->hasFile('berkas_pdf')
-                || (
-                    array_key_exists('berkas_pdf_path', $validated)
-                    && $validated['berkas_pdf_path'] !== $naskah->berkas_pdf_path
-                );
-
-            if ($mencobaGantiPdf) {
+            if ($request->hasFile('berkas_pdf')) {
                 return $this->error(
                     'Dokumen PDF naskah Aktif yang sudah ditandatangani tidak dapat diganti lewat Edit. Gunakan fitur Adendum untuk mengunggah dokumen perubahan.',
                     422
@@ -230,9 +245,57 @@ class NaskahController extends ModulBController
             $request->ip(),
         );
 
+        $this->catatPerubahanAlamatMitra($request, $this->penggunaContext->resolveUserUuid($request, $naskah->dibuat_oleh));
+
         return $this->success(
             (new NaskahResource($viewRecord))->resolve(),
-            'Naskah berhasil diperbarui.'
+            $this->pesanStatus('Naskah berhasil diperbarui.'),
+            200,
+            $this->metaStatus()
+        );
+    }
+
+    /**
+     * Audit #5: bila klien meminta Aktif tetapi data belum lengkap, naskah tersimpan sebagai Draft
+     * dan pesan menyebut kolom yang masih harus dilengkapi.
+     */
+    protected function pesanStatus(string $pesanBerhasil): string
+    {
+        if (! $this->naskahService->diturunkanKeDraf) {
+            return $pesanBerhasil;
+        }
+
+        return 'Data belum lengkap, naskah disimpan sebagai Draft. Lengkapi: '
+            . $this->naskahService->teksKolomKurang($this->naskahService->kolomKurang) . '.';
+    }
+
+    /** @return array{diturunkan_ke_draf: bool, kolom_kurang: list<string>} */
+    protected function metaStatus(): array
+    {
+        return [
+            'diturunkan_ke_draf' => $this->naskahService->diturunkanKeDraf,
+            'kolom_kurang' => $this->naskahService->kolomKurang,
+        ];
+    }
+
+    /**
+     * Audit B14: alamat mitra yang ikut berubah saat simpan naskah dicatat di audit log (menu Riwayat), lama -> baru.
+     */
+    protected function catatPerubahanAlamatMitra(Request $request, ?string $userUuid): void
+    {
+        $perubahan = $this->naskahService->perubahanAlamatMitra;
+        if ($perubahan === null) {
+            return;
+        }
+
+        $this->auditLog->record(
+            $userUuid,
+            'UPDATE_MITRA',
+            'mitra',
+            (string) $perubahan['mitra_id'],
+            ['alamat' => $perubahan['lama']],
+            ['alamat' => $perubahan['baru']],
+            $request->ip(),
         );
     }
 
@@ -247,6 +310,26 @@ class NaskahController extends ModulBController
                 'Perpanjang hanya dapat dilakukan pada naskah yang sudah habis masa berlakunya (Nonaktif). Untuk dokumen yang masih berlaku, gunakan fitur Adendum.',
                 422
             );
+        }
+
+        // Audit #8: satu naskah hanya bisa diperpanjang sekali (dijaga juga index unik di database).
+        $perpanjangan = VNaskah::query()->where('perpanjangan_dari_id', $sumber->id)->first();
+        if ($perpanjangan) {
+            return response()->json([
+                'success' => false,
+                'message' => "Naskah ini sudah diperpanjang oleh {$perpanjangan->kode_dokumen}. Lanjutkan naskah perpanjangan tersebut.",
+                'data' => [
+                    'sudah_diperpanjang' => true,
+                    'perpanjangan' => [
+                        'id' => (int) $perpanjangan->id,
+                        'kode_dokumen' => $perpanjangan->kode_dokumen,
+                        'judul' => $perpanjangan->judul,
+                        'status' => $perpanjangan->status,
+                        'status_terkini' => $perpanjangan->status_terkini,
+                    ],
+                ],
+                'meta' => (object) [],
+            ], 409);
         }
 
         $penggunaId = $this->penggunaContext->resolveId($request);
@@ -330,6 +413,10 @@ class NaskahController extends ModulBController
     {
         $naskah = Naskah::findOrFail($id);
 
+        if ($tolak = $this->tolakUnduhan($request, $naskah)) {
+            return $tolak;
+        }
+
         if (! $naskah->berkas_pdf_path || ! Storage::disk('local')->exists($naskah->berkas_pdf_path)) {
             return $this->error('Berkas PDF naskah tidak ditemukan.', 404);
         }
@@ -357,6 +444,10 @@ class NaskahController extends ModulBController
     public function unduhLampiran(Request $request, int $id): StreamedResponse|JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
+
+        if ($tolak = $this->tolakUnduhan($request, $naskah)) {
+            return $tolak;
+        }
 
         if (! $naskah->berkas_lampiran_path || ! Storage::disk('local')->exists($naskah->berkas_lampiran_path)) {
             return $this->error('Berkas lampiran naskah tidak ditemukan.', 404);
