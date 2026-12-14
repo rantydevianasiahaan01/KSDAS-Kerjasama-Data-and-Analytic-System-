@@ -20,7 +20,7 @@ export default function AdminAdendumPage({ type, layout, id, items, details, asO
     const allowed = item && canAddendum(statusOf(item, asOf));
 
     return (
-        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" title={TYPE_META[type]?.code} user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             {allowed ? (
                 <NaskahAdendumForm key={id} type={type} item={item} detail={resolvedDetails[id] ?? null} asOf={asOf} options={options} parents={resolvedParents} listHref={listHref} useApi={useApi} />
             ) : (

@@ -3,6 +3,7 @@ import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useF
 import { formatDate } from '../../../lib/format';
 import Icon from '../../icons/Icon';
 import NaskahIcon from '../shared/NaskahIcon';
+import RenewalBadge from '../shared/RenewalBadge';
 import { STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = { pendidikan: 'Pendidikan', penelitian: 'Penelitian', pengabdian: 'Pengabdian' };
@@ -78,6 +79,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                         {meta.code} · {item.partner.name} · {item.documentNumber ?? 'Nomor belum tercatat'}
                                     </span>
                                     <Badge status={status} />
+                                    <RenewalBadge item={item} adminView={false} />
                                 </p>
                             </div>
                             <button type="button" aria-label="Tutup" onClick={onClose} className="inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-fg-subtle hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
