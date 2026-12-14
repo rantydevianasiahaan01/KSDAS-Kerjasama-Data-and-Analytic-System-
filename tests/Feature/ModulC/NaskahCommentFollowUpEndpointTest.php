@@ -3,7 +3,6 @@
 namespace Tests\Feature\ModulC;
 
 use App\Http\Controllers\ModulC\NaskahCommentController;
-use App\Http\Middleware\RoleMiddleware;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * US-5.4: admin menindaklanjuti komentar dari lonceng notifikasi
- * (PATCH /modul-c/komentar/{id}/tindaklanjuti). Wajib login sebagai admin (check.auth + role:admin);
+ * (PATCH /modul-c/komentar/{id}/tindaklanjuti). Wajib login (grup check.auth);
  * identitas hanya dari pengguna login, ?sebagai= diabaikan.
  */
 class NaskahCommentFollowUpEndpointTest extends TestCase
@@ -83,7 +82,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
     {
         $this->assertSame(2, $this->unreadAdminNotifications());
 
-        $this->loginUji($this->adminUser, ['Admin']);
+        $this->loginUji($this->adminUser);
         $this->patchJson($this->url())
             ->assertOk()
             ->assertJson([
@@ -105,12 +104,12 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_menekan_ulang_tetap_berhasil_tanpa_notifikasi_ganda(): void
     {
-        $this->loginUji($this->adminUser, ['Admin']);
+        $this->loginUji($this->adminUser);
         $this->patchJson($this->url())->assertOk();
         // Admin kedua masih punya notifikasi lama yang belum terbaca (mis. dibuat ulang oleh sinkronisasi).
         DB::table('notifications')->where('user_id', $this->adminKedua)->update(['is_read' => false]);
 
-        $this->loginUji($this->adminKedua, ['Admin']);
+        $this->loginUji($this->adminKedua);
         $this->patchJson($this->url())
             ->assertOk()
             ->assertJson(['ok' => true, 'changed' => false, 'comment' => ['status' => 'DITINDAKLANJUTI']]);
@@ -127,7 +126,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
         $this->loginUji($this->dosen);
         $this->patchJson($this->url())
             ->assertForbidden()
-            ->assertJson(['ok' => false, 'message' => RoleMiddleware::MESSAGE]);
+            ->assertExactJson(['ok' => false, 'message' => NaskahCommentController::FORBIDDEN]);
         // ?sebagai= admin tidak mengubah identitas pengguna login.
         $this->patchJson($this->url(sebagai: $this->adminUser))->assertForbidden();
 
@@ -158,7 +157,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_komentar_tidak_ada_404(): void
     {
-        $this->loginUji($this->adminUser, ['Admin']);
+        $this->loginUji($this->adminUser);
         $this->patchJson($this->url((string) Str::uuid()))
             ->assertNotFound()
             ->assertJson(['ok' => false, 'message' => 'Komentar tidak ditemukan.']);
@@ -167,7 +166,7 @@ class NaskahCommentFollowUpEndpointTest extends TestCase
 
     public function test_hanya_menerima_patch(): void
     {
-        $this->loginUji($this->adminUser, ['Admin']);
+        $this->loginUji($this->adminUser);
         $this->getJson($this->url())->assertStatus(405);
         $this->assertSame(CommentModel::STATUS_MENUNGGU, $this->comment->refresh()->status);
     }
