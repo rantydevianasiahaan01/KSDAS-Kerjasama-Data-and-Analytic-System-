@@ -5,10 +5,8 @@ namespace App\Http\Middleware;
 use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Http\Api\UserApi;
-use App\Models\HakAksesModel;
 use App\Services\CrossModuleSyncService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\Response;
 use Closure;
 
@@ -28,6 +26,12 @@ class CheckAuthMiddleware
             return $next($request);
         }
 
+        if ($request->expectsJson() || $request->is('api/*')) {
+            $message = 'Sesi login tidak ditemukan atau sudah berakhir. Silakan masuk kembali.';
+
+            return response()->json(['success' => false, 'status' => 'error', 'message' => $message], 401);
+        }
+
         return redirect()->route('auth.login');
     }
 
@@ -36,34 +40,6 @@ class CheckAuthMiddleware
      */
     public function resolveSessionAuth(): ?object
     {
-        // Login lokal Master Admin (NIM + password di users).
-        if (($masterId = session('ksdas_master_admin_id')) && Schema::hasTable('users')) {
-            $record = HakAksesModel::where('id', $masterId)
-                ->where('is_master_admin', true)
-                ->where('is_active', true)
-                ->first();
-
-            if ($record) {
-                $syncedUserId = app(CrossModuleSyncService::class)->syncHakAkses($record);
-
-                return (object) [
-                    'id' => $syncedUserId,
-                    'hak_akses_id' => $record->id,
-                    'name' => $record->name ?: "Master Admin ({$record->nim})",
-                    'username' => $record->username ?: $record->nim,
-                    'nim' => $record->nim,
-                    'email' => $record->email,
-                    'roles' => ['Admin'],
-                    'akses' => ['Kerjasama.Admin'],
-                    'photo' => '/assets/images/profile/M.jpg',
-                    'is_master_admin' => true,
-                    'is_local_master_login' => true,
-                ];
-            }
-
-            session()->forget('ksdas_master_admin_id');
-        }
-
         // Login dummy (hanya bila config ksdas.demo_login aktif).
         if ($demoUser = DemoAuthHelper::user()) {
             return $demoUser;

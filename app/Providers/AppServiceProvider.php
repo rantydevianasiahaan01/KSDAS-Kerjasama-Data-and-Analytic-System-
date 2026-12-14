@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
     {
         if (app()->environment('remote') || env('FORCE_HTTPS', false)) {
             URL::forceScheme('https');
+        }
+
+        if ($caBundle = config('sdi.http_ca_bundle')) {
+            Http::globalOptions(['verify' => $caBundle]);
         }
 
         RateLimiter::for('req-limit', function ($request) {

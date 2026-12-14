@@ -32,15 +32,15 @@ use Throwable;
  *   wire().call('muatAmi', academicYearId)  -> { ok: true, ami }
  * ami.detailUrl dan ami.byProdi[].detailUrl mengarah ke halaman Analisis (drill-down prodi).
  *
- * Batas per peran (ProdiScope): dekan = prodi di fakultasnya, kaprodi/dosen = prodinya
- * (options.lockedProgramIds), admin/wr = semua.
+ * Data MoU/PKS/IA terbuka untuk semua pengguna login. Hanya chart AMI yang dibatasi per peran (ProdiScope):
+ * dekan = prodi di fakultasnya, kaprodi/dosen = prodinya, admin/wr = semua; belum terhubung ke unit = ami null.
  */
 class AnalyticsDashboardLivewire extends RoleScopedLivewire
 {
     #[Locked]
     public string $role = 'admin';
 
-    /** Pengguna login yang dibatasi ProdiScope; null = tidak dibatasi (admin). */
+    /** Pengguna login untuk batas chart AMI (ProdiScope); null = tidak dibatasi (admin). */
     #[Locked]
     public ?string $actingUserId = null;
 
@@ -62,17 +62,14 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         }
 
         $documents = app(NaskahAnalyticsService::class)->documents();
-        if ($message = $this->accessError()) {
-            return [...$props, 'options' => $this->options($documents), 'filter' => null, 'dashboard' => null, 'ami' => null, 'message' => $message];
-        }
-        $filter = $this->restrict($this->emptyFilter());
+        $filter = $this->emptyFilter();
 
         return [
             ...$props,
             'options' => $this->options($documents),
             'filter' => $filter,
             'dashboard' => $this->build($documents, $filter),
-            'ami' => $this->ami(null),
+            'ami' => $this->accessError() === null ? $this->ami(null) : null,
             'message' => null,
         ];
     }
@@ -102,10 +99,6 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
     #[Renderless]
     public function muat(array $input, NaskahAnalyticsService $analytics): array
     {
-        if ($message = $this->accessError()) {
-            return ['ok' => false, 'message' => $message, 'errors' => []];
-        }
-
         $validator = Validator::make($input, [
             'programIds' => ['nullable', 'array', 'max:50'],
             'programIds.*' => ['uuid'],
@@ -128,7 +121,7 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         }
 
         $search = is_string($input['search'] ?? null) ? trim($input['search']) : '';
-        $filter = $this->restrict([
+        $filter = [
             'programIds' => array_values(array_unique($input['programIds'] ?? [])),
             'type' => $input['type'] ?? null,
             'year' => isset($input['year']) ? (int) $input['year'] : null,
@@ -136,7 +129,7 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
             'scope' => $input['scope'] ?? null,
             'category' => $input['category'] ?? null,
             'search' => $search === '' ? null : $search,
-        ]);
+        ];
 
         return ['ok' => true, 'filter' => $filter, 'dashboard' => $this->build($analytics->documents(), $filter)];
     }
@@ -188,17 +181,13 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         $years = array_map(fn ($document) => (int) substr($document['startDate'], 0, 4), $documents);
         $label = fn (array $labels) => array_map(fn ($id, $text) => ['id' => $id, 'label' => $text], array_keys($labels), $labels);
 
-        $allowed = $this->allowed();
-
         return [
-            'programs' => app(NaskahAnalyticsService::class)->programs($allowed),
+            'programs' => app(NaskahAnalyticsService::class)->programs(),
             'types' => NaskahAnalyticsService::TYPES,
             'years' => $years === [] ? [] : range(max($years), min($years)),
             'statuses' => $label(NaskahAnalyticsService::STATUSES),
             'scopes' => $label(NaskahAnalyticsService::SCOPES),
             'categories' => $label(DashboardAnalyticsService::CATEGORIES),
-            // Hanya satu prodi yang dikunci (kaprodi/dosen); dekan bebas memilih di fakultasnya.
-            'lockedProgramIds' => $allowed !== null && count($allowed) === 1 ? $allowed : [],
         ];
     }
 
@@ -210,20 +199,7 @@ class AnalyticsDashboardLivewire extends RoleScopedLivewire
         return ['programIds' => [], 'type' => null, 'year' => null, 'status' => null, 'scope' => null, 'category' => null, 'search' => null];
     }
 
-    /**
-     * Pilihan prodi dipersempit ke batas peran, apa pun yang dikirim browser.
-     *
-     * @param  array<string, mixed>  $filter
-     * @return array<string, mixed>
-     */
-    private function restrict(array $filter): array
-    {
-        $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed());
-
-        return $filter;
-    }
-
-    /** Pengguna yang belum terhubung ke prodi/fakultas tidak boleh melihat data. */
+    /** Pengguna yang belum terhubung ke prodi/fakultas tidak boleh melihat chart AMI. */
     private function accessError(): ?string
     {
         return app(ProdiScope::class)->message($this->actingUserId);

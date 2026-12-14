@@ -106,12 +106,6 @@
                                 {{ date('d F Y - H:i', strtotime($auth->password_updated_at ?? '-')) }}
                             </small>
                         </div>
-                        <div>
-                            <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal"
-                                data-bs-target="#editPasswordModal">
-                                Ubah
-                            </button>
-                        </div>
                     </div>
                 </li>
             </ul>
@@ -153,7 +147,6 @@
     </div>
 
     @include('features.profile.modals.edit-whatsapp')
-    @include('features.profile.modals.edit-password')
     @include('features.profile.modals.example-photo')
     @include('features.profile.modals.edit-photo')
     @include('features.profile.modals.delete-account')

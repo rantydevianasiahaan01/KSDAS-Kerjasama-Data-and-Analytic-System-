@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Auth\LoginLivewire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class KsdasAuthFlowTest extends TestCase
@@ -21,6 +23,7 @@ class KsdasAuthFlowTest extends TestCase
             'sdi.oidc_issuer' => 'https://sdi.test/api/openId',
             'sdi.oidc_client_id' => 'client-abc',
             'sdi.oidc_client_secret' => 'secret',
+            'ksdas.demo_login' => false,
         ]);
 
         $response = $this->get('/auth/login');
@@ -29,13 +32,31 @@ class KsdasAuthFlowTest extends TestCase
             ->assertSee('Kerjasama Data Analytics System')
             ->assertSee('Biro Kerjasama Institut Teknologi Del')
             ->assertSee('Institut Teknologi Del')
-            ->assertSee('Masuk menggunakan akun SDI institusi atau akun Master Admin.')
+            ->assertSee('Masuk menggunakan akun SDI institusi.')
             ->assertSee('Masuk dengan akun SDI')
-            ->assertSee('Masukkan Username')
-            ->assertSee('Masukkan kata sandi')
+            ->assertDontSee('Masukkan kata sandi')
             ->assertSee('Disclaimer:')
             ->assertSee('Personal information would be shared with the service if you proceed.')
             ->assertSee('login-livewire-v1.js');
+    }
+
+    public function test_demo_accounts_can_login_with_form_only_when_enabled(): void
+    {
+        config(['ksdas.demo_login' => true]);
+        $this->get('/auth/login')->assertOk()->assertSee('Masukkan kata sandi');
+
+        foreach (['admin' => 'admin123', 'user' => 'user123'] as $username => $password) {
+            Livewire::test(LoginLivewire::class)
+                ->set('username', $username)->set('password', $password)
+                ->call('submit')->assertRedirect(route('app.beranda'));
+            $this->assertSame($username, session('ksdas_demo_user'));
+            session()->flush();
+        }
+
+        config(['ksdas.demo_login' => false]);
+        Livewire::test(LoginLivewire::class)
+            ->set('username', 'admin')->set('password', 'admin123')
+            ->call('submit')->assertHasErrors('username')->assertNoRedirect();
     }
 
     public function test_unauthenticated_requests_to_react_pages_redirect_to_login(): void

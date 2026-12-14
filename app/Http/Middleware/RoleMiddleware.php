@@ -96,7 +96,7 @@ class RoleMiddleware
             return response()->json(['ok' => false, 'status' => 'error', 'message' => self::MESSAGE], 403);
         }
 
-        if ($request->isMethod('GET') && $request->routeIs('admin.*')) {
+        if ($request->isMethod('GET') && $request->routeIs('admin.*', 'preview.modul-b.admin.*')) {
             return redirect()->route('user.dashboard');
         }
 

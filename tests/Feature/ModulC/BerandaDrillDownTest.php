@@ -204,72 +204,59 @@ class BerandaDrillDownTest extends TestCase
             ->assertReturned(fn ($result) => $result['ok'] === false && $result['message'] === 'Tahun akademik tidak valid.');
     }
 
-    public function test_dekan_melihat_prodi_di_fakultasnya_tanpa_terkunci(): void
+    public function test_dekan_melihat_data_semua_prodi_tetapi_ami_hanya_fakultasnya(): void
     {
         $props = $this->props($this->dashboard($this->users['dekan']));
 
-        $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($props['options']['programs'], 'name'));
-        $this->assertSame([], $props['options']['lockedProgramIds']);
+        $this->assertCount(3, $props['options']['programs']);
+        $this->assertSame(3, $props['dashboard']['summary']['total']);
         $this->assertNull($props['ami']['main']);   // beberapa prodi: tanpa satu angka gabungan
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($props['ami']['byProdi'], 'name'));
-        $this->assertSame(2, $props['dashboard']['summary']['total']);   // naskah MR tidak ikut
 
-        // Tab per prodi masing-masing punya "Lihat Detail".
-        $tabs = $props['dashboard']['tabs'];
-        $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($tabs, 'name'));
-        $this->assertSame([$this->si], $this->link($tabs[1]['detailUrl'])['prodi']);
-
-        // Memilih prodi fakultas lain dikembalikan ke batas dekan.
         $result = $this->dashboard($this->users['dekan'])->call('muat', ['programIds' => [$this->mr]])->effects['returns'][0];
-        $this->assertEqualsCanonicalizing([$this->if, $this->si], $result['filter']['programIds']);
+        $this->assertSame([$this->mr], $result['filter']['programIds']);
+        $this->assertSame(1, $result['dashboard']['summary']['total']);
     }
 
-    public function test_pengguna_tanpa_prodi_atau_fakultas_tidak_menerima_chart(): void
+    public function test_pengguna_tanpa_prodi_atau_fakultas_tidak_menerima_chart_ami(): void
     {
         $props = $this->props($this->dashboard($this->users['dekanTanpa']));
 
         $this->assertNull($props['ami']);
-        $this->assertSame('Akun dekan belum terhubung ke fakultas.', $props['message']);
+        $this->assertSame(3, $props['dashboard']['summary']['total']);   // data naskah tetap terbuka
         $this->assertSame(['ok' => false, 'message' => 'Akun dosen belum terhubung ke prodi.', 'errors' => []],
             $this->dashboard($this->users['dosenTanpa'])->call('muatAmi')->effects['returns'][0]);
     }
 
-    public function test_lihat_detail_membuka_analisis_dengan_prodi_terpilih_sesuai_peran(): void
+    public function test_lihat_detail_membuka_analisis_dengan_prodi_terpilih(): void
     {
-        // Admin: prodi drill-down tercentang tapi tidak terkunci.
         $this->loginAdminUji();
         $admin = $this->analysisProps('/admin/analisis?prodi[]='.$this->si);
         $this->assertSame([$this->si], $admin['defaultProgramIds']);
-        $this->assertSame([], $admin['lockedProgramIds']);
         $this->assertCount(3, $admin['documents']);
 
         // Prodi yang tidak dikenal / bukan UUID diabaikan.
         $this->assertSame([], $this->analysisProps('/admin/analisis?prodi[]='.Str::uuid().'&prodi[]=x')['defaultProgramIds']);
 
-        // Dekan: drill-down ke prodi di luar fakultas dikembalikan ke prodi fakultasnya.
-        $this->loginUji($this->users['dekan']);
-        $dekan = $this->analysisProps('/analisis?prodi[]='.$this->mr);
-        $this->assertEqualsCanonicalizing([$this->if, $this->si], $dekan['defaultProgramIds']);
-        $this->assertSame(['MoU IF', 'PKS SI'], array_column($dekan['documents'], 'title'));
-
-        // Kaprodi: tetap prodinya sendiri dan terkunci, walau alamat diubah tangan.
-        $this->loginUji($this->users['kaprodi']);
-        $kaprodi = $this->analysisProps('/analisis?prodi[]='.$this->si);
-        $this->assertSame([$this->if], $kaprodi['defaultProgramIds']);
-        $this->assertSame([$this->if], $kaprodi['lockedProgramIds']);
-        $this->assertSame(['MoU IF'], array_column($kaprodi['documents'], 'title'));
+        // Dekan & kaprodi: data prodi lain juga terbuka.
+        foreach (['dekan', 'kaprodi'] as $role) {
+            $this->loginUji($this->users[$role]);
+            $props = $this->analysisProps('/analisis?prodi[]='.$this->mr);
+            $this->assertSame([$this->mr], $props['defaultProgramIds']);
+            $this->assertCount(3, $props['documents']);
+        }
     }
 
-    public function test_ekspor_mengikuti_batas_peran_baru(): void
+    public function test_ekspor_naskah_terbuka_dan_ekspor_ami_hanya_admin(): void
     {
         $this->loginUji($this->users['dekan']);
         $this->get('/modul-c/ekspor/naskah')->assertOk();
-        $this->assertEqualsCanonicalizing([$this->if, $this->si], json_decode(DB::table('export_logs')->value('filters'), true)['programIds']);
+        $this->assertSame(3, DB::table('export_logs')->value('row_count'));
         // Log ekspor mencatat pengguna login yang ada di tabel users.
         $this->assertSame($this->users['dekan'], DB::table('export_logs')->value('user_id'));
 
         $this->loginUji($this->users['dosenTanpa']);
-        $this->get('/modul-c/ekspor/naskah')->assertStatus(403);
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
         // Ekspor capaian AMI hanya untuk Admin (S5-04 lanjutan).
         $this->loginUji($this->users['dosen']);
         $this->get('/modul-c/ekspor/ami')->assertStatus(403);

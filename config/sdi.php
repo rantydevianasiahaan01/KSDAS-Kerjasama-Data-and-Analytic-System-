@@ -18,6 +18,8 @@ return [
     'oidc_redirect_uri' => env('OIDC_REDIRECT_URI', ''),
     'oidc_scope' => env('OIDC_SCOPE', 'openid email profile groups'),
     'oidc_client_auth' => env('OIDC_CLIENT_AUTH', 'post'), // post | basic
+    // Berkas CA untuk verifikasi HTTPS; kosong = bawaan PHP. Perlu diisi bila PHP Windows tidak punya curl.cainfo.
+    'http_ca_bundle' => env('HTTP_CA_BUNDLE', ''),
     // Drive
     'drive_api_url' => env('DRIVE_API_URL', ''),
     'drive_token' => env('DRIVE_TOKEN', ''),
