@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Unduh Excel Modul C (S4-04).
  *
- *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active
+ *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active&cari=<teks>
  *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
  *   GET /modul-c/ami/template
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
@@ -47,6 +47,8 @@ class ModulCExportController extends Controller
             // Filter TA & status halaman Analisis (S4-05), agar isi file sama dengan layar.
             'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
             'status' => ['nullable', 'string', Rule::in([self::ALL, ...array_keys(NaskahAnalyticsService::STATUSES)])],
+            // Kotak pencarian daftar MoU/PKS/IA (N14).
+            'cari' => ['nullable', 'string', 'max:100'],
         ]);
         $actor = LoginUser::from($request);
 
@@ -59,10 +61,13 @@ class ModulCExportController extends Controller
         $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name']) : null;
         $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
 
+        $search = trim($input['cari'] ?? '');
+
         $now = now();
         $documents = $analytics->documents();
         // TA & status dipersempit dulu (fungsi yang sama dengan layar Analisis); sumbu "per tahun mulai" tetap memakai seluruh naskah.
         $narrowed = $analytics->narrow($documents, $period !== null ? (int) $period->id : null, $status, $now);
+        $narrowed = $analytics->search($narrowed, $search);
         $selected = $analytics->filter($narrowed, $filter);
         $summary = $analytics->summarize($narrowed, $filter, $now, $documents);
 
@@ -75,11 +80,12 @@ class ModulCExportController extends Controller
             ['Jenis', $filter['type'] ?? self::ALL],
             ['Status', $status !== null ? NaskahAnalyticsService::STATUSES[$status] : self::ALL],
             ['Tahun mulai', $filter['year'] !== null ? (string) $filter['year'] : self::ALL],
+            ...($search !== '' ? [['Pencarian', $search]] : []),
             ['Diunduh', $now->format('Y-m-d H:i')],
         ];
 
-        // Kunci TA & status hanya dicatat bila dipakai (bentuk log lama tetap sama).
-        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status], fn ($value) => $value !== null)];
+        // Kunci TA, status & pencarian hanya dicatat bila dipakai (bentuk log lama tetap sama).
+        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status, 'search' => $search !== '' ? $search : null], fn ($value) => $value !== null)];
         $this->log($actor, 'EXCEL_NASKAH', $logFilters, count($selected));
 
         return $this->download(
@@ -90,16 +96,17 @@ class ModulCExportController extends Controller
 
     public function ami(Request $request, AmiService $ami, ModulCExcelBuilder $builder): StreamedResponse
     {
+        $actor = LoginUser::from($request);
+        // Capaian AMI untuk peran ModulCAccess::CAPAIAN_ROLES (keputusan PM 14/12), ditentukan dari pengguna login; baris dibatasi ProdiScope.
+        // Peran diperiksa sebelum validasi agar penolakan selalu 403 dan tercatat.
+        if (! app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole())) {
+            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'ami_results', 'ekspor', $request->query('prodi'));
+            abort(403, ModulCAccess::CAPAIAN_MESSAGE);
+        }
         $input = $this->validated($request, [
             'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
             'prodi' => ['nullable', 'uuid'],
         ]);
-        $actor = LoginUser::from($request);
-        // Capaian AMI untuk peran ModulCAccess::CAPAIAN_ROLES (keputusan PM 14/12), ditentukan dari pengguna login; baris dibatasi ProdiScope.
-        if (! app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole())) {
-            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'ami_results', 'ekspor', $input['prodi'] ?? null);
-            abort(403, ModulCAccess::CAPAIAN_MESSAGE);
-        }
 
         $allowed = $this->allowed($actor);
         $requested = isset($input['prodi']) ? [$input['prodi']] : [];
@@ -150,6 +157,11 @@ class ModulCExportController extends Controller
      */
     private function diktiReport(Request $request, DiktiReportGenerator $generator, string $format): array
     {
+        $actor = LoginUser::from($request);
+        if (! app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole())) {
+            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'accreditation_reports', "unduh {$format}", $request->query('prodi'));
+            abort(403, ModulCAccess::DIKTI_MESSAGE);
+        }
         $input = $this->validated($request, [
             'prodi' => ['required', 'uuid', Rule::exists('prodi', 'id')],
             'tahun_akademik' => ['required', 'integer', Rule::exists('academic_years', 'id')],
@@ -157,11 +169,6 @@ class ModulCExportController extends Controller
             'prodi.required' => 'Pilih program studi.',
             'tahun_akademik.required' => 'Pilih tahun akademik.',
         ]);
-        $actor = LoginUser::from($request);
-        if (! app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole())) {
-            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'accreditation_reports', "unduh {$format}", $input['prodi']);
-            abort(403, ModulCAccess::DIKTI_MESSAGE);
-        }
 
         $allowed = $this->allowed($actor);
         abort_if($allowed !== null && ! in_array($input['prodi'], $allowed, true), 403, 'Anda tidak memiliki akses ke prodi ini.');

@@ -49,7 +49,7 @@ class ModulBSeeder extends Seeder
 
         $fakultasMap = DB::table('fakultas')->pluck('id', 'kode');
 
-        // 2. Seed 9 Prodi IT Del (idempotent) + tautkan ke prodi (UUID)
+        // 2. Seed 10 Prodi IT Del (idempotent) + tautkan ke prodi (UUID)
         $prodiList = [
             ['fakultas_kode' => 'VOKASI', 'kode' => 'D3-TK', 'nama' => 'D3 Teknologi Komputer', 'jenjang' => 'D3'],
             ['fakultas_kode' => 'VOKASI', 'kode' => 'D3-TI', 'nama' => 'D3 Teknologi Informasi', 'jenjang' => 'D3'],
@@ -60,6 +60,7 @@ class ModulBSeeder extends Seeder
             ['fakultas_kode' => 'FTI', 'kode' => 'S1-MR', 'nama' => 'S1 Manajemen Rekayasa', 'jenjang' => 'S1'],
             ['fakultas_kode' => 'FTI', 'kode' => 'S1-TM', 'nama' => 'S1 Teknik Metalurgi', 'jenjang' => 'S1'],
             ['fakultas_kode' => 'FB', 'kode' => 'S1-TB', 'nama' => 'S1 Teknik Bioproses', 'jenjang' => 'S1'],
+            ['fakultas_kode' => 'FB', 'kode' => 'S1-BT', 'nama' => 'S1 Bioteknologi', 'jenjang' => 'S1'],
         ];
 
         foreach ($prodiList as $p) {
@@ -107,6 +108,11 @@ class ModulBSeeder extends Seeder
                     ? ['fakultas_id', 'nama', 'prodi_uuid']
                     : ['fakultas_id', 'nama']
             );
+        }
+
+        // Bagian 1-2 = data dasar (dipakai form naskah). Bagian 3-4 = data contoh, tidak diisi di server.
+        if (app()->isProduction()) {
+            return;
         }
 
         // 3. Seed Pengguna stub Modul A (idempotent)

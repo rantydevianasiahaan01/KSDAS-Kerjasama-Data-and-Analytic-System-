@@ -4,7 +4,6 @@ namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
-use App\Livewire\Ksdas\ModulC\AnalyticsDashboardLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Models\BenefitModel;
 use App\Services\ModulC\AmiCalculationService;
@@ -26,7 +25,7 @@ use Tests\TestCase;
  * Fokus pada celah yang belum diuji: batas tanggal, peran dari database, nilai 0 vs "-",
  * matriks hak akses bukti kegiatan, naskah tanpa batas waktu, dan log per unduhan.
  *
- *   IT5-01 : US-1.1, US-2.12  alur klik "Lihat Detail" chart AMI Beranda -> halaman Analisis per peran
+ *   IT5-01 : US-1.1, US-2.12  tautan "Lihat detail" Beranda & alamat drill-down prodi -> halaman Analisis per peran
  *   IT5-02 : US-3.2           hitung manual 6 indikator AMI & MoU unik, termasuk batas awal/akhir TS
  *   IT5-03 : US-3.1           carry-over: naskah multi-tahun, tanpa batas, kedaluwarsa, berakhir tepat di awal TS
  *   IT5-04 : US-3.3           tren antar tahun: tahun tanpa data = null (tampil "-"), tahun dihitung tanpa naskah = 0
@@ -153,8 +152,8 @@ class QaSprint5IntegrationTest extends TestCase
     // ================================================================ US-1.1, US-2.12
 
     /**
-     * IT5-01: alamat "Lihat Detail" yang dibuat Beranda benar-benar membuka halaman Analisis
-     * dengan prodi yang sesuai peran (alur ujung ke ujung, bukan alamat yang disusun manual).
+     * IT5-01: tautan "Lihat detail" di Beranda yang tampil (Modul A) membuka halaman Analisis, dan alamat
+     * drill-down ?prodi[]= dibatasi sesuai peran (H4: dasbor Modul C yang tidak tampil sudah dihapus).
      */
     public function test_it5_01_lihat_detail_beranda_sampai_analisis_per_peran(): void
     {
@@ -167,33 +166,31 @@ class QaSprint5IntegrationTest extends TestCase
         $kaprodi = $this->user('kaprodi', prodi: $this->if);
         $dosen = $this->user('dosen', prodi: $this->si);
 
-        // Admin: klik "Lihat Detail" pada batang prodi SI -> Analisis dengan SI tercentang, tidak terkunci.
-        $admin = $this->props(Livewire::test(AnalyticsDashboardLivewire::class, ['role' => 'admin', 'title' => 'Beranda']))['ami'];
-        $siUrl = collect($admin['byProdi'])->firstWhere('prodiId', $this->si)['detailUrl'];
+        // Admin: tautan Beranda membuka Analisis; drill-down SI tercentang, tidak terkunci.
         $this->loginAdminUji();
-        $page = $this->pageProps($siUrl);
+        $adminUrl = $this->pageProps('/admin/dashboard')['spmi']['detailHref'];
+        $this->assertSame([], $this->pageProps($adminUrl)['defaultProgramIds']);
+        $page = $this->pageProps($adminUrl.'?'.http_build_query(['prodi' => [$this->si]]));
         $this->assertSame([$this->si], $page['defaultProgramIds']);
         $this->assertSame([], $page['lockedProgramIds']);
 
-        // Kaprodi IF: tautan Beranda membuka Analisis IF yang terkunci.
-        $kaprodiUrl = $this->props(Livewire::test(AnalyticsDashboardLivewire::class, ['role' => 'user', 'title' => 'Beranda', 'actingUserId' => $kaprodi]))['ami']['detailUrl'];
+        // Kaprodi IF: Analisis IF yang terkunci.
         $this->loginUji($kaprodi);
-        $page = $this->pageProps($kaprodiUrl);
+        $page = $this->pageProps('/analisis?'.http_build_query(['prodi' => [$this->if]]));
         $this->assertSame([$this->if], $page['defaultProgramIds']);
         $this->assertSame([$this->if], $page['lockedProgramIds']);
         $this->assertArrayNotHasKey('documents', $page);
         $analysis = Livewire::test(AnalysisLivewire::class, ['role' => 'user', 'title' => 'Analisis', 'actingUserId' => $kaprodi]);
         $this->assertSame(['MoU IF'], array_column($this->invoke($analysis, 'muat', ['programIds' => $page['defaultProgramIds']])['results']['items'], 'title'));
 
-        // Kaprodi mengganti prodi di alamat tautan itu ke SI: tetap IF.
-        $tampered = $this->pageProps(str_replace($this->if, $this->si, $kaprodiUrl));
+        // Kaprodi mengganti prodi di alamat ke SI: tetap IF.
+        $tampered = $this->pageProps('/analisis?'.http_build_query(['prodi' => [$this->si]]));
         $this->assertSame([$this->if], $tampered['defaultProgramIds']);
         $this->assertSame(['MoU IF'], array_column($this->invoke($analysis, 'muat', ['programIds' => [$this->si]])['results']['items'], 'title'));
 
-        // Dosen SI: tautannya membuka prodinya sendiri.
-        $dosenUrl = $this->props(Livewire::test(AnalyticsDashboardLivewire::class, ['role' => 'user', 'title' => 'Beranda', 'actingUserId' => $dosen]))['ami']['detailUrl'];
+        // Dosen SI: Analisis membuka prodinya sendiri.
         $this->loginUji($dosen);
-        $this->assertSame([$this->si], $this->pageProps($dosenUrl)['defaultProgramIds']);
+        $this->assertSame([$this->si], $this->pageProps('/analisis')['defaultProgramIds']);
     }
 
     // ================================================================ US-3.2
