@@ -25,7 +25,7 @@ export const pages = {
     },
     'admin/panduan-sop': {
         page: () => import('../pages/admin/PanduanSopPage.jsx'),
-        mock: () => import('../mocks/panduan-sop.js'),
+        mock: () => import('../mocks/layout.js'),
     },
     'admin/hak-akses': {
         page: () => import('../pages/admin/HakAksesPage.jsx'),
@@ -72,7 +72,7 @@ export const pages = {
     },
     'user/panduan-sop': {
         page: () => import('../pages/user/PanduanSopPage.jsx'),
-        mock: () => import('../mocks/panduan-sop.js'),
+        mock: () => import('../mocks/layout.js'),
     },
 
     'shared/documents': {
