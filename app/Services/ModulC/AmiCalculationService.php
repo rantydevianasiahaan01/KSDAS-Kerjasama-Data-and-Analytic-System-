@@ -38,17 +38,6 @@ class AmiCalculationService
 
     public function __construct(private AmiService $ami) {}
 
-    /** Tahun akademik berjalan: is_current, lalu yang memuat hari ini, lalu yang terbaru. */
-    public function currentAcademicYearId(): ?int
-    {
-        $today = now()->toDateString();
-        $id = DB::table('academic_years')->where('is_current', true)->value('id')
-            ?? DB::table('academic_years')->where('start_date', '<=', $today)->where('end_date', '>=', $today)->value('id')
-            ?? DB::table('academic_years')->orderByDesc('start_date')->value('id');
-
-        return $id !== null ? (int) $id : null;
-    }
-
     /**
      * Menghitung & menyimpan 6 indikator untuk semua prodi aktif + institusi pada satu TS.
      *

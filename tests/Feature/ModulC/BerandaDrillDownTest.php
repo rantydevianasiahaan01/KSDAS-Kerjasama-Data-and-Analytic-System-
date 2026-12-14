@@ -44,6 +44,7 @@ class BerandaDrillDownTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->kosongkanTahunAkademik();
 
         $this->fite = $this->faculty('FITE');
         $fti = $this->faculty('FTI');

@@ -1,5 +1,7 @@
 # itdel-app-sdi
 
+Deploy ke server: [.docs/DEPLOY.md](.docs/DEPLOY.md)
+
 composer update vendor/package --dry-run
 
 ## Syntax

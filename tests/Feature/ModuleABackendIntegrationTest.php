@@ -363,9 +363,10 @@ class ModuleABackendIntegrationTest extends TestCase
     {
         DB::table('faculties')->insert(['id' => self::FACULTY_ID, 'name' => 'FITE']);
         DB::table('prodi')->insert(['id' => self::PRODI_ID, 'faculty_id' => self::FACULTY_ID, 'name' => 'Informatika']);
+        $this->kosongkanTahunAkademik();
         $start = now()->subMonths(3);
         $previous = DB::table('academic_years')->insertGetId(['name' => 'TS-1', 'start_date' => $start->copy()->subYear()->toDateString(), 'end_date' => $start->copy()->subDay()->toDateString()]);
-        $current = DB::table('academic_years')->insertGetId(['name' => 'TS', 'start_date' => $start->toDateString(), 'end_date' => $start->copy()->addYear()->subDay()->toDateString(), 'is_current' => true]);
+        $current = DB::table('academic_years')->insertGetId(['name' => 'TS', 'start_date' => $start->toDateString(), 'end_date' => $start->copy()->addYear()->subDay()->toDateString()]);
 
         // Prodi dan tahun lalu 6/6 tercapai, tetapi bukan capaian institusi TS berjalan.
         $this->simpanAmi(self::PRODI_ID, $current);
@@ -383,8 +384,8 @@ class ModuleABackendIntegrationTest extends TestCase
         };
         $this->assertSame($expected, $actual());
 
-        // Tanpa penanda is_current, tahun yang memuat hari ini yang dipakai (bukan gabungan semua tahun).
-        DB::table('academic_years')->update(['is_current' => false]);
+        // Flag is_current yang lupa dipindah tidak berpengaruh: tahun berjalan ditentukan dari tanggal (N16).
+        DB::table('academic_years')->where('id', $previous)->update(['is_current' => true]);
         $this->assertSame($expected, $actual());
 
         $this->simpanAmi(null, $current);

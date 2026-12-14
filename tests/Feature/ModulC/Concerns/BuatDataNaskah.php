@@ -22,6 +22,15 @@ trait BuatDataNaskah
 {
     private ?int $penggunaUjiId = null;
 
+    /**
+     * Mengosongkan tahun akademik resmi dari migrasi (N16) supaya tes memakai tahunnya sendiri.
+     * Tahun berjalan ditentukan dari tanggal, jadi tes yang membutuhkannya memanggil juga travelTo().
+     */
+    protected function kosongkanTahunAkademik(): void
+    {
+        DB::table('academic_years')->delete();
+    }
+
     /** Pembuat naskah (tabel pengguna Modul B). */
     protected function penggunaUji(): int
     {
