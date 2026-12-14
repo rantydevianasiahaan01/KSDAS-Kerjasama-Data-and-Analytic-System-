@@ -388,7 +388,7 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
                                     badge="PDF"
                                     emptyTitle="Tarik PDF ke sini"
                                     emptyHint="atau klik untuk pilih berkas"
-                                    hint="Naskah adendum yang sudah ditandatangani · format PDF · maks. 20 MB"
+                                    hint="Naskah adendum yang sudah ditandatangani · format PDF · maks. 25 MB"
                                     clickToPick
                                     value={addendum.pdf}
                                     onChange={(pdf) =>
