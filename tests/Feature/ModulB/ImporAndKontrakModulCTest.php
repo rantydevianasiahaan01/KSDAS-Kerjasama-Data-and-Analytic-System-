@@ -226,4 +226,15 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
             'label_draf' => 'Belum lengkap',
         ]);
     }
+
+    /**
+     * Audit BUG-011 (TC-IMP-37, US-2.12 no. 3): berkas impor maksimal 10 MB.
+     */
+    public function test_berkas_impor_lebih_dari_10_mb_ditolak_audit_bug011(): void
+    {
+        $this->post('/api/modul-b/impor/pratinjau', [
+            'jenis' => 'MoU',
+            'file' => UploadedFile::fake()->create('besar.xlsx', 10241, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('file');
+    }
 }
