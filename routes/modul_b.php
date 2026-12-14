@@ -19,6 +19,21 @@ Route::prefix('modul-b')->middleware([
     EncryptCookies::class,
     AddQueuedCookiesToResponse::class,
     StartSession::class,
+    'check.auth',
+])->group(function () {
+    // Unduh berkas: semua pengguna login, dibatasi peran & cakupan (ModulBController::tolakUnduhan).
+    Route::get('/naskah/{id}/unduh-pdf', [NaskahController::class, 'unduhPdf'])->whereNumber('id');
+    Route::get('/naskah/{id}/unduh-lampiran', [NaskahController::class, 'unduhLampiran'])->whereNumber('id');
+    Route::get('/adendum/{id}/unduh-pdf', [AdendumController::class, 'unduhPdf'])->whereNumber('id');
+});
+
+// Kelola data: hanya admin.
+Route::prefix('modul-b')->middleware([
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    'check.auth',
+    'role:admin',
 ])->group(function () {
     // 1. Master Mitra
     Route::get('/mitra', [MitraController::class, 'index']);
@@ -35,13 +50,10 @@ Route::prefix('modul-b')->middleware([
     Route::put('/naskah/{id}', [NaskahController::class, 'update'])->whereNumber('id');
     Route::post('/naskah/{id}/perpanjang', [NaskahController::class, 'perpanjang'])->whereNumber('id');
     Route::delete('/naskah/{id}', [NaskahController::class, 'destroy'])->whereNumber('id');
-    Route::get('/naskah/{id}/unduh-pdf', [NaskahController::class, 'unduhPdf'])->whereNumber('id');
-    Route::get('/naskah/{id}/unduh-lampiran', [NaskahController::class, 'unduhLampiran'])->whereNumber('id');
 
     // 3. Adendum
     Route::get('/naskah/{naskahId}/adendum', [AdendumController::class, 'index'])->whereNumber('naskahId');
     Route::post('/naskah/{naskahId}/adendum', [AdendumController::class, 'store'])->whereNumber('naskahId');
-    Route::get('/adendum/{id}/unduh-pdf', [AdendumController::class, 'unduhPdf'])->whereNumber('id');
 
     // 4. Impor Data Excel/CSV
     Route::post('/impor/pratinjau', [ImporController::class, 'pratinjau']);

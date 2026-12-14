@@ -274,10 +274,9 @@ class NaskahCommentSectionTest extends TestCase
     }
 
     /**
-     * Halaman daftar MoU/PKS/IA Modul B tidak lewat check.auth (Fase 1 tanpa login), jadi attribute
-     * `auth` kosong. Panel komentar membaca sesi login sendiri (naskahCommentLogin), di sini login dummy.
+     * Panel komentar di daftar MoU/PKS/IA Modul B memakai pengguna yang login, di sini login dummy.
      */
-    public function test_halaman_modul_b_tanpa_check_auth_tetap_membaca_pengguna_login(): void
+    public function test_halaman_modul_b_membaca_pengguna_login(): void
     {
         config([
             'ksdas.demo_login' => true,
@@ -291,11 +290,8 @@ class NaskahCommentSectionTest extends TestCase
         $this->assertSame(['PKS uji'], array_column($props['documents'], 'title'));
     }
 
-    public function test_halaman_modul_b_tetap_terbuka_untuk_tamu_tanpa_bisa_berkomentar(): void
+    public function test_halaman_modul_b_menolak_tamu(): void
     {
-        $props = $this->pageCommentProps($this->get('/mou')->assertOk());
-
-        $this->assertNull($props['viewer']);
-        $this->assertFalse($props['canComment']);
+        $this->get('/mou')->assertRedirect(route('auth.login'));
     }
 }

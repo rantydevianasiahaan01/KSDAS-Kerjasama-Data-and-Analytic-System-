@@ -81,34 +81,25 @@ class AnalysisPageTest extends TestCase
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($props['programs'], 'name'));
         $this->assertSame(['MoU bersama', 'PKS khusus SI'], array_column($props['documents'], 'title'));
         $this->assertSame([], $props['defaultProgramIds']);
-        $this->assertNull($props['message']);
         $this->assertSame('/modul-c/ekspor/naskah', $props['exportUrl']);
     }
 
-    public function test_kaprodi_hanya_menerima_prodi_dan_naskah_prodinya(): void
+    public function test_data_semua_prodi_terbuka_untuk_kaprodi(): void
     {
-        $this->loginUji($this->kaprodi($this->if));
-        $html = $this->get('/analisis')->assertOk()->getContent();
-        $props = json_decode(html_entity_decode(Str::betweenFirst($html, 'data-props="', '"')), true);
+        // Juga untuk kaprodi yang belum terhubung ke prodi: data MoU/PKS/IA tidak dibatasi.
+        foreach ([$this->if, null] as $prodi) {
+            $this->loginUji($this->kaprodi($prodi));
+            $props = $this->props('/analisis');
 
-        $this->assertSame([$this->if], array_column($props['programs'], 'id'));
-        $this->assertSame([$this->if], $props['defaultProgramIds']);
-        $this->assertSame(['MoU bersama'], array_column($props['documents'], 'title'));
-        // Naskah prodi lain tidak ikut terkirim ke browser.
-        $this->assertStringNotContainsString('PKS khusus SI', $html);
+            $this->assertEqualsCanonicalizing([$this->if, $this->si], array_column($props['programs'], 'id'));
+            $this->assertEqualsCanonicalizing(['MoU bersama', 'PKS khusus SI'], array_column($props['documents'], 'title'));
+            $this->assertSame([], $props['defaultProgramIds']);
+            $this->assertArrayNotHasKey('lockedProgramIds', $props);
+            $this->assertArrayNotHasKey('message', $props);
+        }
     }
 
-    public function test_kaprodi_tanpa_prodi_tidak_menerima_data(): void
-    {
-        $this->loginUji($this->kaprodi(null));
-        $props = $this->props('/analisis');
-
-        $this->assertSame([], $props['programs']);
-        $this->assertSame([], $props['documents']);
-        $this->assertSame('Akun kaprodi belum terhubung ke prodi.', $props['message']);
-    }
-
-    public function test_peta_sebaran_mitra_sama_dengan_beranda_dan_ikut_batas_prodi(): void
+    public function test_peta_sebaran_mitra_sama_dengan_beranda_untuk_semua_peran(): void
     {
         $medan = $this->mitraUji('Mitra Medan', kolom: ['provinsi_kode' => '12']);
         $tokyo = $this->mitraUji('Mitra Tokyo', kolom: ['negara' => 'Jepang', 'latitude' => 35.6762, 'longitude' => 139.6503]);
@@ -126,9 +117,8 @@ class AnalysisPageTest extends TestCase
                 [$markers[$name]['latitude'], $markers[$name]['longitude'], $markers[$name]['scope']], $name);
         }
 
-        // Kaprodi IF: hanya pin mitra dari naskah prodinya (mitra prodi lain tidak dikirim ke browser).
         $this->loginUji($this->kaprodi($this->if));
-        $this->assertSame(['Mitra Medan'], array_column($this->props('/analisis')['partnerMap']['markers'], 'name'));
+        $this->assertEqualsCanonicalizing(['Mitra Medan', 'Mitra Tokyo'], array_column($this->props('/analisis')['partnerMap']['markers'], 'name'));
     }
 
     public function test_parameter_sebagai_diabaikan_identitas_dari_login_dan_terkunci(): void
@@ -138,10 +128,6 @@ class AnalysisPageTest extends TestCase
         // Admin tidak bisa "menyamar": ?sebagai= lama tidak lagi membatasi.
         $this->loginAdminUji();
         $this->assertCount(2, $this->props('/admin/analisis?sebagai='.$kaprodiTanpaProdi)['documents']);
-
-        // Kaprodi tetap dibatasi prodinya sendiri walau ?sebagai= menunjuk pengguna lain.
-        $this->loginUji($this->kaprodi($this->if));
-        $this->assertSame([$this->if], array_column($this->props('/analisis?sebagai='.$kaprodiTanpaProdi)['programs'], 'id'));
 
         $this->expectException(CannotUpdateLockedPropertyException::class);
         Livewire::test(AnalysisLivewire::class, ['role' => 'user', 'title' => 'Analisis', 'actingUserId' => $this->kaprodi($this->if)])

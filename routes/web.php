@@ -105,7 +105,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
             Route::put('/hak-akses/accounts/{id}', [HakAksesController::class, 'update'])->name('hak-akses.update');
             Route::patch('/hak-akses/accounts/{id}/status', [HakAksesController::class, 'toggleStatus'])->name('hak-akses.toggle-status');
             Route::delete('/hak-akses/accounts/{id}', [HakAksesController::class, 'destroy'])->name('hak-akses.destroy');
-            Route::put('/hak-akses/password', [HakAksesController::class, 'updatePassword'])->name('hak-akses.password');
             Route::post('/study-programs', [ModuleAController::class, 'storeManualStudyProgram'])->name('study-programs.store');
             Route::get('/riwayat', [KsdasController::class, 'riwayat'])->name('riwayat');
             Route::get('/struktur-organisasi', [KsdasController::class, 'strukturOrganisasi'])->defaults('role', 'admin')->name('struktur-organisasi');

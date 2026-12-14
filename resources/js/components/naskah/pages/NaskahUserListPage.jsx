@@ -39,7 +39,7 @@ const longDate = (value) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', m
 /**
  * Daftar naskah User (Figma 2001:12615 Dekan; 2001:12838/13080 menu; 2001:13327/13641 drawer;
  * 2001:13947 filter; 2001:14244 Akreditator; 2001:14484 Rektor; 2001:14781 Dekan terkunci).
- * Draft tidak ditampilkan. Aturan unduh = perilaku UI simulasi; aturan bisnis belum diketahui.
+ * Draft tidak ditampilkan. Hak melihat & mengunduh PDF ditentukan server (`item.canDownload`); datanya terbuka untuk semua.
  */
 /**
  * `parents`: naskah induk (MoU) untuk kolom/baris Induk PKS.
@@ -95,10 +95,25 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     const downloadInfo = (item) => {
         const codes = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id)).map((fak) => fak.code);
         const owner = codes.length ? `Fakultas ${codes.join(' dan ')}` : 'pemilik naskah';
+        if (role.download === 'server') {
+            if (!item.hasPdf) return { allowed: false, note: 'Berkas PDF belum diunggah.', hint: 'Berkas PDF belum diunggah.' };
+            if (item.canDownload) return { allowed: true, note: 'Anda dapat mengunduh berkas naskah ini.' };
+            const readers = [item.scope.prodiIds.length ? 'Kaprodi' : null, options.fakultas.some((fak) => item.scope.fakultasIds.includes(fak.id) && !fak.prodi.some((p) => item.scope.prodiIds.includes(p.id))) ? 'Dekan' : null].filter(Boolean);
+            const reason = readers.length
+                ? `Dokumen ${meta.code} ini hanya dapat dilihat oleh ${readers.join(', ')} dari unit di naskah dan Rektor.`
+                : `Dokumen ${meta.code} tingkat institusi hanya dapat dilihat oleh Rektor.`;
+            return { allowed: false, locked: true, note: `${reason} Datanya tetap terbuka.`, hint: reason };
+        }
         if (role.download === 'none') return { allowed: false, note: 'Akses Akreditator: naskah dapat dilihat, tetapi tidak dapat diunduh.' };
         if (role.download === 'all') return { allowed: true, note: `Sebagai ${role.user.name}, Anda dapat mengunduh semua naskah.` };
         if (inScope(item, role)) return { allowed: true, note: `${meta.code} ini mencakup ${roleCodes.join(', ')}, jadi bisa Anda unduh.` };
         return { allowed: false, note: `Unduh hanya untuk ${owner} dan Rektor. Anda bisa melihat isi naskah di sini.`, hint: `Hanya bisa diunduh oleh ${owner}. Anda tetap bisa melihat naskah ini.` };
+    };
+
+    const downloadFile = (item) => {
+        const url = details?.[item.id]?.pdf?.downloadUrl;
+        if (url) window.open(url, '_blank');
+        else toast.show(`Unduh ${item.id}: berkas belum tersedia.`);
     };
 
     const actionsFor = (item) => {
@@ -106,7 +121,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
         if (type === 'ia') return iaActionsFor(item, info);
         const actions = [
             // Ikon Figma KSDAS 594:38429 / 594:38706 (9 Des 2026): mata 17px, pohon relasi 16px, unduh 15px.
-            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', onSelect: () => setViewing(item) },
+            { key: 'view', label: 'Lihat', description: info.locked ? 'Data naskah (dokumen terbatas)' : 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', onSelect: () => setViewing(item) },
             { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', iconSize: 16, onSelect: () => setTreeOf(item) },
         ];
         if (role.download !== 'none') {
@@ -118,7 +133,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                 dividerBefore: true,
                 disabled: !info.allowed,
                 disabledHint: info.hint,
-                onSelect: () => toast.show(`Unduh ${item.id}: simulasi Fase 1 (berkas belum tersedia).`),
+                onSelect: () => downloadFile(item),
             });
         }
         return actions;
@@ -132,18 +147,18 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     const iaActionsFor = (item, info) => {
         const codes = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id)).map((fak) => fak.code);
         const actions = [
-            { key: 'view', label: 'Lihat', description: 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', iconSize: 17, onSelect: () => setViewing(item) },
+            { key: 'view', label: 'Lihat', description: info.locked ? 'Data naskah (dokumen terbatas)' : 'Detail dan pratinjau PDF', icon: '/images/ksdas/menu-eye.png', iconSize: 17, onSelect: () => setViewing(item) },
             { key: 'tree', label: 'Lihat pohon relasi', description: RELATION_TREE_HINT[type], icon: '/images/ksdas/menu-hierarchy.png', onSelect: () => setTreeOf(item) },
         ];
         if (role.download !== 'none') {
             actions.push({
                 key: 'download',
                 label: 'Unduh PDF',
-                description: info.allowed ? null : `Hanya untuk ${codes.length ? `Fakultas ${codes.join(' & ')}` : 'pemilik naskah'}`,
+                description: info.allowed ? null : info.locked ? 'Dokumen terbatas' : `Hanya untuk ${codes.length ? `Fakultas ${codes.join(' & ')}` : 'pemilik naskah'}`,
                 icon: 'm:downloadLine',
                 disabled: !info.allowed,
                 disabledHint: info.hint,
-                onSelect: () => toast.show(`Unduh ${item.id}: simulasi Fase 1 (berkas belum tersedia).`),
+                onSelect: () => downloadFile(item),
             });
         }
         actions.push(
@@ -204,7 +219,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
             <div className="mt-3.5 flex justify-end">
                 <button
                     type="button"
-                    onClick={() => toast.show('Ekspor Excel: belum didesain (simulasi Fase 1).')}
+                    onClick={() => window.location.assign(`/modul-c/ekspor/naskah?jenis=${meta.code}`)}
                     className="h-[34px] rounded-[7px] border border-primary bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
                 >
                     Ekspor Excel
@@ -375,7 +390,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                     pages={pdfPages[viewing.id] ?? 1}
                     download={downloadInfo(viewing)}
                     onClose={() => setViewing(null)}
-                    onDownload={() => toast.show(`Unduh ${viewing.id}: simulasi Fase 1 (berkas belum tersedia).`)}
+                    onDownload={() => downloadFile(viewing)}
                     onRelationTree={() => setTreeOf(viewing)}
                 />
             ) : null}

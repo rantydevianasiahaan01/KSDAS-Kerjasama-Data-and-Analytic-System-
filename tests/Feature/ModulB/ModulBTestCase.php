@@ -29,6 +29,10 @@ abstract class ModulBTestCase extends TestCase
 
         // Commit FE 894427cc: bawaan config = mock; tes integrasi harus memakai data PostgreSQL.
         config(['modul-b.use_api' => true]);
+
+        // Halaman & API kelola Modul B hanya untuk admin.
+        config(['ksdas.demo_login' => true]);
+        $this->withSession(['ksdas_demo_user' => 'admin']);
     }
 
     protected function tearDown(): void

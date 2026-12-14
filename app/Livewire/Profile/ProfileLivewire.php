@@ -33,29 +33,6 @@ class ProfileLivewire extends Component
         return view('features.profile.profile-livewire');
     }
 
-    // Edit Password
-    public $editPasswordLama;
-    public $editPasswordBaru;
-
-    public function editPassword()
-    {
-        $this->validate([
-            'editPasswordLama' => 'required',
-            'editPasswordBaru' => 'required',
-        ]);
-
-        $authToken = ToolsHelper::getAuthToken();
-        $response = UserApi::putMePassword($authToken, $this->editPasswordBaru, $this->editPasswordLama);
-        if (!isset($response->status) || $response->status != 'success') {
-            $message = isset($response->message) ? $response->message : 'Gagal mengirimkan data.';
-            $this->addError('editPasswordLama', $message);
-            return;
-        }
-
-        // Reload halaman
-        $this->dispatch('reloadPage');
-    }
-
     // Edit Whatsapp
     public $editWhatsappKontak;
     public $editWhatsappPassword;

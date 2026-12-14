@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -90,15 +89,6 @@ class HakAksesModel extends Model
                 $model->theme_pref = 'light';
             }
         });
-    }
-
-    public function verifyPassword(string $plain): bool
-    {
-        if (! empty($this->password_hash)) {
-            return Hash::check($plain, (string) $this->password_hash);
-        }
-
-        return $this->is_master_admin && hash_equals('admin123', $plain);
     }
 
     public function toFrontendArray(): array

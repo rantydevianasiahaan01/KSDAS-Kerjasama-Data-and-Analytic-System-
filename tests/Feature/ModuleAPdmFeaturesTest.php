@@ -100,6 +100,7 @@ class ModuleAPdmFeaturesTest extends TestCase
             'id' => $this->kaprodiId,
             'sso_user_id' => 'sso-kaprodi',
             'name' => 'Kaprodi IF',
+            'is_active' => true,
             'email' => 'kaprodi.if@del.ac.id',
             'position' => 'Kaprodi',
             'role_id' => $viewRoleId,
@@ -260,40 +261,54 @@ class ModuleAPdmFeaturesTest extends TestCase
             'status' => 'Draft',
             'dibuat_oleh' => $penggunaId,
         ]);
-        $ownIaId = DB::table('naskah')->insertGetId([
-            'jenis' => 'IA',
-            'judul' => 'IA Prodi IF',
+        $ownPksId = DB::table('naskah')->insertGetId([
+            'jenis' => 'PKS',
+            'judul' => 'PKS Prodi IF',
             'tgl_berakhir' => now()->addDays(60)->toDateString(),
             'status' => 'Draft',
             'dibuat_oleh' => $penggunaId,
         ]);
-        $otherIaId = DB::table('naskah')->insertGetId([
-            'jenis' => 'IA',
-            'judul' => 'IA Prodi MR',
+        $otherPksId = DB::table('naskah')->insertGetId([
+            'jenis' => 'PKS',
+            'judul' => 'PKS Prodi MR',
             'tgl_berakhir' => now()->addDays(60)->toDateString(),
             'status' => 'Draft',
             'dibuat_oleh' => $penggunaId,
         ]);
 
         DB::table('naskah_prodi')->insert([
-            ['naskah_id' => $ownIaId, 'prodi_id' => $this->prodiUuid],
-            ['naskah_id' => $otherIaId, 'prodi_id' => $this->otherProdiUuid],
+            ['naskah_id' => $ownPksId, 'prodi_id' => $this->prodiUuid],
+            ['naskah_id' => $otherPksId, 'prodi_id' => $this->otherProdiUuid],
         ]);
 
-        // Kaprodi IF
+        // Draft hanya untuk admin.
         $this->actingAsAuth($this->kaprodiId, [], []);
-        $this->get("/documents/{$mouId}/download/pdf")->assertForbidden();
-        $this->get("/documents/{$ownIaId}/download/excel")->assertForbidden();
-        $this->get("/documents/{$otherIaId}/download/pdf")->assertForbidden();
-        $this->get("/documents/{$ownIaId}/download/pdf")->assertOk();
+        $this->get("/documents/{$ownPksId}/download/pdf")->assertForbidden();
+        $this->get("/documents/{$ownPksId}/download/excel")->assertForbidden();
 
-        $this->assertDatabaseHas('audit_logs', ['action' => 'DOWNLOAD_BLOCKED', 'entity_id' => $mouId]);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'DOWNLOAD', 'entity_id' => $ownIaId]);
+        $mitraId = DB::table('mitra')->insertGetId(['nama' => 'PT Mitra Unduh', 'asal_mitra' => 'Nasional']);
+        foreach ([$mouId, $ownPksId, $otherPksId] as $id) {
+            DB::table('naskah')->where('id', $id)->update([
+                'status' => 'Aktif', 'mitra_id' => $mitraId, 'nomor_dokumen' => "UNDUH/{$id}", 'tingkat' => 'Unit',
+                'tgl_mulai' => now()->subDay()->toDateString(), 'berkas_pdf_path' => "uji/unduh-{$id}.pdf",
+            ]);
+        }
+
+        // Kaprodi IF: MoU bebas, PKS/IA hanya milik prodinya.
+        $this->actingAsAuth($this->kaprodiId, [], []);
+        $this->get("/documents/{$mouId}/download/pdf")->assertOk();
+        // Data terbuka untuk semua pengguna login, termasuk naskah prodi lain.
+        $this->get("/documents/{$otherPksId}/download/excel")->assertOk();
+        $this->get("/documents/{$otherPksId}/download/pdf")->assertForbidden();
+        $this->get("/documents/{$ownPksId}/download/pdf")->assertOk();
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'DOWNLOAD_BLOCKED', 'entity_id' => $otherPksId]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'DOWNLOAD', 'entity_id' => $ownPksId]);
 
         // Admin
         $this->actingAsAuth($this->adminId, ['Admin'], ['Kerjasama.Admin']);
         $this->get("/documents/{$mouId}/download/excel")->assertOk();
-        $this->get("/documents/{$otherIaId}/download/pdf")->assertOk();
+        $this->get("/documents/{$otherPksId}/download/pdf")->assertOk();
     }
 
     public function test_comments_replies_and_h30_reminders_create_notifications(): void
