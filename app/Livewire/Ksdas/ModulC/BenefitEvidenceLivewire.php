@@ -30,6 +30,7 @@ use Throwable;
  * Setiap aksi mengembalikan:
  *   berhasil : { ok: true, entry }   (hapus: { ok: true })
  *   gagal    : { ok: false, message, errors: { field: pesan } }
+ *   ditolak karena bukan admin: { ok: false, status: 403, message, errors: {} } (pesan, bukan HTTP 403; keputusan 14/12)
  *   field    : documentId, date, type, description, link, report
  *
  * S5-04: bukti kegiatan dan PDF hanya boleh di naskah IA (documents[].canAddEvidence).
@@ -276,9 +277,14 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
         ];
     }
 
+    /**
+     * Penolakan berupa pesan dengan status 403 (pola sama dengan komentar naskah, H9).
+     *
+     * @return array{ok: false, status: 403, message: string, errors: array<string, string>}
+     */
     private function forbidden(): array
     {
-        return ['ok' => false, 'message' => 'Hanya admin yang dapat mengubah bukti manfaat.', 'errors' => []];
+        return ['ok' => false, 'status' => 403, 'message' => 'Hanya admin yang dapat mengubah bukti manfaat.', 'errors' => []];
     }
 
     private function notFound(): array

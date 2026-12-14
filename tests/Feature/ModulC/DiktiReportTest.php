@@ -250,6 +250,11 @@ class DiktiReportTest extends TestCase
         $this->assertSame(0, DB::table('export_logs')->count());
         // 3 peran x (pratinjau, Excel, PDF) + 1 tanpa identitas (H5).
         $this->assertSame(10, DB::table('audit_logs')->where('action', 'ACCESS_DENIED')->where('entity_affected', 'accreditation_reports')->count());
+
+        // Peran diperiksa sebelum validasi: tanpa parameter pun tetap 403 (bukan 422) dan tercatat.
+        $this->loginUserUji();
+        $this->get('/modul-c/laporan-dikti')->assertForbidden();
+        $this->assertSame(11, DB::table('audit_logs')->where('action', 'ACCESS_DENIED')->where('entity_affected', 'accreditation_reports')->count());
     }
 
     public function test_pratinjau_dan_batas_peran(): void
