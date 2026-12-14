@@ -5,6 +5,7 @@ import CompletenessCard from '../form/CompletenessCard';
 import FakultasProdiPicker from '../form/FakultasProdiPicker';
 import FileDropzone from '../form/FileDropzone';
 import { Checkbox, CheckChip, DateInput, FormField, GroupField, RadioChip, SelectInput, TextInput } from '../form/FormControls';
+import WilayahCombobox, { isWilayahOf } from '../form/WilayahCombobox';
 import NaskahIcon from '../shared/NaskahIcon';
 import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
@@ -291,13 +292,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             </FormField>
 
                             <FormField label="Asal mitra" hint={options.asalMitra.map((o) => o.label).join(' · ')}>
-                                {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
+                                {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
                             <FormField label="Bidang mitra" hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
-                            <FormField label="Alamat mitra" className="col-span-2">
-                                {(props) => <TextInput {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
+                            <FormField label="Alamat mitra" className="col-span-2" hint="Provinsi untuk mitra Nasional, negara untuk mitra Internasional.">
+                                {(props) => <WilayahCombobox {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
                             <FormField label="Judul Dokumen" required error={requiredError(form.title)} className="col-span-2">

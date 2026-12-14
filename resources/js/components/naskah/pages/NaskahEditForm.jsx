@@ -6,6 +6,7 @@ import BackLink from '../shared/BackLink';
 import NaskahIcon from '../shared/NaskahIcon';
 import FakultasProdiPicker from '../form/FakultasProdiPicker';
 import { CheckChip, FormField, GroupField, RadioChip, SelectInput, TextInput } from '../form/FormControls';
+import WilayahCombobox, { isWilayahOf } from '../form/WilayahCombobox';
 import { saveItem, setFlash } from '../lib/naskah-store';
 import { addendumChanges, addendumFormOf, oldValueText, shortPartnerName, TRI_DHARMA_LABELS } from '../lib/naskah-adendum';
 import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
@@ -180,13 +181,13 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
                             </FormField>
 
                             <FormField label="Asal mitra" note={<OldValue show={changed.has('origin')}>{oldValueText('origin', before, options)}</OldValue>}>
-                                {(props) => <SelectInput {...props} changed={changed.has('origin')} value={form.origin} onChange={(origin) => set({ origin })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
+                                {(props) => <SelectInput {...props} changed={changed.has('origin')} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
                             <FormField label="Bidang mitra" note={<OldValue show={changed.has('field')}>{oldValueText('field', before, options)}</OldValue>}>
                                 {(props) => <SelectInput {...props} changed={changed.has('field')} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
                             <FormField label="Alamat mitra" className="col-span-2" note={<OldValue show={changed.has('partnerAddress')}>{oldValueText('partnerAddress', before, options)}</OldValue>}>
-                                {(props) => <TextInput {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
+                                {(props) => <WilayahCombobox {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
                             <FormField label="Tanggal mulai">{(props) => <LockedValue {...props}>{item.startDate ? formatDate(item.startDate) : '—'}</LockedValue>}</FormField>
