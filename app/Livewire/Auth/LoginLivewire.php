@@ -6,11 +6,7 @@ use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Api\UserApi;
-use App\Models\HakAksesModel;
-use App\Services\AuditLogService;
-use App\Services\CrossModuleSyncService;
 use App\Services\OidcService;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 class LoginLivewire extends Component
@@ -32,10 +28,6 @@ class LoginLivewire extends Component
     {
         $this->globalErrorMessage = ToolsHelper::getErrorMessage();
 
-        if (session('ksdas_master_admin_id')) {
-            return redirect()->route('app.beranda');
-        }
-
         $authToken = ToolsHelper::getAuthToken();
         if (!empty($authToken)) {
             $this->setup($authToken);
@@ -46,6 +38,7 @@ class LoginLivewire extends Component
     {
         $data = [
             'oidcEnabled' => OidcService::configured(),
+            'demoEnabled' => DemoAuthHelper::enabled(),
         ];
 
         return view('features.auth.login-livewire', $data);
@@ -84,6 +77,7 @@ class LoginLivewire extends Component
         return redirect()->route('app.beranda');
     }
 
+    /** Form username/password hanya untuk akun demo; akun lain masuk lewat SDI. */
     public function submit()
     {
         $this->resetErrorBag();
@@ -97,44 +91,6 @@ class LoginLivewire extends Component
             return redirect()->route('app.beranda');
         }
 
-        if (! Schema::hasTable('users') || ! Schema::hasColumns('users', ['nim', 'username', 'is_active', 'is_master_admin'])) {
-            $this->addError('username', 'Tabel akun belum dimigrasi.');
-            return;
-        }
-
-        $key = strtolower(trim((string) $this->username));
-
-        $record = HakAksesModel::query()
-            ->where('is_master_admin', true)
-            ->where('is_active', true)
-            ->where(function ($q) use ($key) {
-                $q->whereRaw('LOWER(nim) = ?', [$key])
-                    ->orWhereRaw('LOWER(username) = ?', [$key]);
-            })
-            ->first();
-
-        if (! $record || ! $record->verifyPassword((string) $this->password)) {
-            $this->addError('username', 'NIM/username atau kata sandi Master Admin tidak valid.');
-            return;
-        }
-
-        session()->regenerate();
-        session(['ksdas_master_admin_id' => $record->id]);
-
-        $syncedUserId = app(CrossModuleSyncService::class)->syncHakAkses($record);
-        app(AuditLogService::class)->record(
-            $syncedUserId,
-            'LOGIN',
-            'users',
-            $syncedUserId,
-            null,
-            [
-                'name' => $record->name ?: "Master Admin ({$record->nim})",
-                'email' => $record->email ?: "{$record->nim}@del.ac.id",
-            ],
-            request()?->ip(),
-        );
-
-        return redirect()->route('app.beranda');
+        $this->addError('username', 'Username atau kata sandi akun demo tidak valid. Akun lain masuk lewat tombol "Masuk dengan akun SDI".');
     }
 }

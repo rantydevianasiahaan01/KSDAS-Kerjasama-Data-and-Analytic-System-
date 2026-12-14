@@ -221,6 +221,7 @@ class ModuleADashboardService
         $today = now()->toDateString();
         $hasNaskah = Schema::hasTable('naskah');
         $hasProvinsi = Schema::hasTable('provinsi') && Schema::hasColumn('mitra', 'provinsi_kode');
+        $hasLingkup = $hasProvinsi && Schema::hasColumn('provinsi', 'lingkup');
 
         $query = DB::table('mitra')
             ->where('mitra.aktif', true);
@@ -239,9 +240,11 @@ class ModuleADashboardService
                     'mitra.nama',
                     'mitra.alamat',
                     'mitra.negara',
+                    'mitra.asal_mitra',
                     DB::raw('COALESCE(mitra.latitude, provinsi.latitude) as resolved_latitude'),
                     DB::raw('COALESCE(mitra.longitude, provinsi.longitude) as resolved_longitude'),
                     'provinsi.nama as provinsi_nama',
+                    $hasLingkup ? 'provinsi.lingkup as provinsi_lingkup' : DB::raw('NULL as provinsi_lingkup'),
                 ]);
         } else {
             $query->whereNotNull('mitra.latitude')
@@ -251,9 +254,11 @@ class ModuleADashboardService
                     'mitra.nama',
                     'mitra.alamat',
                     'mitra.negara',
+                    'mitra.asal_mitra',
                     'mitra.latitude as resolved_latitude',
                     'mitra.longitude as resolved_longitude',
                     DB::raw('NULL as provinsi_nama'),
+                    DB::raw('NULL as provinsi_lingkup'),
                 ]);
         }
 
@@ -278,15 +283,32 @@ class ModuleADashboardService
             ->get()
             ->map(function ($mitra) {
                 $country = trim((string) ($mitra->negara ?? ''));
-                $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
-                $address = $mitra->alamat ?: ($mitra->provinsi_nama ? 'Provinsi ' . $mitra->provinsi_nama : null);
+                $asal = trim((string) ($mitra->asal_mitra ?? ''));
+                $provLingkup = $mitra->provinsi_lingkup ?? null;
+
+                if ($provLingkup === 'internasional' || strcasecmp($asal, 'Internasional') === 0) {
+                    $isDomestic = false;
+                } else {
+                    $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
+                }
+
+                $resolvedCountry = $isDomestic
+                    ? 'Indonesia'
+                    : ($country !== '' ? $country : ($mitra->provinsi_nama ?: 'Luar Negeri'));
+
+                $address = $mitra->alamat ?: ($mitra->provinsi_nama
+                    ? ($isDomestic ? 'Provinsi ' . $mitra->provinsi_nama : $mitra->provinsi_nama)
+                    : null);
 
                 return [
                     'id' => $mitra->mitra_id,
                     'name' => $mitra->nama,
                     'address' => $address,
-                    'country' => $country ?: 'Indonesia',
+                    'country' => $resolvedCountry,
+                    'provinceName' => $isDomestic ? ($mitra->provinsi_nama ?: null) : null,
                     'scope' => $isDomestic ? 'indonesia' : 'international',
+                    'lingkup' => $isDomestic ? 'nasional' : 'internasional',
+                    'lingkupLabel' => $isDomestic ? 'Nasional' : 'Internasional',
                     'latitude' => (float) $mitra->resolved_latitude,
                     'longitude' => (float) $mitra->resolved_longitude,
                     'activeAgreements' => (int) $mitra->active_agreements,

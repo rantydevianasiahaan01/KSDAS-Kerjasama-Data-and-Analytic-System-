@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 
 /**
  * Batas data prodi menurut peran pengguna (drill-down per peran, S4-05/S5-01).
- * Dipakai halaman Analisis, dasbor Beranda, chart AMI, dan ekspor Excel agar
- * aturannya sama di semua tempat.
+ * Dipakai chart & analisis AMI serta Laporan Dikti. Data MoU/PKS/IA tidak dibatasi
+ * (terbuka untuk semua pengguna login).
  *
  *   admin, wr        : semua prodi                 -> allowed = null
  *                      (admin = Admin Penuh: WR3/Kabiro/Staf Biro; wr = WR1/WR2, visibilitas rektor)

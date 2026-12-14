@@ -84,6 +84,10 @@ class AdendumController extends ModulBController
     {
         $adendum = Adendum::findOrFail($id);
 
+        if ($tolak = $this->tolakUnduhan($request, Naskah::findOrFail($adendum->naskah_id))) {
+            return $tolak;
+        }
+
         if (! $adendum->berkas_pdf_path || ! Storage::disk('local')->exists($adendum->berkas_pdf_path)) {
             return $this->error('Berkas PDF adendum tidak ditemukan.', 404);
         }

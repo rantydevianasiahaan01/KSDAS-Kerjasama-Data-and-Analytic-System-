@@ -5,8 +5,7 @@ import Dialog from '../../components/ui/Dialog';
 import { Field, TextArea, TextInput } from '../../components/ui/FormControls';
 import Listbox from '../../components/ui/Listbox';
 import { formatShortDate } from '../../lib/format';
-import { formatFileSize } from '../../lib/modul-c/benefits';
-import { audienceLabel, audiences, MAX_PDF_BYTES, parseSteps, statusLabel } from './guides';
+import { audienceLabel, audiences, formatFileSize, MAX_PDF_BYTES, parseSteps, statusLabel } from './guides';
 
 const joinInfo = (...parts) => parts.filter(Boolean).join(' · ');
 

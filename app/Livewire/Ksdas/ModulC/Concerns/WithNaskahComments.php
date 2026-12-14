@@ -5,6 +5,7 @@ namespace App\Livewire\Ksdas\ModulC\Concerns;
 use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Http\Api\UserApi;
+use App\Services\CrossModuleSyncService;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +63,8 @@ trait WithNaskahComments
     }
 
     /**
-     * Halaman yang tidak lewat middleware check.auth (mis. daftar MoU/PKS/IA Modul B, "Fase 1 tanpa
-     * login") tidak punya attribute `auth`. Identitas dibaca dari sesi login dengan urutan yang sama
+     * Cadangan bila komponen dipakai di halaman yang tidak lewat middleware check.auth, sehingga tidak
+     * punya attribute `auth`. Identitas dibaca dari sesi login dengan urutan yang sama
      * seperti CheckAuthMiddleware. Middleware itu sendiri tidak dipanggil: redirect() di dalamnya
      * akan ditangkap Livewire dan ikut mengalihkan halaman ke login.
      * Master Admin = admin (tidak boleh berkomentar), belum login, atau gagal = null: panel tetap
@@ -72,14 +73,17 @@ trait WithNaskahComments
     private function naskahCommentLogin(): ?object
     {
         try {
-            if (session('ksdas_master_admin_id')) {
-                return null;
-            }
             if ($demo = DemoAuthHelper::user()) {
                 return $demo;
             }
             $token = ToolsHelper::getAuthToken();
             $user = $token ? (UserApi::getMe($token)->data->user ?? null) : null;
+            if (is_object($user)) {
+                app(CrossModuleSyncService::class)->syncExternalAuth($user);
+                if (! empty($user->is_master_admin)) {
+                    return null;
+                }
+            }
         } catch (Throwable) {
             return null;
         }

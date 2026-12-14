@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 854 >>
+stream
+BT /F2 16 Tf 56 760 Td (SOP Pengelolaan Hak Akses, Riwayat & Backup Data) Tj ET
+BT /F1 10 Tf 56 746 Td (Sasaran: Admin Biro) Tj ET
+BT /F1 10 Tf 56 742 Td () Tj ET
+BT /F1 10 Tf 56 728 Td (Panduan atur masa jabatan akun, pantau audit log, dan cadangkan data.) Tj ET
+BT /F1 10 Tf 56 724 Td () Tj ET
+BT /F2 12 Tf 56 704 Td (Langkah-Langkah) Tj ET
+BT /F1 10 Tf 56 690 Td (1. Buka menu Hak Akses untuk menambah akun atau memperbarui peran dan masa jabatan.) Tj ET
+BT /F1 10 Tf 56 686 Td () Tj ET
+BT /F1 10 Tf 56 672 Td (2. Nonaktifkan akun pejabat yang masa jabatannya sudah berakhir.) Tj ET
+BT /F1 10 Tf 56 668 Td () Tj ET
+BT /F1 10 Tf 56 654 Td (3. Pantau perubahan data melalui menu Riwayat.) Tj ET
+BT /F1 10 Tf 56 650 Td () Tj ET
+BT /F1 10 Tf 56 636 Td (4. Cadangkan data secara berkala sesuai jadwal Biro Kerja Sama.) Tj ET
+BT /F1 10 Tf 56 632 Td () Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000314 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1355
+%%EOF

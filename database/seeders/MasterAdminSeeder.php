@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\HakAksesModel;
 use App\Services\CrossModuleSyncService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class MasterAdminSeeder extends Seeder
@@ -52,9 +51,6 @@ class MasterAdminSeeder extends Seeder
                     'status' => 'Enrolled',
                     'is_master_admin' => true,
                 ];
-                if (empty($existing->password_hash)) {
-                    $updates['password_hash'] = Hash::make('admin123');
-                }
                 $existing->update($updates);
                 $sync->syncHakAkses($existing->fresh());
                 continue;
@@ -67,7 +63,7 @@ class MasterAdminSeeder extends Seeder
                 'sso_user_id' => $nim,
                 'name' => "Master Admin ({$nim})",
                 'email' => "{$nim}@del.ac.id",
-                'password_hash' => Hash::make('admin123'),
+                'password_hash' => '', // tanpa password lokal: masuk lewat SDI
                 'akses' => 'Kerjasama.Admin',
                 'peran' => 'admin',
                 'scope' => null,

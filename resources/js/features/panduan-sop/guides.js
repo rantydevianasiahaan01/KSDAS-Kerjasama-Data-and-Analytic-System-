@@ -2,7 +2,7 @@
 
 /** Sasaran panduan. `value` sama dengan GuideService::AUDIENCES. */
 export const audiences = [
-    { value: 'admin', label: 'Admin Biro' },
+    { value: 'admin_biro', label: 'Admin Biro' },
     { value: 'dekan_kaprodi', label: 'Dekan & Kaprodi' },
     { value: 'kaprodi', label: 'Kaprodi' },
     { value: 'pimpinan', label: 'Pimpinan' },
@@ -14,6 +14,12 @@ export const audienceLabel = (value) => audiences.find((item) => item.value === 
 export const statusLabel = (status) => (status === 'Active' ? 'Aktif' : 'Arsip');
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+/** "1,2 MB", "340 KB" */
+export function formatFileSize(bytes) {
+    const [value, unit] = bytes >= 1024 * 1024 ? [bytes / (1024 * 1024), 'MB'] : [Math.max(1, Math.round(bytes / 1024)), 'KB'];
+    return `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+}
 
 const NUMBERED = /^\s*\d+[.)]\s+/;
 

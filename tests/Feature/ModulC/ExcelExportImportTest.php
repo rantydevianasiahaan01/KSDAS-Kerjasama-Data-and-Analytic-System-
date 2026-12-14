@@ -180,16 +180,18 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame('=HYPERLINK("http://contoh.test","klik")', $sheet->getCell('E2')->getValue());
     }
 
-    public function test_kaprodi_hanya_mendapat_data_prodinya(): void
+    public function test_kaprodi_bisa_mengunduh_data_prodi_lain(): void
     {
         $kaprodi = $this->user('kaprodi', $this->si);
 
-        // Mencoba meminta prodi lain tetap dibatasi ke prodi sendiri.
         $this->loginUji($kaprodi);
         $list = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['prodi' => [$this->if]]))), 'Daftar Naskah');
 
-        $this->assertSame(['MoU bersama', 'IA sistem informasi'], array_column(array_slice($list, 1), 3));
-        $this->assertSame($kaprodi, DB::table('export_logs')->value('user_id'));
+        $this->loginAdminUji();
+        $admin = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['prodi' => [$this->if]]))), 'Daftar Naskah');
+        $this->assertGreaterThan(1, count($list));
+        $this->assertSame($admin, $list);
+        $this->assertDatabaseHas('export_logs', ['user_id' => $kaprodi]);
     }
 
     public function test_parameter_tidak_valid_ditolak(): void

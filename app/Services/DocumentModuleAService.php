@@ -11,6 +11,9 @@ use Illuminate\Support\Str;
 
 class DocumentModuleAService
 {
+    /** @var array<string, array{peran: string, scope: ?string, faculty_id: ?string, prodi_id: ?string}> */
+    private array $scopeCache = [];
+
     public function __construct(
         private readonly AuditLogService $audit,
     ) {}
@@ -35,6 +38,7 @@ class DocumentModuleAService
                 'naskah.jenis',
                 'naskah.tgl_berakhir',
                 'naskah.berkas_pdf_path',
+                'naskah.status',
                 'mitra.nama as partner_name',
             ]);
 
@@ -86,6 +90,7 @@ class DocumentModuleAService
                 'kode_dokumen' => $doc->kode_dokumen,
                 'title' => $doc->judul ?: ($doc->kode_dokumen ?: "Naskah #{$doc->id}"),
                 'type' => $doc->jenis,
+                'status' => $doc->status,
                 'partner_name' => $doc->partner_name ?: '-',
                 'end_date' => $doc->tgl_berakhir,
                 'pdf_file_url' => $doc->berkas_pdf_path,
@@ -132,6 +137,7 @@ class DocumentModuleAService
             'naskah.jenis',
             'naskah.tgl_berakhir',
             'naskah.berkas_pdf_path',
+            'naskah.status',
             'mitra.nama as partner_name',
         ]);
 
@@ -144,6 +150,7 @@ class DocumentModuleAService
             'kode_dokumen' => $row->kode_dokumen,
             'title' => $row->judul ?: ($row->kode_dokumen ?: "Naskah #{$row->id}"),
             'type' => $row->jenis,
+            'status' => $row->status,
             'partner_name' => $row->partner_name ?: '-',
             'end_date' => $row->tgl_berakhir,
             'pdf_file_url' => $row->berkas_pdf_path,
@@ -151,38 +158,42 @@ class DocumentModuleAService
         ];
     }
 
+    /**
+     * Aturan akses naskah (satu sumber untuk Modul A & Modul B). Melihat dan mengunduh PDF memakai aturan yang sama:
+     *   Admin              : semua berkas, termasuk Draft (pengelola berkas)
+     *   Data (excel)       : semua pengguna login, untuk MoU, PKS, dan IA
+     *   PDF MoU            : semua pengguna login
+     *   PDF PKS & IA       : tingkat prodi = Kaprodi prodi itu & Rektor; tingkat fakultas = Dekan fakultas itu & Rektor
+     *
+     * @param  object  $doc  butuh id, type (jenis), dan status
+     */
     public function canDownload(object $doc, string $format, ?object $auth): bool
     {
-        if (! $auth) {
+        if (! $auth || ! in_array($format, ['pdf', 'excel'], true)) {
             return false;
         }
 
-        $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
-        if ($isAdmin) {
-            return in_array($format, ['pdf', 'excel'], true);
-        }
-
-        // View Only tidak dapat mengunduh Excel dan tidak dapat mengunduh MoU.
-        if ($format !== 'pdf' || strcasecmp((string) $doc->type, 'MoU') === 0) {
-            return false;
-        }
-
-        $scope = $this->resolveUserScope($auth);
-        if ($scope['peran'] === 'pejabat' || $scope['peran'] === 'wr') {
+        if (ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])) {
             return true;
         }
 
-        $naskahId = (int) $doc->id;
-
-        if ($scope['peran'] === 'dekan' && $scope['faculty_id'] !== null) {
-            return $this->naskahMatchesFaculty($naskahId, (string) $scope['faculty_id']);
+        if (($doc->status ?? 'Draft') === 'Draft') {
+            return false;
         }
 
-        if (in_array($scope['peran'], ['kaprodi', 'dosen'], true) && $scope['prodi_id'] !== null) {
-            return $this->naskahMatchesProdi($naskahId, (string) $scope['prodi_id']);
+        if ($format === 'excel' || strcasecmp((string) $doc->type, 'MoU') === 0) {
+            return true;
         }
 
-        return false;
+        $scope = $this->userScope($auth);
+
+        return match ($scope['peran']) {
+            // Hanya Rektor; Wakil Rektor (scope wr-1..3) tidak termasuk.
+            'pejabat' => $scope['scope'] === 'rektor',
+            'dekan' => $scope['faculty_id'] !== null && $this->isFacultyDocument((int) $doc->id, $scope['faculty_id']),
+            'kaprodi' => $scope['prodi_id'] !== null && $this->isProdiDocument((int) $doc->id, $scope['prodi_id']),
+            default => false,
+        };
     }
 
     public function addComment(string $idOrKode, string $message, object $auth, ?string $ip): array
@@ -306,60 +317,50 @@ class DocumentModuleAService
         );
     }
 
-    private function naskahMatchesFaculty(int $naskahId, string $facultyUuid): bool
+    /** Naskah tingkat fakultas: unit fakultas tanpa prodi. */
+    private function isFacultyDocument(int $naskahId, string $facultyUuid): bool
     {
-        if (Schema::hasTable('naskah_unit') && Schema::hasTable('fakultas') && Schema::hasColumn('fakultas', 'faculty_uuid')) {
-            $matched = DB::table('naskah_unit as nu')
-                ->join('fakultas as f', 'f.id', '=', 'nu.fakultas_id')
-                ->where('nu.naskah_id', $naskahId)
-                ->where('f.faculty_uuid', $facultyUuid)
-                ->exists();
-            if ($matched) {
-                return true;
-            }
-        }
-
-        if (Schema::hasTable('naskah_prodi') && Schema::hasTable('prodi')) {
-            return DB::table('naskah_prodi as np')
-                ->join('prodi as p', 'p.id', '=', 'np.prodi_id')
-                ->where('np.naskah_id', $naskahId)
-                ->where('p.faculty_id', $facultyUuid)
-                ->exists();
-        }
-
-        return false;
+        return DB::table('naskah_unit as nu')
+            ->join('fakultas as f', 'f.id', '=', 'nu.fakultas_id')
+            ->where('nu.naskah_id', $naskahId)
+            ->whereNull('nu.prodi_id')
+            ->where('f.faculty_uuid', $facultyUuid)
+            ->exists();
     }
 
-    private function naskahMatchesProdi(int $naskahId, string $prodiUuid): bool
+    /** Naskah tingkat prodi. naskah_prodi diisi otomatis dari naskah_unit (trigger Modul B). */
+    private function isProdiDocument(int $naskahId, string $prodiUuid): bool
     {
-        if (Schema::hasTable('naskah_prodi')) {
-            if (DB::table('naskah_prodi')->where('naskah_id', $naskahId)->where('prodi_id', $prodiUuid)->exists()) {
-                return true;
-            }
-        }
-
-        if (Schema::hasTable('naskah_unit') && Schema::hasTable('modul_b_prodi') && Schema::hasColumn('modul_b_prodi', 'prodi_uuid')) {
-            return DB::table('naskah_unit as nu')
+        return DB::table('naskah_prodi')->where('naskah_id', $naskahId)->where('prodi_id', $prodiUuid)->exists()
+            || DB::table('naskah_unit as nu')
                 ->join('modul_b_prodi as mbp', 'mbp.id', '=', 'nu.prodi_id')
                 ->where('nu.naskah_id', $naskahId)
                 ->where('mbp.prodi_uuid', $prodiUuid)
                 ->exists();
-        }
-
-        return false;
     }
 
     /**
-     * @return array{peran: string, faculty_id: ?string, prodi_id: ?string}
+     * Peran & unit pengguna login, dibaca sekali per pengguna (dipanggil untuk setiap naskah di daftar).
+     *
+     * @return array{peran: string, scope: ?string, faculty_id: ?string, prodi_id: ?string}
+     */
+    public function userScope(object $auth): array
+    {
+        return $this->scopeCache[(string) ($auth->id ?? '')] ??= $this->resolveUserScope($auth);
+    }
+
+    /**
+     * @return array{peran: string, scope: ?string, faculty_id: ?string, prodi_id: ?string}
      */
     private function resolveUserScope(object $auth): array
     {
         $peran = 'pegawai';
+        $scope = null;
         $facultyId = null;
         $prodiId = null;
 
         if (! empty($auth->id) && Schema::hasTable('users')) {
-            $cols = ['position', 'faculty_id', 'prodi_id'];
+            $cols = ['position', 'faculty_id', 'prodi_id', 'is_active'];
             if (Schema::hasColumn('users', 'peran')) {
                 $cols[] = 'peran';
             }
@@ -367,7 +368,12 @@ class DocumentModuleAService
                 $cols[] = 'scope';
             }
             $u = DB::table('users')->where('id', $auth->id)->first($cols);
+            if ($u && ! $u->is_active) {
+                // Akun yang dinonaktifkan tidak lagi membawa peran & unitnya.
+                return ['peran' => 'pegawai', 'scope' => null, 'faculty_id' => null, 'prodi_id' => null];
+            }
             if ($u) {
+                $scope = strtolower(trim((string) ($u->scope ?? ''))) ?: null;
                 $facultyId = $u->faculty_id ? (string) $u->faculty_id : null;
                 $prodiId = $u->prodi_id ? (string) $u->prodi_id : null;
                 if (! empty($u->peran) && $u->peran !== 'pegawai') {
@@ -415,6 +421,7 @@ class DocumentModuleAService
 
         return [
             'peran' => $peran,
+            'scope' => $scope,
             'faculty_id' => $facultyId,
             'prodi_id' => $prodiId,
         ];

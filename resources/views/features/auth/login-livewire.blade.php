@@ -40,7 +40,7 @@
                 <h1 id="judul-masuk" class="text-[28px] leading-[35px] font-bold text-fg">
                     Masuk
                 </h1>
-                <p class="font-inter text-[14px] leading-5 text-fg-muted">Masuk menggunakan akun SDI institusi atau akun Master Admin.</p>
+                <p class="font-inter text-[14px] leading-5 text-fg-muted">Masuk menggunakan akun SDI institusi.</p>
             </div>
 
             @if (!empty($globalErrorMessage))
@@ -61,6 +61,7 @@
                 </div>
             @endif
 
+            @if ($demoEnabled)
             <div class="flex flex-col gap-5">
                 <div class="flex flex-col gap-2">
                     <label for="login-username" class="font-inter text-[14px] leading-none text-fg-label">
@@ -125,16 +126,17 @@
             <button
                 type="submit"
                 wire:loading.attr="disabled"
-                class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-primary-border bg-primary px-5 font-inter text-[14px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60"
+                class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border-input bg-bg px-5 font-inter text-[14px] font-semibold text-fg transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <span wire:loading.remove wire:target="submit">Masuk</span>
+                <span wire:loading.remove wire:target="submit">Masuk dengan akun demo</span>
                 <span wire:loading wire:target="submit">Memproses...</span>
             </button>
+            @endif
 
             @if (!empty($oidcEnabled))
                 <a
                     href="{{ route('auth.openid.login') }}"
-                    class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-border-input bg-bg px-5 font-inter text-[14px] font-semibold text-fg transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+                    class="inline-flex h-[46px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-primary-border bg-primary px-5 font-inter text-[14px] font-semibold text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
                 >
                     Masuk dengan akun SDI
                 </a>

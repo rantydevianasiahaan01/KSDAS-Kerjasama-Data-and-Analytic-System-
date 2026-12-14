@@ -30,8 +30,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
  *
  * Parameter kosong atau "Semua" = tanpa filter. Semua rute wajib login (grup check.auth);
- * identitas dari pengguna login (LoginUser): admin tidak dibatasi, non-admin dibatasi
- * ProdiScope/ModulCAccess (mis. kaprodi hanya prodinya sendiri).
+ * identitas dari pengguna login (LoginUser). Ekspor naskah (data MoU/PKS/IA) terbuka untuk semua pengguna login;
+ * capaian AMI & Laporan Dikti dibatasi ProdiScope/ModulCAccess (mis. kaprodi hanya prodinya sendiri).
  */
 class ModulCExportController extends Controller
 {
@@ -55,7 +55,6 @@ class ModulCExportController extends Controller
             'type' => ($input['jenis'] ?? self::ALL) === self::ALL ? null : $input['jenis'],
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
-        $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed($actor));
         $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name', 'start_date', 'end_date']) : null;
         $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
 
