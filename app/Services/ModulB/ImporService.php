@@ -20,6 +20,12 @@ class ImporService
     /** Batas bawah tahun wajar dokumen kerja sama (menolak tanggal placeholder Excel 1900-01-01 / BUG-004). */
     private const MIN_REASONABLE_DATE = '1970-01-01';
 
+    /**
+     * Audit B7: teks di kolom tgl_berakhir yang berarti naskah berlaku tanpa batas waktu
+     * (dibandingkan setelah huruf kecil dan spasi dirapikan).
+     */
+    private const TEKS_TANPA_BATAS = ['masih berlaku', 'tidak terbatas', 'tanpa batas', 'tanpa batas waktu'];
+
     public function __construct(
         protected NaskahService $naskahService,
     ) {}
@@ -66,6 +72,8 @@ class ImporService
 
             $mapped = $this->mapRow($assoc);
             $alasan = [];
+            // Audit B7: catatan untuk baris yang tetap Valid (mis. "Masih Berlaku" ditafsirkan tanpa batas waktu).
+            $catatan = [];
             $duplikatId = null;
 
             if ($mapped['mitra_nama'] === null) {
@@ -80,14 +88,17 @@ class ImporService
                 $alasan[] = 'Judul naskah wajib diisi.';
             }
             if ($mapped['tgl_mulai_raw'] !== null && $mapped['tgl_mulai'] === null) {
-                $alasan[] = 'Format tgl_mulai tidak valid.';
+                // Audit B7: teks bukan tanggal (mis. "TA 2526-1 & 2") tidak ditafsirkan; teksnya disimpan di naskah.
+                $alasan[] = "Format tgl_mulai tidak valid ('{$mapped['tgl_mulai_raw']}'); teks disimpan di keterangan tanggal asli, isi tanggal manual.";
             } elseif ($mapped['tgl_mulai'] === null) {
                 $alasan[] = 'Tanggal mulai wajib diisi.';
             } elseif ($mapped['tgl_mulai'] < self::MIN_REASONABLE_DATE) {
                 $alasan[] = "Tanggal mulai tidak wajar ({$mapped['tgl_mulai']}).";
             }
-            if ($mapped['tgl_berakhir_raw'] !== null && $mapped['tgl_berakhir'] === null) {
-                $alasan[] = 'Format tgl_berakhir tidak valid.';
+            if ($mapped['is_tanpa_batas_waktu']) {
+                $catatan[] = "tgl_berakhir '{$mapped['tgl_berakhir_raw']}' ditafsirkan sebagai tanpa batas waktu.";
+            } elseif ($mapped['tgl_berakhir_raw'] !== null && $mapped['tgl_berakhir'] === null) {
+                $alasan[] = "Format tgl_berakhir tidak valid ('{$mapped['tgl_berakhir_raw']}'); teks disimpan di keterangan tanggal asli, isi tanggal manual.";
             } elseif ($mapped['tgl_berakhir'] !== null && $mapped['tgl_berakhir'] < self::MIN_REASONABLE_DATE) {
                 $alasan[] = "Tanggal berakhir tidak wajar ({$mapped['tgl_berakhir']}).";
             }
@@ -179,7 +190,7 @@ class ImporService
                 'nomor_baris_excel' => $excelRowNum,
                 'data_asli' => $assoc,
                 'hasil' => $hasil,
-                'alasan' => empty($alasan) ? null : $alasan,
+                'alasan' => empty($alasan) ? (empty($catatan) ? null : $catatan) : array_merge($alasan, $catatan),
                 'duplikat_naskah_id' => $duplikatId,
                 'naskah_id' => null,
             ];
@@ -314,6 +325,9 @@ class ImporService
                     'tingkat' => $tingkat,
                     'is_magang' => $mapped['is_magang'],
                     'is_pembelajaran_luar_kampus' => $mapped['is_pembelajaran_luar_kampus'] ?? false,
+                    // Audit B7: "Masih Berlaku" = tanpa batas waktu; teks tanggal asli ikut disimpan.
+                    'is_tanpa_batas_waktu' => $tglBerakhir === null && ($mapped['is_tanpa_batas_waktu'] ?? false),
+                    'keterangan_tanggal_asli' => $mapped['keterangan_tanggal_asli'] ?? null,
                     'penandatangan_itdel' => $mapped['penandatangan_itdel'],
                     'penandatangan_mitra' => $mapped['penandatangan_mitra'],
                     'status' => 'Draft',
@@ -428,6 +442,20 @@ class ImporService
         $mbkmRaw = $pick(['is_pembelajaran_luar_kampus', 'pembelajaran_luar_kampus', 'mbkm']);
         $isMbkm = $mbkmRaw !== null && in_array(mb_strtolower($mbkmRaw), ['1', 'true', 'ya', 'yes', 'y'], true);
 
+        // Audit B7: tanggal berupa teks tidak ditebak; teks aslinya disimpan. "Masih Berlaku" dkk. = tanpa batas waktu.
+        $tglMulai = $this->parseDate($tglMulaiRaw);
+        $tglBerakhir = $this->parseDate($tglBerakhirRaw);
+        $isTanpaBatas = $tglBerakhir === null && $this->isTeksTanpaBatas($tglBerakhirRaw);
+
+        $keterangan = [];
+        if ($tglMulaiRaw !== null && $tglMulai === null) {
+            $keterangan[] = 'Mulai: '.$this->collapseSpaces((string) $tglMulaiRaw);
+        }
+        if ($tglBerakhirRaw !== null && $tglBerakhir === null) {
+            $keterangan[] = 'Berakhir: '.$this->collapseSpaces((string) $tglBerakhirRaw);
+        }
+        $keteranganTanggalAsli = $keterangan === [] ? null : mb_substr(implode('; ', $keterangan), 0, 255);
+
         $nomorRaw = $pick(['nomor_dokumen', 'nomor', 'no_dokumen']);
         $isPlaceholderNomor = $nomorRaw !== null && preg_match('/^[_-]+$/', $nomorRaw) === 1;
 
@@ -439,9 +467,11 @@ class ImporService
             'nomor_dokumen_placeholder' => $isPlaceholderNomor ? $nomorRaw : null,
             'judul' => $this->collapseSpaces($pick(['judul', 'judul_kerjasama', 'judul_naskah'])),
             'tgl_mulai_raw' => $tglMulaiRaw,
-            'tgl_mulai' => $this->parseDate($tglMulaiRaw),
+            'tgl_mulai' => $tglMulai,
             'tgl_berakhir_raw' => $tglBerakhirRaw,
-            'tgl_berakhir' => $this->parseDate($tglBerakhirRaw),
+            'tgl_berakhir' => $tglBerakhir,
+            'is_tanpa_batas_waktu' => $isTanpaBatas,
+            'keterangan_tanggal_asli' => $keteranganTanggalAsli,
             'tingkat' => $pick(['tingkat']),
             'fakultas_codes' => $splitList($pick(['fakultas', 'kode_fakultas'])),
             'prodi_codes' => $splitList($pick(['prodi', 'kode_prodi'])),
@@ -452,6 +482,17 @@ class ImporService
             'penandatangan_itdel' => $this->collapseSpaces($pick(['penandatangan_itdel'])),
             'penandatangan_mitra' => $this->collapseSpaces($pick(['penandatangan_mitra'])),
         ];
+    }
+
+    protected function isTeksTanpaBatas(mixed $raw): bool
+    {
+        if (! is_string($raw)) {
+            return false;
+        }
+
+        $teks = mb_strtolower((string) $this->collapseSpaces($raw));
+
+        return in_array(rtrim($teks, '.'), self::TEKS_TANPA_BATAS, true);
     }
 
     protected function parseDate(mixed $value): ?string
