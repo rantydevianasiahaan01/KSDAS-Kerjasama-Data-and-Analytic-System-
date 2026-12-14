@@ -284,8 +284,8 @@ export function partnerActiveCounts(selected, now = new Date()) {
  *   crossProgram : { total, items }               crossProgramDocuments()
  *   contribution : [{ id, label, value }]         programContribution()
  *   mapCounts    : [{ partnerId, activeAgreements }]   partnerActiveCounts()
- * Sekarang (Cara A) dipakai untuk semua mode. Setelah muat() BE tersedia, hanya untuk data contoh (mock) yang tidak
- * punya server; mode database memakai jawaban BE dengan bentuk yang sama.
+ * Sejak H3 tahap 2 hanya dipakai untuk data contoh (mock) yang tidak punya server; mode database memakai jawaban
+ * AnalysisLivewire::muat() dengan bentuk yang sama.
  */
 export function buildAnalysisResult(documents, filter, programs = [], now = new Date()) {
     return {
@@ -307,5 +307,20 @@ export function toServerFilter({ programIds, type, status = ALL, academicYear = 
         type: type === ALL ? null : type,
         academicYearId: academicYear?.id ?? null,
         status: status === ALL ? null : status,
+    };
+}
+
+/**
+ * Kebalikan toServerFilter: `filter` jawaban muat() → bentuk filter panel (emptyFilter), untuk chip "Menampilkan data"
+ * dan ekspor Excel. Filter ini sudah disaring ProdiScope di BE: untuk dekan/kaprodi, programIds kosong dikembalikan
+ * sebagai daftar prodi yang boleh dilihat (Dimas 14/12). null → "Semua"; academicYearId → objek TA dari `academicYears`.
+ */
+export function fromServerFilter({ programIds = [], type = null, academicYearId = null, status = null } = {}, academicYears = []) {
+    return {
+        programIds,
+        type: type ?? ALL,
+        year: ALL,
+        status: status ?? ALL,
+        academicYear: academicYearId === null ? null : (academicYears.find((year) => year.id === academicYearId) ?? null),
     };
 }
