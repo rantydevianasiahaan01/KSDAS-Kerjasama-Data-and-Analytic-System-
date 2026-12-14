@@ -22,7 +22,6 @@ use Throwable;
  *
  * Props ke React (resources/js/pages/modul-c/AnalysisPage.jsx):
  *   programs          : [{ id: uuid, kode, name }]  daftar prodi untuk filter Fakultas/Prodi
- *   documents         : bentuk NaskahAnalyticsService::documents(); dihapus di H3 tahap 3 setelah React memakai muat()
  *   typeOptions       : pilihan filter Jenis (jenis yang ada di naskah yang boleh dilihat + MoU/PKS/IA), tanpa "Semua"
  *   defaultProgramIds : prodi yang langsung tercentang: drill-down dari Beranda (?prodi[]=),
  *                       atau prodi sendiri untuk kaprodi/dosen
@@ -45,7 +44,8 @@ use Throwable;
  *   -> { ok: false, message, errors }  filter tidak valid atau pengguna tidak boleh melihat data
  *
  * Batas per peran dari ProdiScope: dekan = prodi di fakultasnya, kaprodi/dosen = prodinya.
- * Prodi & naskah di luar batas tidak dikirim ke browser.
+ * Daftar naskah tidak ada di props (H3 tahap 3): angka dari muat(), baris tabel dari `results` per halaman.
+ * Prodi & naskah di luar batas tidak pernah dikirim ke browser.
  * Bila database belum siap (tabel belum ada atau prodi kosong), hanya role & title
  * yang dikirim sehingga React memakai data mock.
  */
@@ -94,7 +94,6 @@ class AnalysisLivewire extends RoleScopedLivewire
         return [
             ...$props,
             'programs' => $programs,
-            'documents' => $documents,
             'typeOptions' => $analytics->typeOptions($documents),
             // Prodi drill-down yang tidak ada (atau tidak aktif) diabaikan.
             'defaultProgramIds' => array_values(array_intersect($selected, array_column($programs, 'id'))),

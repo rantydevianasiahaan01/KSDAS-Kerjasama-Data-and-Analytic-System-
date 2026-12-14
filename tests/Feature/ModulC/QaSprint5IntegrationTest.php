@@ -3,6 +3,7 @@
 namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
+use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AnalyticsDashboardLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Models\BenefitModel;
@@ -180,12 +181,14 @@ class QaSprint5IntegrationTest extends TestCase
         $page = $this->pageProps($kaprodiUrl);
         $this->assertSame([$this->if], $page['defaultProgramIds']);
         $this->assertSame([$this->if], $page['lockedProgramIds']);
-        $this->assertSame(['MoU IF'], array_column($page['documents'], 'title'));
+        $this->assertArrayNotHasKey('documents', $page);
+        $analysis = Livewire::test(AnalysisLivewire::class, ['role' => 'user', 'title' => 'Analisis', 'actingUserId' => $kaprodi]);
+        $this->assertSame(['MoU IF'], array_column($this->invoke($analysis, 'muat', ['programIds' => $page['defaultProgramIds']])['results']['items'], 'title'));
 
         // Kaprodi mengganti prodi di alamat tautan itu ke SI: tetap IF.
         $tampered = $this->pageProps(str_replace($this->if, $this->si, $kaprodiUrl));
         $this->assertSame([$this->if], $tampered['defaultProgramIds']);
-        $this->assertSame(['MoU IF'], array_column($tampered['documents'], 'title'));
+        $this->assertSame(['MoU IF'], array_column($this->invoke($analysis, 'muat', ['programIds' => [$this->si]])['results']['items'], 'title'));
 
         // Dosen SI: tautannya membuka prodinya sendiri.
         $dosenUrl = $this->props(Livewire::test(AnalyticsDashboardLivewire::class, ['role' => 'user', 'title' => 'Beranda', 'actingUserId' => $dosen]))['ami']['detailUrl'];
