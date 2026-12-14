@@ -1,4 +1,5 @@
 import { daysUntil, formatTimeWib } from '../format';
+import { documentCode } from './benefits';
 
 /** Batas "akan berakhir" mengikuti kartu Beranda: ≤ 30 hari. */
 const EXPIRING_DAYS = 30;
@@ -284,6 +285,7 @@ export function partnerActiveCounts(selected, now = new Date()) {
  *   crossProgram : { total, items }               crossProgramDocuments()
  *   contribution : [{ id, label, value }]         programContribution()
  *   mapCounts    : [{ partnerId, activeAgreements }]   partnerActiveCounts()
+ *   results      : halaman 1 tabel rincian (H10)      resultsPage()
  * Sejak H3 tahap 2 hanya dipakai untuk data contoh (mock) yang tidak punya server; mode database memakai jawaban
  * AnalysisLivewire::muat() dengan bentuk yang sama.
  */
@@ -294,7 +296,54 @@ export function buildAnalysisResult(documents, filter, programs = [], now = new 
         crossProgram: crossProgramDocuments(documents, filter, programs),
         contribution: programContribution(documents, filter, programs),
         mapCounts: partnerActiveCounts(filterDocuments(documents, filter, now), now),
+        results: resultsPage(documents, filter, programs, 1, now),
     };
+}
+
+/** Baris per halaman tabel rincian; sama dengan AnalysisReportService::PER_PAGE (BE). */
+export const RESULTS_PER_PAGE = 10;
+
+/**
+ * Satu halaman tabel rincian (H10) untuk data contoh (mock). Bentuk, urutan (tanggal mulai terbaru, lalu id terbesar),
+ * dan pembulatan halaman sama dengan AnalysisReportService::results (BE); mode database memakai muat() / muatRincian().
+ * @returns {{ items: { id, type, number, title, partner, status, startDate, endDate, programNames }[], total: number,
+ *   page: number, perPage: number, lastPage: number }}
+ */
+export function resultsPage(documents, filter, programs = [], page = 1, now = new Date()) {
+    const names = new Map(programs.map((program) => [program.id, program.name]));
+    const selected = filterDocuments(documents, filter, now).sort((a, b) => b.startDate.localeCompare(a.startDate) || b.id - a.id);
+    const lastPage = Math.max(1, Math.ceil(selected.length / RESULTS_PER_PAGE));
+    const current = Math.min(Math.max(1, page), lastPage);
+
+    return {
+        items: selected.slice((current - 1) * RESULTS_PER_PAGE, current * RESULTS_PER_PAGE).map((document) => ({
+            id: document.id,
+            type: document.type,
+            number: document.number ?? null,
+            title: document.title ?? '',
+            partner: document.partner ?? null,
+            status: documentStatus(document, now),
+            startDate: document.startDate,
+            endDate: document.endDate ?? null,
+            programNames: document.programNames ?? document.programIds.map((id) => names.get(id) ?? 'Prodi lain'),
+        })),
+        total: selected.length,
+        page: current,
+        perPage: RESULTS_PER_PAGE,
+        lastPage,
+    };
+}
+
+/**
+ * Tujuan "Lihat detail" satu naskah (H10, saran audit; pola sama dengan tombol kembali BenefitEvidencePage):
+ * admin → halaman detail Modul B `/admin/{jenis}/DOC-{id}`; peran lain → daftar naskah `/{jenis}`, karena Modul B belum
+ * punya halaman detail untuk user (ASUMSI, menunggu keputusan PM). Jenis tanpa halaman di Modul B (LoI, MoA, CA) → null.
+ */
+export function documentDetailHref(document, role) {
+    if (!MAIN_TYPES.includes(document.type)) return null;
+    const type = document.type.toLowerCase();
+
+    return role === 'admin' ? `/admin/${type}/${documentCode(document)}` : `/${type}`;
 }
 
 /**
