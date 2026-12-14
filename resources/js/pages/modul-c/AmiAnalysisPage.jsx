@@ -10,11 +10,13 @@ import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
 import bannerInfoIcon from '../../components/modul-c/icons/banner-info.svg';
 import calendarIcon from '../../components/modul-c/icons/calendar.svg';
 import schoolIcon from '../../components/modul-c/icons/school.svg';
+import uploadIcon from '../../components/modul-c/icons/upload.svg';
+import MaskIcon from '../../components/modul-c/MaskIcon';
 import MultiYearTrendComparison from '../../components/modul-c/MultiYearTrendComparison';
 import { FilterDropdown } from '../../components/modul-c/ProdiFilterBar';
 import SixIndicatorsScorecard, { AmiSummaryCard } from '../../components/modul-c/SixIndicatorsScorecard';
 import { useToast } from '../../components/ui/Toast';
-import { academicYearOptionLabel, buildAmiAnalysisExportUrl, canViewAchievement, INSTITUSI } from '../../lib/modul-c/ami';
+import { academicYearOptionLabel, amiImportPageUrl, buildAmiAnalysisExportUrl, canViewAchievement, INSTITUSI } from '../../lib/modul-c/ami';
 import { defaultRange, rangeOptions } from '../../lib/modul-c/amiTrend';
 import { resolveCarryover } from '../../lib/modul-c/carryover';
 import { downloadExcel } from '../../lib/modul-c/exportExcel';
@@ -42,13 +44,38 @@ const LIMITED_SUBTITLE = 'Data naskah kerja sama yang dihitung untuk prodi Anda.
 /** ASUMSI (keputusan Panji 07/12): BE baru bisa mengekspor semua tahun, belum per rentang → tombol Ekspor tab Tren mati. */
 const TREND_EXPORT_REASON = 'Ekspor per rentang tahun belum tersedia di BE.';
 
-/** Judul halaman (Figma 106:7146): Bold 22 + Regular 13 (#8a8f99 → fg-subtle). */
-function PageHeader({ title, subtitle }) {
+/**
+ * Judul halaman (Figma 106:7146): Bold 22 + Regular 13 (#8a8f99 → fg-subtle). `action` (opsional) tampil di kanan judul;
+ * tinggi tombol (41) tidak melebihi tinggi judul + subjudul, jadi jarak ke tab tidak berubah.
+ */
+function PageHeader({ title, subtitle, action = null }) {
     return (
-        <header className="leading-[normal]">
-            <h1 className="text-[22px] font-bold text-fg">{title}</h1>
-            {subtitle ? <p className="mt-[3px] text-[13px] text-fg-subtle">{subtitle}</p> : null}
+        <header className="flex items-start gap-4 leading-[normal] max-sm:flex-wrap max-sm:gap-3">
+            <div className="min-w-0 flex-1 max-sm:basis-full">
+                <h1 className="text-[22px] font-bold text-fg">{title}</h1>
+                {subtitle ? <p className="mt-[3px] text-[13px] text-fg-subtle">{subtitle}</p> : null}
+            </div>
+            {action}
         </header>
+    );
+}
+
+/**
+ * Tautan ke halaman Impor & Ekspor Data AMI, khusus admin (audit N20, keputusan PM 14/12: dibuat dulu, frame menyusul).
+ * ASUMSI: belum ada di Figma (frame admin 106:7142 tanpa tombol ini). Gaya disamakan dengan tombol "Ekspor Excel" garis
+ * (ExportExcelButton outline = ui/Button ghost md, Figma 106:6692) + ikon unggah; berupa <a> karena berpindah halaman
+ * (ui/Button hanya <button>). Label mengikuti judul halaman tujuan; hitung AMI tidak ada di sana karena berjalan
+ * otomatis lewat scheduler (ami:hitung).
+ */
+function ImportPageLink({ href }) {
+    return (
+        <a
+            href={href}
+            className="inline-flex h-[41px] shrink-0 items-center justify-center gap-2 rounded-control-sm border border-border-input bg-surface px-[18px] font-inter text-[12px] font-semibold whitespace-nowrap text-fg transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+        >
+            <MaskIcon src={uploadIcon} width={15} height={15} className="block" />
+            Impor &amp; Ekspor Data
+        </a>
     );
 }
 
@@ -114,6 +141,7 @@ function SampleDataNote() {
 }
 
 function AmiAnalysisContent({
+    role,
     title,
     formulas,
     entities,
@@ -285,11 +313,16 @@ function AmiAnalysisContent({
     // Tampilan ringkas peran lain (desain 125:1485 tanpa filter). ASUMSI (keputusan Panji 08/12): pengguna dengan lebih
     // dari satu prodi (mis. Dekan) mendapat dropdown prodi agar bisa melihat carry-over tiap prodi (muatCarryover).
     const compactFilters = entities.length > 1 ? entityFilter('w-[210px]') : null;
+    const importHref = amiImportPageUrl(role);
 
     return (
         <div ref={contentRef} className="mt-[22px] flex flex-col gap-4 font-inter">
             <div className="flex flex-col">
-                <PageHeader title={title} subtitle={allowed ? TABS.find((item) => item.id === tab)?.subtitle : LIMITED_SUBTITLE} />
+                <PageHeader
+                    title={title}
+                    subtitle={allowed ? TABS.find((item) => item.id === tab)?.subtitle : LIMITED_SUBTITLE}
+                    action={importHref ? <ImportPageLink href={importHref} /> : null}
+                />
                 <AmiTabs tabs={tabs} active={tab} onChange={setTab} idPrefix={idPrefix} />
             </div>
 
@@ -413,6 +446,7 @@ function AmiAnalysisContent({
  * bukti" (AmiEvidenceDrawer) + bukti kegiatan IA (S5-04). Sesi 3: tab Tren Antar Tahun (UI-C09, 106:1211) dan Naskah
  * Carry-over (106:2745; peran lain versi ringkas 125:1485).
  * Props dari AmiAnalysisLivewire (data contoh dari mocks/modul-c/ami-analysis.js bila tabel AMI belum ada):
+ * - role: 'admin' (/admin/spmi-ami) menampilkan tautan "Impor & Ekspor Data" di kanan judul (audit N20); peran lain tidak.
  * - formulas, entities [{ id: 'INSTITUSI'|uuid, label }], academicYears [{ id, name }], selected { entity, academicYearId },
  *   detail (6 indikator), trend (semua tahun), message (pesan bila pengguna tidak boleh melihat data),
  *   exportUrl (null = data contoh).
@@ -452,6 +486,7 @@ export default function AmiAnalysisPage({
                 </div>
             ) : (
                 <AmiAnalysisContent
+                    role={role}
                     title={title}
                     formulas={formulas}
                     entities={entities}
