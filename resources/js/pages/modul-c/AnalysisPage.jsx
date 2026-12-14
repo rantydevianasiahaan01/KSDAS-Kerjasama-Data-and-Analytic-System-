@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import AppLayout from '../../components/layout/AppLayout';
 import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
@@ -13,18 +13,7 @@ import reportWhiteIcon from '../../components/modul-c/icons/report-white.svg';
 import TopPartnersPanel from '../../components/modul-c/TopPartnersPanel';
 import Button from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
-import {
-    ALL,
-    crossProgramDocuments,
-    describeProgramSelection,
-    emptyFilter,
-    filterDocuments,
-    formatUpdatedAt,
-    programContribution,
-    summarizeDocuments,
-    topPartners,
-    typeOptions,
-} from '../../lib/modul-c/analytics';
+import { ALL, buildAnalysisResult, describeProgramSelection, emptyFilter, formatUpdatedAt, partnerInitials, typeOptions } from '../../lib/modul-c/analytics';
 import { spmiPageUrl } from '../../lib/modul-c/ami';
 import { reportPageUrl } from '../../lib/modul-c/dikti';
 import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
@@ -130,33 +119,56 @@ function SpmiPageLink() {
  */
 const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
 
-function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, partnerMap, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
+function AnalysisContent({ title, programs, documents, serverTypeOptions, academicYears, defaultAcademicYear, partnerMap, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
     const toast = useToast();
-    // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
-    // Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai prodi yang
-    // sama dengan yang tercentang di panel filter (prodi terkunci + prodi dari tautan).
+    // Hasil Generate terakhir ({ filter, generatedAt, result }); `result` berbentuk kontrak H3 (buildAnalysisResult).
+    // null = belum pernah Generate (tampil keadaan kosong). Hasil disimpan sekali saat Generate, tidak dihitung ulang
+    // setiap render. Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai
+    // prodi yang sama dengan yang tercentang di panel filter (prodi terkunci + prodi dari tautan).
+    // H3 Bagian B: di mode database hasil awal ini diminta ke BE (muat) saat halaman dibuka, bukan dihitung di sini.
     const [applied, setApplied] = useState(() => {
         const startIds = [...new Set([...lockedProgramIds, ...defaultProgramIds])];
+        if (!openedFromDetailLink() || startIds.length === 0) return null;
+        const filter = emptyFilter(startIds, defaultAcademicYear);
 
-        return openedFromDetailLink() && startIds.length > 0 ? { filter: emptyFilter(startIds, defaultAcademicYear), generatedAt: new Date() } : null;
+        return { filter, generatedAt: new Date(), result: buildAnalysisResult(documents, filter, programs) };
     });
+    const [loading, setLoading] = useState(false);
+    // Nomor permintaan terakhir: jawaban yang lebih lama diabaikan bila Generate ditekan lagi sebelum selesai.
+    const requestRef = useRef(0);
     const [exporting, setExporting] = useState(false);
     // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh" ({ fileName, rowCount }); null = tidak tampil.
     const [exported, setExported] = useState(null);
     // Modal Laporan Dikti (UI-C06): isian prodi & periode, lalu keadaan proses selama pindah ke halaman laporan.
     const contentRef = useRef(null);
     const [dikti, setDikti] = useState({ open: false, phase: 'form', value: { prodiId: '', academicYearId: '' } });
-    const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
-    const partners = applied ? topPartners(documents, applied.filter) : [];
-    const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
-    const contribution = applied ? programContribution(documents, applied.filter, programs) : [];
-    // Di-memo agar peta (Leaflet) tidak melompat ke tampilan awal setiap kali halaman dirender ulang (mis. toast).
-    const mapDocuments = useMemo(() => (applied ? filterDocuments(documents, applied.filter) : []), [documents, applied]);
+    const result = applied?.result ?? null;
+    const summary = result?.summary ?? null;
 
-    // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
-    // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
-    // + state loading untuk prop `loading`; ProdiFilterBar tidak perlu diubah.
-    const runGenerate = (filter) => setApplied({ filter, generatedAt: new Date() });
+    /**
+     * Sumber hasil Generate (H3), satu-satunya tempat yang berubah saat BE siap.
+     * Cara A (sekarang): dihitung di browser dari `documents` yang dikirim AnalysisLivewire.
+     * Cara B (H3 Bagian B): mode database (`exportUrl` ada) memanggil AnalysisLivewire::muat(toServerFilter(filter))
+     * lewat useWire; data contoh (mock) tetap dihitung di browser karena tidak ada server.
+     */
+    const loadResult = async (filter) => buildAnalysisResult(documents, filter, programs);
+
+    // Generate: minta hasil, tampilkan "Memuat…" di tombol (prop `loading` ProdiFilterBar), lalu simpan hasil terakhir.
+    // ASUMSI: keadaan gagal tidak ada di desain → pesan memakai notifikasi bersama (ui/Toast), hasil sebelumnya tetap.
+    const runGenerate = async (filter) => {
+        const request = ++requestRef.current;
+        setLoading(true);
+        try {
+            const next = await loadResult(filter);
+            if (request !== requestRef.current) return;
+            setApplied({ filter, generatedAt: new Date(), result: next });
+        } catch (error) {
+            if (request !== requestRef.current) return;
+            toast.show(error?.message || 'Data analisis gagal dimuat.');
+        } finally {
+            if (request === requestRef.current) setLoading(false);
+        }
+    };
 
     // Tombol Ekspor baru tampil setelah Generate. Tanpa exportUrl = data mock (tidak ada di database),
     // jadi isi file tidak akan sama dengan layar.
@@ -211,11 +223,12 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
 
             <ProdiFilterBar
                 programs={programs}
-                typeOptions={typeOptions(documents)}
+                typeOptions={serverTypeOptions ?? typeOptions(documents)}
                 academicYears={academicYears}
                 initialValue={emptyFilter(defaultProgramIds, defaultAcademicYear)}
                 lockedProgramIds={lockedProgramIds}
                 onGenerate={runGenerate}
+                loading={loading}
             />
 
             {summary ? (
@@ -241,14 +254,15 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
                     <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
                     {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri) + "Mitra Kerja Sama Teratas" (kanan). */}
                     <div className="grid grid-cols-2 items-start gap-4 max-md:grid-cols-1">
-                        <ProgramContributionPanel items={contribution} />
-                        <TopPartnersPanel partners={partners} />
+                        <ProgramContributionPanel items={result.contribution} />
+                        <TopPartnersPanel partners={result.topPartners.map((partner) => ({ ...partner, initials: partnerInitials(partner.name) }))} />
                     </div>
                     {/* `key` = waktu Generate, agar "Tampilkan semua" kembali ringkas setiap hasil baru. */}
-                    <MultiProdiContributionTab key={applied.generatedAt.getTime()} items={crossProgram.items} total={crossProgram.total} />
+                    <MultiProdiContributionTab key={applied.generatedAt.getTime()} items={result.crossProgram.items} total={result.crossProgram.total} />
                     {/* Peta sebaran mitra = peta Beranda (keputusan Panji 10/12). ASUMSI: posisinya tidak ada di desain Analisis
-                        KSDAS; diletakkan paling bawah agar urutan bagian yang didesain tidak berubah. */}
-                    <MapPinMitra mapData={partnerMap} documents={mapDocuments} />
+                        KSDAS; diletakkan paling bawah agar urutan bagian yang didesain tidak berubah. `mapCounts` tersimpan di
+                        state, sehingga peta tidak melompat ke tampilan awal saat halaman dirender ulang (mis. toast). */}
+                    <MapPinMitra mapData={partnerMap} counts={result.mapCounts} />
                 </>
             ) : (
                 <WaitingForGenerate />
@@ -277,7 +291,9 @@ function AnalysisContent({ title, programs, documents, academicYears, defaultAca
  * setelah Generate, atau langsung bila halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan =
  * TA berjalan (desain). Halaman SPMI & AMI dibuka lewat tautan "Lihat SPMI & AMI →" di bar hasil (bukan tab).
  * Props dari AnalysisLivewire:
- * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
+ * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap). H3 tahap 3: BE berhenti
+ *   mengirim `documents` setelah hasil Generate diambil dari AnalysisLivewire::muat.
+ * - `typeOptions`: pilihan Jenis dari BE (kontrak H3); null = dihitung dari `documents` seperti sebelumnya.
  * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
  * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
@@ -295,6 +311,7 @@ export default function AnalysisPage({
     title,
     programs = [],
     documents = [],
+    typeOptions = null,
     defaultProgramIds = [],
     lockedProgramIds = [],
     exportUrl = null,
@@ -319,6 +336,7 @@ export default function AnalysisPage({
                     title={title}
                     programs={programs}
                     documents={documents}
+                    serverTypeOptions={typeOptions}
                     academicYears={academicYears}
                     defaultAcademicYear={defaultAcademicYear}
                     partnerMap={partnerMap}
