@@ -30,15 +30,21 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
  *
  * Parameter kosong atau "Semua" = tanpa filter. Semua rute wajib login (grup check.auth);
- * identitas dari pengguna login (LoginUser): admin tidak dibatasi, non-admin dibatasi
- * ProdiScope/ModulCAccess (mis. kaprodi hanya prodinya sendiri).
+ * identitas dari pengguna login (LoginUser). Keputusan PM 14/12 (N14, N22):
+ *   - ekspor naskah dengan `id=` (tombol di daftar MoU/PKS/IA) mengikuti daftar: semua pengguna login, Draft tidak ikut,
+ *     tidak dipersempit ProdiScope;
+ *   - ekspor naskah tanpa `id=` (halaman Analisis), capaian AMI, dan Laporan Dikti dibatasi ProdiScope/ModulCAccess
+ *     (admin & pejabat semua, dekan fakultasnya, kaprodi prodinya, peran lain ditolak).
  */
 class ModulCExportController extends Controller
 {
     private const ALL = 'Semua';
 
-    /** Daftar MoU/PKS/IA bisa memuat naskah yang tidak boleh atau tidak dihitung di ekspor (N14). */
-    private const LIST_NOTE = 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.';
+    /** Ekspor dari daftar MoU/PKS/IA (`id=`): daftar terbuka untuk semua pengguna login, hanya Draft yang tidak ikut (N14). */
+    private const LIST_NOTE = 'Naskah Draft tidak disertakan.';
+
+    /** Pencarian tanpa `id=` tetap dibatasi hak akses prodi. */
+    private const SCOPED_NOTE = 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.';
 
     public function naskah(Request $request, NaskahAnalyticsService $analytics, ModulCExcelBuilder $builder): StreamedResponse
     {
@@ -57,18 +63,20 @@ class ModulCExportController extends Controller
         ]);
         $actor = LoginUser::from($request);
 
+        // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
+        $ids = $request->query->has('id') ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
+        // Dari daftar MoU/PKS/IA (`id=`): tidak dipersempit ProdiScope. Dari Analisis: dibatasi prodi; peran tanpa prodi ditolak (403).
+        $requested = array_values(array_unique($input['prodi'] ?? []));
+
         $filter = [
-            'programIds' => array_values(array_unique($input['prodi'] ?? [])),
+            'programIds' => $ids !== null ? $requested : app(ProdiScope::class)->narrow($requested, $this->allowed($actor)),
             'type' => ($input['jenis'] ?? self::ALL) === self::ALL ? null : $input['jenis'],
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
-        $filter['programIds'] = app(ProdiScope::class)->narrow($filter['programIds'], $this->allowed($actor));
         $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name']) : null;
         $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
 
         $search = trim($input['cari'] ?? '');
-        // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
-        $ids = $request->query->has('id') ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
 
         $now = now();
         $documents = $analytics->documents();
@@ -92,7 +100,7 @@ class ModulCExportController extends Controller
             ['Tahun mulai', $filter['year'] !== null ? (string) $filter['year'] : self::ALL],
             ...($search !== '' ? [['Pencarian', $search]] : []),
             ...($ids !== null ? [['Filter daftar', count($selected).' dari '.count($ids).' naskah yang tampil di daftar']] : []),
-            ...($search !== '' || $ids !== null ? [['Catatan', self::LIST_NOTE]] : []),
+            ...($ids !== null ? [['Catatan', self::LIST_NOTE]] : ($search !== '' ? [['Catatan', self::SCOPED_NOTE]] : [])),
             ['Diunduh', $now->format('Y-m-d H:i')],
         ];
 
