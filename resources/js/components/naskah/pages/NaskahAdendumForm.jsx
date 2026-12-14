@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { formatDate } from '../../../lib/format';
+import { createAdendumToApi, updateNaskahToApi } from '../../../lib/modul-b-api';
+import { useToast } from '../../ui/Toast';
 import BackLink from '../shared/BackLink';
 import NaskahIcon from '../shared/NaskahIcon';
 import FakultasProdiPicker from '../form/FakultasProdiPicker';
 import FileDropzone from '../form/FileDropzone';
 import { CheckChip, DateInput, FormField, GroupField, inputBase, RadioChip, SelectInput, TextInput } from '../form/FormControls';
+import WilayahCombobox, { isWilayahOf } from '../form/WilayahCombobox';
 import { saveItem, setFlash } from '../lib/naskah-store';
 import { addendumChanges, addendumFormOf, canAddendum, oldValueText, shortPartnerName, TRI_DHARMA_LABELS } from '../lib/naskah-adendum';
 import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
@@ -78,10 +81,14 @@ export function parentText(parent, type) {
 /**
  * Form Adendum MoU / PKS / IA (Figma KSDAS 594:44554 kosong, 594:44734 terisi; PKS 594:45100/45287;
  * IA 594:46126/45698). Kolom terisi data naskah sekarang; kolom yang diubah ditandai kuning dengan
- * "Data lama". Simpan = SIMULASI di sessionStorage (naskah-store), lalu kembali ke Detail dengan toast
- * (Figma 594:44925 "Adendum ke-1 disimpan").
+ * "Data lama". Simpan lalu kembali ke Detail dengan toast (Figma 594:44925 "Adendum ke-1 disimpan").
+ * `useApi` (audit F11): data naskah yang diubah dikirim dulu lewat PUT /api/modul-b/naskah/{id} (tercatat di Riwayat),
+ * lalu adendum lewat POST /api/modul-b/naskah/{id}/adendum. Urutan ini aman diulang: bila adendum gagal, Simpan lagi
+ * tidak menggandakan data. Tanpa `useApi` = SIMULASI di sessionStorage (naskah-store).
  */
-export default function NaskahAdendumForm({ type, item, detail, asOf, options, parents = [], listHref }) {
+export default function NaskahAdendumForm({ type, item, detail, asOf, options, parents = [], listHref, useApi = false }) {
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
     const meta = TYPE_META[type];
     const status = statusOf(item, asOf);
     const detailHref = `${listHref}/${encodeURIComponent(item.id)}`;
@@ -108,9 +115,35 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
     const pksParent = type === 'ia' && item.parentType === 'pks' ? findParent(item.parentId) : null;
     const mouParent = type === 'pks' ? findParent(item.parentId) : type === 'ia' ? (pksParent ? findParent(pksParent.parentId) : item.parentType === 'mou' ? findParent(item.parentId) : null) : null;
 
-    const save = (event) => {
+    const save = async (event) => {
         event.preventDefault();
-        if (!canSave) return;
+        if (!canSave || busy) return;
+
+        if (useApi) {
+            if (!item.dbId) {
+                toast.show(`${item.id} belum punya ID database, jadi adendum tidak bisa disimpan.`);
+                return;
+            }
+            setBusy(true);
+            try {
+                if (changes.length) {
+                    await updateNaskahToApi(item.dbId, { form, options });
+                }
+                await createAdendumToApi(item.dbId, {
+                    tanggal: addendum.date,
+                    keterangan: addendum.reason,
+                    pdfFile: addendum.pdf.file,
+                });
+            } catch (err) {
+                toast.show(err.message || `Gagal menyimpan adendum ${item.id}.`);
+                setBusy(false);
+                return;
+            }
+            setFlash({ kind: 'addendum', id: item.id, number });
+            window.location.assign(detailHref);
+            return;
+        }
+
         const now = new Date().toISOString();
         const pdf = { name: addendum.pdf.name, sizeBytes: addendum.pdf.sizeBytes, uploadedAt: addendum.pdf.uploadedAt }; // tanpa objek File
         const base = detail ?? EMPTY_DETAIL;
@@ -240,13 +273,13 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
                             </FormField>
 
                             <FormField label="Asal mitra" note={<OldValue show={changed.has('origin')}>{oldValueText('origin', before, options)}</OldValue>}>
-                                {(props) => <SelectInput {...props} changed={changed.has('origin')} value={form.origin} onChange={(origin) => set({ origin })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
+                                {(props) => <SelectInput {...props} changed={changed.has('origin')} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
                             <FormField label="Bidang mitra" note={<OldValue show={changed.has('field')}>{oldValueText('field', before, options)}</OldValue>}>
                                 {(props) => <SelectInput {...props} changed={changed.has('field')} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
                             <FormField label="Alamat mitra" className="col-span-2" note={<OldValue show={changed.has('partnerAddress')}>{oldValueText('partnerAddress', before, options)}</OldValue>}>
-                                {(props) => <TextInput {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
+                                {(props) => <WilayahCombobox {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
                             <FormField label="Tanggal mulai">{(props) => <LockedValue {...props}>{item.startDate ? formatDate(item.startDate) : '—'}</LockedValue>}</FormField>
@@ -398,11 +431,11 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
                     </a>
                     <button
                         type="submit"
-                        disabled={!canSave}
+                        disabled={!canSave || busy}
                         title={canSave ? undefined : missing}
                         className="h-[34px] rounded-[7px] border border-primary bg-primary px-4 text-[12px] font-bold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-(--modul-b-disabled-fg) disabled:hover:brightness-100"
                     >
-                        Simpan adendum
+                        {busy ? 'Menyimpan…' : 'Simpan adendum'}
                     </button>
                 </div>
             </form>

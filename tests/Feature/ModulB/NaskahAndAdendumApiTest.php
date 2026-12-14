@@ -8,6 +8,7 @@ use App\Models\ModulB\Naskah;
 use App\Models\ModulB\Pengguna;
 use App\Models\ModulB\Prodi;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 class NaskahAndAdendumApiTest extends ModulBTestCase
 {
@@ -259,7 +260,9 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
             'tgl_mulai' => now()->subYears(3)->toDateString(),
             'tgl_berakhir' => now()->subDay()->toDateString(),
             'tingkat' => 'Institusi',
-            'status' => 'Nonaktif',
+            // Audit #6: Nonaktif tidak diisi manual. Naskah lama dicatat Aktif; karena tgl_berakhir sudah lewat,
+            // sistem (v_naskah.status_terkini) otomatis menganggapnya Nonaktif.
+            'status' => 'Aktif',
             'berkas_pdf' => $pdfNonaktif,
         ])->assertStatus(201)->json('data.id');
 
@@ -304,6 +307,227 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
         $this->deleteJson("/api/modul-b/naskah/{$perpanjanganId}")
             ->assertStatus(200)
             ->assertJsonPath('success', true);
+    }
+
+    /**
+     * Audit B3 (K1): berkas hanya boleh masuk lewat unggahan. Path berkas berupa teks dari klien
+     * (berkas_pdf_path / berkas_lampiran_path) diabaikan, sehingga naskah tidak bisa terbit dengan PDF naskah lain.
+     */
+    public function test_path_berkas_dari_klien_diabaikan_audit_b3(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Path Berkas']);
+        $pengguna = Pengguna::firstOrFail();
+        $pathKorban = 'modul-b/naskah/pdf/milik-naskah-lain.pdf';
+        $lampiranKorban = 'modul-b/naskah/lampiran/milik-naskah-lain.xlsx';
+        Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'KORBAN/001',
+            'judul' => 'Naskah korban',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+            'status' => 'Aktif',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+
+        // 1. Terbit Aktif tanpa unggahan PDF, hanya menempelkan path naskah lain: path diabaikan, sehingga
+        //    data dianggap belum lengkap dan tersimpan sebagai Draft tanpa PDF (audit #5), bukan Aktif.
+        $palsu = $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'PALSU/001',
+            'judul' => 'Naskah palsu',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'status' => 'Aktif',
+            'berkas_pdf_path' => $pathKorban,
+        ])->assertStatus(201)
+            ->assertJsonPath('data.status', 'Draft')
+            ->assertJsonPath('data.label_draf', 'Perlu PDF');
+        $this->assertNull(Naskah::findOrFail($palsu->json('data.id'))->berkas_pdf_path);
+        $this->assertSame(1, Naskah::where('berkas_pdf_path', $pathKorban)->count());
+
+        // 2. Draft: path teks tidak tersimpan.
+        $draftId = $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'Draft dengan path palsu',
+            'status' => 'Draft',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+        ])->assertStatus(201)->json('data.id');
+        $this->assertDatabaseHas('naskah', ['id' => $draftId, 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+
+        // 3. Edit Draft: path teks tidak bisa ditempelkan.
+        $this->putJson("/api/modul-b/naskah/{$draftId}", [
+            'judul' => 'Draft diedit',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+        ])->assertStatus(200);
+        $this->assertDatabaseHas('naskah', ['id' => $draftId, 'judul' => 'Draft diedit', 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+
+        // 4. Perpanjang: path teks tidak ikut ke naskah baru.
+        $kedaluwarsa = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'LAMA/001',
+            'judul' => 'Naskah kedaluwarsa',
+            'tgl_mulai' => now()->subYears(2)->toDateString(),
+            'tgl_berakhir' => now()->subDay()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/lama.pdf',
+            'status' => 'Aktif',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+        $baruId = $this->postJson("/api/modul-b/naskah/{$kedaluwarsa->id}/perpanjang", [
+            'status' => 'Draft',
+            'berkas_pdf_path' => $pathKorban,
+            'berkas_lampiran_path' => $lampiranKorban,
+        ])->assertStatus(201)->json('data.id');
+        $this->assertDatabaseHas('naskah', ['id' => $baruId, 'berkas_pdf_path' => null, 'berkas_lampiran_path' => null]);
+    }
+
+    /**
+     * Audit B14 / F12 (N3): alamat mitra dari form Catat dikirim bersama naskah (alamat_mitra) dan diterapkan
+     * dalam transaksi yang sama. Simpan gagal tidak mengubah mitra; perubahan berhasil tercatat di audit log.
+     */
+    public function test_alamat_mitra_dari_form_catat_ikut_transaksi_naskah_audit_b14(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Alamat Lama', 'alamat' => 'Jl. Lama No. 1']);
+
+        // 1. Simpan naskah gagal di database (trigger hierarki: induk IA harus PKS, bukan MoU):
+        //    alamat mitra tidak boleh berubah. (Aktif tanpa PDF kini tersimpan sebagai Draft, audit #5.)
+        $indukMou = Naskah::create([
+            'jenis' => 'MoU',
+            'judul' => 'MoU bukan induk IA',
+            'status' => 'Draft',
+            'dibuat_oleh' => Pengguna::firstOrFail()->id,
+        ]);
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'IA',
+            'induk_id' => $indukMou->id,
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => 'Jl. Baru No. 2',
+            'nomor_dokumen' => 'ALAMAT/GAGAL',
+            'judul' => 'Naskah gagal',
+            'tgl_mulai' => now()->toDateString(),
+            'tingkat' => 'Institusi',
+            'status' => 'Draft',
+        ])->assertStatus(422);
+        $this->assertDatabaseMissing('naskah', ['nomor_dokumen' => 'ALAMAT/GAGAL']);
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Lama No. 1']);
+
+        // 2. Simpan berhasil: alamat diperbarui dan tercatat (lama -> baru) di audit log.
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => '  Jl. Baru No. 2 ',
+            'judul' => 'Draft dengan alamat baru',
+            'status' => 'Draft',
+        ])->assertStatus(201);
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Baru No. 2']);
+
+        $log = DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->where('entity_id', (string) $mitra->id)->sole();
+        $this->assertSame(['alamat' => 'Jl. Lama No. 1'], json_decode($log->old_value, true));
+        $this->assertSame(['alamat' => 'Jl. Baru No. 2'], json_decode($log->new_value, true));
+
+        // 3. Alamat kosong atau sama tidak menghapus / tidak mencatat apa pun.
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => '',
+            'judul' => 'Draft tanpa alamat',
+            'status' => 'Draft',
+        ])->assertStatus(201);
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => 'Jl. Baru No. 2',
+            'judul' => 'Draft alamat sama',
+            'status' => 'Draft',
+        ])->assertStatus(201);
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Baru No. 2']);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->count());
+
+        // 4. Lanjutkan Draf (PUT dari saveNaskahToApi): alamat juga lewat transaksi naskah dan tercatat.
+        $draftId = Naskah::where('judul', 'Draft tanpa alamat')->value('id');
+        $this->post("/api/modul-b/naskah/{$draftId}", [
+            '_method' => 'PUT',
+            'mitra_id' => $mitra->id,
+            'alamat_mitra' => 'Jl. Ketiga No. 3',
+            'judul' => 'Draft dilanjutkan',
+            'status' => 'Draft',
+        ], ['Accept' => 'application/json'])->assertOk();
+        $this->assertDatabaseHas('mitra', ['id' => $mitra->id, 'alamat' => 'Jl. Ketiga No. 3']);
+        $log = DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->orderByDesc('created_at')->orderByDesc('seq')->first();
+        $this->assertSame(['alamat' => 'Jl. Baru No. 2'], json_decode($log->old_value, true));
+        $this->assertSame(['alamat' => 'Jl. Ketiga No. 3'], json_decode($log->new_value, true));
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'UPDATE_MITRA')->count());
+    }
+
+    /**
+     * Audit B5 (S3) + kasus uji SQA TC-DUP-08..13 (BUG-010, BUG-012): duplikat dijaga server.
+     * Simpan duplikat tanpa alasan ditolak 409 beserta daftar naskah yang mirip; alasan 5..1000 karakter.
+     */
+    public function test_simpan_duplikat_wajib_alasan_audit_b5(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Duplikat']);
+        $asli = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'DUP/B5/001',
+            'judul' => 'MoU asli',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/asli-b5.pdf',
+            'status' => 'Aktif',
+            'dibuat_oleh' => Pengguna::firstOrFail()->id,
+        ]);
+        $duplikat = fn (array $extra = []) => array_merge([
+            'jenis' => 'MoU',
+            'nomor_dokumen' => 'dup/b5/001', // huruf kecil tetap terdeteksi
+            'judul' => 'MoU duplikat',
+            'status' => 'Draft',
+        ], $extra);
+        $jumlahAwal = Naskah::count();
+
+        // TC-DUP-08: tanpa alasan ditolak 409, berisi daftar naskah yang mirip, tidak ada yang tersimpan.
+        $this->postJson('/api/modul-b/naskah', $duplikat())
+            ->assertStatus(409)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('data.terdeteksi_duplikat', true)
+            ->assertJsonPath('data.daftar_duplikat.0.id', $asli->id)
+            ->assertJsonPath('data.daftar_duplikat.0.kode_dokumen', Naskah::findOrFail($asli->id)->kode_dokumen);
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => '     ']))->assertStatus(409);
+
+        // TC-DUP-10 dan TC-DUP-13: alasan 4 dan 1001 karakter ditolak 422 pada alasan_tetap_simpan.
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('a', 4)]))
+            ->assertStatus(422)->assertJsonValidationErrors('alasan_tetap_simpan');
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('a', 1001)]))
+            ->assertStatus(422)->assertJsonValidationErrors('alasan_tetap_simpan');
+        $this->assertSame($jumlahAwal, Naskah::count());
+
+        // TC-DUP-09, 11, 12: dengan alasan 5 sampai 1000 karakter tersimpan dan alasannya tercatat.
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => 'Nomor sama dari mitra, sudah dicek Biro']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.alasan_tetap_simpan', 'Nomor sama dari mitra, sudah dicek Biro');
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('b', 5)]))->assertStatus(201);
+        $this->postJson('/api/modul-b/naskah', $duplikat(['alasan_tetap_simpan' => str_repeat('c', 1000)]))->assertStatus(201);
+
+        // Naskah unik tetap tersimpan tanpa alasan; kombinasi mitra + judul + tanggal mulai juga terdeteksi.
+        $this->postJson('/api/modul-b/naskah', $duplikat(['nomor_dokumen' => 'UNIK/B5/999']))->assertStatus(201);
+        $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'judul' => 'MOU ASLI',
+            'tgl_mulai' => now()->toDateString(),
+            'status' => 'Draft',
+        ])->assertStatus(409);
     }
 
     public function test_pencarian_karakter_wildcard_dan_paginasi_per_page_huruf_bug_006_bug_007(): void
@@ -392,5 +616,54 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
         ])->assertStatus(201)
             ->assertJsonPath('data.id', 111)
             ->assertJsonPath('data.kode_dokumen', 'DOC-111');
+    }
+
+    /**
+     * Audit BUG-015 (TC-UND-11): respons API tidak boleh membocorkan path penyimpanan berkas di server.
+     * Klien cukup memakai unduh_pdf_url / unduh_lampiran_url.
+     */
+    public function test_respons_tidak_membocorkan_path_berkas_audit_bug015(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Bocor Path']);
+        $pengguna = Pengguna::firstOrFail();
+        $naskah = Naskah::create([
+            'jenis' => 'MoU',
+            'mitra_id' => $mitra->id,
+            'nomor_dokumen' => 'BOCOR/001',
+            'judul' => 'Naskah uji bocor path',
+            'tgl_mulai' => now()->toDateString(),
+            'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi',
+            'berkas_pdf_path' => 'modul-b/naskah/pdf/rahasia.pdf',
+            'berkas_lampiran_path' => 'modul-b/naskah/lampiran/rahasia.xlsx',
+            'status' => 'Aktif',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+        DB::table('adendum')->insert([
+            'naskah_id' => $naskah->id,
+            'tanggal' => now()->toDateString(),
+            'berkas_pdf_path' => 'modul-b/adendum/pdf/rahasia.pdf',
+            'dibuat_oleh' => $pengguna->id,
+        ]);
+
+        $detail = $this->getJson("/api/modul-b/naskah/{$naskah->id}")->assertStatus(200);
+        $this->assertArrayNotHasKey('berkas_pdf_path', $detail->json('data'));
+        $this->assertArrayNotHasKey('berkas_lampiran_path', $detail->json('data'));
+        $this->assertStringEndsWith("/api/modul-b/naskah/{$naskah->id}/unduh-pdf", $detail->json('data.unduh_pdf_url'));
+        $this->assertStringEndsWith("/api/modul-b/naskah/{$naskah->id}/unduh-lampiran", $detail->json('data.unduh_lampiran_url'));
+
+        $daftar = $this->getJson('/api/modul-b/naskah?q=BOCOR/001')->assertStatus(200);
+        $this->assertNotEmpty($daftar->json('data'));
+        foreach ($daftar->json('data') as $item) {
+            $this->assertArrayNotHasKey('berkas_pdf_path', $item);
+            $this->assertArrayNotHasKey('berkas_lampiran_path', $item);
+        }
+
+        $adendum = $this->getJson("/api/modul-b/naskah/{$naskah->id}/adendum")->assertStatus(200);
+        $this->assertCount(1, $adendum->json('data'));
+        $this->assertArrayNotHasKey('berkas_pdf_path', $adendum->json('data.0'));
+        $this->assertNotEmpty($adendum->json('data.0.unduh_pdf_url'));
+
+        $this->assertStringNotContainsString('rahasia', $detail->getContent().$daftar->getContent().$adendum->getContent());
     }
 }

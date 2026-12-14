@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { TYPE_META } from '../../../components/naskah/lib/naskah-utils';
 import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahForm from '../../../components/naskah/pages/NaskahForm';
 import { loadDetails, loadItems } from '../../../components/naskah/lib/naskah-store';
@@ -42,7 +43,7 @@ export default function AdminFormPage({ type, layout, id, items, details, option
     }
 
     return (
-        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" title={TYPE_META[type]?.code} user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             {content}
         </AppLayout>
     );

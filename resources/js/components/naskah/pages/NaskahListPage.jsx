@@ -9,6 +9,7 @@ import NaskahActionModal from '../shared/NaskahActionModal';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
+import RenewalBadge, { renewalId, visibleRenewal } from '../shared/RenewalBadge';
 import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from '../lib/naskah-utils';
 
 /**
@@ -17,7 +18,9 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
  * PKS 594:29828, 594:30107, 594:30382, 594:30635; IA 594:34232, 594:34413, 594:34585, 594:34797.
  * - Draft: Lanjutkan Draft, Hapus.
  * - Aktif / Akan berakhir: Adendum (dokumen masih berlaku, diubah dengan unggah dokumen baru), Edit, Lihat Detail.
- * - Nonaktif: Lihat Detail, Perpanjang (masa berlaku habis, diperpanjang lagi).
+ * - Nonaktif: Lihat Detail, Perpanjang (masa berlaku habis, diperpanjang lagi). Naskah yang sudah diperpanjang
+ *   (audit #8, satu naskah hanya sekali) tidak lagi punya Perpanjang: diganti "Lanjutkan perpanjangan" (perpanjangan
+ *   masih Draft) atau "Lihat perpanjangan".
  * IA menambah bagian "Manfaat nyata & bukti asesor" di semua status.
  * Adendum membuka form adendum (Figma 594:44554). Perpanjang membuka modal API bila `useApi` aktif; di data mock memberi toast.
  * Edit membuka form Edit (koreksi data, Figma 594:46324). Fitur bagian Manfaat nyata belum dibuat, jadi memberi toast.
@@ -34,7 +37,7 @@ function actionsFor(status, handlers, type) {
     ];
 }
 
-function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew }) {
+function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew, renewal, onOpenRenewal }) {
     if (status === 'draft') {
         return [
             { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
@@ -43,6 +46,10 @@ function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddend
     }
     const detail = { key: 'detail', label: 'Lihat Detail', icon: '/images/ksdas/menu-eye.png', iconSize: 17, minor: true, onSelect: onDetail };
     if (status === 'nonaktif') {
+        if (renewal) {
+            const label = renewal === 'Proses perpanjangan' ? 'Lanjutkan perpanjangan' : 'Lihat perpanjangan';
+            return [detail, { key: 'renewal', label, icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onOpenRenewal }];
+        }
         return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onRenew }];
     }
     return [
@@ -107,7 +114,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const [flash, setFlash] = useState(() => peekFlash());
     useEffect(() => clearFlash(), []);
     const highlightIds = flash ? (flash.ids ?? (flash.kind !== 'deleted' ? [flash.id] : [])) : [];
-    const highlightDraft = flash?.kind === 'draft';
+    const highlightDraft = flash?.kind === 'draft' || flash?.kind === 'downgraded';
     const [query, setQuery] = useState('');
     const [tab, setTab] = useState('semua');
     const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -153,6 +160,11 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
         onNotYet: (what) => notYet(`${what} ${item.id}`),
         onRenew: () => (useApi && item.dbId ? setActionModal({ mode: 'perpanjang', item }) : notYet(`Perpanjang ${item.id}`)),
+        renewal: visibleRenewal(item),
+        onOpenRenewal: () => {
+            const target = encodeURIComponent(renewalId(item, items));
+            window.location.assign(item.renewalStatus === 'Proses perpanjangan' ? `${detailBase}/${target}/lanjutkan-draf` : `${detailBase}/${target}`);
+        },
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
         onEdit: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/edit`),
@@ -328,7 +340,10 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                             )}
                                         </td>
                                         <td className="px-2">
-                                            <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
+                                            <span className="flex flex-col items-start gap-1">
+                                                <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
+                                                <RenewalBadge item={item} />
+                                            </span>
                                         </td>
                                         <td className="px-2 text-right">
                                             <NaskahActionsMenu

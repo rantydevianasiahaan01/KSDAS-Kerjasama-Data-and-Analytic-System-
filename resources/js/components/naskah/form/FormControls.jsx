@@ -78,12 +78,13 @@ export function TextInput({ id, describedBy, invalid, changed, value, onChange, 
     );
 }
 
-export function DateInput({ id, describedBy, invalid, changed, value, onChange }) {
+export function DateInput({ id, describedBy, invalid, changed, value, onChange, disabled = false }) {
     return (
         <input
             id={id}
             type="date"
             value={value}
+            disabled={disabled}
             onChange={(event) => onChange(event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
