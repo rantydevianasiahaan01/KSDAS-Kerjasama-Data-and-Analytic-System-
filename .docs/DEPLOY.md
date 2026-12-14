@@ -1,6 +1,6 @@
 # Panduan Deploy KSDAS (Docker)
 
-Jalankan semua perintah dari folder repo di server. Image **tidak** membangun frontend dan container **tidak** menjalankan migrasi sendiri, jadi langkah 2 dan 5 wajib setiap kali deploy.
+Jalankan semua perintah dari folder repo di server. Image **tidak** membangun frontend, jadi langkah 2 wajib setiap kali deploy. Migrasi berjalan **otomatis** setiap kali app mulai (`docker/entrypoint.sh`), jadi cadangan database (langkah 4) wajib dibuat **sebelum** langkah 6.
 
 Kebutuhan: Docker Compose v2, Node.js 22.12 atau lebih baru, akses ke PostgreSQL, dan `pg_dump`.
 
@@ -50,15 +50,13 @@ Kebutuhan: Docker Compose v2, Node.js 22.12 atau lebih baru, akses ke PostgreSQL
    pg_dump -h <host> -U <user> -Fc <nama_database> > ksdas-$(date +%Y%m%d-%H%M).dump
    ```
 
-5. **Migrasi dengan image baru, sebelum app dijalankan**
+5. **Hanya deploy pertama: buat tabel dan isi data dasar** (deploy berikutnya langsung ke langkah 6)
 
    ```bash
    docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan migrate --force
    ```
 
-   Jangan menggantinya dengan `docker compose exec app ...` pada deploy pertama: app membersihkan cache saat mulai, dan dengan `CACHE_STORE=database` langkah itu gagal bila tabelnya belum ada, sehingga container restart terus.
-
-   **Hanya deploy pertama**, isi data dasar (peran, provinsi, fakultas, prodi, Master Admin):
+   Lalu isi peran, provinsi, fakultas, prodi, dan Master Admin:
 
    ```bash
    docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan db:seed --force
@@ -85,7 +83,9 @@ Kebutuhan: Docker Compose v2, Node.js 22.12 atau lebih baru, akses ke PostgreSQL
    docker compose up -d
    ```
 
-   `scheduler` baru mulai setelah `app` berstatus healthy.
+   App menjalankan migrasi dulu, baru melayani pengguna. `scheduler` baru mulai setelah `app` berstatus healthy.
+
+   Bila `app` terus restart, lihat `docker compose logs --tail=100 app`. Migrasi yang gagal membuat app berhenti dengan sengaja; perbaiki penyebabnya atau kembali ke versi sebelumnya (bagian paling bawah).
 
 7. **Hitung AMI pertama kali** (berikutnya otomatis setiap hari)
 
