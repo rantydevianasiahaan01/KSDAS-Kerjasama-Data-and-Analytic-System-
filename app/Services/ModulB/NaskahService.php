@@ -31,6 +31,7 @@ class NaskahService
         'tridharma' => 'Tri Dharma',
         'is_magang' => 'Kerjasama magang',
         'is_pembelajaran_luar_kampus' => 'Pembelajaran luar kampus (MBKM)',
+        'keterangan_tanggal_asli' => 'Keterangan tanggal asli',
         'penandatangan_itdel' => 'Penandatangan IT Del',
         'penandatangan_mitra' => 'Penandatangan mitra',
     ];
@@ -240,6 +241,7 @@ class NaskahService
             'is_magang' => (bool) ($data['is_magang'] ?? false),
             'is_tanpa_batas_waktu' => (bool) ($data['is_tanpa_batas_waktu'] ?? false),
             'is_pembelajaran_luar_kampus' => (bool) ($data['is_pembelajaran_luar_kampus'] ?? false),
+            'keterangan_tanggal_asli' => $this->teksAtauNull($data['keterangan_tanggal_asli'] ?? null),
             'penandatangan_itdel' => $data['penandatangan_itdel'] ?? null,
             'penandatangan_mitra' => $data['penandatangan_mitra'] ?? null,
             'berkas_pdf_path' => $pdfPath,
@@ -354,6 +356,7 @@ class NaskahService
             'is_magang',
             'is_tanpa_batas_waktu',
             'is_pembelajaran_luar_kampus',
+            'keterangan_tanggal_asli',
             'penandatangan_itdel',
             'penandatangan_mitra',
             // berkas_pdf_path / berkas_lampiran_path sengaja tidak ada (audit B3): hanya diisi dari unggahan di bawah.
@@ -367,6 +370,9 @@ class NaskahService
             if (array_key_exists($field, $data)) {
                 $updates[$field] = $data[$field];
             }
+        }
+        if (array_key_exists('keterangan_tanggal_asli', $updates)) {
+            $updates['keterangan_tanggal_asli'] = $this->teksAtauNull($updates['keterangan_tanggal_asli']);
         }
 
         if ($newPdfPath !== null) {
@@ -682,9 +688,18 @@ class NaskahService
             'tridharma' => $tridharma ? implode(', ', $tridharma) : null,
             'is_magang' => $naskah->is_magang ? 'Ya' : 'Tidak',
             'is_pembelajaran_luar_kampus' => $naskah->is_pembelajaran_luar_kampus ? 'Ya' : 'Tidak',
+            'keterangan_tanggal_asli' => $naskah->keterangan_tanggal_asli,
             'penandatangan_itdel' => $naskah->penandatangan_itdel,
             'penandatangan_mitra' => $naskah->penandatangan_mitra,
         ];
+    }
+
+    /** Teks yang sudah di-trim, atau null bila kosong. */
+    protected function teksAtauNull(mixed $value): ?string
+    {
+        $teks = trim((string) ($value ?? ''));
+
+        return $teks === '' ? null : $teks;
     }
 
     /** "Institusi", atau "FITE: Informatika, Sistem Informasi; FV" (urut kode fakultas). */
