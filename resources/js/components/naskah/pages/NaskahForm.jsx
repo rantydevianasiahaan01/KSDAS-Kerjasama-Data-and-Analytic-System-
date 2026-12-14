@@ -314,7 +314,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             <FormField label="Bidang mitra" required error={requiredError(form.field)} hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
-                            <FormField label="Alamat mitra" required error={requiredError(form.partnerAddress)} className="col-span-2" hint="Provinsi untuk mitra Nasional, negara untuk mitra Internasional.">
+                            <FormField label="Alamat mitra" required error={requiredError(form.partnerAddress)} className="col-span-2" hint="Lokal: Sumatera Utara. Nasional: provinsi. Internasional: negara.">
                                 {(props) => <WilayahCombobox {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
