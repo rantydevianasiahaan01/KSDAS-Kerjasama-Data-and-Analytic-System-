@@ -3,7 +3,7 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
-use App\Services\ModulC\AmiCalculationService;
+use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\DiktiReportGenerator;
 use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\NaskahAnalyticsService;
@@ -69,7 +69,7 @@ class DiktiReportLivewire extends RoleScopedLivewire
             ...$props,
             'programs' => $message === null ? app(NaskahAnalyticsService::class)->programs($scope->allowedProgramIds($this->actingUserId)) : [],
             'academicYears' => DB::table('academic_years')->orderByDesc('start_date')->get(['id', 'name'])->map(fn ($y) => ['id' => (int) $y->id, 'name' => $y->name])->all(),
-            'defaultAcademicYearId' => app(AmiCalculationService::class)->currentAcademicYearId(),
+            'defaultAcademicYearId' => app(AcademicYearService::class)->currentId(),
             'canGenerate' => $canGenerate,
             'downloadUrl' => route('modul-c.laporan.dikti', [], false),
             'pdfUrl' => route('modul-c.laporan.dikti.pdf', [], false),

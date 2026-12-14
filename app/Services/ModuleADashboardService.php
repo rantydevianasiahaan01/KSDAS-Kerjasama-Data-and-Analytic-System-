@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Services\ModulC\AmiCalculationService;
+use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\AmiService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -627,7 +627,7 @@ class ModuleADashboardService
         $hasAcademicYears = Schema::hasTable('academic_years');
 
         $currentYear = $hasAcademicYears
-            ? DB::table('academic_years')->where('id', app(AmiCalculationService::class)->currentAcademicYearId())->first()
+            ? DB::table('academic_years')->where('id', app(AcademicYearService::class)->currentId())->first()
             : null;
 
         if (! $hasIndicators || ! $hasResults) {

@@ -40,6 +40,8 @@ class DiktiReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
         // Unduhan laporan wajib login; bawaan tes = admin (tidak tercatat di tabel users).
         $this->loginAdminUji();
 
@@ -48,7 +50,7 @@ class DiktiReportTest extends TestCase
         $this->if = $this->prodi('S1-IF', 'S1 Informatika', $faculty);
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
         DB::table('academic_years')->insert(['name' => '2023/2024', 'start_date' => '2023-08-01', 'end_date' => '2024-07-31']);
-        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
+        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31']);
 
         $a = $this->mitraUji('PT A', 'Nasional');
         $b = $this->mitraUji('Univ B', 'Internasional');

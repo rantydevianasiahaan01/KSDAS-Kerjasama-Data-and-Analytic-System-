@@ -121,7 +121,7 @@ class ModulCContohSeeder extends Seeder
     private function seedAcademicYears(): void
     {
         foreach (self::ACADEMIC_YEARS as [$name, $start, $end]) {
-            DB::table('academic_years')->insertOrIgnore(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $name === '2025/2026']);
+            DB::table('academic_years')->insertOrIgnore(['name' => $name, 'start_date' => $start, 'end_date' => $end]);
         }
     }
 
