@@ -74,14 +74,14 @@ class NaskahController extends ModulBController
 
         $q = trim((string) $request->query('q', ''));
         if ($q !== '') {
-            $escapedLike = '%' . $this->escapeLike($q) . '%';
+            $escapedLike = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
             $hasAlnum = preg_match('/[[:alnum:]]/u', $q) === 1;
 
             $query->where(function ($sub) use ($q, $escapedLike, $hasAlnum): void {
-                $sub->whereRaw("judul ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike]);
+                $sub->whereRaw("judul ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '!'", [$escapedLike]);
 
                 if ($hasAlnum) {
                     $sub->orWhereRaw('similarity(COALESCE(judul, \'\'), ?) > 0.2', [$q])
