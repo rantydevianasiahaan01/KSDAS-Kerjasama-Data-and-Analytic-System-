@@ -85,6 +85,12 @@ class NaskahCommentTest extends TestCase
         return fn ($result) => $result['ok'] === false && $result['message'] === $message && ! isset($result['status']);
     }
 
+    /** Komentar sudah berubah: tetap berupa pesan (bukan HTTP 409), dengan status 409 untuk React (H9). */
+    private function conflict(string $message): callable
+    {
+        return fn ($result) => $result['ok'] === false && $result['status'] === 409 && $result['message'] === $message;
+    }
+
     private function forbidden(string $message): callable
     {
         return fn ($result) => $result['ok'] === false && $result['status'] === 403 && $result['message'] === $message;
@@ -205,6 +211,19 @@ class NaskahCommentTest extends TestCase
                 && $result['comment']['bagian'] === null);
     }
 
+    public function test_nilai_seharusnya_opsional_disimpan_dan_bisa_diubah(): void
+    {
+        $this->as($this->dosen)->call('kirim', 'Nama mitra keliru', null, null, ' CV Contoh ')
+            ->assertReturned(fn ($result) => $result['ok'] === true && $result['comment']['nilaiSeharusnya'] === 'CV Contoh');
+        $comment = CommentModel::sole();
+
+        $this->as($this->dosen)->call('ubah', $comment->id, 'Nama mitra keliru', null, null, 'PT Contoh')
+            ->assertReturned(fn ($result) => $result['comment']['nilaiSeharusnya'] === 'PT Contoh');
+        $this->as($this->dosen)->call('ubah', $comment->id, 'Isi', null, null, str_repeat('a', NaskahCommentService::MAX_NILAI_LENGTH + 1))
+            ->assertReturned(fn ($result) => $result['ok'] === false && $result['errors'] === ['nilaiSeharusnya' => 'Nilai seharusnya maksimal 500 karakter.']);
+        $this->assertSame('PT Contoh', $comment->refresh()->nilai_seharusnya);
+    }
+
     public function test_jenis_dan_bagian_di_luar_daftar_ditolak(): void
     {
         $this->as($this->dosen)->call('kirim', 'Isi', 'Jenis karangan', 'Bagian karangan')
@@ -284,7 +303,7 @@ class NaskahCommentTest extends TestCase
 
         // Menandai ulang ditolak dan tidak mengirim notifikasi lagi.
         $this->admin()->call('tandaiDibaca', $comment->id)
-            ->assertReturned($this->failsWith('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
+            ->assertReturned($this->conflict('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
         $this->assertCount(1, $this->notificationsFor($this->dosen));
     }
 
@@ -318,14 +337,14 @@ class NaskahCommentTest extends TestCase
         $this->assertFalse($owner['canEdit']);
         $this->assertFalse($owner['canDelete']);
         $this->as($this->dosen)->call('ubah', $comment->id, 'Coba ubah')
-            ->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.'));
+            ->assertReturned($this->conflict('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.'));
         $this->as($this->dosen)->call('hapus', $comment->id)
-            ->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.'));
+            ->assertReturned($this->conflict('Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.'));
         $this->assertSame('Tanggal berakhir salah.', $comment->refresh()->content);
 
         // Tidak bisa ditindaklanjuti / ditandai dibaca lagi, dan tidak ada notifikasi tambahan.
-        $this->admin()->call('tindaklanjuti', $comment->id)->assertReturned($this->failsWith('Komentar sudah ditindaklanjuti.'));
-        $this->admin()->call('tandaiDibaca', $comment->id)->assertReturned($this->failsWith('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
+        $this->admin()->call('tindaklanjuti', $comment->id)->assertReturned($this->conflict('Komentar sudah ditindaklanjuti.'));
+        $this->admin()->call('tandaiDibaca', $comment->id)->assertReturned($this->conflict('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
         $this->assertCount(2, $this->notificationsFor($this->dosen));
     }
 

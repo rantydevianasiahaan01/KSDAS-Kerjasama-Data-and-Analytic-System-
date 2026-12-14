@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  *     dan "Ditindaklanjuti" (-> DITINDAKLANJUTI, "Sudah Ditindaklanjuti").
  *     Keduanya memberi notifikasi ke pelapor.
  *   - Pemilik boleh mengubah/menghapus selama belum DITINDAKLANJUTI.
+ *   - "Nilai seharusnya" (H9) opsional, menunggu PM apakah wajib; ikut tertulis di notifikasi admin.
  *
  * Notifikasi ditulis langsung ke tabel notifications (milik Modul A) lewat
  * notify(); ganti isinya bila INotificationContract dari Modul A sudah tersedia.
@@ -35,6 +36,9 @@ class NaskahCommentService
     private ?bool $notificationsHaveNaskahId = null;
 
     public const MAX_LENGTH = 2000;
+
+    /** Panjang kolom comments.nilai_seharusnya. */
+    public const MAX_NILAI_LENGTH = 500;
 
     public const ADMIN_ROLE = 'admin';
 
@@ -99,6 +103,16 @@ class NaskahCommentService
         return $row ? ['id' => $row->id, 'email' => $row->email, 'role' => $row->role] : null;
     }
 
+    /** Pesan bila "nilai seharusnya" dari browser tidak valid; kosong diperbolehkan. */
+    public static function nilaiError(mixed $value): ?string
+    {
+        if ($value === null || (is_string($value) && mb_strlen(trim($value)) <= self::MAX_NILAI_LENGTH)) {
+            return null;
+        }
+
+        return 'Nilai seharusnya maksimal '.self::MAX_NILAI_LENGTH.' karakter.';
+    }
+
     public function documentExists(int $naskahId): bool
     {
         return DB::table('naskah')->where('id', $naskahId)->exists();
@@ -140,15 +154,16 @@ class NaskahCommentService
     }
 
     /** Simpan komentar baru (Menunggu Konfirmasi) dan beri tahu semua admin. */
-    public function create(int $naskahId, string $userId, string $content, ?string $jenis = null, ?string $bagian = null): CommentModel
+    public function create(int $naskahId, string $userId, string $content, ?string $jenis = null, ?string $bagian = null, ?string $nilai = null): CommentModel
     {
-        return DB::transaction(function () use ($naskahId, $userId, $content, $jenis, $bagian) {
+        return DB::transaction(function () use ($naskahId, $userId, $content, $jenis, $bagian, $nilai) {
             $comment = CommentModel::create([
                 'naskah_id' => $naskahId,
                 'user_id' => $userId,
                 'content' => $content,
                 'jenis_ketidaksesuaian' => $jenis,
                 'bagian_naskah' => $bagian,
+                'nilai_seharusnya' => $nilai,
                 'status' => CommentModel::STATUS_MENUNGGU,
             ])->refresh();
 
@@ -157,7 +172,8 @@ class NaskahCommentService
             $this->notify(
                 $this->adminIds(),
                 'Komentar ketidaksesuaian baru',
-                $reporter.' melaporkan ketidaksesuaian pada '.$document.': '.Str::limit($content, 150),
+                $reporter.' melaporkan ketidaksesuaian pada '.$document.': '.Str::limit($content, 150)
+                    .($nilai !== null ? ' (seharusnya: '.Str::limit($nilai, 150).')' : ''),
                 self::NOTIFY_NEW,
                 $comment->id,
                 $naskahId,
@@ -173,6 +189,7 @@ class NaskahCommentService
                     'naskah_id' => $naskahId,
                     'document' => $document,
                     'content' => Str::limit($content, 200),
+                    'nilai_seharusnya' => $nilai,
                     'status' => $comment->status,
                 ],
                 request()?->ip(),
@@ -186,7 +203,7 @@ class NaskahCommentService
      * Hanya berhasil selama belum ditindaklanjuti, termasuk bila admin
      * menindaklanjuti pada saat yang hampir bersamaan.
      */
-    public function update(CommentModel $comment, string $content, ?string $jenis = null, ?string $bagian = null): bool
+    public function update(CommentModel $comment, string $content, ?string $jenis = null, ?string $bagian = null, ?string $nilai = null): bool
     {
         return CommentModel::whereKey($comment->id)
             ->whereIn('status', CommentModel::OPEN_STATUSES)
@@ -194,6 +211,7 @@ class NaskahCommentService
                 'content' => $content,
                 'jenis_ketidaksesuaian' => $jenis,
                 'bagian_naskah' => $bagian,
+                'nilai_seharusnya' => $nilai,
                 'updated_at' => now(),
             ]) === 1;
     }
@@ -294,6 +312,7 @@ class NaskahCommentService
             'content' => $comment->content,
             'jenis' => $comment->jenis_ketidaksesuaian,
             'bagian' => $comment->bagian_naskah,
+            'nilaiSeharusnya' => $comment->nilai_seharusnya,
             'status' => $comment->status,
             'statusLabel' => self::STATUS_LABELS[$comment->status] ?? $comment->status,
             'createdAt' => $comment->created_at?->toIso8601String(),

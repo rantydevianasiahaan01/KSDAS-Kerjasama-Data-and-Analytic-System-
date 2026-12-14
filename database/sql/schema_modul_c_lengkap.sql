@@ -295,6 +295,7 @@ CREATE TABLE IF NOT EXISTS comments (
     bagian_naskah         VARCHAR(60) NULL,                         -- [TL]
     ditindaklanjuti_oleh  UUID NULL REFERENCES users(id) ON DELETE SET NULL,   -- [TL]
     ditindaklanjuti_pada  TIMESTAMP NULL,                           -- [TL]
+    nilai_seharusnya      VARCHAR(500) NULL,                        -- [H9] menurut pelapor, opsional
     CONSTRAINT chk_comments_status CHECK (status IN ('MENUNGGU','DIBACA','DITINDAKLANJUTI'))   -- [TL]
 );
 CREATE INDEX IF NOT EXISTS idx_comments_naskah ON comments(naskah_id, created_at);   -- [S4-03]
