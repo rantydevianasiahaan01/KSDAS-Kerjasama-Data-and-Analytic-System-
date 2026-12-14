@@ -511,8 +511,9 @@ class FrontendDataService
             Mitra::BIDANG_OPTIONS
         );
 
-        // "Lokal/Wilayah" tidak lagi bisa dipilih (permintaan tim). Data lama berasal Lokal tetap terbaca (ORIGIN_TO_FE).
+        // Alamat mitra mengikuti asal: Lokal = Sumatera Utara saja, Nasional = provinsi, Internasional = negara.
         $asalMitra = [
+            ['id' => 'lokal', 'label' => 'Lokal', 'dbValue' => 'Lokal/Wilayah'],
             ['id' => 'nasional', 'label' => 'Nasional', 'dbValue' => 'Nasional'],
             ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
         ];
