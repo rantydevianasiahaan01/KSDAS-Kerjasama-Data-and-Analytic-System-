@@ -28,6 +28,8 @@ class StoreNaskahRequest extends FormRequest
             'tgl_berakhir' => ['nullable', 'date', 'after_or_equal:tgl_mulai'],
             'tingkat' => ['nullable', 'string', Rule::in(Naskah::TINGKAT_OPTIONS)],
             'is_magang' => ['sometimes', 'boolean'],
+            // MBKM (AMI IND-4). Naskah magang selalu dihitung MBKM (trigger database).
+            'is_pembelajaran_luar_kampus' => ['sometimes', 'boolean'],
             // Audit #7: naskah tanpa batas waktu = tgl_berakhir kosong yang disengaja.
             'is_tanpa_batas_waktu' => ['sometimes', 'boolean'],
             'penandatangan_itdel' => ['nullable', 'string', 'max:150'],

@@ -42,6 +42,7 @@ class Naskah extends Model
         'tingkat',
         'is_magang',
         'is_tanpa_batas_waktu',
+        'is_pembelajaran_luar_kampus',
         'penandatangan_itdel',
         'penandatangan_mitra',
         'berkas_pdf_path',
@@ -57,6 +58,7 @@ class Naskah extends Model
         'tgl_berakhir' => 'date:Y-m-d',
         'is_magang' => 'boolean',
         'is_tanpa_batas_waktu' => 'boolean',
+        'is_pembelajaran_luar_kampus' => 'boolean',
         'dibuat_pada' => 'datetime',
         'diubah_pada' => 'datetime',
     ];

@@ -37,6 +37,7 @@ class NaskahResource extends JsonResource
             'tgl_berakhir' => $this->tgl_berakhir?->format('Y-m-d'),
             'tingkat' => $this->tingkat,
             'is_magang' => (bool) $this->is_magang,
+            'is_pembelajaran_luar_kampus' => (bool) ($this->is_pembelajaran_luar_kampus ?? false),
             // Audit #7: tgl_berakhir kosong hanya sah bila ditandai tanpa batas waktu.
             'is_tanpa_batas_waktu' => (bool) ($this->is_tanpa_batas_waktu ?? false),
             'perlu_tgl_berakhir' => isset($this->perlu_tgl_berakhir) ? (bool) $this->perlu_tgl_berakhir : false,
@@ -45,8 +46,7 @@ class NaskahResource extends JsonResource
             'status_perpanjangan' => $this->status_perpanjangan ?? null,
             'penandatangan_itdel' => $this->penandatangan_itdel,
             'penandatangan_mitra' => $this->penandatangan_mitra,
-            'berkas_pdf_path' => $this->berkas_pdf_path,
-            'berkas_lampiran_path' => $this->berkas_lampiran_path,
+            // Audit BUG-015: path penyimpanan berkas di server tidak dikirim ke klien; cukup URL unduh.
             'unduh_pdf_url' => $this->berkas_pdf_path ? url("/api/modul-b/naskah/{$this->id}/unduh-pdf") : null,
             'unduh_lampiran_url' => $this->berkas_lampiran_path ? url("/api/modul-b/naskah/{$this->id}/unduh-lampiran") : null,
             'status' => $this->status,
