@@ -109,7 +109,12 @@ export function SelectInput({ id, describedBy, changed, value, onChange, options
     return (
         <span className="relative block">
             <select id={id} value={value} onChange={(event) => onChange(event.target.value)} aria-describedby={describedBy} className={`${inputBase} ${tone(false, changed)} appearance-none pr-9 ${value ? '' : 'text-fg-subtle'}`}>
-                {placeholder ? <option value="">{placeholder}</option> : null}
+                {/* Placeholder hanya tampil saat belum memilih; tidak ikut muncul sebagai pilihan di daftar. */}
+                {placeholder ? (
+                    <option value="" disabled hidden>
+                        {placeholder}
+                    </option>
+                ) : null}
                 {options.map((option) => (
                     <option key={option.id} value={option.id}>
                         {option.label}
