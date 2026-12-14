@@ -8,7 +8,8 @@ import { statusOf, TYPE_META } from '../../../components/naskah/lib/naskah-utils
 
 /**
  * Modul B — Adendum naskah (/admin/{mou,pks,ia}/{id}/adendum), Figma KSDAS 594:44554 dkk.
- * Fase 1: data mock + perubahan sesi (naskah-store). Hanya naskah Aktif / Akan berakhir yang bisa diadendum.
+ * `useApi` = data PostgreSQL dan simpan lewat REST API; selain itu data mock + perubahan sesi (naskah-store).
+ * Hanya naskah Aktif / Akan berakhir yang bisa diadendum.
  */
 export default function AdminAdendumPage({ type, layout, id, items, details, asOf, options, parents = [], useApi = false }) {
     const resolvedItems = useApi ? items : loadItems(type, items);
@@ -19,9 +20,9 @@ export default function AdminAdendumPage({ type, layout, id, items, details, asO
     const allowed = item && canAddendum(statusOf(item, asOf));
 
     return (
-        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" title={TYPE_META[type]?.code} user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             {allowed ? (
-                <NaskahAdendumForm key={id} type={type} item={item} detail={resolvedDetails[id] ?? null} asOf={asOf} options={options} parents={resolvedParents} listHref={listHref} />
+                <NaskahAdendumForm key={id} type={type} item={item} detail={resolvedDetails[id] ?? null} asOf={asOf} options={options} parents={resolvedParents} listHref={listHref} useApi={useApi} />
             ) : (
                 <div className="py-16 text-center font-inter">
                     <p className="text-[14px] font-bold text-fg">{item ? `${id} tidak bisa diadendum karena statusnya bukan Aktif atau Akan berakhir.` : `${TYPE_META[type].code} tidak ditemukan.`}</p>

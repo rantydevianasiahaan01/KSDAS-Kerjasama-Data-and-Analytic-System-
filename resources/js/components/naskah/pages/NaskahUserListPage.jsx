@@ -7,6 +7,7 @@ import NaskahActionsMenu from '../list/NaskahActionsMenu';
 import NaskahViewDrawer from '../list/NaskahViewDrawer';
 import NaskahRelationTreeDialog from '../shared/NaskahRelationTreeDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
+import RenewalBadge from '../shared/RenewalBadge';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
 
 const USER_STATUSES = ['aktif', 'akan-berakhir', 'nonaktif'];
@@ -326,7 +327,10 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                                     ),
                                     status: (
                                         <td key="status" className="px-2">
-                                            <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
+                                            <span className="flex flex-col items-start gap-1">
+                                                <span className={`inline-flex h-[17px] items-center rounded-full px-2 text-[10.5px] font-bold whitespace-nowrap ${STATUS_META[status].tone}`}>{STATUS_META[status].label}</span>
+                                                <RenewalBadge item={item} adminView={false} />
+                                            </span>
                                         </td>
                                     ),
                                     actions: (

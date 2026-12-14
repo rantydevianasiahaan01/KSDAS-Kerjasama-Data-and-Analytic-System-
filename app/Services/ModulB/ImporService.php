@@ -313,6 +313,7 @@ class ImporService
                     'tgl_berakhir' => $tglBerakhir,
                     'tingkat' => $tingkat,
                     'is_magang' => $mapped['is_magang'],
+                    'is_pembelajaran_luar_kampus' => $mapped['is_pembelajaran_luar_kampus'] ?? false,
                     'penandatangan_itdel' => $mapped['penandatangan_itdel'],
                     'penandatangan_mitra' => $mapped['penandatangan_mitra'],
                     'status' => 'Draft',
@@ -424,6 +425,9 @@ class ImporService
         $magangRaw = $pick(['is_magang', 'magang']);
         $isMagang = $magangRaw !== null && in_array(mb_strtolower($magangRaw), ['1', 'true', 'ya', 'yes', 'y'], true);
 
+        $mbkmRaw = $pick(['is_pembelajaran_luar_kampus', 'pembelajaran_luar_kampus', 'mbkm']);
+        $isMbkm = $mbkmRaw !== null && in_array(mb_strtolower($mbkmRaw), ['1', 'true', 'ya', 'yes', 'y'], true);
+
         $nomorRaw = $pick(['nomor_dokumen', 'nomor', 'no_dokumen']);
         $isPlaceholderNomor = $nomorRaw !== null && preg_match('/^[_-]+$/', $nomorRaw) === 1;
 
@@ -443,6 +447,7 @@ class ImporService
             'prodi_codes' => $splitList($pick(['prodi', 'kode_prodi'])),
             'tridharma' => $splitList($pick(['tridharma'])),
             'is_magang' => $isMagang,
+            'is_pembelajaran_luar_kampus' => $isMbkm,
             'induk_ref' => $pick(['induk_id', 'induk_nomor', 'nomor_induk', 'induk']),
             'penandatangan_itdel' => $this->collapseSpaces($pick(['penandatangan_itdel'])),
             'penandatangan_mitra' => $this->collapseSpaces($pick(['penandatangan_mitra'])),

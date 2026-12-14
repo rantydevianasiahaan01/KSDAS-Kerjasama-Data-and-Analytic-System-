@@ -1,9 +1,12 @@
 <?php
 
 /*
- * Route Modul B. Wajib login; halaman kelola naskah (/admin/*) hanya untuk admin.
+ * Route halaman Modul B (MoU, PKS, IA). Jenis naskah: mou | pks | ia.
  * Di-require dari routes/web.php SEBELUM route placeholder agar /admin/mou, /pks, dst.
- * menampilkan halaman Modul B, bukan placeholder. Jenis naskah: mou | pks | ia.
+ * menampilkan halaman Modul B, bukan placeholder.
+ *
+ * Hak akses (audit keamanan Modul B): halaman Admin wajib login + peran admin;
+ * halaman User wajib login. API-nya dijaga terpisah di routes/modul_b.php.
  */
 
 use App\Http\Controllers\ModulB\PreviewController as ModulBPreviewController;
@@ -22,5 +25,5 @@ Route::prefix('admin')->middleware(['check.auth', 'role:admin'])->name('preview.
     Route::get('/{jenis}/{id}/edit', [ModulBPreviewController::class, 'adminEdit'])->where(['jenis' => $jenis, 'id' => $naskahId])->name('edit');
 });
 
-// Sisi User: semua pengguna login. Peran & cakupan dari akun yang login (NaskahUserLivewire).
+// Sisi User (Dekan, Rektor, Akreditator). Peran preview: /mou?peran=dekan|dekan-terkunci|rektor|akreditator
 Route::get('/{jenis}', [ModulBPreviewController::class, 'userList'])->middleware('check.auth')->where('jenis', $jenis)->name('preview.modul-b.user.list');

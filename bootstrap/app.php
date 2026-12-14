@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'check.auth' => \App\Http\Middleware\CheckAuthMiddleware::class,
             'api.check.auth' => \App\Http\Middleware\ApiCheckTokenMiddleware::class,
+            'api.session.auth' => \App\Http\Middleware\ApiSessionAuthMiddleware::class,
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
 

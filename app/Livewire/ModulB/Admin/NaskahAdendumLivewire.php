@@ -7,7 +7,7 @@ use App\Services\ModulB\FrontendDataService;
 
 /**
  * Modul B — Adendum naskah Admin (/admin/{mou,pks,ia}/{id}/adendum).
- * Fase 1: halaman React memakai data mock (sama dengan Detail). Simpan masih simulasi di browser.
+ * Data sama dengan Detail. Bila use_api aktif, Simpan lewat REST API (audit F11); selain itu simulasi di browser.
  */
 class NaskahAdendumLivewire extends ReactPageLivewire
 {

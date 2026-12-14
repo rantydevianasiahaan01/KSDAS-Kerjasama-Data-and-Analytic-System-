@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { TYPE_META } from '../../../components/naskah/lib/naskah-utils';
 import NaskahUserListPage from '../../../components/naskah/pages/NaskahUserListPage';
 import { loadDetails, loadItems, loadParents } from '../../../components/naskah/lib/naskah-store';
 import NaskahCommentSection from '../../modul-c/NaskahCommentSection';
@@ -15,7 +16,7 @@ export default function UserListPage({ type, roles, role, viewer = null, items, 
     const current = viewer ?? roles[role] ?? roles.dekan;
 
     return (
-        <AppLayout role="user" user={{ ...current.user, subtitle: current.subtitle }} notifications={layout?.notifications ?? notifications}>
+        <AppLayout role="user" title={TYPE_META[type]?.code} user={{ ...current.user, subtitle: current.subtitle }} notifications={notifications}>
             <NaskahUserListPage
                 key={viewer?.user.id ?? role}
                 type={type}
