@@ -35,11 +35,13 @@ class ModulCAccessTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
         Storage::fake(BenefitEvidenceService::DISK);
 
         $mitra = $this->mitraUji('Mitra Uji', 'Nasional');
         $this->ia = $this->naskahUji(['jenis' => 'IA', 'judul' => 'IA uji', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-09-01']);
-        $this->year = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
+        $this->year = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31']);
     }
 
     private function mountAs(string $class, string $role)
@@ -112,6 +114,46 @@ class ModulCAccessTest extends TestCase
         Storage::disk(BenefitEvidenceService::DISK)->put('modul-c/laporan-tindak-lanjut/uji.pdf', '%PDF-1.4');
         $report = $benefit->evidenceFiles()->create(['file_name' => 'uji.pdf', 'file_url' => 'modul-c/laporan-tindak-lanjut/uji.pdf',
             'jenis_bukti' => 'LAPORAN_TINDAK_LANJUT', 'is_tautan' => false, 'mime_type' => 'application/pdf']);
-        $this->get(route('modul-c.laporan.unduh', $report->id))->assertOk()->assertDownload('uji.pdf');
+        $url = route('modul-c.laporan.unduh', $report->id);
+
+        // Batas prodi saat mengunduh dokumen, aturan sama dengan Modul A: IA ini milik prodi S1-IF (FITE).
+        [$fite, $fti] = [$this->fakultas('FITE'), $this->fakultas('FTI')];
+        [$if, $si, $mr] = [$this->prodi('S1-IF', $fite), $this->prodi('S1-SI', $fite), $this->prodi('S1-MR', $fti)];
+        DB::table('naskah_prodi')->insert(['naskah_id' => $this->ia, 'prodi_id' => $if]);
+
+        $this->get($url)->assertForbidden();   // tanpa peran
+        foreach ([
+            [['peran' => 'kaprodi', 'prodi_id' => $if], true],
+            [['peran' => 'kaprodi', 'prodi_id' => $si], false],
+            [['peran' => 'kaprodi', 'prodi_id' => $mr], false],
+            [['peran' => 'dekan', 'faculty_id' => $fite], true],
+            [['peran' => 'dekan', 'faculty_id' => $fti], false],
+            [['peran' => 'pejabat'], true],
+        ] as [$user, $allowed]) {
+            $id = (string) Str::uuid();
+            DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', ...$user]);
+            $this->loginUji($id);
+            $response = $this->get($url);
+            $allowed ? $response->assertOk()->assertDownload('uji.pdf') : $response->assertForbidden();
+        }
+
+        $this->loginAdminUji();
+        $this->get($url)->assertOk()->assertDownload('uji.pdf');
+    }
+
+    private function fakultas(string $name): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('faculties')->insert(['id' => $id, 'name' => $name]);
+
+        return $id;
+    }
+
+    private function prodi(string $kode, string $facultyId): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('prodi')->insert(['id' => $id, 'faculty_id' => $facultyId, 'name' => $kode, 'kode' => $kode]);
+
+        return $id;
     }
 }

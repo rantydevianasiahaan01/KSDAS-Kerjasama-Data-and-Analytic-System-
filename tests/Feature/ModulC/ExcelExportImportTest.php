@@ -40,6 +40,7 @@ class ExcelExportImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->kosongkanTahunAkademik();
         Storage::fake('local');
         // Unduhan Modul C wajib login; bawaan tes = admin (tidak tercatat di tabel users).
         $this->loginAdminUji();

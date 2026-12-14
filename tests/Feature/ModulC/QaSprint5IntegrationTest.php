@@ -58,6 +58,8 @@ class QaSprint5IntegrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
 
         $this->fite = $this->faculty('FITE');
         $this->if = $this->prodi('S1-IF', 'S1 Informatika', $this->fite);
@@ -66,7 +68,7 @@ class QaSprint5IntegrationTest extends TestCase
 
         $this->y2324 = $this->year('2023/2024', '2023-08-01', '2024-07-31');
         $this->y2425 = $this->year('2024/2025', '2024-08-01', '2025-07-31');
-        $this->y2526 = $this->year('2025/2026', '2025-08-01', '2026-07-31', current: true);
+        $this->y2526 = $this->year('2025/2026', '2025-08-01', '2026-07-31');
     }
 
     // ================================================================ helper
@@ -87,9 +89,9 @@ class QaSprint5IntegrationTest extends TestCase
         return $id;
     }
 
-    private function year(string $name, string $start, string $end, bool $current = false): int
+    private function year(string $name, string $start, string $end): int
     {
-        return DB::table('academic_years')->insertGetId(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $current]);
+        return DB::table('academic_years')->insertGetId(['name' => $name, 'start_date' => $start, 'end_date' => $end]);
     }
 
     private function user(string $role, ?string $prodi = null, ?string $faculty = null): string

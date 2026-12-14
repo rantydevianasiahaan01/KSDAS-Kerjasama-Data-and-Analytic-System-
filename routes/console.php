@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\AmiCalculationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,14 +13,15 @@ Artisan::command('inspire', function () {
 
 /*
  * Modul C (S5-02): kalkulasi otomatis 6 indikator AMI + retensi naskah aktif (carry-over).
- *   php artisan ami:hitung              -> tahun akademik berjalan
+ *   php artisan ami:hitung              -> tahun akademik berjalan (dibuat otomatis mulai 1 Agustus)
  *   php artisan ami:hitung 2025/2026    -> tahun akademik tertentu
  */
-Artisan::command('ami:hitung {tahun? : Nama tahun akademik, mis. 2025/2026}', function (AmiCalculationService $calculator) {
+Artisan::command('ami:hitung {tahun? : Nama tahun akademik, mis. 2025/2026}', function (AmiCalculationService $calculator, AcademicYearService $years) {
+    $years->ensureUntilCurrent();
     $name = $this->argument('tahun');
     $id = $name !== null
         ? DB::table('academic_years')->where('name', $name)->value('id')
-        : $calculator->currentAcademicYearId();
+        : $years->currentId();
 
     if ($id === null) {
         $this->error($name !== null ? "Tahun akademik \"{$name}\" tidak ditemukan." : 'Belum ada tahun akademik.');
@@ -41,7 +43,7 @@ Artisan::command('ami:hitung {tahun? : Nama tahun akademik, mis. 2025/2026}', fu
 })->purpose('Hitung 6 indikator AMI dari data naskah (Modul C)');
 
 // Dijalankan setiap hari agar capaian AMI & carry-over mengikuti data naskah terbaru.
-// Di server perlu cron: * * * * * php artisan schedule:run
+// Di server dijalankan service `scheduler` pada docker-compose.yml (lihat .docs/DEPLOY.md).
 Schedule::command('ami:hitung')->dailyAt('01:00')->withoutOverlapping();
 
 Schedule::command('module-a:notify-expiring-agreements')

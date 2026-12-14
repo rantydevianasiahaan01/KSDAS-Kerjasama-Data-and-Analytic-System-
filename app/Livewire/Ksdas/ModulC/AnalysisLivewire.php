@@ -3,7 +3,7 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
-use App\Services\ModulC\AmiCalculationService;
+use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
@@ -139,7 +139,7 @@ class AnalysisLivewire extends RoleScopedLivewire
             'academicYears' => DB::table('academic_years')->orderBy('start_date')->get(['id', 'name', 'start_date', 'end_date'])
                 ->map(fn ($year) => ['id' => (int) $year->id, 'name' => $year->name, 'startDate' => substr((string) $year->start_date, 0, 10), 'endDate' => substr((string) $year->end_date, 0, 10)])
                 ->all(),
-            'defaultAcademicYearId' => app(AmiCalculationService::class)->currentAcademicYearId(),
+            'defaultAcademicYearId' => app(AcademicYearService::class)->currentId(),
         ];
     }
 
