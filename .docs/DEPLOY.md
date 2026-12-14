@@ -65,7 +65,19 @@ Kebutuhan: Docker Compose v2, Node.js 22.12 atau lebih baru, akses ke PostgreSQL
    ```
 
    > Akun Master Admin dibuat dengan kata sandi bawaan. Ganti semuanya sebelum alamat server dibuka ke pengguna.
+   > Pastikan `APP_ENV=production` **sebelum** perintah ini. Dengan nilai lain, 5 mitra dan 3 pengguna contoh ikut terisi.
    > Jangan menjalankan `ModulCContohSeeder` di server; isinya data fiktif.
+
+   **Sumber prodi di server adalah seeder ini** (4 fakultas, 10 prodi). Jangan menjalankan `php artisan ksdas:sync-sdi`:
+   id prodi dari SDI berbeda dengan id dari seeder sehingga setiap prodi menjadi dobel, dan perintah itu tidak mengisi kode prodi
+   (dipakai impor AMI) maupun tabel prodi untuk form naskah. Pindah ke SDI baru boleh setelah Modul A dan Modul B
+   menyepakati pencocokan id-nya.
+
+   Periksa hasilnya; harus `10 prodi, 0 mitra`:
+
+   ```bash
+   docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan tinker --execute="echo DB::table('prodi')->count().' prodi, '.DB::table('mitra')->count().' mitra';"
+   ```
 
 6. **Jalankan app dan scheduler**
 

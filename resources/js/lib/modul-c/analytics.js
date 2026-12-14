@@ -25,7 +25,7 @@ export const STATUS_OPTIONS = [
     { value: 'expired', label: 'Kedaluwarsa' },
 ];
 
-/** Bidang (kategori) mitra: kode & label sama persis dengan DashboardAnalyticsService::CATEGORIES di BE. */
+/** Bidang (kategori) mitra: kode & label sama persis dengan NaskahAnalyticsService::CATEGORIES di BE. */
 const PARTNER_CATEGORIES = [
     ['PENDIDIKAN', 'Pendidikan'],
     ['INDUSTRI', 'Industri'],
@@ -44,7 +44,7 @@ const PARTNER_SCOPES = [
 ];
 
 /**
- * Hitung naskah per nilai `key` (sama dengan DashboardAnalyticsService::countBy di BE): semua label tetap tampil walau 0,
+ * Hitung naskah per nilai `key` (sama dengan AnalysisReportService::countBy di BE): semua label tetap tampil walau 0,
  * lalu baris `emptyLabel` bila ada naskah yang nilainya kosong. Nilai di luar daftar label tidak dihitung (seperti BE).
  */
 function countByLabel(selected, key, labels, emptyLabel) {
@@ -122,7 +122,7 @@ export function filterDocuments(documents, { programIds, type, year, status = AL
  * tetap saat filter berubah.
  * `partners` = jumlah mitra unik (`partnerId`) dari naskah terpilih; naskah tanpa mitra tidak menambah hitungan.
  * `byCategory` / `byScope` = jumlah NASKAH per bidang mitra (`partnerCategory`) / skop mitra (`partnerScope`), sama dengan
- * `byCategory` / `byScope` di DashboardAnalyticsService::summary (BE).
+ * `byCategory` / `byScope` di AnalysisReportService::build (BE).
  */
 export function summarizeDocuments(documents, filter, now = new Date()) {
     const selected = filterDocuments(documents, filter, now);

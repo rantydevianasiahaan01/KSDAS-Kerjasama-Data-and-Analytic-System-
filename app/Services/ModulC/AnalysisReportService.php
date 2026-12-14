@@ -22,7 +22,7 @@ class AnalysisReportService
 
     public const NO_PARTNER_NAME = '(Nama mitra belum diisi)';
 
-    public function __construct(private NaskahAnalyticsService $analytics, private DashboardAnalyticsService $dashboard) {}
+    public function __construct(private NaskahAnalyticsService $analytics) {}
 
     /**
      * @param  list<array<string, mixed>>  $documents  semua naskah yang boleh dilihat pengguna (sumber sumbu tahun)
@@ -46,8 +46,8 @@ class AnalysisReportService
                 'partners' => count(array_unique(array_filter(array_column($selected, 'partnerId'), fn ($id) => $id !== null))),
                 'byType' => $summary['byType'],
                 'byYear' => $summary['byYear'],
-                'byCategory' => $this->dashboard->countBy($selected, 'partnerCategory', DashboardAnalyticsService::CATEGORIES, 'Tanpa kategori'),
-                'byScope' => $this->dashboard->countBy($selected, 'partnerScope', NaskahAnalyticsService::SCOPES, 'Belum diisi'),
+                'byCategory' => $this->countBy($selected, 'partnerCategory', NaskahAnalyticsService::CATEGORIES, 'Tanpa kategori'),
+                'byScope' => $this->countBy($selected, 'partnerScope', NaskahAnalyticsService::SCOPES, 'Belum diisi'),
             ],
             'topPartners' => $this->topPartners($selected),
             'crossProgram' => $this->crossProgram($selected),
@@ -83,12 +83,56 @@ class AnalysisReportService
         $page = min($page, $lastPage);
 
         return [
-            'items' => $this->dashboard->results($selected, $now, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
+            'items' => $this->rows($selected, $now, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
             'total' => count($selected),
             'page' => $page,
             'perPage' => self::PER_PAGE,
             'lastPage' => $lastPage,
         ];
+    }
+
+    /**
+     * Baris tabel rincian, tanggal mulai terbaru dulu.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    private function rows(array $documents, CarbonInterface $now, int $offset, int $limit): array
+    {
+        usort($documents, fn ($a, $b) => [$b['startDate'], $b['id']] <=> [$a['startDate'], $a['id']]);
+
+        return array_map(fn (array $document) => [
+            'id' => $document['id'],
+            'type' => $document['type'],
+            'number' => $document['number'],
+            'title' => $document['title'],
+            'partner' => $document['partner'],
+            'status' => $this->analytics->status($document, $now),
+            'startDate' => $document['startDate'],
+            'endDate' => $document['endDate'],
+            'programNames' => $document['programNames'],
+        ], array_slice($documents, $offset, $limit));
+    }
+
+    /**
+     * Jumlah naskah per nilai kunci; urutan mengikuti $labels, sisanya "tanpa nilai" bila ada.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @param  array<string, string>  $labels
+     * @return list<array{id: string|null, label: string, value: int}>
+     */
+    private function countBy(array $documents, string $key, array $labels, string $emptyLabel): array
+    {
+        $items = [];
+        foreach ($labels as $id => $label) {
+            $items[] = ['id' => $id, 'label' => $label, 'value' => count(array_filter($documents, fn ($document) => $document[$key] === $id))];
+        }
+        $empty = count(array_filter($documents, fn ($document) => $document[$key] === null));
+        if ($empty > 0) {
+            $items[] = ['id' => null, 'label' => $emptyLabel, 'value' => $empty];
+        }
+
+        return $items;
     }
 
     /**

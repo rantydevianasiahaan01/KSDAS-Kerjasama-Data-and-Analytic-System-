@@ -116,7 +116,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
             Route::delete('/panduan-sop/attachments/{attachmentId}', [GuideController::class, 'destroyAttachment'])->name('panduan-sop.attachments.destroy');
             Route::patch('/comments/{commentId}/decision', [DocumentModuleAController::class, 'decideComment'])->name('comments.decision');
             // Modul C: halaman Analisis, Bukti Manfaat, SPMI & AMI (sebelum placeholder agar tidak tertangkap {slug}).
-            // Nama route memakai awalan preview.admin./preview.user. karena dipakai AnalysisLink.
             Route::group([], function () {
                 Route::get('/analisis', [ModulCPageController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
                 Route::get('/analisis/laporan-dikti', [ModulCPageController::class, 'diktiReport'])->defaults('role', 'admin')->name('analysis.dikti-report');
