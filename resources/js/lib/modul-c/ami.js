@@ -135,6 +135,10 @@ const joinNames = (names) => (names.length <= 1 ? names.join('') : `${names.slic
 
 /**
  * Ringkasan (desain 106:7178): jumlah tercapai, lebar batang kelengkapan, dan kalimat indikator yang belum memenuhi.
+ * Indikator bernilai kosong dibedakan seperti keterangan kartu (`indicatorNote`, temuan N5):
+ * - penyebut 0 → "tanpa pembanding" (persentase tidak dapat dihitung; BE menandainya belum tercapai, keputusan PM 13/12);
+ * - selain itu → "belum ada data".
+ * Kalimat "tanpa pembanding" tidak ada di desain (ASUMSI, mengikuti teks keterangan kartu).
  * `tone`: 'danger' (ada yang belum) | 'success' (semua tercapai) | 'muted' (belum ada data).
  */
 export function summarizeDetail(detail) {
@@ -145,10 +149,14 @@ export function summarizeDetail(detail) {
     }
 
     const achieved = detail.achieved ?? indicators.filter((indicator) => indicator.tercapai).length;
-    const empty = indicators.filter((indicator) => indicator.value === null);
-    const failing = indicators.filter((indicator) => indicator.value !== null && !indicator.tercapai);
+    const isEmpty = (indicator) => indicator.value === null || indicator.value === undefined;
+    const failing = indicators.filter((indicator) => !isEmpty(indicator) && !indicator.tercapai);
+    const noComparison = indicators.filter((indicator) => isEmpty(indicator) && indicator.denominator === 0);
+    const empty = indicators.filter((indicator) => isEmpty(indicator) && indicator.denominator !== 0);
+    const names = (list) => joinNames(list.map((indicator) => indicator.name));
     const parts = [];
-    if (failing.length > 0) parts.push(`${failing.length} indikator belum memenuhi target: ${joinNames(failing.map((indicator) => indicator.name))}`);
+    if (failing.length > 0) parts.push(`${failing.length} indikator belum memenuhi target: ${names(failing)}`);
+    if (noComparison.length > 0) parts.push(`${noComparison.length} indikator tanpa pembanding (persentase tidak dapat dihitung): ${names(noComparison)}`);
     if (empty.length > 0) parts.push(`${empty.length} indikator belum ada data`);
 
     return {
