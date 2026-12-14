@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\ModulB\ImporController;
 use App\Http\Controllers\Api\ModulB\KontrakModulCController;
 use App\Http\Controllers\Api\ModulB\MitraController;
 use App\Http\Controllers\Api\ModulB\NaskahController;
+use App\Http\Controllers\Api\ModulB\ReferensiController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Session\Middleware\StartSession;
@@ -18,8 +19,8 @@ use Illuminate\Support\Facades\Route;
 |
 | Hak akses (audit keamanan Modul B):
 | - Semua endpoint wajib login (api.session.auth): tanpa sesi dibalas JSON 401.
-| - Baca mitra, unduh berkas (hak per dokumen dicek canDownload), kontrak Modul C: semua pengguna yang login.
-| - Baca daftar/detail naskah dan adendum, ubah data, impor, dan cron manual: hanya admin (role:admin), selain itu 403
+| - Baca mitra dan unduh berkas (hak per dokumen dicek canDownload): semua pengguna yang login.
+| - Baca daftar/detail naskah dan adendum, kontrak Modul C, referensi penandatangan, ubah data, impor, dan cron manual: hanya admin (role:admin), selain itu 403
 |   (aturan Modul A, keputusan PM 14/12, audit N25).
 */
 Route::prefix('modul-b')->middleware([
@@ -37,15 +38,18 @@ Route::prefix('modul-b')->middleware([
     Route::get('/naskah/{id}/unduh-lampiran', [NaskahController::class, 'unduhLampiran'])->whereNumber('id');
     Route::get('/adendum/{id}/unduh-pdf', [AdendumController::class, 'unduhPdf'])->whereNumber('id');
 
-    // Kontrak Data Modul C (KA-B05).
-    Route::get('/kontrak-modul-c', [KontrakModulCController::class, 'index']);
-
     // Baca data naskah lewat API: hanya admin (aturan Modul A, keputusan PM 14/12, audit N25).
     // Halaman daftar user memakai data dari server (Livewire), tidak memanggil endpoint ini.
     Route::middleware('role:admin')->group(function () {
         Route::get('/naskah', [NaskahController::class, 'index']);
         Route::get('/naskah/{id}', [NaskahController::class, 'show'])->whereNumber('id');
         Route::get('/naskah/{naskahId}/adendum', [AdendumController::class, 'index'])->whereNumber('naskahId');
+
+        // Kontrak Data Modul C (KA-B05): hanya admin (audit B11 / S6).
+        Route::get('/kontrak-modul-c', [KontrakModulCController::class, 'index']);
+
+        // Referensi penandatangan IT Del dari Modul A untuk form naskah (audit B10 / US-2.9).
+        Route::get('/referensi/penandatangan', [ReferensiController::class, 'penandatangan']);
     });
 
     // Tulis, impor, dan utilitas: hanya admin.

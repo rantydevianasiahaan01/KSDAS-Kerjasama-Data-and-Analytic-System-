@@ -58,10 +58,9 @@ class FrontendDataService
         $records = $this->loadNaskahByJenis($jenis);
         $resolvedId = $this->resolveKodeDokumen($records, $naskahId);
 
-        $details = [];
-        foreach ($records as $row) {
-            $details[$row->kode_dokumen] = $this->mapDetail($row);
-        }
+        // Audit B12: halaman Detail/Edit/Adendum hanya memakai details[id], jadi detail lengkap
+        // (adendum, riwayat, pembuat, tridharma) hanya dimuat untuk naskah yang dibuka.
+        $details = $this->detailSatu($records, $resolvedId);
 
         return [
             'type' => $jenisSlug,
@@ -80,17 +79,18 @@ class FrontendDataService
     {
         $jenis = $this->normalizeJenis($jenisSlug);
         $records = $this->loadNaskahByJenis($jenis);
+        $resolvedId = $naskahId !== '' ? $this->resolveKodeDokumen($records, $naskahId) : null;
 
-        $details = [];
+        // Audit B12: form hanya memakai details[id] & draftInfo[id] untuk draf yang dilanjutkan;
+        // form Catat baru tidak butuh detail sama sekali.
+        $details = $resolvedId !== null ? $this->detailSatu($records, $resolvedId) : [];
         $draftInfo = [];
-        foreach ($records as $row) {
-            $details[$row->kode_dokumen] = $this->mapDetail($row);
-            if ($row->status === 'Draft') {
-                $draftInfo[$row->kode_dokumen] = [
-                    'by' => $row->pembuat?->nama ?? 'Admin',
-                    'at' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
-                ];
-            }
+        $row = $resolvedId !== null ? $records->firstWhere('kode_dokumen', $resolvedId) : null;
+        if ($row && $row->status === 'Draft') {
+            $draftInfo[$row->kode_dokumen] = [
+                'by' => $row->pembuat?->nama ?? 'Admin',
+                'at' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
+            ];
         }
 
         $props = [
@@ -103,8 +103,8 @@ class FrontendDataService
             'useApi' => true,
         ];
 
-        if ($naskahId !== '') {
-            $props['id'] = $this->resolveKodeDokumen($records, $naskahId);
+        if ($resolvedId !== null) {
+            $props['id'] = $resolvedId;
         }
 
         return $props;
@@ -160,7 +160,8 @@ class FrontendDataService
     {
         $documents = app(DocumentModuleAService::class);
         $jenis = $this->normalizeJenis($jenisSlug);
-        $records = $this->loadNaskahByJenis($jenis)
+        // Daftar user memakai details[] untuk naskah mana pun yang diklik, jadi tetap dimuat lengkap.
+        $records = $this->loadNaskahByJenis($jenis, lengkap: true)
             ->filter(fn (VNaskah $row) => $row->status !== 'Draft')
             ->values();
 
@@ -197,23 +198,35 @@ class FrontendDataService
         return self::JENIS_MAP[strtolower($slug)] ?? 'MoU';
     }
 
-    protected function loadNaskahByJenis(string $jenis)
+    /** Relasi yang dipakai mapItem() (baris daftar). */
+    private const RELASI_ITEM = ['mitra:id,alamat', 'units.fakultas', 'units.prodi', 'induk', 'anak'];
+
+    /** Relasi tambahan yang hanya dipakai mapDetail() dan info draf. */
+    private const RELASI_DETAIL = ['tridharma', 'adendum.pembuat', 'pembuat', 'riwayat.pembuat'];
+
+    /**
+     * Audit B12: bawaan hanya relasi untuk daftar; $lengkap = true bila detail semua naskah memang dikirim.
+     */
+    protected function loadNaskahByJenis(string $jenis, bool $lengkap = false)
     {
         return VNaskah::query()
-            ->with([
-                'mitra:id,alamat',
-                'units.fakultas',
-                'units.prodi',
-                'tridharma',
-                'induk',
-                'anak',
-                'adendum.pembuat',
-                'pembuat',
-                'riwayat.pembuat',
-            ])
+            ->with($lengkap ? [...self::RELASI_ITEM, ...self::RELASI_DETAIL] : self::RELASI_ITEM)
             ->where('jenis', $jenis)
             ->orderByDesc('id')
             ->get();
+    }
+
+    /** Detail lengkap satu naskah (kunci kode_dokumen), atau [] bila tidak ditemukan. */
+    protected function detailSatu($records, string $kodeDokumen): array
+    {
+        $row = $records->firstWhere('kode_dokumen', $kodeDokumen);
+        if (! $row) {
+            return [];
+        }
+
+        $row->loadMissing(self::RELASI_DETAIL);
+
+        return [$row->kode_dokumen => $this->mapDetail($row)];
     }
 
     protected function loadParentItems(): array
