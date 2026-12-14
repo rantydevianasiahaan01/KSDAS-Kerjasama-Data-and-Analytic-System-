@@ -226,7 +226,7 @@ class DiktiReportTest extends TestCase
         $faculty = DB::table('prodi')->where('id', $this->if)->value('faculty_id');
         $user = function (string $role, ?string $prodi = null, ?string $facultyId = null) {
             $id = (string) Str::uuid();
-            DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+            DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
                 'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodi, 'faculty_id' => $facultyId]);
 
             return $id;
@@ -255,7 +255,7 @@ class DiktiReportTest extends TestCase
     public function test_pratinjau_dan_batas_peran(): void
     {
         $kaprodi = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $this->si]);
         $modal = fn (?string $userId) => Livewire::test(DiktiReportLivewire::class, ['role' => $userId ? 'user' : 'admin', 'title' => 'Laporan Dikti', 'actingUserId' => $userId]);
 

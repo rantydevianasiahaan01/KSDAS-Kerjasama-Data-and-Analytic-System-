@@ -17,6 +17,9 @@ class AnalysisReportService
     /** Baris "Mitra Kerja Sama Teratas" pada desain. */
     public const TOP_PARTNERS = 4;
 
+    /** Baris per halaman tabel rincian (H10). */
+    public const PER_PAGE = 10;
+
     public const NO_PARTNER_NAME = '(Nama mitra belum diisi)';
 
     public function __construct(private NaskahAnalyticsService $analytics, private DashboardAnalyticsService $dashboard) {}
@@ -25,7 +28,7 @@ class AnalysisReportService
      * @param  list<array<string, mixed>>  $documents  semua naskah yang boleh dilihat pengguna (sumber sumbu tahun)
      * @param  array{programIds: list<string>, type: ?string, academicYearId: ?int, status: ?string}  $filter
      * @return array{summary: array<string, mixed>, topPartners: list<array<string, mixed>>, crossProgram: array<string, mixed>,
-     *   contribution: list<array<string, mixed>>, mapCounts: list<array<string, mixed>>}
+     *   contribution: list<array<string, mixed>>, mapCounts: list<array<string, mixed>>, results: array<string, mixed>}
      */
     public function build(array $documents, array $filter, CarbonInterface $now): array
     {
@@ -50,6 +53,41 @@ class AnalysisReportService
             'crossProgram' => $this->crossProgram($selected),
             'contribution' => $this->contribution($selected),
             'mapCounts' => $this->mapCounts($selected, $now),
+            'results' => $this->page($selected, 1, $now),
+        ];
+    }
+
+    /**
+     * Satu halaman tabel rincian (H10) tanpa menghitung ulang grafik. Filter & urutan sama dengan build().
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @param  array{programIds: list<string>, type: ?string, academicYearId: ?int, status: ?string}  $filter
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, perPage: int, lastPage: int}
+     */
+    public function results(array $documents, array $filter, int $page, CarbonInterface $now): array
+    {
+        $narrowed = $this->analytics->narrow($documents, $filter['academicYearId'], $filter['status'], $now);
+
+        return $this->page($this->analytics->filter($narrowed, ['programIds' => $filter['programIds'], 'type' => $filter['type'], 'year' => null]), $page, $now);
+    }
+
+    /**
+     * Halaman di luar jangkauan dibulatkan ke halaman terakhir (mis. naskah berkurang setelah Generate).
+     *
+     * @param  list<array<string, mixed>>  $selected
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, perPage: int, lastPage: int}
+     */
+    private function page(array $selected, int $page, CarbonInterface $now): array
+    {
+        $lastPage = max(1, (int) ceil(count($selected) / self::PER_PAGE));
+        $page = min($page, $lastPage);
+
+        return [
+            'items' => $this->dashboard->results($selected, $now, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
+            'total' => count($selected),
+            'page' => $page,
+            'perPage' => self::PER_PAGE,
+            'lastPage' => $lastPage,
         ];
     }
 

@@ -101,7 +101,7 @@ class AmiAnalysisTest extends TestCase
     private function user(string $role, ?string $prodi = null, ?string $faculty = null): string
     {
         $id = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodi, 'faculty_id' => $faculty]);
 
         return $id;

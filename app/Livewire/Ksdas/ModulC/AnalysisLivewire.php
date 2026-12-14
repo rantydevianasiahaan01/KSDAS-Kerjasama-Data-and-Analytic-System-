@@ -39,7 +39,9 @@ use Throwable;
  *
  * Aksi (H3 tahap 1, angka dihitung di server):
  *   wire().call('muat', { programIds, type, academicYearId, status })
- *   -> { ok: true, filter, summary, topPartners, crossProgram, contribution, mapCounts }  (AnalysisReportService)
+ *   -> { ok: true, filter, summary, topPartners, crossProgram, contribution, mapCounts, results }  (AnalysisReportService)
+ *   wire().call('muatRincian', filter, page) -> { ok: true, results }   halaman lain tabel rincian (H10)
+ *      results: { items: [{ id, type, number, title, partner, status, startDate, endDate, programNames }], total, page, perPage, lastPage }
  *   -> { ok: false, message, errors }  filter tidak valid atau pengguna tidak boleh melihat data
  *
  * Batas per peran dari ProdiScope: dekan = prodi di fakultasnya, kaprodi/dosen = prodinya.
@@ -81,7 +83,7 @@ class AnalysisLivewire extends RoleScopedLivewire
         $analytics = app(NaskahAnalyticsService::class);
         $scope = app(ProdiScope::class);
         $allowed = $scope->allowedProgramIds($this->actingUserId);
-        $documents = $this->visibleDocuments($allowed);
+        $documents = $this->visibleDocuments();
 
         $locked = $allowed !== null && count($allowed) === 1 ? $allowed : [];
         $selected = $this->requestedProgramIds !== [] && $allowed !== []
@@ -114,6 +116,41 @@ class AnalysisLivewire extends RoleScopedLivewire
     #[Renderless]
     public function muat(mixed $filter, AnalysisReportService $report): array
     {
+        $checked = $this->checkFilter($filter);
+        if (! $checked['ok']) {
+            return $checked;
+        }
+
+        return [...$checked, ...$report->build($this->visibleDocuments(), $checked['filter'], now())];
+    }
+
+    /**
+     * Pindah halaman tabel rincian (H10). `filter` = filter dari hasil muat() terakhir.
+     *
+     * @return array<string, mixed>
+     */
+    #[Renderless]
+    public function muatRincian(mixed $filter, mixed $page, AnalysisReportService $report): array
+    {
+        $checked = $this->checkFilter($filter);
+        if (! $checked['ok']) {
+            return $checked;
+        }
+        $number = filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($number === false) {
+            return ['ok' => false, 'message' => 'Halaman tidak valid.', 'errors' => ['page' => 'Halaman tidak valid.']];
+        }
+
+        return ['ok' => true, 'results' => $report->results($this->visibleDocuments(), $checked['filter'], $number, now())];
+    }
+
+    /**
+     * Cek akses dan validasi filter dari browser, lalu batasi prodinya dengan ProdiScope.
+     *
+     * @return array{ok: true, filter: array{programIds: list<string>, type: ?string, academicYearId: ?int, status: ?string}}|array{ok: false, message: string, errors: array<string, string>}
+     */
+    private function checkFilter(mixed $filter): array
+    {
         if (! $this->databaseReady()) {
             return ['ok' => false, 'message' => 'Data naskah belum tersedia.', 'errors' => []];
         }
@@ -142,25 +179,23 @@ class AnalysisLivewire extends RoleScopedLivewire
         }
 
         $input = $validator->validated();
-        $allowed = $scope->allowedProgramIds($this->actingUserId);
-        $applied = [
-            'programIds' => $scope->narrow(array_values($input['programIds'] ?? []), $allowed),
+
+        return ['ok' => true, 'filter' => [
+            'programIds' => $scope->narrow(array_values($input['programIds'] ?? []), $scope->allowedProgramIds($this->actingUserId)),
             'type' => $input['type'] ?? null,
             'academicYearId' => isset($input['academicYearId']) ? (int) $input['academicYearId'] : null,
             'status' => $input['status'] ?? null,
-        ];
-
-        return ['ok' => true, 'filter' => $applied, ...$report->build($this->visibleDocuments($allowed), $applied, now())];
+        ]];
     }
 
     /**
      * Naskah yang boleh dilihat pengguna; naskah lain tidak pernah keluar dari server.
      *
-     * @param  list<string>|null  $allowed  hasil ProdiScope::allowedProgramIds()
      * @return list<array<string, mixed>>
      */
-    private function visibleDocuments(?array $allowed): array
+    private function visibleDocuments(): array
     {
+        $allowed = app(ProdiScope::class)->allowedProgramIds($this->actingUserId);
         if ($allowed === []) {
             return [];
         }

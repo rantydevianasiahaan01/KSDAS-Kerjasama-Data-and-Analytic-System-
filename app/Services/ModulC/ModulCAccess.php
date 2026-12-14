@@ -40,9 +40,12 @@ class ModulCAccess
     public function role(?string $userId, string $routeRole): ?string
     {
         if (is_string($userId) && Str::isUuid($userId)) {
-            $role = DB::table('users as u')->leftJoin('roles as r', 'r.id', '=', 'u.role_id')->where('u.id', $userId)->value('r.name');
-            if ($role !== null) {
-                return $role;
+            $user = DB::table('users as u')->leftJoin('roles as r', 'r.id', '=', 'u.role_id')->where('u.id', $userId)->first(['r.name as role', 'u.is_active']);
+            if ($user !== null && ! $user->is_active) {
+                return null;   // akun dinonaktifkan tidak punya hak apa pun (H7)
+            }
+            if ($user?->role !== null) {
+                return $user->role;
             }
         }
 

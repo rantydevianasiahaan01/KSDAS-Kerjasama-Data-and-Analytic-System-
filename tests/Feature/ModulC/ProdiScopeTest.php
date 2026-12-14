@@ -3,6 +3,8 @@
 namespace Tests\Feature\ModulC;
 
 use App\Services\ModulC\LoginUser;
+use App\Services\ModulC\ModulCAccess;
+use App\Services\ModulC\NaskahCommentService;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -26,7 +28,7 @@ class ProdiScopeTest extends TestCase
         if ($role !== null) {
             DB::table('roles')->insertOrIgnore(['name' => $role]);
         }
-        DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => $role !== null ? DB::table('roles')->where('name', $role)->value('id') : null]);
 
         return $id;
@@ -54,6 +56,35 @@ class ProdiScopeTest extends TestCase
         foreach ($ids as $case => $id) {
             $this->assertSame([], $scope->allowedProgramIds($id), $case);
             $this->assertSame(ProdiScope::UNKNOWN_MESSAGE, $scope->message($id), $case);
+        }
+    }
+
+    public function test_akun_dinonaktifkan_tidak_menerima_data_apa_pun_perannya(): void
+    {
+        DB::table('faculties')->insert(['id' => $faculty = (string) Str::uuid(), 'name' => 'FITE']);
+        DB::table('prodi')->insert(['id' => $prodi = (string) Str::uuid(), 'faculty_id' => $faculty, 'name' => 'S1 Informatika', 'kode' => 'S1-IF']);
+        $access = app(ModulCAccess::class);
+
+        foreach (['admin', 'wr', 'dekan', 'kaprodi', 'dosen'] as $role) {
+            $id = $this->user($role);
+            DB::table('users')->where('id', $id)->update(['prodi_id' => $prodi, 'faculty_id' => $faculty]);
+            $this->assertNotSame([], (new ProdiScope)->allowedProgramIds($id), "{$role} aktif");
+
+            DB::table('users')->where('id', $id)->update(['is_active' => false]);
+            $this->assertSame([], (new ProdiScope)->allowedProgramIds($id), $role);
+            $this->assertSame(ProdiScope::INACTIVE_MESSAGE, (new ProdiScope)->message($id), $role);
+            // Juga ditolak bila route-nya halaman admin.
+            $this->assertFalse($access->canViewCapaian($id, 'admin') || $access->canGenerateDikti($id, 'admin'), $role);
+            $this->assertNull(app(NaskahCommentService::class)->user($id), $role);
+
+            // Login SSO akun nonaktif: roles & akses dikosongkan Modul A, id tetap ada.
+            $this->loginUji($id);
+            foreach (['/analisis', '/spmi-ami', '/analisis/laporan-dikti'] as $url) {
+                $props = json_decode(html_entity_decode(Str::betweenFirst($this->get($url)->assertOk()->getContent(), 'data-props="', '"')), true);
+                $this->assertSame(ProdiScope::INACTIVE_MESSAGE, $props['message'], "{$role} {$url}");
+            }
+            $this->get('/modul-c/ekspor/naskah')->assertForbidden();
+            $this->get('/modul-c/ekspor/ami')->assertForbidden();
         }
     }
 
