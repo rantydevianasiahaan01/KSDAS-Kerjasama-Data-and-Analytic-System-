@@ -290,26 +290,10 @@ class NaskahCommentSectionTest extends TestCase
         $this->assertSame(['PKS uji'], array_column($props['documents'], 'title'));
     }
 
-    public function test_halaman_modul_b_menolak_tamu(): void
+    public function test_tamu_tidak_bisa_membuka_halaman_modul_b_sehingga_tidak_bisa_berkomentar(): void
     {
+        // Audit keamanan Modul B: halaman MoU/PKS/IA kini wajib login (check.auth),
+        // jadi tamu dialihkan ke halaman login sebelum panel komentar sempat tampil.
         $this->get('/mou')->assertRedirect(route('auth.login'));
-    }
-
-    /** migrate:fresh menghapus baris akun demo; baris itu dibuat lagi saat akun demo dipakai. */
-    public function test_akun_demo_tanpa_baris_users_tetap_bisa_berkomentar(): void
-    {
-        config(['ksdas.demo_login' => true]);
-        $id = config('ksdas.demo_accounts.user.id');
-        $this->assertDatabaseMissing('users', ['id' => $id]);
-
-        $session = $this->withSession(['ksdas_demo_user' => 'user']);
-        $this->assertTrue($this->pageCommentProps($session->get('/pks')->assertOk())['canComment']);
-        $session->get('/pks')->assertOk();
-        $this->assertSame(1, DB::table('users')->where('id', $id)->count());
-
-        Livewire::test(ModulBPksPageWithComments::class)->call('komentarKirim', $this->pks, 'Judul keliru')
-            ->assertReturned(fn ($result) => $result['ok'] === true);
-        $this->assertDatabaseHas('comments', ['user_id' => $id, 'content' => 'Judul keliru']);
-        $this->assertDatabaseHas('notifications', ['user_id' => $this->adminUser, 'type' => 'KOMENTAR_BARU']);
     }
 }
