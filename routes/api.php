@@ -15,7 +15,7 @@ Route::get('/aplikasi/{judul}', [ApiDelcomController::class, 'getAplikasiByJudul
 Route::group(['middleware' => 'api.check.auth'], function () {
     Route::prefix('module-a')->group(function () {
         Route::get('/directory', [ModuleAController::class, 'directory']);
-        Route::post('/directory/sync', [ModuleAController::class, 'syncDirectory'])->middleware('role:admin');
+        Route::post('/directory/sync', [ModuleAController::class, 'syncDirectory']);
         Route::get('/map/partners', [ModuleAController::class, 'partnerMap']);
     });
 
