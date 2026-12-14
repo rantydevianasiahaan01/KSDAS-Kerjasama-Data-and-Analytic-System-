@@ -9,6 +9,7 @@ use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
 use App\Services\CrossModuleSyncService;
 use App\Services\DocumentModuleAService;
+use Database\Seeders\ProvinceSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -541,15 +542,25 @@ class FrontendDataService
 
         $hasLingkup = Schema::hasColumn('provinsi', 'lingkup');
 
-        return DB::table('provinsi')
+        $rows = DB::table('provinsi')
             ->orderBy('nama')
             ->get($hasLingkup ? ['kode', 'nama', 'lingkup'] : ['kode', 'nama'])
             ->map(fn ($row) => [
                 'kode' => (string) $row->kode,
                 'nama' => $row->nama,
                 'lingkup' => $hasLingkup ? strtolower((string) $row->lingkup) : 'nasional',
-            ])
-            ->values()
-            ->all();
+            ]);
+
+        // Basis data yang belum menjalankan migration `lingkup` + ProvinceSeeder Modul A belum punya baris negara.
+        // Agar Asal mitra Internasional tetap punya pilihan, daftar negara dibaca (hanya baca) dari ProvinceSeeder.
+        if (! $rows->contains('lingkup', 'internasional') && class_exists(ProvinceSeeder::class) && defined(ProvinceSeeder::class.'::WILAYAH_INTERNASIONAL')) {
+            $negara = collect(ProvinceSeeder::WILAYAH_INTERNASIONAL)
+                ->map(fn (array $data, $kode) => ['kode' => (string) $kode, 'nama' => $data[0], 'lingkup' => 'internasional'])
+                ->reject(fn (array $row) => $rows->contains('nama', $row['nama']))
+                ->sortBy('nama');
+            $rows = $rows->concat($negara);
+        }
+
+        return $rows->values()->all();
     }
 }
