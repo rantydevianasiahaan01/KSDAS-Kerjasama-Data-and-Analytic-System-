@@ -42,6 +42,9 @@ class CheckAuthMiddleware
     {
         // Login dummy (hanya bila config ksdas.demo_login aktif).
         if ($demoUser = DemoAuthHelper::user()) {
+            // Komentar, notifikasi, dan riwayat butuh baris di `users`; migrate:fresh menghapusnya.
+            app(CrossModuleSyncService::class)->ensureAuthUserSynced($demoUser);
+
             return $demoUser;
         }
 
