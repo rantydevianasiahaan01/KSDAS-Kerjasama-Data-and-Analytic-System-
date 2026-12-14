@@ -452,16 +452,44 @@ class FrontendDataService
             Mitra::BIDANG_OPTIONS
         );
 
+        // "Lokal/Wilayah" tidak lagi bisa dipilih (permintaan tim). Data lama berasal Lokal tetap terbaca (ORIGIN_TO_FE).
         $asalMitra = [
-            ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
             ['id' => 'nasional', 'label' => 'Nasional', 'dbValue' => 'Nasional'],
-            ['id' => 'lokal', 'label' => 'Lokal/Wilayah', 'dbValue' => 'Lokal/Wilayah'],
+            ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
         ];
 
         return [
             'fakultas' => $fakultas,
             'bidangMitra' => $bidangMitra,
             'asalMitra' => $asalMitra,
+            'wilayah' => $this->loadWilayah(),
         ];
+    }
+
+    /**
+     * Pilihan "Alamat mitra": provinsi (Nasional) dan negara (Internasional) dari tabel referensi `provinsi`
+     * milik Modul A (juga dipakai peta Beranda). Kolom `lingkup` ('nasional' | 'internasional') disiapkan Modul A;
+     * selama kolom itu belum ada, semua baris dianggap provinsi nasional.
+     *
+     * @return list<array{kode: string, nama: string, lingkup: string}>
+     */
+    protected function loadWilayah(): array
+    {
+        if (! Schema::hasTable('provinsi')) {
+            return [];
+        }
+
+        $hasLingkup = Schema::hasColumn('provinsi', 'lingkup');
+
+        return DB::table('provinsi')
+            ->orderBy('nama')
+            ->get($hasLingkup ? ['kode', 'nama', 'lingkup'] : ['kode', 'nama'])
+            ->map(fn ($row) => [
+                'kode' => (string) $row->kode,
+                'nama' => $row->nama,
+                'lingkup' => $hasLingkup ? strtolower((string) $row->lingkup) : 'nasional',
+            ])
+            ->values()
+            ->all();
     }
 }
