@@ -30,6 +30,7 @@ class NaskahService
         'cakupan' => 'Fakultas / Prodi',
         'tridharma' => 'Tri Dharma',
         'is_magang' => 'Kerjasama magang',
+        'is_pembelajaran_luar_kampus' => 'Pembelajaran luar kampus (MBKM)',
         'penandatangan_itdel' => 'Penandatangan IT Del',
         'penandatangan_mitra' => 'Penandatangan mitra',
     ];
@@ -238,6 +239,7 @@ class NaskahService
             'tingkat' => $data['tingkat'] ?? null,
             'is_magang' => (bool) ($data['is_magang'] ?? false),
             'is_tanpa_batas_waktu' => (bool) ($data['is_tanpa_batas_waktu'] ?? false),
+            'is_pembelajaran_luar_kampus' => (bool) ($data['is_pembelajaran_luar_kampus'] ?? false),
             'penandatangan_itdel' => $data['penandatangan_itdel'] ?? null,
             'penandatangan_mitra' => $data['penandatangan_mitra'] ?? null,
             'berkas_pdf_path' => $pdfPath,
@@ -351,6 +353,7 @@ class NaskahService
             'tingkat',
             'is_magang',
             'is_tanpa_batas_waktu',
+            'is_pembelajaran_luar_kampus',
             'penandatangan_itdel',
             'penandatangan_mitra',
             // berkas_pdf_path / berkas_lampiran_path sengaja tidak ada (audit B3): hanya diisi dari unggahan di bawah.
@@ -494,6 +497,7 @@ class NaskahService
             'judul' => $sumber->judul,
             'tingkat' => $sumber->tingkat,
             'is_magang' => $sumber->is_magang,
+            'is_pembelajaran_luar_kampus' => $sumber->is_pembelajaran_luar_kampus,
             'penandatangan_itdel' => $sumber->penandatangan_itdel,
             'penandatangan_mitra' => $sumber->penandatangan_mitra,
             'units' => $defaultUnits,
@@ -677,6 +681,7 @@ class NaskahService
             'cakupan' => $this->teksCakupan($naskah),
             'tridharma' => $tridharma ? implode(', ', $tridharma) : null,
             'is_magang' => $naskah->is_magang ? 'Ya' : 'Tidak',
+            'is_pembelajaran_luar_kampus' => $naskah->is_pembelajaran_luar_kampus ? 'Ya' : 'Tidak',
             'penandatangan_itdel' => $naskah->penandatangan_itdel,
             'penandatangan_mitra' => $naskah->penandatangan_mitra,
         ];
