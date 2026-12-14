@@ -3,8 +3,8 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
+use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\AmiAnalysisService;
-use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\Schema;
@@ -68,7 +68,7 @@ class AmiAnalysisLivewire extends RoleScopedLivewire
         $service = app(AmiAnalysisService::class);
         $message = app(ProdiScope::class)->message($this->actingUserId);
         $entities = $message === null ? $this->entities() : [];
-        $selected = ['entity' => $entities[0]['id'] ?? null, 'academicYearId' => app(AmiCalculationService::class)->currentAcademicYearId()];
+        $selected = ['entity' => $entities[0]['id'] ?? null, 'academicYearId' => app(AcademicYearService::class)->currentId()];
         $ready = $selected['entity'] !== null && $selected['academicYearId'] !== null;
         $canView = $this->canViewCapaian();
 

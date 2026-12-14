@@ -45,6 +45,8 @@ class AmiCalculationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
 
         $faculty = (string) Str::uuid();
         DB::table('faculties')->insert(['id' => $faculty, 'name' => 'FITE']);
@@ -52,7 +54,7 @@ class AmiCalculationTest extends TestCase
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
 
         DB::table('academic_years')->insert(['name' => '2024/2025', 'start_date' => '2024-08-01', 'end_date' => '2025-07-31']);
-        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
+        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31']);
 
         $a = $this->mitraUji('PT A', 'Nasional');
         $b = $this->mitraUji('Univ B', 'Internasional');
@@ -282,7 +284,7 @@ class AmiCalculationTest extends TestCase
     {
         $admin = fn () => Livewire::test(AmiImportLivewire::class, ['role' => 'admin', 'title' => 'SPMI & AMI']);
 
-        // Tanpa tahun = tahun akademik berjalan (is_current).
+        // Tanpa tahun = tahun akademik berjalan (memuat hari ini).
         $admin()->call('hitung', null)
             ->assertReturned(fn ($r) => $r['ok'] === true && $r['result']['academicYear']['name'] === '2025/2026' && count($r['result']['entities']) === 3);
 

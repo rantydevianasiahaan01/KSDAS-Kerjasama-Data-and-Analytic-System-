@@ -55,6 +55,7 @@ class QaSprint4IntegrationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->kosongkanTahunAkademik();
         Storage::fake(BenefitEvidenceService::DISK);
 
         $faculty = (string) Str::uuid();

@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS academic_years (
     name       VARCHAR(20) NOT NULL UNIQUE,                  -- contoh: 2025/2026
     start_date DATE        NOT NULL,
     end_date   DATE        NOT NULL,
-    is_current BOOLEAN     DEFAULT FALSE,
+    is_current BOOLEAN     DEFAULT FALSE,   -- tidak dibaca lagi; tahun berjalan dari tanggal (N16)
     CHECK (end_date > start_date)
 );
 
