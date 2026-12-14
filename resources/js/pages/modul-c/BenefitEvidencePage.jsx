@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { useWire } from '../../bridge/wire';
 import AppLayout from '../../components/layout/AppLayout';
 import RealBenefitEvidencePanel from '../../components/modul-c/RealBenefitEvidencePanel';
-import SelectField from '../../components/ui/SelectField';
 import { documentCode } from '../../lib/modul-c/benefits';
 
-const documentLabel = (document) => `${document.type} · ${document.title} · ${document.partner}`;
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
 
 /** Isi satu parameter alamat halaman (?naskah=, ?buka=); '' bila tidak ada. Dipakai saat dibuka dari menu naskah. */
@@ -62,10 +60,11 @@ function uploadReport(wire, file, onProgress) {
 }
 
 /**
- * Pratinjau sementara panel bukti manfaat (US-2.15); nanti panel dipasang di Detail Naskah (Modul B).
- * Naskah tertentu dibuka lewat ?naskah=<naskah.id> (mis. /admin/bukti-manfaat?naskah=12); tanpa itu naskah pertama.
- * ?buka=kegiatan|manfaat|bukti|telusur langsung membuka form/tab yang sesuai menu ⋮ di daftar naskah.
- * ID yang tidak ada di daftar tidak diganti diam-diam ke naskah lain, supaya bukti tidak tercatat di naskah yang salah.
+ * Panel bukti manfaat satu naskah (US-2.15), dibuka dari menu ⋮ daftar IA Modul B (audit N10):
+ * ?naskah=<naskah.id> (mis. /admin/bukti-manfaat?naskah=12) memilih naskah, dan
+ * ?buka=kegiatan|manfaat|bukti|telusur langsung membuka form/tab yang sesuai menu itu.
+ * Tanpa ?naskah= halaman meminta pengguna membuka dari daftar IA. ID yang tidak ada di daftar tidak diganti diam-diam
+ * ke naskah lain, supaya bukti tidak tercatat di naskah yang salah.
  * BE: BenefitEvidenceLivewire (simpan/ubah/hapus). `maxReportKb` hanya dikirim bila database siap,
  * jadi tanpa nilai itu halaman memakai data contoh dalam mode baca saja.
  */
@@ -74,23 +73,14 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
     const getWire = useWire();
     const live = maxReportKb !== undefined;
     const [entries, setEntries] = useState(initialEntries);
-    const [selected, setSelected] = useState(() => {
-        const requested = queryValue('naskah');
-        return (requested ? documents.find((document) => String(document.id) === requested) : documents[0]) ?? null;
-    });
+    const [requested] = useState(() => queryValue('naskah'));
+    const [selected] = useState(() => (requested ? (documents.find((document) => String(document.id) === requested) ?? null) : null));
 
-    const [action, setAction] = useState(() => queryValue('buka') || null);
+    const [action] = useState(() => queryValue('buka') || null);
 
     useEffect(() => {
         if (selected && queryValue('buka')) rememberDocument(selected.id);
     }, [selected]);
-
-    const selectDocument = (label) => {
-        const next = documents.find((document) => documentLabel(document) === label);
-        setSelected(next);
-        setAction(null);
-        rememberDocument(next.id);
-    };
 
     /** Panggil method Livewire; error jaringan/unggah dikembalikan sebagai { ok: false, message }. */
     const call = async (method, args, file, onProgress) => {
@@ -130,17 +120,8 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
         <AppLayout role={role} user={frame.user} notifications={frame.notifications} title={title}>
             {documents.length ? (
                 <>
-                    {/* ASUMSI: kontrol pilih naskah (tidak ada di desain). Untuk sementara ini satu-satunya cara memilih naskah.
-                        Dihapus setelah menu ⋮ IA Modul B (?naskah=&buka=, audit N10) masuk ke branch ini (audit M3). */}
-                    <div className="mt-[22px] flex max-w-[640px] flex-col gap-1">
-                        <SelectField
-                            label={`${title} · pratinjau: pilih naskah`}
-                            value={selected ? documentLabel(selected) : ''}
-                            onChange={selectDocument}
-                            options={documents.map(documentLabel)}
-                        />
-                        {!live ? <p className="pl-1 text-[12px] text-fg-muted">Data contoh (database belum siap). Tambah, ubah, dan hapus dinonaktifkan.</p> : null}
-                    </div>
+                    {/* Kontrol "pilih naskah" sementara sudah dihapus: naskah dipilih dari menu ⋮ daftar IA (audit N10, M3). */}
+                    {!live ? <p className="mt-[22px] pl-1 text-[12px] text-fg-muted">Data contoh (database belum siap). Tambah, ubah, dan hapus dinonaktifkan.</p> : null}
 
                     {selected ? (
                         <div className="mt-5">
@@ -164,9 +145,14 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
                             />
                         </div>
                     ) : (
-                        // ASUMSI (teks): belum ada desain untuk naskah yang tidak ditemukan.
+                        // ASUMSI (teks): belum ada desain untuk halaman tanpa naskah atau naskah yang tidak ditemukan.
                         <p role="status" className="mt-6 text-[14px] text-fg-muted">
-                            Naskah yang dibuka tidak ditemukan. Pilih naskah lain dari daftar di atas.
+                            {requested ? 'Naskah yang dibuka tidak ditemukan. ' : ''}
+                            Buka manfaat nyata dari menu ⋮ di{' '}
+                            <a href={role === 'admin' ? '/admin/ia' : '/ia'} className="font-bold text-link hover:underline">
+                                daftar IA
+                            </a>
+                            .
                         </p>
                     )}
                 </>
