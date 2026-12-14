@@ -4,7 +4,6 @@ import AppLayout from '../../components/layout/AppLayout';
 import RealBenefitEvidencePanel from '../../components/modul-c/RealBenefitEvidencePanel';
 import SelectField from '../../components/ui/SelectField';
 import { documentCode } from '../../lib/modul-c/benefits';
-import sampleActivities from '../../mocks/modul-c/benefit-activities';
 
 const documentLabel = (document) => `${document.type} · ${document.title} · ${document.partner}`;
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
@@ -154,8 +153,10 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
                                 canUploadReport={Boolean(selected.canUploadReport)}
                                 maxReportKb={maxReportKb}
                                 backHref={backHrefOf(selected, role)}
-                                // Data contoh hanya untuk admin di naskah IA, agar asesor tidak melihat kegiatan yang tidak nyata.
-                                sampleActivities={role === 'admin' && selected.canAddEvidence !== false ? sampleActivities : null}
+                                // N9: tab Kegiatan & Kunjungan ditunda PM (14/12), jadi `sampleActivities` tidak dikirim:
+                                // tab, menu "Catat kegiatan", dan kartunya tidak tampil; ?buka=kegiatan membuka Manfaat Nyata.
+                                // Menghidupkan lagi (sprint berikutnya): kirim data kegiatan (contoh: mocks/modul-c/benefit-activities.js)
+                                // hanya untuk admin di naskah IA, seperti di commit 270cec5.
                                 initialAction={action}
                                 onAdd={add}
                                 onUpdate={update}
