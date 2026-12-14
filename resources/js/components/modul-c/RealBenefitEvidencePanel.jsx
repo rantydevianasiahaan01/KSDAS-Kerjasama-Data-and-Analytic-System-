@@ -179,11 +179,13 @@ function StatCard({ icon, label, value, note, disabled = false, children }) {
     );
 }
 
-function StatCards({ stats }) {
+/** `showActivities` = false: kartu "Kegiatan & kunjungan" disembunyikan (N9, tab Kegiatan ditunda PM 14/12). */
+function StatCards({ stats, showActivities = false }) {
     return (
-        <section aria-label="Ringkasan bukti" className="flex gap-4 max-lg:grid max-lg:grid-cols-2 max-sm:gap-2.5">
-            {/* ASUMSI: dua kartu ini nonaktif karena BE belum punya data kegiatan/kunjungan dan jumlah penerima manfaat. */}
-            <StatCard icon="calendar" label="Kegiatan & kunjungan" value="—" note="Menunggu BE" disabled />
+        // Layar < lg = 2 kolom; bila jumlah kartu ganjil (tanpa kartu kegiatan), kartu terakhir melebar penuh.
+        <section aria-label="Ringkasan bukti" className="flex gap-4 max-lg:grid max-lg:grid-cols-2 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:gap-2.5">
+            {/* ASUMSI: kartu kegiatan & penerima manfaat nonaktif karena BE belum punya data kegiatan/kunjungan dan jumlah penerima manfaat. */}
+            {showActivities ? <StatCard icon="calendar" label="Kegiatan & kunjungan" value="—" note="Menunggu BE" disabled /> : null}
             <StatCard icon="users" label="Penerima manfaat" value="—" note="Menunggu BE" disabled />
             {/* ASUMSI: keterangan "menunggu verifikasi" disembunyikan, BE belum punya status verifikasi berkas. */}
             <StatCard icon="clip" label="Bukti dukung" value={stats.files} note="berkas" />
@@ -513,7 +515,9 @@ function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
  * 154:1718, 154:1911, 154:3362; modal 105:1822 & 105:5189). Data masuk lewat props; simpan/ubah/hapus/unggah lewat
  * callback (halaman yang memanggil BE). Tab Manfaat Nyata = daftar manfaat; tab Bukti Dukung = PDF laporan & tautan;
  * tab Telusur Asesor = matriks (admin, 747:2761) atau kartu jejak (mode lihat, 747:2766). Tab Kegiatan & Kunjungan
- * (747:2754) masih memakai data contoh dan belum bisa menyimpan: BE belum punya tabel kegiatan.
+ * (747:2754) DITUNDA PM (14/12, audit N9): BE belum punya tabel kegiatan, jadi tab, menu "Catat kegiatan", dan kartu
+ * ringkasannya hanya muncul bila `sampleActivities` diisi. Halaman Modul C saat ini tidak mengisinya. Sementara itu
+ * kunjungan dicatat sebagai manfaat nyata berjenis KUNJUNGAN.
  *
  * Props:
  * - document: { id, type, title, partner, canAddEvidence?, canUploadReport? } | null
@@ -526,7 +530,8 @@ function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
  * - maxReportKb: number = 10240         batas ukuran PDF dari BE
  * - backHref: string|null = null        tujuan tombol kembali (detail/daftar naskah); null = tombol tidak tampil
  * - sampleActivities: Activity[]|null = null   kegiatan CONTOH (lib/modul-c/activities.js), selalu diberi label
- *     "Data contoh" dan tidak ikut dihitung di kartu ringkasan; null = tab Kegiatan & Kunjungan nonaktif
+ *     "Data contoh" dan tidak ikut dihitung di kartu ringkasan; null = tab Kegiatan & Kunjungan, menu "Catat kegiatan",
+ *     dan kartu "Kegiatan & kunjungan" tidak tampil (N9), dan initialAction 'kegiatan' membuka tab Manfaat Nyata
  * - initialAction: 'kegiatan'|'manfaat'|'bukti'|'telusur'|null = null   dibuka langsung dari menu naskah: form Catat
  *     kegiatan, form Catat manfaat, tab Bukti Dukung + form unggah, atau tab Telusur Asesor (form hanya untuk admin yang
  *     boleh mencatat)
@@ -627,8 +632,8 @@ export default function RealBenefitEvidencePanel({
     };
 
     const tabs = [
-        // BE belum punya data kegiatan: tanpa data contoh tab ini nonaktif, dan jumlahnya tidak ditampilkan agar tidak dikira asli.
-        { id: 'kegiatan', label: 'Kegiatan & Kunjungan', disabled: !sampleActivities, reason: WAITING_BE },
+        // N9: tab Kegiatan ditunda PM (14/12); hanya tampil bila ada data contoh. Jumlahnya tidak ditampilkan agar tidak dikira asli.
+        ...(sampleActivities ? [{ id: 'kegiatan', label: 'Kegiatan & Kunjungan' }] : []),
         { id: 'manfaat', label: 'Manfaat Nyata', count: entries.length },
         { id: 'bukti', label: 'Bukti Dukung', count: stats.files },
         { id: 'telusur', label: 'Telusur Asesor' },
@@ -660,7 +665,7 @@ export default function RealBenefitEvidencePanel({
                 </Banner>
             ) : null}
             {/* ASUMSI: kartu ringkasan hanya untuk admin, mengikuti desain (frame mode lihat 154:1718 tanpa ringkasan). */}
-            {canEdit ? <StatCards stats={stats} /> : null}
+            {canEdit ? <StatCards stats={stats} showActivities={sampleActivities !== null} /> : null}
             <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
             <section id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`} className="rounded-dialog bg-surface px-6 py-5">
                 {activeTab === 'kegiatan' ? (
