@@ -7,6 +7,7 @@ use App\Models\BenefitModel;
 use App\Models\EvidenceFileModel;
 use App\Services\ModulC\BenefitEvidenceService;
 use App\Services\ModulC\LoginUser;
+use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Batasnya per peran dari ProdiScope, sama dengan halaman Analisis (keputusan N22): admin dan pejabat
  * (Rektor, WR1, WR2) semua naskah, dekan naskah fakultasnya, kaprodi naskah prodinya. Akun yang tidak
- * dikenal atau dinonaktifkan ditolak (H7). Aturan unduh naskah Modul A tidak dipakai di sini.
+ * dikenal atau dinonaktifkan ditolak (H7). Penolakan dicatat ke audit_logs (N11). Aturan unduh naskah Modul A tidak dipakai di sini.
  */
 class LaporanTindakLanjutController extends Controller
 {
@@ -31,7 +32,10 @@ class LaporanTindakLanjutController extends Controller
 
         $naskahId = (int) BenefitModel::whereKey($file->benefit_id)->value('naskah_id');
         $userId = LoginUser::from($request)->scopeUserId();
-        abort_unless($scope->allowsNaskah($userId, $naskahId), 403, $scope->message($userId) ?? self::OUT_OF_SCOPE_MESSAGE);
+        if (! $scope->allowsNaskah($userId, $naskahId)) {
+            app(ModulCAccess::class)->recordDenied($userId, 'evidence_files', 'unduh laporan', $evidenceId);
+            abort(403, $scope->message($userId) ?? self::OUT_OF_SCOPE_MESSAGE);
+        }
 
         $disk = Storage::disk(BenefitEvidenceService::DISK);
         abort_unless($disk->exists($file->file_url), 404);

@@ -5,6 +5,8 @@ namespace App\Livewire\Ksdas\ModulC;
 use App\Livewire\Ksdas\RoleScopedLivewire;
 use App\Models\BenefitModel;
 use App\Services\ModulC\BenefitEvidenceService;
+use App\Services\ModulC\LoginUser;
+use App\Services\ModulC\ModulCAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
@@ -82,7 +84,7 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
     public function simpan(array $data, BenefitEvidenceService $service): array
     {
         if (! $this->canManage()) {
-            return $this->forbidden();
+            return $this->forbidden('simpan');
         }
 
         $input = [...$this->normalize($data), 'documentId' => $data['documentId'] ?? null];
@@ -126,7 +128,7 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
     public function ubah(string $id, array $data, BenefitEvidenceService $service): array
     {
         if (! $this->canManage()) {
-            return $this->forbidden();
+            return $this->forbidden('ubah', $id);
         }
 
         $benefit = $this->findBenefit($id);
@@ -163,7 +165,7 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
     public function hapus(string $id, BenefitEvidenceService $service): array
     {
         if (! $this->canManage()) {
-            return $this->forbidden();
+            return $this->forbidden('hapus', $id);
         }
 
         $benefit = $this->findBenefit($id);
@@ -278,12 +280,14 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
     }
 
     /**
-     * Penolakan berupa pesan dengan status 403 (pola sama dengan komentar naskah, H9).
+     * Penolakan berupa pesan dengan status 403 (pola sama dengan komentar naskah, H9) dan dicatat ke audit_logs (N11).
      *
      * @return array{ok: false, status: 403, message: string, errors: array<string, string>}
      */
-    private function forbidden(): array
+    private function forbidden(string $action, ?string $benefitId = null): array
     {
+        app(ModulCAccess::class)->recordDenied(LoginUser::from(request())->id, 'benefits', $action, $benefitId);
+
         return ['ok' => false, 'status' => 403, 'message' => 'Hanya admin yang dapat mengubah bukti manfaat.', 'errors' => []];
     }
 

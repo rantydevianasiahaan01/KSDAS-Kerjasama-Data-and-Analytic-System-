@@ -192,6 +192,36 @@ class ExcelExportImportTest extends TestCase
         $this->get('/modul-c/ekspor/naskah?cari='.str_repeat('a', 101))->assertStatus(422);
     }
 
+    /** N14: daftar MoU/PKS/IA mengirim ID naskah yang tampil, sehingga semua filter layar ikut. */
+    public function test_ekspor_naskah_mengikuti_naskah_yang_tampil_di_daftar(): void
+    {
+        $export = fn (string $query) => $this->workbook($this->get('/modul-c/ekspor/naskah?'.$query));
+        $titles = fn (Spreadsheet $workbook) => array_column(array_slice($this->rows($workbook, 'Daftar Naskah'), 1), 3);
+        $summary = fn (Spreadsheet $workbook) => array_map(fn ($row) => array_slice($row, 0, 2), $this->rows($workbook, 'Ringkasan'));
+        $id = fn (string $judul) => DB::table('naskah')->where('judul', $judul)->value('id');
+        [$mou, $pks, $ia] = [$id('MoU bersama'), $id('PKS informatika'), $id('IA sistem informasi')];
+        $draft = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS draft', 'status' => 'Draft']);
+
+        $workbook = $export("id={$pks},{$mou},{$draft}");
+        $this->assertSame(['MoU bersama', 'PKS informatika'], $titles($workbook));
+        $this->assertContains(['Total naskah', 2], $summary($workbook));
+        $this->assertContains(['Filter daftar', '2 dari 3 naskah yang tampil di daftar'], $summary($workbook));
+        $this->assertContains(['Catatan', 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.'], $summary($workbook));
+        $this->assertSame([$pks, $mou, $draft], json_decode(DB::table('export_logs')->value('filters'), true)['documentIds']);
+
+        $this->assertSame(['PKS informatika'], $titles($export("id={$pks},{$mou}&jenis=PKS")));
+        $this->assertNotContains('MoU bersama', $titles($export('id=')), 'daftar kosong tidak mengekspor semua naskah');
+        $this->assertNotContains('Catatan', array_column($summary($export('jenis=PKS')), 0));
+
+        // ID dari browser tidak membuka naskah prodi lain.
+        $this->loginUji($this->user('kaprodi', $this->si));
+        $this->assertSame(['MoU bersama', 'IA sistem informasi'], $titles($export("id={$pks},{$mou},{$ia}")));
+
+        foreach (['abc', '1,,2', '1;2', '99999999999'] as $invalid) {
+            $this->get('/modul-c/ekspor/naskah?id='.$invalid)->assertStatus(422);
+        }
+    }
+
     public function test_teks_berawalan_sama_dengan_tidak_menjadi_rumus(): void
     {
         $sheet = $this->workbook($this->get('/modul-c/ekspor/naskah?jenis=IA'))->getSheetByName('Daftar Naskah');
