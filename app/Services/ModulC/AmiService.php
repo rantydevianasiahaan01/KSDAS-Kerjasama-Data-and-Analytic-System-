@@ -71,16 +71,16 @@ class AmiService
     /**
      * Nilai tiap indikator dari angka mentah.
      *
-     * Penyebut 0: IND-4/IND-6 bernilai 0%; IND-5 bernilai 0% bila TS juga 0,
-     * dan 100% bila TS > 0 (tumbuh dari nol).
+     * Penyebut 0 (IND-4 tanpa mitra, IND-5 tanpa naskah TS-1, IND-6 tanpa MoU): persentase tidak bisa
+     * dihitung, jadi value null (tampil "–") dan belum tercapai (keputusan PM 13/12, temuan N3).
      *
      * @param  array<string, int>  $raw
-     * @return array<string, array{value: float, numerator: ?int, denominator: ?int, tercapai: bool}>
+     * @return array<string, array{value: ?float, numerator: ?int, denominator: ?int, tercapai: bool}>
      */
     public function calculate(array $raw, ?Collection $indicators = null): array
     {
         $indicators ??= $this->indicators();
-        $percent = fn (int $part, int $whole) => $whole > 0 ? round($part / $whole * 100, 2) : 0.0;
+        $percent = fn (int $part, int $whole) => $whole > 0 ? round($part / $whole * 100, 2) : null;
 
         $results = [
             'IND-1' => ['value' => (float) $raw['kerjasama_internasional'], 'numerator' => null, 'denominator' => null],
@@ -88,9 +88,7 @@ class AmiService
             'IND-3' => ['value' => (float) $raw['kerjasama_lokal'], 'numerator' => null, 'denominator' => null],
             'IND-4' => ['value' => $percent($raw['mitra_mbkm'], $raw['total_mitra']), 'numerator' => $raw['mitra_mbkm'], 'denominator' => $raw['total_mitra']],
             'IND-5' => [
-                'value' => $raw['kerjasama_ts_lalu'] > 0
-                    ? round(($raw['kerjasama_ts'] - $raw['kerjasama_ts_lalu']) / $raw['kerjasama_ts_lalu'] * 100, 2)
-                    : ($raw['kerjasama_ts'] > 0 ? 100.0 : 0.0),
+                'value' => $percent($raw['kerjasama_ts'] - $raw['kerjasama_ts_lalu'], $raw['kerjasama_ts_lalu']),
                 'numerator' => $raw['kerjasama_ts'],
                 'denominator' => $raw['kerjasama_ts_lalu'],
             ],
@@ -99,7 +97,7 @@ class AmiService
 
         foreach ($results as $code => $result) {
             $indicator = $indicators->get($code);
-            $results[$code]['tercapai'] = $indicator !== null && $this->meetsTarget($result['value'], $indicator);
+            $results[$code]['tercapai'] = $indicator !== null && $result['value'] !== null && $this->meetsTarget($result['value'], $indicator);
         }
 
         return $results;
@@ -138,100 +136,10 @@ class AmiService
                 'nama_prodi' => $first->lingkup_data === self::INSTITUSI ? 'Institusi' : $first->prodi_name,
                 'tahun_akademik' => $first->tahun,
                 'raw' => $raw,
-                'values' => $byCode->map(fn ($row) => ['value' => (float) $row->value, 'tercapai' => (bool) $row->is_tercapai])->all(),
+                'values' => $byCode->map(fn ($row) => ['value' => $row->value !== null ? (float) $row->value : null, 'tercapai' => (bool) $row->is_tercapai])->all(),
                 'status' => $results->count() === 6 && $results->every(fn ($row) => (bool) $row->is_tercapai) ? 'TERCAPAI' : 'BELUM_TERCAPAI',
             ];
         })->values()->all();
-    }
-
-    /**
-     * Data chart hitungan SPMI/AMI di Beranda (S5-01, US-3.2), sesuai batas peran.
-     *
-     *   main    : 6 indikator satu entitas. Semua prodi = INSTITUSI; satu prodi
-     *             (kaprodi/dosen) = prodi itu; beberapa prodi (dekan) = null.
-     *   byProdi : jumlah indikator tercapai per prodi yang boleh dilihat.
-     * Tahun akademik default = tahun terbaru yang punya data dalam batas itu.
-     *
-     * @param  list<string>|null  $allowed  hasil ProdiScope::allowedProgramIds()
-     * @return array<string, mixed>
-     */
-    public function chart(?array $allowed, ?int $academicYearId = null): array
-    {
-        $scoped = fn ($query) => $query->when($allowed !== null, fn ($inner) => $inner->whereIn('r.prodi_id', $allowed));
-
-        $years = DB::table('ami_results as r')
-            ->join('academic_years as ay', 'ay.id', '=', 'r.academic_year_id')
-            ->tap($scoped)
-            ->select('ay.id', 'ay.name', 'ay.start_date')
-            ->distinct()
-            ->orderByDesc('ay.start_date')
-            ->get()
-            ->map(fn ($year) => ['id' => (int) $year->id, 'name' => $year->name])
-            ->all();
-
-        $year = collect($years)->firstWhere('id', $academicYearId) ?? ($years[0] ?? null);
-        if ($year === null || $allowed === []) {
-            return ['academicYear' => null, 'academicYears' => $years, 'main' => null, 'byProdi' => []];
-        }
-
-        $indicators = $this->indicators();
-        $results = DB::table('ami_results as r')
-            ->join('ami_indicators as i', 'i.id', '=', 'r.indicator_id')
-            ->leftJoin('prodi as p', 'p.id', '=', 'r.prodi_id')
-            ->where('r.academic_year_id', $year['id'])
-            ->tap($scoped)
-            ->get(['r.lingkup_data', 'r.prodi_id', 'p.kode', 'p.name as prodi_name', 'i.code', 'r.value', 'r.is_tercapai']);
-
-        $describe = function ($rows, string $label) use ($indicators): array {
-            $byCode = collect($rows)->keyBy('code');
-            $items = $indicators->values()->map(fn ($indicator) => [
-                'code' => $indicator->code,
-                'name' => $indicator->name,
-                'unit' => $indicator->unit,
-                'targetOperator' => $indicator->target_operator,
-                'targetValue' => $indicator->target_value !== null ? (float) $indicator->target_value : null,
-                'value' => $byCode->has($indicator->code) ? (float) $byCode[$indicator->code]->value : null,
-                'tercapai' => $byCode->has($indicator->code) && (bool) $byCode[$indicator->code]->is_tercapai,
-            ])->all();
-            $achieved = count(array_filter($items, fn ($item) => $item['tercapai']));
-
-            return [
-                'label' => $label,
-                'indicators' => $items,
-                'achieved' => $achieved,
-                'total' => count($items),
-                'status' => $achieved === count($items) && $items !== [] ? 'TERCAPAI' : 'BELUM_TERCAPAI',
-            ];
-        };
-
-        $main = null;
-        if ($allowed === null) {
-            $institusi = $results->where('lingkup_data', self::INSTITUSI);
-            $main = $institusi->isNotEmpty() ? $describe($institusi, 'Institusi') : null;
-        } elseif (count($allowed) === 1) {
-            $own = $results->where('prodi_id', $allowed[0]);
-            $main = $own->isNotEmpty() ? $describe($own, (string) $own->first()->prodi_name) : null;
-        }
-
-        $byProdi = $results->where('lingkup_data', 'PRODI')
-            ->groupBy('prodi_id')
-            ->map(function ($rows, $prodiId) use ($describe) {
-                $summary = $describe($rows, (string) $rows->first()->prodi_name);
-
-                return [
-                    'prodiId' => (string) $prodiId,
-                    'kode' => $rows->first()->kode,
-                    'name' => $summary['label'],
-                    'achieved' => $summary['achieved'],
-                    'total' => $summary['total'],
-                    'status' => $summary['status'],
-                ];
-            })
-            ->sortBy('name')
-            ->values()
-            ->all();
-
-        return ['academicYear' => $year, 'academicYears' => $years, 'main' => $main, 'byProdi' => $byProdi];
     }
 
     /**
@@ -382,7 +290,7 @@ class AmiService
      * Menyimpan 6 nilai indikator satu entitas (prodi, atau institusi bila $prodiId null)
      * pada satu tahun akademik. Data lama entitas + tahun itu ditimpa. Panggil di dalam transaksi.
      *
-     * @param  array<string, array{value: float, numerator: ?int, denominator: ?int, tercapai: bool}>  $values  hasil calculate()
+     * @param  array<string, array{value: ?float, numerator: ?int, denominator: ?int, tercapai: bool}>  $values  hasil calculate()
      * @param  array<string, list<int>>  $documents  naskah_id yang dihitung per kode indikator (ami_result_documents)
      */
     public function store(?string $prodiId, int $academicYearId, array $values, string $source, ?string $userId, ?Collection $indicators = null, array $documents = []): void

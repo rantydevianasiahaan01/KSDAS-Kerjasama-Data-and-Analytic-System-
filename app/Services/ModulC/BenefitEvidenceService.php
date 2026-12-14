@@ -43,16 +43,23 @@ class BenefitEvidenceService
 
     /**
      * canAddEvidence/canUploadReport: true hanya untuk naskah IA (S5-04).
+     * evidenceDocumentIds: naskah yang buktinya ditampilkan saat naskah ini dipilih, yaitu naskah itu
+     * sendiri dan semua IA turunannya (temuan H8). Aturannya sama dengan drawer bukti AMI.
      *
-     * @return list<array{id: int, type: string, title: string, partner: string, canAddEvidence: bool, canUploadReport: bool}>
+     * @return list<array{id: int, type: string, title: string, partner: string, canAddEvidence: bool, canUploadReport: bool, evidenceDocumentIds: list<int>}>
      */
     public function documents(): array
     {
-        return DB::table('naskah as n')
+        $rows = DB::table('naskah as n')
             ->leftJoin('mitra as m', 'm.id', '=', 'n.mitra_id')
             ->orderByDesc('n.tgl_mulai')
             ->orderByDesc('n.id')
-            ->get(['n.id as naskah_id', 'n.jenis', 'n.judul', 'm.nama'])
+            ->get(['n.id as naskah_id', 'n.jenis', 'n.judul', 'm.nama']);
+
+        $parents = $rows->reject(fn ($row) => $this->canHaveEvidence($row->jenis))->pluck('naskah_id')->map(fn ($id) => (int) $id)->values()->all();
+        $descendants = NaskahModulB::turunan($parents, self::EVIDENCE_DOCUMENT_TYPES)->groupBy('akar_id');
+
+        return $rows
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
                 'type' => $row->jenis,
@@ -60,6 +67,10 @@ class BenefitEvidenceService
                 'partner' => $row->nama ?? '-',
                 'canAddEvidence' => $this->canHaveEvidence($row->jenis),
                 'canUploadReport' => $this->canHaveReport($row->jenis),
+                'evidenceDocumentIds' => [
+                    (int) $row->naskah_id,
+                    ...$descendants->get($row->naskah_id, collect())->map(fn ($child) => (int) $child->naskah_id)->all(),
+                ],
             ])
             ->all();
     }

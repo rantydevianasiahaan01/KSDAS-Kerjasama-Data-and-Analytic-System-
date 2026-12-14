@@ -9,6 +9,8 @@ import NaskahActionModal from '../shared/NaskahActionModal';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
+import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
+import { buildListExportUrl, downloadExcel } from '../../../lib/modul-c/exportExcel';
 import RenewalBadge, { renewalId, visibleRenewal } from '../shared/RenewalBadge';
 import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from '../lib/naskah-utils';
 
@@ -23,17 +25,18 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
  *   masih Draft) atau "Lihat perpanjangan".
  * IA menambah bagian "Manfaat nyata & bukti asesor" di semua status.
  * Adendum membuka form adendum (Figma 594:44554). Perpanjang membuka modal API bila `useApi` aktif; di data mock memberi toast.
- * Edit membuka form Edit (koreksi data, Figma 594:46324). Fitur bagian Manfaat nyata belum dibuat, jadi memberi toast.
+ * Edit membuka form Edit (koreksi data, Figma 594:46324).
+ * Bagian Manfaat nyata membuka halaman Bukti Manfaat Modul C untuk naskah itu (benefitEvidenceHref, audit N10, US-2.15).
+ * "Catat kegiatan / kunjungan" tidak ditampilkan: tab Kegiatan ditunda PM (14/12, audit N9).
  */
 function actionsFor(status, handlers, type) {
     if (type !== 'ia') return adminActionsFor(status, handlers);
-    const notYet = (label) => () => handlers.onNotYet(label);
+    const open = (action) => () => handlers.onBenefit(action);
     return [
         ...adminActionsFor(status, handlers),
-        { key: 'activity', label: 'Catat kegiatan / kunjungan', icon: 'm:calendar', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: notYet('Catat kegiatan / kunjungan') },
-        { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, onSelect: notYet('Catat manfaat nyata') },
-        { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: notYet('Unggah bukti dukung') },
-        { key: 'trace', label: 'Telusur bukti asesor', icon: 'm:route', feature: true, onSelect: notYet('Telusur bukti asesor') },
+        { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: open('manfaat') },
+        { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: open('bukti') },
+        { key: 'trace', label: 'Telusur bukti asesor', icon: 'm:route', feature: true, onSelect: open('telusur') },
     ];
 }
 
@@ -86,12 +89,13 @@ const COLUMNS = [
 const columnsFor = (type) => COLUMNS.map((column) => (column.key === 'derivatives' && type !== 'mou' ? { ...column, label: 'Induk' } : column));
 
 /** Tombol sekunder/utama toolbar (Figma: tinggi 34, radius 7, Inter Bold 12). */
-function ToolbarButton({ primary, children, onClick }) {
+function ToolbarButton({ primary, children, onClick, disabled = false }) {
     return (
         <button
             type="button"
             onClick={onClick}
-            className={`h-[34px] rounded-[7px] border px-4 text-[12px] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${
+            disabled={disabled}
+            className={`h-[34px] rounded-[7px] border px-4 text-[12px] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-wait disabled:opacity-60 ${
                 primary ? 'border-primary bg-primary text-on-primary hover:brightness-110' : 'border-border bg-surface text-menu-fg hover:bg-surface-muted'
             }`}
         >
@@ -121,6 +125,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const [filterOpen, setFilterOpen] = useState(false);
     const [activeRow, setActiveRow] = useState(null);
     const [actionModal, setActionModal] = useState(null);
+    const [exporting, setExporting] = useState(false);
 
     const filterCount = countFilters(filters);
     const filterGroups = describeFilters(filters, options, type);
@@ -159,6 +164,8 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const handlers = (item) => ({
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
         onNotYet: (what) => notYet(`${what} ${item.id}`),
+        // Halaman Bukti Manfaat memakai id database naskah; data contoh (tanpa dbId) belum bisa dibuka.
+        onBenefit: (action) => (item.dbId ? window.location.assign(benefitEvidenceHref('admin', item.dbId, action)) : notYet(`Manfaat nyata ${item.id}`)),
         onRenew: () => (useApi && item.dbId ? setActionModal({ mode: 'perpanjang', item }) : notYet(`Perpanjang ${item.id}`)),
         renewal: visibleRenewal(item),
         onOpenRenewal: () => {
@@ -189,6 +196,23 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         setFilters(next);
         setTab('semua');
         setFilterOpen(false);
+    };
+
+    /** Ekspor Excel naskah yang sedang tampil (BE: GET /modul-c/ekspor/naskah?id=, audit N14). Draft tidak ikut. */
+    const exportList = async () => {
+        // Data contoh di sessionStorage tidak punya id database, jadi tidak bisa diekspor.
+        if (!useApi) {
+            notYet('Ekspor Excel');
+            return;
+        }
+        setExporting(true);
+        try {
+            await downloadExcel(buildListExportUrl(rows, meta.code));
+        } catch (error) {
+            toast.show(error.message);
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
@@ -231,7 +255,9 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
             </div>
 
             <div className="mt-3.5 flex justify-end gap-2.5">
-                <ToolbarButton onClick={() => notYet('Ekspor Excel')}>Ekspor Excel</ToolbarButton>
+                <ToolbarButton onClick={exportList} disabled={exporting}>
+                    {exporting ? 'Mengekspor…' : 'Ekspor Excel'}
+                </ToolbarButton>
                 <ToolbarButton onClick={() => window.location.assign(`${detailBase}/impor`)}>Impor Excel</ToolbarButton>
                 <ToolbarButton primary onClick={() => window.location.assign(`${detailBase}/catat`)}>
                     + Catat {meta.code}

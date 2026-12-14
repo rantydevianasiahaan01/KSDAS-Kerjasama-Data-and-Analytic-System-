@@ -6,6 +6,7 @@ use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Models\BenefitModel;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
+use App\Services\ModulC\ProdiScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,6 +40,8 @@ class AmiAnalysisTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
 
         $fite = $this->faculty('FITE');
         $this->if = $this->prodi('S1-IF', 'S1 Informatika', $fite);
@@ -47,7 +50,7 @@ class AmiAnalysisTest extends TestCase
 
         $this->y2324 = $this->year('2023/2024', '2023-08-01', '2024-07-31');
         $this->y2425 = $this->year('2024/2025', '2024-08-01', '2025-07-31');
-        $this->y2526 = $this->year('2025/2026', '2025-08-01', '2026-07-31', current: true);
+        $this->y2526 = $this->year('2025/2026', '2025-08-01', '2026-07-31');
 
         $a = $this->mitraUji('PT A', 'Nasional');
         $b = $this->mitraUji('Univ B', 'Internasional');
@@ -80,9 +83,9 @@ class AmiAnalysisTest extends TestCase
         return $id;
     }
 
-    private function year(string $name, string $start, string $end, bool $current = false): int
+    private function year(string $name, string $start, string $end): int
     {
-        return DB::table('academic_years')->insertGetId(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $current]);
+        return DB::table('academic_years')->insertGetId(['name' => $name, 'start_date' => $start, 'end_date' => $end]);
     }
 
     private function naskah(string $jenis, string $judul, int $mitra, string $mulai, string $berakhir, array $prodi, ?int $parent = null): int
@@ -99,7 +102,7 @@ class AmiAnalysisTest extends TestCase
     private function user(string $role, ?string $prodi = null, ?string $faculty = null): string
     {
         $id = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodi, 'faculty_id' => $faculty]);
 
         return $id;
@@ -199,7 +202,11 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame([$ia, 'IA'], [$activity['naskahId'], $activity['naskahType']]);
     }
 
-    public function test_capaian_hanya_untuk_admin(): void
+    /**
+     * Keputusan PM 14/12: chart, drawer bukti, dan ekspor AMI terbuka untuk Admin, Pejabat ('wr'), Dekan, dan Kaprodi.
+     * Isinya tetap dibatasi ProdiScope. 'dosen' bukan peran KSDAS (akun tanpa jabatan), jadi ditolak.
+     */
+    public function test_capaian_untuk_admin_pejabat_dekan_kaprodi(): void
     {
         $admin = $this->props($this->page());
         $this->assertTrue($admin['canViewCapaian']);
@@ -208,17 +215,58 @@ class AmiAnalysisTest extends TestCase
         foreach (['wr' => [], 'kaprodi' => ['prodi' => $this->if], 'dekan' => ['faculty' => DB::table('prodi')->where('id', $this->if)->value('faculty_id')]] as $role => $scope) {
             $userId = $this->user($role, ...$scope);
             $props = $this->props($this->page($userId));
-            $this->assertFalse($props['canViewCapaian'], $role);
-            $this->assertNull($props['detail'], $role);   // data capaian tidak terkirim
-            $this->assertSame([], $props['trend'], $role);
-            $this->assertNotNull($props['carryover'], $role);   // tab carry-over tetap ada
+            $this->assertTrue($props['canViewCapaian'], $role);
+            $this->assertNotNull($props['detail'], $role);
+            $this->assertNotSame([], $props['trend'], $role);
 
             $entity = $props['entities'][0]['id'];
-            $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin.'];
-            $this->assertSame($forbidden, $this->invoke($this->page($userId), 'muat', $entity, $this->y2526), $role);
-            $this->assertSame($forbidden, $this->invoke($this->page($userId), 'bukti', 'IND-6', $entity, $this->y2526), $role);
+            $this->assertTrue($this->invoke($this->page($userId), 'muat', $entity, $this->y2526)['ok'], $role);
+            $this->assertTrue($this->invoke($this->page($userId), 'bukti', 'IND-6', $entity, $this->y2526)['ok'], $role);
             $this->loginUji($userId);
-            $this->get('/modul-c/ekspor/ami')->assertStatus(403);
+            $this->get('/modul-c/ekspor/ami')->assertOk();
+        }
+
+        // Batas prodi tetap berlaku: kaprodi tidak bisa membuka angka Institusi.
+        $kaprodi = $this->user('kaprodi', prodi: $this->if);
+        $this->assertSame([$this->if], array_column($this->props($this->page($kaprodi))['entities'], 'id'));
+        $this->assertFalse($this->invoke($this->page($kaprodi), 'muat', 'INSTITUSI', $this->y2526)['ok']);
+    }
+
+    public function test_capaian_ditolak_untuk_peran_dosen(): void
+    {
+        $dosen = $this->user('dosen', prodi: $this->if);
+        $props = $this->props($this->page($dosen));
+        $this->assertFalse($props['canViewCapaian']);
+        $this->assertNull($props['detail']);   // data capaian tidak terkirim
+        $this->assertSame([], $props['trend']);
+        $this->assertSame([], $props['entities']);
+        $this->assertNull($props['carryover']);
+        $this->assertSame(ProdiScope::UNKNOWN_MESSAGE, $props['message']);
+        $this->assertFalse($this->invoke($this->page($dosen), 'muatCarryover', $this->if, $this->y2526)['ok']);
+
+        $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin, Pejabat, Dekan, dan Kaprodi.'];
+        $this->assertSame($forbidden, $this->invoke($this->page($dosen), 'muat', $this->if, $this->y2526));
+        $this->assertSame($forbidden, $this->invoke($this->page($dosen), 'bukti', 'IND-6', $this->if, $this->y2526));
+        $this->loginUji($dosen);
+        $this->get('/modul-c/ekspor/ami')->assertStatus(403);
+
+        // Setiap penolakan tercatat di audit_logs (H5).
+        $logs = DB::table('audit_logs')->orderBy('seq')->get();
+        $this->assertSame(['muat', 'bukti', 'ekspor'], $logs->map(fn ($log) => json_decode($log->new_value)->action)->all());
+        $this->assertSame([$this->if, $this->if, '-'], $logs->pluck('entity_id')->all());
+        foreach ($logs as $log) {
+            $this->assertSame(['ACCESS_DENIED', 'ami_results', $dosen], [$log->action, $log->entity_affected, $log->user_id]);
+        }
+    }
+
+    public function test_penolakan_akun_di_luar_tabel_users_tetap_tercatat(): void
+    {
+        foreach ([(string) Str::uuid(), '12345'] as $index => $id) {
+            $result = $this->invoke($this->page($id), 'muat', "bukan entitas\u{0}", $this->y2526);
+            $this->assertSame(403, $result['status']);
+            $log = DB::table('audit_logs')->orderByDesc('seq')->first();
+            $this->assertSame([null, '-', $id], [$log->user_id, $log->entity_id, json_decode($log->new_value)->login_id]);
+            $this->assertSame($index + 1, DB::table('audit_logs')->count());
         }
     }
 
@@ -263,11 +311,10 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($this->props($this->page($dekan))['entities'], 'label'));
         $this->assertSame($denied, $this->invoke($this->page($dekan), 'muatCarryover', $this->mr, $this->y2526));
 
-        $dosenTanpa = $this->user('dosen');
-        $none = $this->props($this->page($dosenTanpa));
+        $none = $this->props($this->page($this->user('kaprodi')));
         $this->assertSame([], $none['entities']);
         $this->assertNull($none['detail']);
-        $this->assertSame('Akun dosen belum terhubung ke prodi.', $none['message']);
+        $this->assertSame(ProdiScope::NO_PRODI_MESSAGE, $none['message']);
     }
 
     public function test_tahun_tidak_valid_ditolak(): void

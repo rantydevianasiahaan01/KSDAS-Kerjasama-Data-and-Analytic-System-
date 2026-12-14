@@ -16,10 +16,10 @@ const TREND_CODE = 'IND-5';
 const OPERATORS = { '>=': '≥', '>': '>', '<=': '≤', '<': '<', '=': '=' };
 
 /**
- * Boleh melihat tab "Capaian Indikator" & "Tren Antar Tahun" (US-3.5: hanya Admin Penuh = WR3, Kabiro, Staf Biro;
- * di database selalu berperan 'admin', kesepakatan Modul A 07/12).
+ * Boleh melihat tab "Capaian Indikator" & "Tren Antar Tahun". Keputusan PM 14/12: Admin (WR3, Kabiro, Staf Biro),
+ * Pejabat (Rektor, WR1, WR2; peran 'wr'), Dekan, dan Kaprodi; isinya dibatasi prodi masing-masing (ProdiScope).
  * 1. Izin dari BE (`canViewCapaian: boolean`, AmiAnalysisLivewire → ModulCAccess::canViewCapaian). Kunci juga ada di BE:
- *    non-admin tidak menerima `detail`/`trend`, dan `muat`/`bukti`/ekspor AMI menjawab 403.
+ *    peran lain tidak menerima `detail`/`trend`, dan `muat`/`bukti`/ekspor AMI menjawab 403.
  * 2. Cadangan hanya untuk mode data contoh (mock, tanpa `canViewCapaian`): boleh bila ada pilihan entitas "Institusi".
  * Tidak memakai `role === 'admin'`: `role` hanya menandai tampilan admin/user dari route, bukan peran pengguna.
  */
@@ -100,10 +100,13 @@ function previousYearName(academicYears, academicYearId) {
  *   desain "mahasiswa aktif ikut program mitra" (ASUMSI, tanyakan ke Discha).
  * - IND-5: "b naskah aktif (TS-1) → a naskah (TS)" dengan nama tahun akademik bila ada.
  * - IND-6: "a dari b MoU sudah punya PKS/IA turunan".
+ * - nilai kosong: penyebut 0 → "Tidak ada pembanding, …" (temuan N3); selain itu → "Belum ada data …".
  */
 export function indicatorNote(indicator, { academicYears = [], academicYearId = null } = {}) {
     const { code, unit, value, targetValue, numerator, denominator } = indicator;
-    if (value === null || value === undefined) return 'Belum ada data pada tahun akademik ini.';
+    if (value === null || value === undefined) {
+        return denominator === 0 ? 'Tidak ada pembanding, persentase tidak dapat dihitung.' : 'Belum ada data pada tahun akademik ini.';
+    }
 
     if (unit !== 'persen') {
         const gap = Math.ceil((targetValue ?? 0) - value);
@@ -132,6 +135,10 @@ const joinNames = (names) => (names.length <= 1 ? names.join('') : `${names.slic
 
 /**
  * Ringkasan (desain 106:7178): jumlah tercapai, lebar batang kelengkapan, dan kalimat indikator yang belum memenuhi.
+ * Indikator bernilai kosong dibedakan seperti keterangan kartu (`indicatorNote`, temuan N5):
+ * - penyebut 0 → "tanpa pembanding" (persentase tidak dapat dihitung; BE menandainya belum tercapai, keputusan PM 13/12);
+ * - selain itu → "belum ada data".
+ * Kalimat "tanpa pembanding" tidak ada di desain (ASUMSI, mengikuti teks keterangan kartu).
  * `tone`: 'danger' (ada yang belum) | 'success' (semua tercapai) | 'muted' (belum ada data).
  */
 export function summarizeDetail(detail) {
@@ -142,10 +149,14 @@ export function summarizeDetail(detail) {
     }
 
     const achieved = detail.achieved ?? indicators.filter((indicator) => indicator.tercapai).length;
-    const empty = indicators.filter((indicator) => indicator.value === null);
-    const failing = indicators.filter((indicator) => indicator.value !== null && !indicator.tercapai);
+    const isEmpty = (indicator) => indicator.value === null || indicator.value === undefined;
+    const failing = indicators.filter((indicator) => !isEmpty(indicator) && !indicator.tercapai);
+    const noComparison = indicators.filter((indicator) => isEmpty(indicator) && indicator.denominator === 0);
+    const empty = indicators.filter((indicator) => isEmpty(indicator) && indicator.denominator !== 0);
+    const names = (list) => joinNames(list.map((indicator) => indicator.name));
     const parts = [];
-    if (failing.length > 0) parts.push(`${failing.length} indikator belum memenuhi target: ${joinNames(failing.map((indicator) => indicator.name))}`);
+    if (failing.length > 0) parts.push(`${failing.length} indikator belum memenuhi target: ${names(failing)}`);
+    if (noComparison.length > 0) parts.push(`${noComparison.length} indikator tanpa pembanding (persentase tidak dapat dihitung): ${names(noComparison)}`);
     if (empty.length > 0) parts.push(`${empty.length} indikator belum ada data`);
 
     return {

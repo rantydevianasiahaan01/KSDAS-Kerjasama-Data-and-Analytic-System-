@@ -59,7 +59,8 @@ function EvidenceFileTable({ entry }) {
     }
 
     return (
-        <div className="overflow-x-auto">
+        // relative: teks sr-only (absolute) ikut terpotong di wadah ini, jadi halaman tidak melebar di HP.
+        <div className="relative overflow-x-auto">
             <table className="w-full min-w-[640px] table-fixed border-collapse leading-[normal]">
                 <caption className="sr-only">Berkas bukti manfaat {entry.description}</caption>
                 <colgroup>

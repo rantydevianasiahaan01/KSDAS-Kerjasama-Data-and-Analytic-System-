@@ -1,3 +1,5 @@
+import { documentCode } from './benefits';
+
 /** Batas panjang komentar bawaan; nilai asli dikirim BE (`maxLength`, NaskahCommentService::MAX_LENGTH). */
 export const DEFAULT_MAX_COMMENT_LENGTH = 2000;
 
@@ -54,8 +56,8 @@ export function documentTypeLabel(type) {
     return DOCUMENT_TYPE_LABELS[type.trim().toLowerCase()] ?? '';
 }
 
-/** Label pilihan naskah di form: "Doc-7 · PKS · Judul · Mitra" (desain: "Doc-07 · Program magang … · PT Telkom"). */
-export const documentOptionLabel = (document) => `Doc-${document.id} · ${document.type} · ${document.title} · ${document.partner}`;
+/** Label pilihan naskah di form: "DOC-07 · PKS · Judul · Mitra" (desain: "Doc-07 · Program magang … · PT Telkom"). */
+export const documentOptionLabel = (document) => `${documentCode(document)} · ${document.type} · ${document.title} · ${document.partner}`;
 
 const TIME_ZONE = 'Asia/Jakarta';
 
@@ -78,6 +80,18 @@ export function validateComment(content, maxLength = DEFAULT_MAX_COMMENT_LENGTH)
     if (textLength(text) > maxLength) return `Komentar maksimal ${maxLength} karakter.`;
     return null;
 }
+
+/** Batas panjang "nilai seharusnya" bawaan; nilai asli dikirim BE (`maxNilaiLength`, NaskahCommentService::MAX_NILAI_LENGTH). */
+export const DEFAULT_MAX_NILAI_LENGTH = 500;
+
+/** "Nilai seharusnya" (H9) boleh kosong. Pesan sama dengan BE (NaskahCommentService::nilaiError); null berarti valid. */
+export function validateNilai(value, maxLength = DEFAULT_MAX_NILAI_LENGTH) {
+    if (textLength(value.trim()) > maxLength) return `Nilai seharusnya maksimal ${maxLength} karakter.`;
+    return null;
+}
+
+/** Status 409 dari BE: komentar sudah ditindaklanjuti admin (keadaan berubah), daftar komentar perlu dimuat ulang (H9). */
+export const isConflict = (result) => result?.ok !== true && result?.status === 409;
 
 /**
  * Pengguna hanya melihat komentar miliknya (desain: "Komentar yang Anda kirim untuk naskah ini"; BE juga hanya mengirim
