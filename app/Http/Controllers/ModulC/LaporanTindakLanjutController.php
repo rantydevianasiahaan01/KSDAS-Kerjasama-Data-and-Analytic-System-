@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Batas prodi berlaku saat mengunduh dokumen (keputusan 14/12) dan aturannya sama dengan unduhan naskah
  * Modul A (DocumentModuleAService::canDownload): admin, wr & pejabat semua naskah, dekan naskah fakultasnya,
- * kaprodi & dosen naskah prodinya, selain itu ditolak.
+ * kaprodi & dosen naskah prodinya, selain itu ditolak. Akun yang dinonaktifkan juga ditolak (H7).
  */
 class LaporanTindakLanjutController extends Controller
 {
@@ -29,8 +29,9 @@ class LaporanTindakLanjutController extends Controller
 
         $naskahId = (int) BenefitModel::whereKey($file->benefit_id)->value('naskah_id');
         $naskah = (object) ['id' => $naskahId, 'type' => $service->documentType($naskahId)];
+        $login = LoginUser::from($request);
         abort_unless(
-            LoginUser::from($request)->isAdmin || $documents->canDownload($naskah, 'pdf', $request->attributes->get('auth')),
+            $login->isAdmin || (! $login->isDeactivated() && $documents->canDownload($naskah, 'pdf', $request->attributes->get('auth'))),
             403,
             'Anda tidak memiliki hak akses untuk mengunduh dokumen ini.',
         );

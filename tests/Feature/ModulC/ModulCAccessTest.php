@@ -131,10 +131,13 @@ class ModulCAccessTest extends TestCase
             [['peran' => 'pejabat'], true],
         ] as [$user, $allowed]) {
             $id = (string) Str::uuid();
-            DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', ...$user]);
+            DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true, ...$user]);
             $this->loginUji($id);
             $response = $this->get($url);
             $allowed ? $response->assertOk()->assertDownload('uji.pdf') : $response->assertForbidden();
+
+            DB::table('users')->where('id', $id)->update(['is_active' => false]);
+            $this->get($url)->assertForbidden();   // akun dinonaktifkan (H7)
         }
 
         $this->loginAdminUji();

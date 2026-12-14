@@ -78,7 +78,7 @@ class NaskahCommentSectionTest extends TestCase
         DB::table('users')->insert([
             'id' => $id,
             'email' => $email,
-            'password_hash' => 'x',
+            'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'),
         ]);
 

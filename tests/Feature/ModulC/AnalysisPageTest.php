@@ -60,7 +60,7 @@ class AnalysisPageTest extends TestCase
     private function kaprodi(?string $prodiId): string
     {
         $id = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $id, 'email' => "kaprodi-{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "kaprodi-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $prodiId]);
 
         return $id;

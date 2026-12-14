@@ -53,6 +53,14 @@ final class LoginUser
         return $this->isAdmin ? 'admin' : 'user';
     }
 
+    /** Akun tercatat di tabel users tetapi sudah dinonaktifkan admin (masih bisa login SSO, H7). */
+    public function isDeactivated(): bool
+    {
+        $id = $this->usersId();
+
+        return $id !== null && ! DB::table('users')->where('id', $id)->value('is_active');
+    }
+
     /** Id login yang ada di tabel users (untuk kolom FK ke users), selain itu null. */
     public function usersId(): ?string
     {

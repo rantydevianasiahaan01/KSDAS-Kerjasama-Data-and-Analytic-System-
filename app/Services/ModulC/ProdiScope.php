@@ -17,6 +17,8 @@ use Illuminate\Support\Str;
  *   belum terhubung ke prodi/fakultas              -> allowed = [] + message
  *   tidak dikenal (H7): tidak ada di tabel users,
  *   peran kosong/tak dikenal, id bukan UUID        -> allowed = [] + UNKNOWN_MESSAGE
+ *   akun dinonaktifkan (users.is_active = false)   -> allowed = [] + INACTIVE_MESSAGE, apa pun perannya. Akun itu
+ *                                                     masih bisa login SSO; Modul A hanya mengosongkan roles & akses.
  *
  * Hanya id null yang berarti "tidak dibatasi": dikirim untuk admin (LoginUser::scopeUserId, halaman /admin).
  * Non-admin tanpa id dikirim sebagai '' sehingga ikut ditolak.
@@ -26,6 +28,8 @@ class ProdiScope
     public const NO_PRODI_MESSAGE = 'Akun kaprodi belum terhubung ke prodi.';
 
     public const UNKNOWN_MESSAGE = 'Akun Anda belum memiliki peran untuk melihat data ini. Hubungi admin.';
+
+    public const INACTIVE_MESSAGE = 'Akun Anda sudah dinonaktifkan. Hubungi admin.';
 
     private const MESSAGES = [
         'kaprodi' => self::NO_PRODI_MESSAGE,
@@ -92,7 +96,11 @@ class ProdiScope
         $user = DB::table('users as u')
             ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
             ->where('u.id', $userId)
-            ->first(['r.name as role', 'u.prodi_id', 'u.faculty_id']);
+            ->first(['r.name as role', 'u.prodi_id', 'u.faculty_id', 'u.is_active']);
+
+        if ($user !== null && ! $user->is_active) {
+            return ['allowed' => [], 'message' => self::INACTIVE_MESSAGE];
+        }
 
         $allowed = match ($user?->role) {
             'admin', 'wr' => null,

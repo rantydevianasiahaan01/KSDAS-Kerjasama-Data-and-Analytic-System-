@@ -92,7 +92,7 @@ class AnalysisReportTest extends TestCase
     private function user(?string $role, ?string $prodi = null, ?string $faculty = null): string
     {
         $id = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => $role !== null ? DB::table('roles')->where('name', $role)->value('id') : null, 'prodi_id' => $prodi, 'faculty_id' => $faculty]);
 
         return $id;
@@ -113,7 +113,7 @@ class AnalysisReportTest extends TestCase
     {
         $result = $this->muat();
 
-        $this->assertSame(['ok', 'filter', 'summary', 'topPartners', 'crossProgram', 'contribution', 'mapCounts'], array_keys($result));
+        $this->assertSame(['ok', 'filter', 'summary', 'topPartners', 'crossProgram', 'contribution', 'mapCounts', 'results'], array_keys($result));
         $this->assertSame(['programIds' => [], 'type' => null, 'academicYearId' => null, 'status' => null], $result['filter']);
 
         $summary = $result['summary'];
@@ -189,6 +189,48 @@ class AnalysisReportTest extends TestCase
 
         foreach ([(string) Str::uuid(), $this->user(null), ''] as $unknown) {
             $this->assertSame(['ok' => false, 'message' => ProdiScope::UNKNOWN_MESSAGE, 'errors' => []], $this->muat([], $unknown));
+        }
+    }
+
+    private function rincian(mixed $filter, mixed $page, ?string $userId = null): array
+    {
+        return Livewire::test(AnalysisLivewire::class, ['role' => $userId === null ? 'admin' : 'user', 'title' => 'Analisis', 'actingUserId' => $userId])
+            ->call('muatRincian', $filter, $page)->effects['returns'][0];
+    }
+
+    public function test_tabel_rincian_per_halaman(): void
+    {
+        $results = $this->muat(['status' => 'expired'])['results'];
+        $this->assertSame([2, 1, 10, 1], [$results['total'], $results['page'], $results['perPage'], $results['lastPage']]);
+        $this->assertSame(['PKS Delta', 'MoU Beta'], array_column($results['items'], 'title'));   // tanggal mulai terbaru dulu
+        $this->assertSame(['id' => $this->naskah['PKS Delta'], 'type' => 'PKS', 'number' => DB::table('naskah')->where('id', $this->naskah['PKS Delta'])->value('nomor_dokumen'),
+            'title' => 'PKS Delta', 'partner' => 'Delta', 'status' => 'expired', 'startDate' => '2024-02-01', 'endDate' => '2025-02-01', 'programNames' => ['S1 Informatika']], $results['items'][0]);
+
+        foreach (range(1, 16) as $n) {
+            $this->naskah('PKS', "PKS tambahan {$n}", 'Gama', '2023-01-01', null, [$this->mr]);   // total 23 naskah
+        }
+        $first = $this->muat()['results'];
+        $pages = [$first['items'], $this->rincian([], 2)['results']['items'], $this->rincian([], '3')['results']['items']];
+        $this->assertSame([23, 3], [$first['total'], $first['lastPage']]);
+        $this->assertSame([10, 10, 3], array_map('count', $pages));
+        $this->assertCount(23, array_unique(array_column(array_merge(...$pages), 'id')));   // tidak ada yang dobel atau terlewat
+
+        // Di luar jangkauan = halaman terakhir; hasil kosong tetap halaman 1.
+        $this->assertSame(3, $this->rincian([], 99)['results']['page']);
+        $this->assertSame(['items' => [], 'total' => 0, 'page' => 1, 'perPage' => 10, 'lastPage' => 1], $this->rincian(['type' => 'IA'], 5)['results']);
+    }
+
+    public function test_tabel_rincian_dibatasi_prodi_dan_divalidasi(): void
+    {
+        $kaprodi = $this->user('kaprodi', $this->if);
+        $results = $this->rincian(['programIds' => [$this->mr]], 1, $kaprodi)['results'];
+        $this->assertSame(4, $results['total']);
+        $this->assertNotContains('PKS Gama', array_column($results['items'], 'title'));
+
+        $this->assertSame(['ok' => false, 'message' => ProdiScope::UNKNOWN_MESSAGE, 'errors' => []], $this->rincian([], 1, (string) Str::uuid()));
+        $this->assertSame('Filter tidak valid.', $this->rincian(['type' => 'Semua'], 1)['message']);
+        foreach ([0, -1, 'dua', null, [1]] as $page) {
+            $this->assertSame('Halaman tidak valid.', $this->rincian([], $page)['message']);
         }
     }
 

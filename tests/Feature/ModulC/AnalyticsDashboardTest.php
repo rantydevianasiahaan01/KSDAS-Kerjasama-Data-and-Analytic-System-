@@ -180,7 +180,7 @@ class AnalyticsDashboardTest extends TestCase
     public function test_kaprodi_dibatasi_ke_prodinya(): void
     {
         $kaprodi = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $this->te]);
 
         $props = $this->props($this->dashboard($kaprodi));
@@ -197,7 +197,7 @@ class AnalyticsDashboardTest extends TestCase
     public function test_kaprodi_tanpa_prodi_tidak_melihat_data(): void
     {
         $kaprodi = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi2@uji.test', 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi2@uji.test', 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id')]);
 
         $props = $this->props($this->dashboard($kaprodi));

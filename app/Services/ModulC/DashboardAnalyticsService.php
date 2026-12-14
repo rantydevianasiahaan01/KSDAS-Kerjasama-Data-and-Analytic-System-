@@ -52,9 +52,6 @@ class DashboardAnalyticsService
         $narrowed = $this->applyExtraFilters($documents, $filter, $now);
         $selected = $this->analytics->filter($narrowed, $base);
 
-        $results = $selected;
-        usort($results, fn ($a, $b) => [$b['startDate'], $b['id']] <=> [$a['startDate'], $a['id']]);
-
         return [
             'summary' => $this->analytics->summarize($narrowed, $base, $now, $documents),
             'byCategory' => $this->countBy($selected, 'partnerCategory', self::CATEGORIES, 'Tanpa kategori'),
@@ -62,18 +59,31 @@ class DashboardAnalyticsService
             'map' => $this->map($selected),
             'tabs' => $this->tabs($narrowed, $base, $now, $programNames),
             'resultCount' => count($selected),
-            'results' => array_map(fn (array $document) => [
-                'id' => $document['id'],
-                'type' => $document['type'],
-                'number' => $document['number'],
-                'title' => $document['title'],
-                'partner' => $document['partner'],
-                'status' => $this->analytics->status($document, $now),
-                'startDate' => $document['startDate'],
-                'endDate' => $document['endDate'],
-                'programNames' => $document['programNames'],
-            ], array_slice($results, 0, self::MAX_RESULTS)),
+            'results' => $this->results($selected, $now, 0, self::MAX_RESULTS),
         ];
+    }
+
+    /**
+     * Baris rincian naskah, tanggal mulai terbaru dulu. Dipakai dasbor Beranda dan tabel rincian Analisis (H10).
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    public function results(array $documents, CarbonInterface $now, int $offset, int $limit): array
+    {
+        usort($documents, fn ($a, $b) => [$b['startDate'], $b['id']] <=> [$a['startDate'], $a['id']]);
+
+        return array_map(fn (array $document) => [
+            'id' => $document['id'],
+            'type' => $document['type'],
+            'number' => $document['number'],
+            'title' => $document['title'],
+            'partner' => $document['partner'],
+            'status' => $this->analytics->status($document, $now),
+            'startDate' => $document['startDate'],
+            'endDate' => $document['endDate'],
+            'programNames' => $document['programNames'],
+        ], array_slice($documents, $offset, $limit));
     }
 
     /**

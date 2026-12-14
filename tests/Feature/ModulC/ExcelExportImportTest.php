@@ -77,7 +77,7 @@ class ExcelExportImportTest extends TestCase
     private function user(string $role, ?string $prodiId = null): string
     {
         $id = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodiId]);
 
         return $id;

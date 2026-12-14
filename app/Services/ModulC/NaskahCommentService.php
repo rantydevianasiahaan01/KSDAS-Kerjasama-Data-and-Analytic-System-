@@ -85,7 +85,7 @@ class NaskahCommentService
     ];
 
     /**
-     * Pengguna aktif beserta perannya, atau null bila tidak ada.
+     * Pengguna aktif beserta perannya, atau null bila tidak ada atau sudah dinonaktifkan (H7).
      *
      * @return array{id: string, email: string, role: string|null}|null
      */
@@ -98,6 +98,7 @@ class NaskahCommentService
         $row = DB::table('users as u')
             ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
             ->where('u.id', $userId)
+            ->where('u.is_active', true)
             ->first(['u.id', 'u.email', 'r.name as role']);
 
         return $row ? ['id' => $row->id, 'email' => $row->email, 'role' => $row->role] : null;
