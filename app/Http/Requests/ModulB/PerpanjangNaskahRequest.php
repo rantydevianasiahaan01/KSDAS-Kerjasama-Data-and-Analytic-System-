@@ -24,19 +24,27 @@ class PerpanjangNaskahRequest extends FormRequest
             'tgl_berakhir' => ['nullable', 'date', 'after_or_equal:tgl_mulai'],
             'tingkat' => ['nullable', 'string', Rule::in(Naskah::TINGKAT_OPTIONS)],
             'is_magang' => ['sometimes', 'boolean'],
+            // MBKM (AMI IND-4). Naskah magang selalu dihitung MBKM (trigger database).
+            'is_pembelajaran_luar_kampus' => ['sometimes', 'boolean'],
             'penandatangan_itdel' => ['nullable', 'string', 'max:150'],
             'penandatangan_mitra' => ['nullable', 'string', 'max:150'],
             'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
-            'berkas_pdf_path' => ['nullable', 'string', 'max:255'],
             'berkas_lampiran' => ['nullable', 'file', 'max:20480'],
-            'berkas_lampiran_path' => ['nullable', 'string', 'max:500'],
-            'status' => ['sometimes', 'string', Rule::in(Naskah::STATUS_OPTIONS)],
-            'alasan_tetap_simpan' => ['nullable', 'string'],
+            // Audit #6: Nonaktif tidak bisa diminta klien, termasuk lewat Perpanjang.
+            'status' => ['sometimes', 'string', Rule::in(Naskah::STATUS_PILIHAN_KLIEN)],
+            'alasan_tetap_simpan' => ['nullable', 'string', 'min:5', 'max:1000'], // Audit B5 / TC-DUP-10..13
             'units' => ['sometimes', 'array'],
             'units.*.fakultas_id' => ['required', 'integer', 'exists:fakultas,id'],
             'units.*.prodi_id' => ['nullable', 'integer', 'exists:modul_b_prodi,id'],
             'tridharma' => ['sometimes', 'array'],
             'tridharma.*' => ['string', Rule::in(Naskah::TRIDHARMA_OPTIONS)],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'status.in' => Naskah::PESAN_STATUS_NONAKTIF_MANUAL,
         ];
     }
 }

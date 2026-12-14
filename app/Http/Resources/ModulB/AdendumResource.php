@@ -15,7 +15,7 @@ class AdendumResource extends JsonResource
             'nomor' => $this->nomor,
             'tanggal' => $this->tanggal?->format('Y-m-d'),
             'keterangan' => $this->keterangan,
-            'berkas_pdf_path' => $this->berkas_pdf_path,
+            // Audit BUG-015: path penyimpanan berkas tidak dikirim ke klien; cukup URL unduh.
             'unduh_pdf_url' => url("/api/modul-b/adendum/{$this->id}/unduh-pdf"),
             'dibuat_oleh' => (int) $this->dibuat_oleh,
             'dibuat_pada' => $this->dibuat_pada?->toDateTimeString(),

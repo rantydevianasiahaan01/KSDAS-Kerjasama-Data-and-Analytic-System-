@@ -2,12 +2,14 @@
 
 namespace App\Livewire\ModulB\User;
 
+use App\Http\Middleware\CheckAuthMiddleware;
 use App\Livewire\Ksdas\ModulC\Concerns\WithNaskahComments;
 use App\Livewire\ReactPageLivewire;
 use App\Services\ModulB\FrontendDataService;
 
 /**
- * Modul B — Daftar naskah User (/{mou,pks,ia}?peran=…), terhubung ke PostgreSQL.
+ * Modul B — Daftar naskah User (/{mou,pks,ia}), terhubung ke PostgreSQL.
+ * Peran & cakupan selalu dari akun yang login, tidak bisa dipilih dari alamat.
  */
 class NaskahUserLivewire extends ReactPageLivewire
 {
@@ -16,8 +18,6 @@ class NaskahUserLivewire extends ReactPageLivewire
 
     public string $jenis = 'mou';
 
-    public string $peran = 'dekan';
-
     protected function reactPage(): string
     {
         return "modul-b/user/{$this->jenis}";
@@ -25,13 +25,16 @@ class NaskahUserLivewire extends ReactPageLivewire
 
     protected function reactProps(): array
     {
+        $auth = request()->attributes->get('auth') ?? app(CheckAuthMiddleware::class)->resolveSessionAuth();
+        $data = app(FrontendDataService::class);
+
         // Bawaan: data mock frontend (Fase 1). MODUL_B_USE_API=true untuk data PostgreSQL.
         if (! config('modul-b.use_api')) {
-            return ['type' => $this->jenis, 'role' => $this->peran, 'naskahComments' => $this->naskahCommentProps($this->jenis)];
+            return ['type' => $this->jenis, 'viewer' => $data->viewerProps($auth), 'naskahComments' => $this->naskahCommentProps($this->jenis)];
         }
 
         return [
-            ...app(FrontendDataService::class)->userListProps($this->jenis, $this->peran),
+            ...$data->userListProps($this->jenis, $auth),
             'naskahComments' => $this->naskahCommentProps($this->jenis),
         ];
     }

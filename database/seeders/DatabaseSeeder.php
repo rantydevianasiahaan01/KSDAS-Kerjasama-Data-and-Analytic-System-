@@ -33,6 +33,7 @@ class DatabaseSeeder extends Seeder
             MasterAdminSeeder::class,
             ProvinceSeeder::class,
             ModulBSeeder::class,
+            PanduanSopSeeder::class,
         ]);
     }
 }

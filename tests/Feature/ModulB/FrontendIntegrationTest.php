@@ -43,7 +43,7 @@ class FrontendIntegrationTest extends ModulBTestCase
         $this->get('/admin/mou/impor')->assertStatus(200);
         $this->get('/admin/pks')->assertStatus(200);
         $this->get('/admin/ia')->assertStatus(200);
-        $this->get('/mou?peran=dekan')
+        $this->get('/mou')
             ->assertStatus(200)
             ->assertSee('MoU Integrasi Frontend Backend');
     }

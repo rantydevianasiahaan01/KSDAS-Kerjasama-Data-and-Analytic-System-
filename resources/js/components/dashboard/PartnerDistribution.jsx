@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import Panel, { PanelHeader } from './Panel';
 
-const defaultMarkerIcon = L.icon({
-    iconRetinaUrl: markerIcon2x,
-    iconUrl: markerIcon,
-    shadowUrl: markerShadow,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    tooltipAnchor: [16, -28],
-    shadowSize: [41, 41],
-});
+function createPinIcon(fillHex, ringHex) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="40" viewBox="0 0 26 40"><path d="M13 1C6.37 1 1 6.37 1 13c0 9.15 12 25.5 12 25.5S25 22.15 25 13C25 6.37 19.63 1 13 1z" fill="${fillHex}" stroke="${ringHex}" stroke-width="2"/><circle cx="13" cy="13" r="4.8" fill="#ffffff"/></svg>`;
+
+    return L.icon({
+        iconUrl: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+        shadowUrl: markerShadow,
+        iconSize: [26, 40],
+        iconAnchor: [13, 40],
+        popupAnchor: [0, -34],
+        tooltipAnchor: [14, -26],
+        shadowSize: [41, 41],
+        shadowAnchor: [13, 41],
+    });
+}
+
+const nationalMarkerIcon = createPinIcon('#122b54', '#ffffff');
+const internationalMarkerIcon = createPinIcon('#d97706', '#ffffff');
 
 const DEFAULT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const DEFAULT_ATTRIBUTION = '&copy; OpenStreetMap contributors';
@@ -33,17 +38,34 @@ const INDONESIA_BOUNDS = [
 const REGION_FILTERS = [
     { key: 'all', label: 'Global' },
     { key: 'indonesia', label: 'Nasional' },
+    { key: 'international', label: 'Internasional' },
 ];
 
 function resolveScope(marker) {
     if (marker.scope === 'indonesia' || marker.scope === 'international') {
         return marker.scope;
     }
+    if (marker.lingkup === 'nasional') return 'indonesia';
+    if (marker.lingkup === 'internasional') return 'international';
     const country = String(marker.country ?? '').trim().toLowerCase();
     return country === '' || country === 'indonesia' ? 'indonesia' : 'international';
 }
 
-/** Panel peta OSM global + nasional dengan Top 5 wilayah, fokus klik, dan aksesibilitas penuh. */
+function ScopePill({ scope }) {
+    const isNational = scope === 'indonesia';
+    return (
+        <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                isNational ? 'bg-[#dde5f2] text-[#122b54]' : 'bg-[#fef3c7] text-[#92400e]'
+            }`}
+        >
+            <span aria-hidden="true" className={`size-1.5 rounded-full ${isNational ? 'bg-[#122b54]' : 'bg-[#d97706]'}`} />
+            {isNational ? 'Nasional' : 'Internasional'}
+        </span>
+    );
+}
+
+/** Panel peta OSM global + nasional + internasional dengan pembeda warna pin, badge lingkup, dan Top Wilayah. */
 export default function PartnerDistribution({ mapData, className = '' }) {
     const mapElement = useRef(null);
     const mapInstance = useRef(null);
@@ -60,12 +82,28 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                     const longitude = Number(marker.longitude);
                     return Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
                 })
-                .map((marker) => ({
-                    ...marker,
-                    scope: resolveScope(marker),
-                })),
+                .map((marker) => {
+                    const scope = resolveScope(marker);
+                    return {
+                        ...marker,
+                        scope,
+                        lingkupLabel: scope === 'indonesia' ? 'Nasional' : 'Internasional',
+                    };
+                }),
         [mapData],
     );
+
+    const scopeStats = useMemo(() => {
+        const national = allMarkers.filter((m) => m.scope === 'indonesia');
+        const international = allMarkers.filter((m) => m.scope === 'international');
+        return {
+            allCount: allMarkers.length,
+            nationalCount: national.length,
+            internationalCount: international.length,
+            nationalAgreements: national.reduce((sum, m) => sum + Math.max(0, Number(m.activeAgreements) || 0), 0),
+            internationalAgreements: international.reduce((sum, m) => sum + Math.max(0, Number(m.activeAgreements) || 0), 0),
+        };
+    }, [allMarkers]);
 
     const visibleMarkers = useMemo(
         () => (regionFilter === 'all' ? allMarkers : allMarkers.filter((m) => m.scope === regionFilter)),
@@ -127,16 +165,18 @@ export default function PartnerDistribution({ mapData, className = '' }) {
             const latitude = Number(partner.latitude);
             const longitude = Number(partner.longitude);
             const activeAgreements = Math.max(0, Math.trunc(Number(partner.activeAgreements) || 0));
-            const label = `${partner.name || 'Mitra'} — ${activeAgreements} kerja sama aktif`;
+            const isNational = partner.scope === 'indonesia';
+            const scopeTag = isNational ? 'Nasional' : 'Internasional';
+            const label = `[${scopeTag}] ${partner.name || 'Mitra'} — ${activeAgreements} kerja sama aktif`;
 
             const marker = L.marker([latitude, longitude], {
-                icon: defaultMarkerIcon,
+                icon: isNational ? nationalMarkerIcon : internationalMarkerIcon,
                 title: label,
                 alt: label,
                 keyboard: true,
             }).addTo(layer);
 
-            marker.bindTooltip(`${partner.name || 'Mitra'} (${activeAgreements})`, {
+            marker.bindTooltip(`[${scopeTag}] ${partner.name || 'Mitra'} (${activeAgreements})`, {
                 direction: 'top',
                 offset: [0, -28],
             });
@@ -150,8 +190,9 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                     .join('');
                 const content = `
                     <div style="max-height:250px; overflow-y:auto; min-width:280px; font-family:sans-serif;" tabindex="0" aria-label="${escapeHtml(partner.name)} Partnership List">
-                        <div style="font-weight:bold; color:#003366; margin-bottom:5px; border-bottom:1px solid #003366; padding-bottom:3px;">
-                            ${escapeHtml(partner.name)} Partnership List
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; border-bottom:1px solid #003366; padding-bottom:4px;">
+                            <span style="font-weight:bold; color:#003366;">${escapeHtml(partner.name)}</span>
+                            <span style="font-size:10px; font-weight:bold; padding:2px 7px; border-radius:999px; background:${isNational ? '#dde5f2' : '#fef3c7'}; color:${isNational ? '#122b54' : '#92400e'};">${scopeTag}</span>
                         </div>
                         <table style="width:100%; border-collapse:collapse; font-size:11px;">
                             <caption style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Daftar mitra di ${escapeHtml(partner.name)}</caption>
@@ -166,20 +207,29 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                     </div>`;
                 marker.bindPopup(content);
             } else {
-                const popup = document.createElement('div');
-                const name = document.createElement('strong');
-                name.textContent = partner.name || 'Mitra';
-                const details = document.createElement('p');
-                details.textContent = [partner.address, partner.country].filter(Boolean).join(' · ');
-                const total = document.createElement('p');
-                total.textContent = `${activeAgreements} kerja sama aktif`;
-                popup.append(name, details, total);
-                marker.bindPopup(popup);
+                const badgeBg = isNational ? '#dde5f2' : '#fef3c7';
+                const badgeFg = isNational ? '#122b54' : '#92400e';
+                const subtitle = [partner.provinceName || partner.address, partner.country].filter(Boolean).join(' · ');
+                const content = `
+                    <div style="min-width:190px; font-family:sans-serif; line-height:1.4;">
+                        <span style="display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:bold; background:${badgeBg}; color:${badgeFg};">${scopeTag}</span>
+                        <div style="font-weight:bold; color:#122b54; font-size:13px;">${escapeHtml(partner.name || 'Mitra')}</div>
+                        ${subtitle ? `<div style="margin-top:2px; font-size:11.5px; color:#475569;">${escapeHtml(subtitle)}</div>` : ''}
+                        <div style="margin-top:5px; font-size:11.5px; font-weight:600; color:#166534;">${activeAgreements} kerja sama aktif</div>
+                    </div>`;
+                marker.bindPopup(content);
             }
         });
 
         if (regionFilter === 'indonesia') {
             map.flyToBounds(INDONESIA_BOUNDS, { padding: [16, 16], maxZoom: 5, duration: 0.5 });
+        } else if (regionFilter === 'international' && visibleMarkers.length > 0) {
+            if (visibleMarkers.length === 1) {
+                map.flyTo([Number(visibleMarkers[0].latitude), Number(visibleMarkers[0].longitude)], 4, { duration: 0.5 });
+            } else {
+                const bounds = L.latLngBounds(visibleMarkers.map((m) => [Number(m.latitude), Number(m.longitude)]));
+                map.flyToBounds(bounds, { padding: [36, 36], maxZoom: 4, duration: 0.5 });
+            }
         } else {
             map.flyTo(WORLD_CENTER, WORLD_ZOOM, { duration: 0.5 });
         }
@@ -194,18 +244,20 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                     ? marker.scope === 'indonesia'
                         ? 'Indonesia'
                         : marker.country || 'Luar Negeri'
-                    : marker.name || marker.country || 'Wilayah';
+                    : marker.provinceName || marker.name || marker.country || 'Wilayah';
 
-            const current = grouped.get(label) ?? {
-                id: label,
+            const key = `${marker.scope}:${label}`;
+            const current = grouped.get(key) ?? {
+                id: key,
                 label,
+                scope: marker.scope,
                 value: 0,
                 isIndonesiaCountry: regionFilter === 'all' && marker.scope === 'indonesia',
                 lat: Number(marker.latitude),
                 lng: Number(marker.longitude),
             };
             current.value += Math.max(0, Number(marker.activeAgreements) || 0);
-            grouped.set(label, current);
+            grouped.set(key, current);
         });
 
         return Array.from(grouped.values()).sort((a, b) => b.value - a.value);
@@ -219,6 +271,12 @@ export default function PartnerDistribution({ mapData, className = '' }) {
     const maxRegionValue = useMemo(() => Math.max(1, ...regionItems.map((i) => i.value)), [regionItems]);
     const displayedRegions = showAllRegions ? regionItems : regionItems.slice(0, 5);
     const activeRegionLabel = REGION_FILTERS.find((r) => r.key === regionFilter)?.label ?? 'Global';
+
+    const filterCountFor = (key) => {
+        if (key === 'all') return scopeStats.allCount;
+        if (key === 'indonesia') return scopeStats.nationalCount;
+        return scopeStats.internationalCount;
+    };
 
     const focusRegionOnMap = (item) => {
         const map = mapInstance.current;
@@ -234,11 +292,23 @@ export default function PartnerDistribution({ mapData, className = '' }) {
     return (
         <Panel aria-labelledby="sebaran-mitra" className={`flex flex-col px-[23px] pt-5 pb-8 ${className}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <PanelHeader id="sebaran-mitra" title="Sebaran Mitra Kerja Sama" subtitle="Peta global & nasional dari database · OpenStreetMap" />
+                <PanelHeader id="sebaran-mitra" title="Sebaran Mitra Kerja Sama" subtitle="Peta global, nasional, & internasional · OpenStreetMap" />
 
                 <div role="group" aria-label="Filter fokus wilayah peta" className="inline-flex flex-wrap gap-1.5">
                     {REGION_FILTERS.map((filter) => {
                         const active = regionFilter === filter.key;
+                        const count = filterCountFor(filter.key);
+                        const dotColor =
+                            filter.key === 'indonesia'
+                                ? active
+                                    ? 'bg-on-primary'
+                                    : 'bg-[#122b54]'
+                                : filter.key === 'international'
+                                  ? active
+                                      ? 'bg-highlight'
+                                      : 'bg-[#d97706]'
+                                  : null;
+
                         return (
                             <button
                                 key={filter.key}
@@ -248,26 +318,51 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                                     setRegionFilter(filter.key);
                                     setShowAllRegions(false);
                                 }}
-                                className={`min-h-[36px] rounded-control-sm border px-3 text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${
+                                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-control-sm border px-3 text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link ${
                                     active
                                         ? 'border-primary bg-primary text-on-primary'
                                         : 'border-border-input bg-surface text-fg hover:bg-surface-muted'
                                 }`}
                             >
-                                {filter.label}
+                                {dotColor ? <span aria-hidden="true" className={`size-2 rounded-full ${dotColor}`} /> : null}
+                                <span>{filter.label}</span>
+                                <span
+                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none tabular-nums ${
+                                        active ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-muted text-fg-subtle'
+                                    }`}
+                                >
+                                    {count}
+                                </span>
                             </button>
                         );
                     })}
                 </div>
             </div>
 
+            <div aria-label="Legenda pin peta" className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-fg-body">
+                <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="inline-block size-2.5 rounded-full bg-[#122b54]" />
+                    <strong className="font-semibold text-fg">Nasional:</strong>
+                    <span>
+                        {scopeStats.nationalCount} mitra ({scopeStats.nationalAgreements} aktif)
+                    </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="inline-block size-2.5 rounded-full bg-[#d97706]" />
+                    <strong className="font-semibold text-fg">Internasional:</strong>
+                    <span>
+                        {scopeStats.internationalCount} mitra ({scopeStats.internationalAgreements} aktif)
+                    </span>
+                </span>
+            </div>
+
             <p id="sebaran-mitra-summary" aria-live="polite" className="sr-only">
                 {visibleMarkers.length === 0
                     ? `Belum ada titik koordinat mitra untuk tampilan ${activeRegionLabel}.`
-                    : `Menampilkan ${visibleMarkers.length} lokasi mitra dengan total ${totalMappedAgreements} kerja sama aktif pada tampilan ${activeRegionLabel}.`}
+                    : `Menampilkan ${visibleMarkers.length} lokasi mitra (${scopeStats.nationalCount} nasional, ${scopeStats.internationalCount} internasional) dengan total ${totalMappedAgreements} kerja sama aktif pada tampilan ${activeRegionLabel}.`}
             </p>
 
-            <figure className="relative mt-[18px] mb-[22px] h-[440px] w-full overflow-hidden rounded-[8px] border border-[#ddd] bg-white lg:h-[500px]">
+            <figure className="relative mt-3 mb-[22px] h-[440px] w-full overflow-hidden rounded-[8px] border border-[#ddd] bg-white lg:h-[500px]">
                 <div
                     ref={mapElement}
                     className="absolute inset-0 z-0 h-full w-full"
@@ -305,9 +400,13 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                         aria-label={`Fokus peta ke ${regionItems[0].label}, ${regionItems[0].value} kerja sama aktif`}
                         className="flex w-full items-center justify-between gap-3 rounded-control-sm border border-border-soft bg-surface-muted/60 px-4 py-2.5 text-left transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
                     >
-                        <span className="flex items-center gap-2.5">
-                            <span className="inline-block size-2.5 rounded-full bg-primary" aria-hidden="true" />
+                        <span className="flex flex-wrap items-center gap-2">
+                            <span
+                                className={`inline-block size-2.5 rounded-full ${regionItems[0].scope === 'indonesia' ? 'bg-[#122b54]' : 'bg-[#d97706]'}`}
+                                aria-hidden="true"
+                            />
                             <span className="text-[13px] font-semibold text-fg">{regionItems[0].label}</span>
+                            <ScopePill scope={regionItems[0].scope} />
                             <span className="rounded-full bg-badge-active-bg px-2.5 py-0.5 text-[11px] font-bold text-badge-active-fg">
                                 {regionItems[0].value} kerja sama aktif
                             </span>
@@ -324,12 +423,18 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                                         <button
                                             type="button"
                                             onClick={() => focusRegionOnMap(item)}
-                                            aria-label={`Fokus peta ke ${item.label}, ${item.value} kerja sama aktif`}
-                                            className="grid w-full grid-cols-[minmax(110px,160px)_1fr_auto] items-center gap-3 rounded-control-sm px-2 py-1.5 text-left transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+                                            aria-label={`Fokus peta ke ${item.label} (${item.scope === 'indonesia' ? 'Nasional' : 'Internasional'}), ${item.value} kerja sama aktif`}
+                                            className="grid w-full grid-cols-[minmax(130px,220px)_1fr_auto] items-center gap-3 rounded-control-sm px-2 py-1.5 text-left transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
                                         >
-                                            <span className="truncate text-[12.5px] font-medium text-fg">{item.label}</span>
+                                            <span className="flex min-w-0 items-center gap-2">
+                                                <span className="truncate text-[12.5px] font-medium text-fg">{item.label}</span>
+                                                <ScopePill scope={item.scope} />
+                                            </span>
                                             <span className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
-                                                <span className="block h-full rounded-full bg-primary" style={{ width: `${widthPct}%` }} />
+                                                <span
+                                                    className={`block h-full rounded-full ${item.scope === 'indonesia' ? 'bg-[#122b54]' : 'bg-[#d97706]'}`}
+                                                    style={{ width: `${widthPct}%` }}
+                                                />
                                             </span>
                                             <span className="min-w-[24px] text-right text-[12.5px] font-bold tabular-nums text-fg">{item.value}</span>
                                         </button>

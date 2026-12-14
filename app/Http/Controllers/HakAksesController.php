@@ -8,7 +8,6 @@ use App\Services\CrossModuleSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -59,7 +58,7 @@ class HakAksesController extends Controller
             'akses' => $aksesString,
             'peran' => $validated['peran'],
             'scope' => $validated['scope'] ?? null,
-            'jabatan' => trim($validated['jabatan']),
+            'position' => trim($validated['jabatan']),
             'cakupan' => trim($validated['cakupan']),
             'is_active' => true,
             'status' => 'Enrolled',
@@ -124,7 +123,7 @@ class HakAksesController extends Controller
             'akses' => $validated['akses'] === 'admin' ? 'Kerjasama.Admin' : '',
             'peran' => $validated['peran'],
             'scope' => $validated['scope'] ?? null,
-            'jabatan' => trim($validated['jabatan']),
+            'position' => trim($validated['jabatan']),
             'cakupan' => trim($validated['cakupan']),
         ]);
 
@@ -210,69 +209,6 @@ class HakAksesController extends Controller
         );
 
         return response()->json(['deleted' => true]);
-    }
-
-    public function updatePassword(Request $request): JsonResponse
-    {
-        $auth = $request->attributes->get('auth');
-        $record = $this->resolveCurrentMasterAdmin($auth);
-
-        if (! $record) {
-            return response()->json([
-                'message' => 'Hanya akun Master Admin yang dapat mengubah password lokal.',
-            ], 403);
-        }
-
-        $validated = $request->validate([
-            'current_password' => 'required|string',
-            'new_password' => 'required|string|min:6|confirmed',
-        ]);
-
-        if (! $record->verifyPassword($validated['current_password'])) {
-            return response()->json([
-                'message' => 'Password saat ini tidak sesuai.',
-            ], 422);
-        }
-
-        $record->update([
-            'password_hash' => Hash::make($validated['new_password']),
-        ]);
-
-        return response()->json([
-            'message' => 'Password Master Admin berhasil diperbarui.',
-        ]);
-    }
-
-    private function resolveCurrentMasterAdmin(?object $auth): ?HakAksesModel
-    {
-        if (! $auth) {
-            return null;
-        }
-
-        if (! empty($auth->hak_akses_id)) {
-            return HakAksesModel::where('id', $auth->hak_akses_id)
-                ->where('is_master_admin', true)
-                ->first();
-        }
-
-        $nim = ! empty($auth->nim) ? strtolower(trim((string) $auth->nim)) : null;
-        $username = ! empty($auth->username) ? strtolower(trim((string) $auth->username)) : null;
-
-        return HakAksesModel::query()
-            ->where('is_master_admin', true)
-            ->where(function ($q) use ($auth, $nim, $username) {
-                if (! empty($auth->id)) {
-                    $q->where('id', $auth->id)
-                        ->orWhere('sso_user_id', $auth->id);
-                }
-                if ($nim) {
-                    $q->orWhereRaw('LOWER(nim) = ?', [$nim]);
-                }
-                if ($username) {
-                    $q->orWhereRaw('LOWER(username) = ?', [$username]);
-                }
-            })
-            ->first();
     }
 
     private function authorizeMasterAdmin(Request $request): void

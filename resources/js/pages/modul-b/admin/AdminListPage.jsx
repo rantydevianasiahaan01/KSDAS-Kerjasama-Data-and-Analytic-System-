@@ -1,5 +1,6 @@
 import '../../../../css/modul-b.css';
 import AppLayout from '../../../components/layout/AppLayout';
+import { TYPE_META } from '../../../components/naskah/lib/naskah-utils';
 import { adminProfile } from '../../../mocks/modul-b/peran';
 import NaskahListPage from '../../../components/naskah/pages/NaskahListPage';
 
@@ -9,7 +10,7 @@ import NaskahListPage from '../../../components/naskah/pages/NaskahListPage';
  */
 export default function AdminListPage({ type, layout, items, asOf, options, useApi = false }) {
     return (
-        <AppLayout role="admin" user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
+        <AppLayout role="admin" title={TYPE_META[type]?.code} user={{ ...layout.user, ...adminProfile }} notifications={layout.notifications}>
             <NaskahListPage type={type} items={items} asOf={asOf} options={options} detailBase={`/admin/${type}`} useApi={useApi} />
         </AppLayout>
     );

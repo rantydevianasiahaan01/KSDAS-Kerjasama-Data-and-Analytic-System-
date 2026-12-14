@@ -5,10 +5,12 @@ import CompletenessCard from '../form/CompletenessCard';
 import FakultasProdiPicker from '../form/FakultasProdiPicker';
 import FileDropzone from '../form/FileDropzone';
 import { Checkbox, CheckChip, DateInput, FormField, GroupField, RadioChip, SelectInput, TextInput } from '../form/FormControls';
+import WilayahCombobox, { isWilayahOf } from '../form/WilayahCombobox';
 import NaskahIcon from '../shared/NaskahIcon';
 import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
-import { deleteNaskahFromApi, saveNaskahToApi } from '../../../lib/modul-b-api';
+import NaskahDuplicateDialog from '../shared/NaskahDuplicateDialog';
+import { deleteNaskahFromApi, isDuplicateError, isSessionExpired, KOLOM_KURANG_LABEL, saveNaskahToApi } from '../../../lib/modul-b-api';
 import { formatShortDate, matchesPartner, STATUS_META, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = [
@@ -29,6 +31,7 @@ function initialForm(item, detail) {
         documentNumber: item?.documentNumber ?? '',
         startDate: item?.startDate ?? '',
         endDate: item?.endDate ?? '',
+        noEndDate: Boolean(item?.noEndDate),
         scope: item?.scope ?? { institutionLevel: false, fakultasIds: [], prodiIds: [] },
         triDharma: detail?.triDharma ?? [],
         internship: detail?.internship ?? null,
@@ -50,31 +53,34 @@ function initialForm(item, detail) {
  * Kelengkapan SIMULASI: 12 kolom template impor + berkas PDF.
  * Rumus resmi belum diketahui (K-11: requirement menyebut "kolom inti terisi ÷ 10" dan ambang 40%).
  */
-function completenessOf(form, code, type) {
+function completenessOf(form, code, type, item) {
     const filled = (value) => (Array.isArray(value) ? value.length > 0 : value !== null && value !== '');
     const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
-    const columns = [form.partnerName, form.documentNumber, form.title, form.startDate, form.endDate, form.triDharma, form.origin, form.field, form.internship, form.signatoryItDel, form.signatoryPartner];
+    const columns = [form.partnerName, form.documentNumber, form.title, form.startDate, form.noEndDate || form.endDate, form.triDharma, form.origin, form.field, form.internship, form.signatoryItDel, form.signatoryPartner];
     const count = columns.filter(filled).length + (scopeFilled ? 1 : 0) + (form.pdf ? 1 : 0);
     const requiredOk = [form.partnerName, form.title, form.documentNumber, form.startDate].every(filled);
     const signatoriesOk = filled(form.signatoryItDel) && filled(form.signatoryPartner);
     const relationMarked = (form.forwardPks && form.pksIds.length > 0) || (form.forwardIa && form.iaIds.length > 0);
     const parentMarked = form.hasParent && form.parentIds.length > 0;
+    // IA wajib punya induk (BE: induk_id kosong = belum lengkap). IA lama yang langsung tertaut ke MoU tetap sah.
+    const iaParentOk = type !== 'ia' || form.parentIds.length > 0 || (item?.parentType === 'mou' && Boolean(item?.parentId));
     const checks = [
         { ok: requiredOk, text: requiredOk ? 'Data wajib terisi' : 'Data wajib belum lengkap' },
         { ok: signatoriesOk, text: signatoriesOk ? 'Penandatangan terisi' : 'Penandatangan belum diisi (opsional)' },
         // Figma PKS 2001:6753: "✓ MoU induk dipilih"; MoU 2001:2229: "✓ Relasi naskah ditandai".
         ...(type === 'pks' && parentMarked ? [{ ok: true, text: 'MoU induk dipilih' }] : []),
         // Figma IA 2001:10639: "• PKS induk belum ada".
-        ...(type === 'ia' ? [{ ok: form.parentIds.length > 0, text: form.parentIds.length ? 'PKS induk dipilih' : 'PKS induk belum ada' }] : []),
+        ...(type === 'ia' ? [{ ok: iaParentOk, text: form.parentIds.length ? 'PKS induk dipilih' : iaParentOk ? 'MoU induk sudah tertaut' : 'PKS induk belum dipilih (wajib)' }] : []),
         ...(relationMarked ? [{ ok: true, text: 'Relasi naskah ditandai' }] : []),
         { ok: Boolean(form.pdf), text: form.pdf ? 'Berkas PDF diunggah' : 'Berkas PDF belum diunggah' },
     ];
-    const canSave = requiredOk && Boolean(form.pdf);
+    const canSave = requiredOk && Boolean(form.pdf) && iaParentOk;
+    const missing = !requiredOk || !form.pdf ? `Lengkapi kolom wajib dan unggah PDF agar ${code} bisa disimpan.` : `Pilih PKS induk agar ${code} bisa disimpan. IA wajib punya naskah induk.`;
     return {
         percent: Math.round((count / 13) * 100),
         checks,
         canSave,
-        note: canSave ? `Simpan untuk mencatat ${code}, atau simpan sebagai draf jika belum selesai.` : `Lengkapi kolom wajib dan unggah PDF agar ${code} bisa disimpan.`,
+        note: canSave ? `Simpan untuk mencatat ${code}, atau simpan sebagai draf jika belum selesai.` : missing,
     };
 }
 
@@ -105,29 +111,59 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
     const set = (patch) => setForm((current) => ({ ...current, ...patch }));
-    const status = useMemo(() => completenessOf(form, meta.code, type), [form, meta.code, type]);
+    const status = useMemo(() => completenessOf(form, meta.code, type, item), [form, meta.code, type, item]);
 
     const requiredError = (value) => (isDraft && !value ? 'Kolom wajib.' : null);
+
+    // Dialog calon duplikat (409): { asDraft, duplicates, saving, error }.
+    const [duplicate, setDuplicate] = useState(null);
+    // 401: tawarkan masuk kembali di tab baru agar isian form tidak hilang.
+    const [sessionExpired, setSessionExpired] = useState(false);
+
+    /**
+     * Simpan lewat API. `alasan` terisi saat "Tetap Simpan" dari dialog duplikat.
+     * Toast mengikuti status FINAL dari server, bukan tombol yang diklik (audit #5).
+     */
+    const submitToApi = async (asDraft, alasan) => {
+        setSubmitting(true);
+        if (alasan) setDuplicate((current) => (current ? { ...current, saving: true, error: '' } : current));
+        try {
+            const { data, message, meta: resMeta } = await saveNaskahToApi({ type, item, form, options, relationCandidates, asDraft, alasanTetapSimpan: alasan });
+            const savedAsDraft = data.status === 'Draft';
+            const downgraded = !asDraft && savedAsDraft;
+            setFlash({
+                kind: downgraded ? 'downgraded' : savedAsDraft ? 'draft' : isDraft && item.isDraft ? 'fromDraft' : 'saved',
+                id: data.kode_dokumen,
+                title: data.judul ?? form.title.trim(),
+                partner: data.mitra_nama ?? form.partnerName.trim(),
+                ...(downgraded
+                    ? {
+                          missing: (resMeta?.kolom_kurang ?? []).map((key) => KOLOM_KURANG_LABEL[key] ?? key),
+                          message,
+                      }
+                    : {}),
+            });
+            window.location.assign(listHref);
+        } catch (err) {
+            if (!alasan && isDuplicateError(err)) {
+                setDuplicate({ asDraft, duplicates: err.data.daftar_duplikat ?? [], saving: false, error: '' });
+            } else if (alasan) {
+                setDuplicate((current) => (current ? { ...current, saving: false, error: err.message || 'Gagal menyimpan naskah.' } : current));
+            } else {
+                setSubmitError(err.message || 'Gagal menyimpan naskah.');
+                setSessionExpired(isSessionExpired(err));
+            }
+            setSubmitting(false);
+        }
+    };
 
     const submit = async (asDraft) => {
         if (submitting) return;
         setSubmitError('');
+        setSessionExpired(false);
 
         if (useApi) {
-            setSubmitting(true);
-            try {
-                const created = await saveNaskahToApi({ type, item, form, options, relationCandidates, asDraft });
-                setFlash({
-                    kind: asDraft ? 'draft' : isDraft && item.isDraft ? 'fromDraft' : 'saved',
-                    id: created.kode_dokumen,
-                    title: created.judul ?? form.title.trim(),
-                    partner: created.mitra_nama ?? form.partnerName.trim(),
-                });
-                window.location.assign(listHref);
-            } catch (err) {
-                setSubmitError(err.message || 'Gagal menyimpan naskah.');
-                setSubmitting(false);
-            }
+            await submitToApi(asDraft, null);
             return;
         }
 
@@ -143,7 +179,9 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
             title: form.title.trim(),
             partner: { name: form.partnerName.trim(), origin: form.origin || null, field: form.field || null, address: form.partnerAddress.trim() || null },
             startDate: form.startDate || null,
-            endDate: form.endDate || null,
+            endDate: form.noEndDate ? null : form.endDate || null,
+            noEndDate: form.noEndDate,
+            endDateText: form.noEndDate ? 'Tanpa batas waktu' : null,
             scope: form.scope,
             derivatives: { pks: children.filter((child) => child.type === 'pks').length, ia: children.filter((child) => child.type === 'ia').length },
             ...(type === 'pks' ? { parentId: form.hasParent ? (form.parentIds[0] ?? null) : null, parentType: 'mou' } : {}),
@@ -221,6 +259,14 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
             {submitError ? (
                 <div role="alert" className="mt-3 rounded-control-sm border border-danger bg-danger-soft px-3 py-2 text-[12px] font-semibold text-danger-text">
                     {submitError}
+                    {sessionExpired ? (
+                        <>
+                            {' '}
+                            <a href="/login" target="_blank" rel="noopener noreferrer" className="font-bold text-link underline">
+                                Masuk kembali (tab baru)
+                            </a>
+                        </>
+                    ) : null}
                 </div>
             ) : null}
 
@@ -246,13 +292,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             </FormField>
 
                             <FormField label="Asal mitra" hint={options.asalMitra.map((o) => o.label).join(' · ')}>
-                                {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
+                                {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
                             <FormField label="Bidang mitra" hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
-                            <FormField label="Alamat mitra" className="col-span-2">
-                                {(props) => <TextInput {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} placeholder="Alamat lengkap instansi mitra" />}
+                            <FormField label="Alamat mitra" className="col-span-2" hint="Provinsi untuk mitra Nasional, negara untuk mitra Internasional.">
+                                {(props) => <WilayahCombobox {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
                             <FormField label="Judul Dokumen" required error={requiredError(form.title)} className="col-span-2">
@@ -266,8 +312,18 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             <FormField label="Tanggal mulai" required error={requiredError(form.startDate)}>
                                 {(props) => <DateInput {...props} value={form.startDate} onChange={(startDate) => set({ startDate })} />}
                             </FormField>
-                            <FormField label="Berlaku s.d." error={form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : null}>
-                                {(props) => <DateInput {...props} value={form.endDate} onChange={(endDate) => set({ endDate })} />}
+                            <FormField label="Berlaku s.d." error={!form.noEndDate && form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : null}>
+                                {(props) => (
+                                    <>
+                                        <DateInput {...props} value={form.endDate} disabled={form.noEndDate} onChange={(endDate) => set({ endDate })} />
+                                        <div className="mt-2">
+                                            {/* Audit #7: tanggal berakhir kosong yang disengaja (is_tanpa_batas_waktu). */}
+                                            <Checkbox checked={form.noEndDate} onChange={(noEndDate) => set({ noEndDate, endDate: noEndDate ? '' : form.endDate })}>
+                                                Tanpa batas waktu
+                                            </Checkbox>
+                                        </div>
+                                    </>
+                                )}
                             </FormField>
 
                             <FormField label="Fakultas / Prodi" className="col-span-2">
@@ -337,7 +393,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                         {type === 'ia' ? (
                                             <div className="grid grid-cols-2 gap-3.5">
                                                 <div>
-                                                    <p className="mb-1.5 text-[12px] font-bold text-menu-fg">PKS induk</p>
+                                                    <p className="mb-1.5 text-[12px] font-bold text-menu-fg">
+                                                        PKS induk
+                                                        <span className="ml-1 text-danger" aria-hidden="true">
+                                                            *
+                                                        </span>
+                                                        <span className="sr-only"> (wajib)</span>
+                                                    </p>
                                                     <RelasiNaskahPicker
                                                         type="pks"
                                                         single
@@ -349,7 +411,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                                         onChange={(parentIds) => set({ parentIds })}
                                                         hint={relationCandidates.some((c) => c.type === 'pks' && matchesPartner(c, form.partnerName)) ? 'Pilih satu PKS induk.' : 'Belum ada PKS dengan mitra ini.'}
                                                         emptyText="Tidak ada PKS dengan mitra ini"
-                                                        footer="Catat PKS dulu, atau biarkan kosong bila tim memutuskan IA boleh tanpa PKS."
+                                                        footer="Catat PKS dulu. IA wajib punya PKS induk agar bisa disimpan."
                                                     />
                                                 </div>
                                                 <div>
@@ -435,6 +497,18 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                     </div>
                 </div>
             </form>
+
+            {duplicate ? (
+                <NaskahDuplicateDialog
+                    code={meta.code}
+                    duplicates={duplicate.duplicates}
+                    detailBase={listHref}
+                    saving={duplicate.saving}
+                    error={duplicate.error}
+                    onCancel={() => setDuplicate(null)}
+                    onConfirm={(alasan) => submitToApi(duplicate.asDraft, alasan)}
+                />
+            ) : null}
         </div>
     );
 }
