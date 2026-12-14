@@ -66,6 +66,11 @@ class ModulCAccessTest extends TestCase
         $user->call('ubah', $benefit->id, $input)->assertReturned($forbidden);
         $user->call('hapus', $benefit->id)->assertReturned($forbidden);
 
+        // Percobaan non-admin tercatat di audit log (N11).
+        $logs = DB::table('audit_logs')->where('action', 'ACCESS_DENIED')->where('entity_affected', 'benefits')->get();
+        $this->assertEqualsCanonicalizing([['simpan', '-'], ['ubah', $benefit->id], ['hapus', $benefit->id]],
+            $logs->map(fn ($log) => [json_decode($log->new_value, true)['action'], $log->entity_id])->all());
+
         $this->assertSame('Asli', $benefit->refresh()->description);
         $this->assertSame(1, BenefitModel::count());
         $this->assertEmpty(Storage::disk(BenefitEvidenceService::DISK)->allFiles(BenefitEvidenceService::REPORT_DIRECTORY));
@@ -122,6 +127,8 @@ class ModulCAccessTest extends TestCase
         DB::table('naskah_prodi')->insert(['naskah_id' => $this->ia, 'prodi_id' => $if]);
 
         $this->get($url)->assertForbidden();   // tidak tercatat di tabel users
+        $log = DB::table('audit_logs')->where('action', 'ACCESS_DENIED')->where('entity_affected', 'evidence_files')->sole();
+        $this->assertSame([$report->id, 'unduh laporan'], [$log->entity_id, json_decode($log->new_value, true)['action']]);
         foreach ([
             ['kaprodi', ['prodi_id' => $if], true],
             ['kaprodi', ['prodi_id' => $si], false],

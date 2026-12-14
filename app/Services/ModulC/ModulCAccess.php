@@ -65,7 +65,7 @@ class ModulCAccess
     /**
      * Catat percobaan akses yang ditolak karena peran ke audit_logs (H5).
      *
-     * @param  string  $entityAffected  tabel data yang diminta: ami_results | accreditation_reports
+     * @param  string  $entityAffected  tabel data yang diminta: ami_results | accreditation_reports | benefits | evidence_files
      * @param  string  $action  aksi yang ditolak, mis. muat, bukti, ekspor
      * @param  mixed  $entityId  entitas dari browser; selain 'INSTITUSI' / UUID dicatat '-'
      */

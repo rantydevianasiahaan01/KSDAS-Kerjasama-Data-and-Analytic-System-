@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Unduh Excel Modul C (S4-04).
  *
- *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active&cari=<teks>
+ *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active&cari=<teks>&id=12,15
  *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
  *   GET /modul-c/ami/template
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
@@ -36,6 +36,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ModulCExportController extends Controller
 {
     private const ALL = 'Semua';
+
+    /** Daftar MoU/PKS/IA bisa memuat naskah yang tidak boleh atau tidak dihitung di ekspor (N14). */
+    private const LIST_NOTE = 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.';
 
     public function naskah(Request $request, NaskahAnalyticsService $analytics, ModulCExcelBuilder $builder): StreamedResponse
     {
@@ -49,6 +52,8 @@ class ModulCExportController extends Controller
             'status' => ['nullable', 'string', Rule::in([self::ALL, ...array_keys(NaskahAnalyticsService::STATUSES)])],
             // Kotak pencarian daftar MoU/PKS/IA (N14).
             'cari' => ['nullable', 'string', 'max:100'],
+            // Naskah yang sedang tampil di daftar MoU/PKS/IA (items[].dbId, dipisah koma), agar semua filter daftar ikut (N14).
+            'id' => ['nullable', 'string', 'max:6000', 'regex:/^\d{1,9}(,\d{1,9})*$/'],
         ]);
         $actor = LoginUser::from($request);
 
@@ -62,12 +67,17 @@ class ModulCExportController extends Controller
         $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
 
         $search = trim($input['cari'] ?? '');
+        // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
+        $ids = $request->query->has('id') ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
 
         $now = now();
         $documents = $analytics->documents();
         // TA & status dipersempit dulu (fungsi yang sama dengan layar Analisis); sumbu "per tahun mulai" tetap memakai seluruh naskah.
         $narrowed = $analytics->narrow($documents, $period !== null ? (int) $period->id : null, $status, $now);
         $narrowed = $analytics->search($narrowed, $search);
+        if ($ids !== null) {
+            $narrowed = array_values(array_filter($narrowed, fn (array $document) => in_array($document['id'], $ids, true)));
+        }
         $selected = $analytics->filter($narrowed, $filter);
         $summary = $analytics->summarize($narrowed, $filter, $now, $documents);
 
@@ -81,11 +91,13 @@ class ModulCExportController extends Controller
             ['Status', $status !== null ? NaskahAnalyticsService::STATUSES[$status] : self::ALL],
             ['Tahun mulai', $filter['year'] !== null ? (string) $filter['year'] : self::ALL],
             ...($search !== '' ? [['Pencarian', $search]] : []),
+            ...($ids !== null ? [['Filter daftar', count($selected).' dari '.count($ids).' naskah yang tampil di daftar']] : []),
+            ...($search !== '' || $ids !== null ? [['Catatan', self::LIST_NOTE]] : []),
             ['Diunduh', $now->format('Y-m-d H:i')],
         ];
 
-        // Kunci TA, status & pencarian hanya dicatat bila dipakai (bentuk log lama tetap sama).
-        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status, 'search' => $search !== '' ? $search : null], fn ($value) => $value !== null)];
+        // Kunci TA, status, pencarian & ID hanya dicatat bila dipakai (bentuk log lama tetap sama).
+        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status, 'search' => $search !== '' ? $search : null, 'documentIds' => $ids], fn ($value) => $value !== null)];
         $this->log($actor, 'EXCEL_NASKAH', $logFilters, count($selected));
 
         return $this->download(
