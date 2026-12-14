@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ModulC;
 
+use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AnalyticsDashboardLivewire;
 use App\Services\ModulC\AmiService;
 use App\Services\ModulC\ProdiScope;
@@ -139,6 +140,15 @@ class BerandaDrillDownTest extends TestCase
         return ['path' => parse_url($url, PHP_URL_PATH), 'prodi' => $query['prodi'] ?? [], 'query' => array_keys($query)];
     }
 
+    /** @return list<string> judul naskah hasil Generate tanpa filter di halaman Analisis (null = admin) */
+    private function analysisTitles(?string $userId = null): array
+    {
+        $result = Livewire::test(AnalysisLivewire::class, ['role' => $userId === null ? 'admin' : 'user', 'title' => 'Analisis', 'actingUserId' => $userId])
+            ->call('muat', [])->effects['returns'][0];
+
+        return array_column($result['results']['items'], 'title');
+    }
+
     private function analysisProps(string $url): array
     {
         $html = $this->get($url)->assertOk()->getContent();
@@ -242,7 +252,7 @@ class BerandaDrillDownTest extends TestCase
         $admin = $this->analysisProps('/admin/analisis?prodi[]='.$this->si);
         $this->assertSame([$this->si], $admin['defaultProgramIds']);
         $this->assertSame([], $admin['lockedProgramIds']);
-        $this->assertCount(3, $admin['documents']);
+        $this->assertCount(3, $this->analysisTitles());
 
         // Prodi yang tidak dikenal / bukan UUID diabaikan.
         $this->assertSame([], $this->analysisProps('/admin/analisis?prodi[]='.Str::uuid().'&prodi[]=x')['defaultProgramIds']);
@@ -251,14 +261,14 @@ class BerandaDrillDownTest extends TestCase
         $this->loginUji($this->users['dekan']);
         $dekan = $this->analysisProps('/analisis?prodi[]='.$this->mr);
         $this->assertEqualsCanonicalizing([$this->if, $this->si], $dekan['defaultProgramIds']);
-        $this->assertSame(['MoU IF', 'PKS SI'], array_column($dekan['documents'], 'title'));
+        $this->assertEqualsCanonicalizing(['MoU IF', 'PKS SI'], $this->analysisTitles($this->users['dekan']));
 
         // Kaprodi: tetap prodinya sendiri dan terkunci, walau alamat diubah tangan.
         $this->loginUji($this->users['kaprodi']);
         $kaprodi = $this->analysisProps('/analisis?prodi[]='.$this->si);
         $this->assertSame([$this->if], $kaprodi['defaultProgramIds']);
         $this->assertSame([$this->if], $kaprodi['lockedProgramIds']);
-        $this->assertSame(['MoU IF'], array_column($kaprodi['documents'], 'title'));
+        $this->assertSame(['MoU IF'], $this->analysisTitles($this->users['kaprodi']));
     }
 
     public function test_ekspor_mengikuti_batas_peran_baru(): void
