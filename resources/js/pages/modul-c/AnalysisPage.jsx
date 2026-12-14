@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useWire } from '../../bridge/wire';
 import AppLayout from '../../components/layout/AppLayout';
 import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
+import AnalysisResultsTable from '../../components/modul-c/AnalysisResultsTable';
 import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
 import AssetIcon from '../../components/modul-c/AssetIcon';
 import DiktiReportModal from '../../components/modul-c/DiktiReportModal';
@@ -18,10 +19,12 @@ import {
     ALL,
     buildAnalysisResult,
     describeProgramSelection,
+    documentDetailHref,
     emptyFilter,
     formatUpdatedAt,
     fromServerFilter,
     partnerInitials,
+    resultsPage,
     toServerFilter,
     typeOptions,
 } from '../../lib/modul-c/analytics';
@@ -31,6 +34,8 @@ import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
 
 const OFFLINE = 'Koneksi ke server belum siap. Muat ulang halaman.';
 const LOAD_FAILED = 'Data analisis gagal dimuat.';
+/** ASUMSI: teks gagal memuat halaman tabel rincian (tidak ada di desain). */
+const RESULTS_FAILED = 'Halaman rincian naskah gagal dimuat.';
 
 /**
  * Judul & subjudul (Figma KSDAS 363:7906). Judul dari PreviewController ("Analisis & Pelaporan").
@@ -133,7 +138,20 @@ function SpmiPageLink() {
  */
 const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
 
-function AnalysisContent({ title, programs, documents, serverTypeOptions, academicYears, defaultAcademicYear, partnerMap, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
+function AnalysisContent({
+    role,
+    title,
+    programs,
+    documents,
+    serverTypeOptions,
+    academicYears,
+    defaultAcademicYear,
+    partnerMap,
+    defaultProgramIds,
+    lockedProgramIds,
+    exportUrl,
+    canGenerateDikti,
+}) {
     const toast = useToast();
     const getWire = useWire();
     // Mode database (`exportUrl` dikirim AnalysisLivewire); tanpa itu = data contoh (mock) tanpa server.
@@ -145,13 +163,17 @@ function AnalysisContent({ title, programs, documents, serverTypeOptions, academ
 
         return openedFromDetailLink() && startIds.length > 0 ? emptyFilter(startIds, defaultAcademicYear) : null;
     });
-    // Hasil Generate terakhir ({ filter, generatedAt, result }); `result` berbentuk kontrak H3 (muat / buildAnalysisResult),
-    // `filter` = filter yang benar-benar dipakai server (untuk chip & ekspor). null = belum pernah Generate (keadaan kosong).
+    // Hasil Generate terakhir ({ filter, serverFilter, generatedAt, result }); `result` berbentuk kontrak H3 (muat /
+    // buildAnalysisResult), `filter` = filter yang benar-benar dipakai server (untuk chip & ekspor), `serverFilter` = filter
+    // itu persis seperti jawaban muat() (dikirim lagi ke muatRincian; null untuk data contoh). null = belum pernah Generate.
     // Hasil disimpan sekali per Generate, tidak dihitung ulang setiap render.
     const [applied, setApplied] = useState(null);
     const [loading, setLoading] = useState(startFilter !== null);
     // Nomor permintaan terakhir: jawaban yang lebih lama diabaikan bila Generate ditekan lagi sebelum selesai.
     const requestRef = useRef(0);
+    // Tabel rincian (H10): true = halaman lain sedang dimuat; nomor permintaan halaman terakhir (jawaban lama diabaikan).
+    const [pageLoading, setPageLoading] = useState(false);
+    const pageRequestRef = useRef(0);
     const [exporting, setExporting] = useState(false);
     // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh" ({ fileName, rowCount }); null = tidak tampil.
     const [exported, setExported] = useState(null);
@@ -169,14 +191,18 @@ function AnalysisContent({ title, programs, documents, serverTypeOptions, academ
      * - Data contoh (mock): dihitung di browser dari `documents` mock, karena tidak ada server.
      */
     const loadResult = async (filter) => {
-        if (!live) return { filter, result: buildAnalysisResult(documents, filter, programs) };
+        if (!live) return { filter, serverFilter: null, result: buildAnalysisResult(documents, filter, programs) };
         const wire = getWire();
         if (!wire) throw new Error(OFFLINE);
         const response = await wire.call('muat', toServerFilter(filter));
         if (!response?.ok) throw new Error(response?.message || LOAD_FAILED);
-        const { summary, topPartners, crossProgram, contribution, mapCounts } = response;
+        const { summary, topPartners, crossProgram, contribution, mapCounts, results = null } = response;
 
-        return { filter: fromServerFilter(response.filter, academicYears), result: { summary, topPartners, crossProgram, contribution, mapCounts } };
+        return {
+            filter: fromServerFilter(response.filter, academicYears),
+            serverFilter: response.filter,
+            result: { summary, topPartners, crossProgram, contribution, mapCounts, results },
+        };
     };
 
     // Minta hasil lalu simpan hasil terakhir; `loading` = "Memuat…" di tombol Generate (prop ProdiFilterBar).
@@ -186,7 +212,7 @@ function AnalysisContent({ title, programs, documents, serverTypeOptions, academ
         try {
             const next = await loadResult(filter);
             if (request !== requestRef.current) return;
-            setApplied({ filter: next.filter, generatedAt: new Date(), result: next.result });
+            setApplied({ filter: next.filter, serverFilter: next.serverFilter, generatedAt: new Date(), result: next.result });
         } catch (error) {
             if (request !== requestRef.current) return;
             toast.show(error?.message || LOAD_FAILED);
@@ -198,6 +224,36 @@ function AnalysisContent({ title, programs, documents, serverTypeOptions, academ
     const runGenerate = (filter) => {
         setLoading(true);
         return fetchResult(filter);
+    };
+
+    /**
+     * Pindah halaman tabel rincian (H10). Mode database: AnalysisLivewire::muatRincian(filter jawaban muat() terakhir,
+     * halaman) → { ok, results }; data contoh: dihitung di browser. Hasil hanya dipasang bila Generate belum diganti
+     * (`current === snapshot`) dan ini permintaan halaman terakhir. ASUMSI: gagal → ui/Toast, halaman lama tetap.
+     */
+    const changeResultsPage = async (page) => {
+        const snapshot = applied;
+        if (!snapshot) return;
+        const request = ++pageRequestRef.current;
+        setPageLoading(true);
+        try {
+            let results;
+            if (!live) {
+                results = resultsPage(documents, snapshot.filter, programs, page);
+            } else {
+                const wire = getWire();
+                if (!wire) throw new Error(OFFLINE);
+                const response = await wire.call('muatRincian', snapshot.serverFilter, page);
+                if (!response?.ok) throw new Error(response?.message || RESULTS_FAILED);
+                results = response.results;
+            }
+            if (request !== pageRequestRef.current) return;
+            setApplied((current) => (current === snapshot ? { ...current, result: { ...current.result, results } } : current));
+        } catch (error) {
+            if (request === pageRequestRef.current) toast.show(error?.message || RESULTS_FAILED);
+        } finally {
+            if (request === pageRequestRef.current) setPageLoading(false);
+        }
     };
 
     // Dari "Lihat Detail": muat hasil sekali saat halaman dibuka (kontrak H3 poin 5). `loading` sudah true sejak awal.
@@ -304,6 +360,17 @@ function AnalysisContent({ title, programs, documents, serverTypeOptions, academ
                         KSDAS; diletakkan paling bawah agar urutan bagian yang didesain tidak berubah. `mapCounts` tersimpan di
                         state, sehingga peta tidak melompat ke tampilan awal saat halaman dirender ulang (mis. toast). */}
                     <MapPinMitra mapData={partnerMap} counts={result.mapCounts} />
+                    {/* Tabel rincian (H10). ASUMSI: tidak ada di desain; diletakkan paling bawah seperti peta. Tidak tampil bila
+                        server belum mengirim `results` (BE sebelum 945c990). */}
+                    {result.results ? (
+                        <AnalysisResultsTable
+                            results={result.results}
+                            loading={pageLoading}
+                            onPageChange={changeResultsPage}
+                            detailHref={(item) => documentDetailHref(item, role)}
+                            adminLinks={role === 'admin'}
+                        />
+                    ) : null}
                 </>
             ) : (
                 <WaitingForGenerate loading={loading} />
@@ -328,12 +395,15 @@ function AnalysisContent({ title, programs, documents, serverTypeOptions, academ
 
 /**
  * Halaman "Analisis & Pelaporan" Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 363:1461,
- * hasil 363:7643). Hasil (bar hasil, kartu, grafik, Kontribusi per Prodi, Mitra Teratas, Naskah Lintas Prodi) tampil
- * setelah Generate, atau langsung bila halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan =
- * TA berjalan (desain). Halaman SPMI & AMI dibuka lewat tautan "Lihat SPMI & AMI →" di bar hasil (bukan tab).
+ * hasil 363:7643). Hasil (bar hasil, kartu, grafik, Kontribusi per Prodi, Mitra Teratas, Naskah Lintas Prodi, peta, dan
+ * tabel Rincian Naskah per 10 baris [H10, ASUMSI]) tampil setelah Generate, atau langsung bila halaman dibuka dari
+ * "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan = TA berjalan (desain). Halaman SPMI & AMI dibuka lewat
+ * tautan "Lihat SPMI & AMI →" di bar hasil (bukan tab).
  * Props dari AnalysisLivewire:
- * - `programs`: prodi yang boleh dilihat. Hasil Generate di mode database diambil dari AnalysisLivewire::muat (H3 tahap 2).
- * - `documents`: hanya dipakai mode data contoh (mock); H3 tahap 3: BE berhenti mengirimnya.
+ * - `role`: 'admin' → "Lihat detail" di tabel rincian ke halaman detail Modul B; peran lain ke daftar naskah.
+ * - `programs`: prodi yang boleh dilihat. Hasil Generate di mode database diambil dari AnalysisLivewire::muat (H3 tahap 2),
+ *   halaman lain tabel rincian dari muatRincian (H10).
+ * - `documents`: hanya dipakai mode data contoh (mock); BE tidak mengirimnya lagi sejak H3 tahap 3 (94409bc).
  * - `typeOptions`: pilihan Jenis dari BE tanpa "Semua" (kontrak H3); null = dihitung dari `documents` (mock).
  * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
  * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
@@ -374,6 +444,7 @@ export default function AnalysisPage({
                 </div>
             ) : (
                 <AnalysisContent
+                    role={role}
                     title={title}
                     programs={programs}
                     documents={documents}
