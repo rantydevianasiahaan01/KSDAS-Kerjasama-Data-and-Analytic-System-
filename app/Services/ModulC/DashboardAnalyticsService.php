@@ -112,7 +112,7 @@ class DashboardAnalyticsService
      * @param  array<string, string>  $labels
      * @return list<array{id: string|null, label: string, value: int}>
      */
-    private function countBy(array $documents, string $key, array $labels, string $emptyLabel): array
+    public function countBy(array $documents, string $key, array $labels, string $emptyLabel): array
     {
         $items = [];
         foreach ($labels as $id => $label) {

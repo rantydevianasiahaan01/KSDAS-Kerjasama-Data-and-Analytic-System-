@@ -245,6 +245,25 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame($forbidden, $this->invoke($this->page($dosen), 'bukti', 'IND-6', $this->if, $this->y2526));
         $this->loginUji($dosen);
         $this->get('/modul-c/ekspor/ami')->assertStatus(403);
+
+        // Setiap penolakan tercatat di audit_logs (H5).
+        $logs = DB::table('audit_logs')->orderBy('seq')->get();
+        $this->assertSame(['muat', 'bukti', 'ekspor'], $logs->map(fn ($log) => json_decode($log->new_value)->action)->all());
+        $this->assertSame([$this->if, $this->if, '-'], $logs->pluck('entity_id')->all());
+        foreach ($logs as $log) {
+            $this->assertSame(['ACCESS_DENIED', 'ami_results', $dosen], [$log->action, $log->entity_affected, $log->user_id]);
+        }
+    }
+
+    public function test_penolakan_akun_di_luar_tabel_users_tetap_tercatat(): void
+    {
+        foreach ([(string) Str::uuid(), '12345'] as $index => $id) {
+            $result = $this->invoke($this->page($id), 'muat', "bukan entitas\u{0}", $this->y2526);
+            $this->assertSame(403, $result['status']);
+            $log = DB::table('audit_logs')->orderByDesc('seq')->first();
+            $this->assertSame([null, '-', $id], [$log->user_id, $log->entity_id, json_decode($log->new_value)->login_id]);
+            $this->assertSame($index + 1, DB::table('audit_logs')->count());
+        }
     }
 
     public function test_carryover_baru_terbawa_dan_kedaluwarsa(): void

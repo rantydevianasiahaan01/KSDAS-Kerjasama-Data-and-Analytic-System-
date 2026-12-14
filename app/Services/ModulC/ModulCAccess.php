@@ -2,6 +2,7 @@
 
 namespace App\Services\ModulC;
 
+use App\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -56,5 +57,28 @@ class ModulCAccess
     public function canGenerateDikti(?string $userId, string $routeRole): bool
     {
         return in_array($this->role($userId, $routeRole), self::DIKTI_ROLES, true);
+    }
+
+    /**
+     * Catat percobaan akses yang ditolak karena peran ke audit_logs (H5).
+     *
+     * @param  string  $entityAffected  tabel data yang diminta: ami_results | accreditation_reports
+     * @param  string  $action  aksi yang ditolak, mis. muat, bukti, ekspor
+     * @param  mixed  $entityId  entitas dari browser; selain 'INSTITUSI' / UUID dicatat '-'
+     */
+    public function recordDenied(?string $userId, string $entityAffected, string $action, mixed $entityId = null): void
+    {
+        $known = is_string($entityId) && ($entityId === AmiService::INSTITUSI || Str::isUuid($entityId));
+
+        app(AuditLogService::class)->record(
+            $userId !== null && Str::isUuid($userId) ? $userId : null,
+            'ACCESS_DENIED',
+            $entityAffected,
+            $known ? $entityId : '-',
+            null,
+            // user_id di audit_logs kosong bila akun tidak ada di tabel users, jadi id login dicatat juga di sini.
+            ['action' => $action, 'status' => 403, 'login_id' => $userId],
+            request()->ip(),
+        );
     }
 }

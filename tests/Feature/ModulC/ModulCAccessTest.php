@@ -105,8 +105,8 @@ class ModulCAccessTest extends TestCase
         $this->get('/bukti-manfaat')->assertOk();
         $this->get('/komentar-naskah?naskah='.$this->ia)->assertOk();
         $this->get('/analisis')->assertOk();
-        // Ekspor naskah terbuka untuk semua peran (US-2.13); ekspor capaian AMI hanya admin (US-3.5).
-        $this->get('/modul-c/ekspor/naskah')->assertOk();
+        // Login ini tidak ada di tabel users: halaman terbuka, tetapi datanya tidak bisa diekspor (H7).
+        $this->get('/modul-c/ekspor/naskah')->assertStatus(403);
         $this->get('/modul-c/ekspor/ami')->assertStatus(403);
         $this->get('/modul-c/ami/template')->assertOk();
 
