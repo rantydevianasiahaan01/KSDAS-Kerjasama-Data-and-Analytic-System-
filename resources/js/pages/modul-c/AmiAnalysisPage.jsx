@@ -420,7 +420,7 @@ function AmiAnalysisContent({
  *   BE tidak mengirim `detail`/`trend` dan menolak muat/bukti/ekspor AMI (403).
  * - carryover: data tab Carry-over dari BE (kontrak di lib/modul-c/carryover.js); null = belum ada data. Hanya di mode
  *   data contoh (kunci tidak dikirim) tab memakai `sampleCarryover` dari mock dengan badge "Data contoh"
- *   (ASUMSI: hapus sebelum PR ke main).
+ *   (hanya saat `npm run dev`; mock Modul C tidak ikut build produksi).
  * - sampleEvidence: hanya dari mock, isi drawer bukti saat data contoh (tidak dipakai bila exportUrl ada).
  */
 export default function AmiAnalysisPage({

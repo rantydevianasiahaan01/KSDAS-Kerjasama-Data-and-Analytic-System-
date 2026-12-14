@@ -46,8 +46,9 @@ function StatusBadge({ status, label, withIcon = true }) {
 }
 
 /**
- * ASUMSI: hapus sebelum PR ke main. Penanda data contoh (tidak ada di desain), gaya catatan kuning Modul C.
- * Tampil hanya di mode data contoh (tabel AMI belum ada di database, BE tidak mengirim `carryover`).
+ * ASUMSI: penanda data contoh (tidak ada di desain), gaya catatan kuning Modul C.
+ * Tampil hanya di mode data contoh (tabel AMI belum ada di database, BE tidak mengirim `carryover`). Mock Modul C
+ * hanya dimuat saat `npm run dev` (bridge/mount.jsx, audit M3), jadi penanda ini tidak pernah tampil di build produksi.
  */
 function SampleNotice() {
     return (
@@ -167,7 +168,7 @@ function CarryOverTable({ rows, compact, academicYearName }) {
  * - `compact` (peran lain): tabel 4 kolom tanpa banner/kartu/filter status; baris Kedaluwarsa disembunyikan (keputusan
  *   Panji 07/12). ASUMSI (keputusan Panji 08/12, tidak ada di desain 125:1485): bila halaman memberi `filters` (pengguna
  *   dengan lebih dari satu prodi, mis. Dekan), baris "Filter:" berisi `filters` saja ditampilkan di atas tabel.
- * - `sample`: data contoh (mode tanpa database) → badge "Data contoh". ASUMSI: hapus sebelum PR ke main.
+ * - `sample`: data contoh (mode tanpa database, hanya saat `npm run dev`) → badge "Data contoh".
  *
  * Props:
  * - data: { academicYear, previousAcademicYear, documents[] } | null = null   (null = belum ada data)
