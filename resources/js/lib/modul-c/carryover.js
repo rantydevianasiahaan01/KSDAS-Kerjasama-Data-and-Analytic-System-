@@ -42,7 +42,7 @@ const HIDDEN_FOR_COMPACT = ['KEDALUWARSA'];
 /**
  * Sumber data tab: data BE bila kunci `carryover` dikirim (termasuk null = belum ada data), selain itu data contoh
  * dari mock (hanya saat tabel AMI belum ada di database, AmiAnalysisLivewire tidak mengirim kunci ini).
- * ASUMSI: hapus cadangan data contoh (`sampleCarryover`) sebelum PR ke main.
+ * Cadangan `sampleCarryover` hanya ada saat `npm run dev` (mock Modul C tidak ikut build produksi, audit M3).
  */
 export function resolveCarryover({ carryover, sampleCarryover } = {}) {
     if (carryover !== undefined) return { data: carryover ?? null, sample: false };

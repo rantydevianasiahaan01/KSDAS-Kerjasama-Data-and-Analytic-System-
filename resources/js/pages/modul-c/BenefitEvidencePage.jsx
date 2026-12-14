@@ -130,8 +130,8 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
         <AppLayout role={role} user={frame.user} notifications={frame.notifications} title={title}>
             {documents.length ? (
                 <>
-                    {/* ASUMSI: kontrol pratinjau (pilih naskah) karena halaman per naskah belum punya alamat sendiri.
-                        Dihapus sebelum PR ke main; nanti naskah dibuka dari Detail Naskah / daftar IA. */}
+                    {/* ASUMSI: kontrol pilih naskah (tidak ada di desain). Untuk sementara ini satu-satunya cara memilih naskah.
+                        Dihapus setelah menu ⋮ IA Modul B (?naskah=&buka=, audit N10) masuk ke branch ini (audit M3). */}
                     <div className="mt-[22px] flex max-w-[640px] flex-col gap-1">
                         <SelectField
                             label={`${title} · pratinjau: pilih naskah`}
