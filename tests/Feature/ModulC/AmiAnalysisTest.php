@@ -6,6 +6,7 @@ use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Models\BenefitModel;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
+use App\Services\ModulC\ProdiScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -203,7 +204,7 @@ class AmiAnalysisTest extends TestCase
 
     /**
      * Keputusan PM 14/12: chart, drawer bukti, dan ekspor AMI terbuka untuk Admin, Pejabat ('wr'), Dekan, dan Kaprodi.
-     * Isinya tetap dibatasi ProdiScope. Peran 'dosen' tidak dipakai, jadi tetap ditolak.
+     * Isinya tetap dibatasi ProdiScope. 'dosen' bukan peran KSDAS (akun tanpa jabatan), jadi ditolak.
      */
     public function test_capaian_untuk_admin_pejabat_dekan_kaprodi(): void
     {
@@ -238,7 +239,10 @@ class AmiAnalysisTest extends TestCase
         $this->assertFalse($props['canViewCapaian']);
         $this->assertNull($props['detail']);   // data capaian tidak terkirim
         $this->assertSame([], $props['trend']);
-        $this->assertNotNull($props['carryover']);   // tab carry-over tetap ada
+        $this->assertSame([], $props['entities']);
+        $this->assertNull($props['carryover']);
+        $this->assertSame(ProdiScope::UNKNOWN_MESSAGE, $props['message']);
+        $this->assertFalse($this->invoke($this->page($dosen), 'muatCarryover', $this->if, $this->y2526)['ok']);
 
         $forbidden = ['ok' => false, 'status' => 403, 'message' => 'Capaian indikator AMI hanya dapat dilihat oleh Admin, Pejabat, Dekan, dan Kaprodi.'];
         $this->assertSame($forbidden, $this->invoke($this->page($dosen), 'muat', $this->if, $this->y2526));
@@ -307,11 +311,10 @@ class AmiAnalysisTest extends TestCase
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi'], array_column($this->props($this->page($dekan))['entities'], 'label'));
         $this->assertSame($denied, $this->invoke($this->page($dekan), 'muatCarryover', $this->mr, $this->y2526));
 
-        $dosenTanpa = $this->user('dosen');
-        $none = $this->props($this->page($dosenTanpa));
+        $none = $this->props($this->page($this->user('kaprodi')));
         $this->assertSame([], $none['entities']);
         $this->assertNull($none['detail']);
-        $this->assertSame('Akun dosen belum terhubung ke prodi.', $none['message']);
+        $this->assertSame(ProdiScope::NO_PRODI_MESSAGE, $none['message']);
     }
 
     public function test_tahun_tidak_valid_ditolak(): void

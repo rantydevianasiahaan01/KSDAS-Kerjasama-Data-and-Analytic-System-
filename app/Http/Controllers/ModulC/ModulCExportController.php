@@ -221,7 +221,7 @@ class ModulCExportController extends Controller
     }
 
     /**
-     * Batas prodi per peran (ProdiScope): dekan = fakultasnya, kaprodi/dosen = prodinya.
+     * Batas prodi per peran (ProdiScope): dekan = fakultasnya, kaprodi = prodinya.
      * Pengguna yang belum terhubung ke prodi/fakultas ditolak.
      *
      * @return list<string>|null

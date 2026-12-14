@@ -60,7 +60,7 @@ class BerandaDrillDownTest extends TestCase
             'dosen' => $this->user('dosen', prodi: $this->si),
             'wr' => $this->user('wr'),
             'dekanTanpa' => $this->user('dekan'),
-            'dosenTanpa' => $this->user('dosen'),
+            'kaprodiTanpa' => $this->user('kaprodi'),
         ];
 
         $mitra = $this->mitraUji('Mitra Uji');
@@ -144,11 +144,13 @@ class BerandaDrillDownTest extends TestCase
         $this->assertNull($scope->allowedProgramIds($this->users['wr']));
         $this->assertEqualsCanonicalizing([$this->if, $this->si], $scope->allowedProgramIds($this->users['dekan']));
         $this->assertSame([$this->if], $scope->allowedProgramIds($this->users['kaprodi']));
-        $this->assertSame([$this->si], $scope->allowedProgramIds($this->users['dosen']));
+        // Hanya ada admin, pejabat, dekan, dan kaprodi; 'dosen' = akun tanpa jabatan, ditolak walau punya prodi.
+        $this->assertSame([], $scope->allowedProgramIds($this->users['dosen']));
+        $this->assertSame(ProdiScope::UNKNOWN_MESSAGE, $scope->message($this->users['dosen']));
 
         $this->assertSame([], $scope->allowedProgramIds($this->users['dekanTanpa']));
         $this->assertSame('Akun dekan belum terhubung ke fakultas.', $scope->message($this->users['dekanTanpa']));
-        $this->assertSame('Akun dosen belum terhubung ke prodi.', $scope->message($this->users['dosenTanpa']));
+        $this->assertSame(ProdiScope::NO_PRODI_MESSAGE, $scope->message($this->users['kaprodiTanpa']));
         $this->assertNull($scope->message($this->users['dekan']));
 
         // Pilihan di luar batas diganti batas itu; pilihan di dalam batas dipertahankan.
@@ -170,7 +172,7 @@ class BerandaDrillDownTest extends TestCase
 
     public function test_pengguna_tanpa_prodi_atau_fakultas_tidak_menerima_hasil(): void
     {
-        foreach (['dekanTanpa' => 'Akun dekan belum terhubung ke fakultas.', 'dosenTanpa' => 'Akun dosen belum terhubung ke prodi.'] as $user => $message) {
+        foreach (['dekanTanpa' => 'Akun dekan belum terhubung ke fakultas.', 'kaprodiTanpa' => ProdiScope::NO_PRODI_MESSAGE, 'dosen' => ProdiScope::UNKNOWN_MESSAGE] as $user => $message) {
             $this->loginUji($this->users[$user]);
             $this->assertSame($message, $this->pageProps('/analisis')['message']);
             $result = Livewire::test(AnalysisLivewire::class, ['role' => 'user', 'title' => 'Analisis', 'actingUserId' => $this->users[$user]])
@@ -213,10 +215,10 @@ class BerandaDrillDownTest extends TestCase
         // Log ekspor mencatat pengguna login yang ada di tabel users.
         $this->assertSame($this->users['dekan'], DB::table('export_logs')->value('user_id'));
 
-        $this->loginUji($this->users['dosenTanpa']);
+        $this->loginUji($this->users['kaprodiTanpa']);
         $this->get('/modul-c/ekspor/naskah')->assertStatus(403);
-        // Ekspor capaian AMI hanya untuk Admin (S5-04 lanjutan).
         $this->loginUji($this->users['dosen']);
+        $this->get('/modul-c/ekspor/naskah')->assertStatus(403);
         $this->get('/modul-c/ekspor/ami')->assertStatus(403);
 
         // Admin login (id tidak ada di tabel users): data tidak dibatasi, user_id log = null (FK aman).

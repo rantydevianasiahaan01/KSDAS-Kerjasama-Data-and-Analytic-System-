@@ -10,6 +10,7 @@ use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\BenefitEvidenceService;
 use App\Services\ModulC\DiktiReportGenerator;
 use App\Services\ModulC\ModulCAccess;
+use App\Services\ModulC\ProdiScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -188,9 +189,12 @@ class QaSprint5IntegrationTest extends TestCase
         $this->assertSame([$this->if], $tampered['defaultProgramIds']);
         $this->assertSame(['MoU IF'], array_column($this->invoke($analysis, 'muat', ['programIds' => [$this->si]])['results']['items'], 'title'));
 
-        // Dosen SI: Analisis membuka prodinya sendiri.
+        // 'dosen' = akun tanpa jabatan, bukan peran KSDAS: tidak menerima data walau tercatat di prodi SI.
         $this->loginUji($dosen);
-        $this->assertSame([$this->si], $this->pageProps('/analisis')['defaultProgramIds']);
+        $page = $this->pageProps('/analisis?'.http_build_query(['prodi' => [$this->si]]));
+        $this->assertSame([], $page['programs']);
+        $this->assertSame([], $page['defaultProgramIds']);
+        $this->assertSame(ProdiScope::UNKNOWN_MESSAGE, $page['message']);
     }
 
     // ================================================================ US-3.2
@@ -356,7 +360,7 @@ class QaSprint5IntegrationTest extends TestCase
         $flags = collect($this->props($component('admin'))['documents'])->pluck('canAddEvidence', 'type')->all();
         $this->assertSame(['IA' => true, 'PKS' => false, 'MoU' => false], $flags);
 
-        // User (Kaprodi/Dekan/Dosen memakai halaman user)
+        // User (Pejabat/Dekan/Kaprodi memakai halaman user)
         $user = $component('user');
         foreach ([$mou, $pks, $ia] as $naskah) {
             $user->call('simpan', $input($naskah))->assertReturned($forbidden);
@@ -382,7 +386,7 @@ class QaSprint5IntegrationTest extends TestCase
     /**
      * IT5-06: hak melihat capaian AMI ditentukan peran di tabel users, bukan route.
      *   - admin, wr (Pejabat), dekan, kaprodi boleh (keputusan PM 14/12); user berperan admin di halaman user tetap boleh,
-     *   - user berperan dosen yang membuka halaman admin tetap ditolak (peran dosen tidak dipakai),
+     *   - akun 'dosen' (tanpa jabatan) yang membuka halaman admin tetap ditolak,
      *   - ekspor capaian mengikuti aturan yang sama; identitas dari login, ?sebagai= diabaikan.
      */
     public function test_it5_06_rbac_capaian_mengikuti_peran_di_database(): void
@@ -410,8 +414,8 @@ class QaSprint5IntegrationTest extends TestCase
         $this->assertSame([], $asDosen['trend']);
         $this->assertSame($forbidden, $this->invoke($this->amiPage($dosen, 'admin'), 'muat', $this->if, $this->y2526));
         $this->assertSame($forbidden, $this->invoke($this->amiPage($dosen, 'admin'), 'bukti', 'IND-2', $this->if, $this->y2526));
-        // Tab carry-over tetap boleh dibaca (read-only).
-        $this->assertTrue($this->invoke($this->amiPage($dosen, 'admin'), 'muatCarryover', $this->if, $this->y2526)['ok']);
+        // Tab carry-over juga ditutup: akun tanpa jabatan tidak punya batas prodi (ProdiScope).
+        $this->assertSame(['ok' => false, 'message' => ProdiScope::UNKNOWN_MESSAGE], $this->invoke($this->amiPage($dosen, 'admin'), 'muatCarryover', $this->if, $this->y2526));
 
         $this->loginUji($adminDb);
         $this->get('/modul-c/ekspor/ami')->assertOk();

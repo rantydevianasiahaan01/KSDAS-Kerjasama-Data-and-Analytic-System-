@@ -37,7 +37,7 @@ use Throwable;
  *   Ditolak karena peran: { ok: false, status: 403, message }
  *
  * Batas per peran (ProdiScope): admin/wr = institusi + semua prodi, dekan = prodi fakultasnya,
- * kaprodi/dosen = prodinya. Entitas di luar batas ditolak.
+ * kaprodi = prodinya. Entitas di luar batas ditolak.
  */
 class AmiAnalysisLivewire extends RoleScopedLivewire
 {
