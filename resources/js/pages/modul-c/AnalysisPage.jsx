@@ -405,8 +405,8 @@ function AnalysisContent({
  *   halaman lain tabel rincian dari muatRincian (H10).
  * - `documents`: hanya dipakai mode data contoh (mock); BE tidak mengirimnya lagi sejak H3 tahap 3 (94409bc).
  * - `typeOptions`: pilihan Jenis dari BE tanpa "Semua" (kontrak H3); null = dihitung dari `documents` (mock).
- * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
- * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
+ * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi).
+ * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi: prodinya sendiri); kosong untuk peran lain.
  * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
  * - `academicYears`: [{ id, name, startDate, endDate }] pilihan filter TA; `defaultAcademicYearId`: TA berjalan (null = Semua periode).
  * - `partnerMap`: { tileUrl, attribution, markers[] } pin peta sebaran mitra, sama dengan Beranda (MapPinMitra).

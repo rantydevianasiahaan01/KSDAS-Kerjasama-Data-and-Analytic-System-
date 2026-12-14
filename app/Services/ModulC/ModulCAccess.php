@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  *
  * Capaian AMI dibuka untuk semua peran yang dipakai (keputusan PM 14/12, menggantikan "admin saja" US-3.5):
  * Admin (WR3, Kabiro Kerja Sama, Staf Biro), Pejabat = 'wr' (Rektor, WR1, WR2), Dekan, dan Kaprodi.
- * Data tetap dibatasi ProdiScope. Peran 'dosen' masih ada di seeder dasar tetapi tidak dipakai, sehingga
- * tidak didaftarkan; akun tanpa peran (SSO di luar tabel users) juga tetap ditolak.
+ * Data tetap dibatasi ProdiScope. 'dosen' di tabel roles hanya nilai bawaan Modul A untuk akun tanpa jabatan,
+ * bukan peran KSDAS, sehingga tidak didaftarkan; akun tanpa peran (SSO di luar tabel users) juga tetap ditolak.
  *
  * Peran pengguna login dari tabel users. Admin login dikirim tanpa id (LoginUser::scopeUserId),
  * sehingga dipakai peran route ('admin' untuk /admin/... dan admin login, selain itu bukan admin).

@@ -24,8 +24,8 @@ use Throwable;
  *   programs          : [{ id: uuid, kode, name }]  daftar prodi untuk filter Fakultas/Prodi
  *   typeOptions       : pilihan filter Jenis (jenis yang ada di naskah yang boleh dilihat + MoU/PKS/IA), tanpa "Semua"
  *   defaultProgramIds : prodi yang langsung tercentang: drill-down dari Beranda (?prodi[]=),
- *                       atau prodi sendiri untuk kaprodi/dosen
- *   lockedProgramIds  : prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri) (S5-01)
+ *                       atau prodi sendiri untuk kaprodi
+ *   lockedProgramIds  : prodi yang tidak boleh dilepas (kaprodi: prodinya sendiri) (S5-01)
  *   exportUrl         : alamat ekspor Excel (route modul-c.ekspor.naskah, S4-04)
  *   academicYears     : [{ id, name, startDate, endDate }] tahun akademik untuk filter TA (S4-05)
  *   defaultAcademicYearId : TA berjalan (desain KSDAS: filter TA bawaan = TA berjalan); null bila belum ada TA
@@ -43,7 +43,7 @@ use Throwable;
  *      results: { items: [{ id, type, number, title, partner, status, startDate, endDate, programNames }], total, page, perPage, lastPage }
  *   -> { ok: false, message, errors }  filter tidak valid atau pengguna tidak boleh melihat data
  *
- * Batas per peran dari ProdiScope: dekan = prodi di fakultasnya, kaprodi/dosen = prodinya.
+ * Batas per peran dari ProdiScope: dekan = prodi di fakultasnya, kaprodi = prodinya.
  * Daftar naskah tidak ada di props (H3 tahap 3): angka dari muat(), baris tabel dari `results` per halaman.
  * Prodi & naskah di luar batas tidak pernah dikirim ke browser.
  * Bila database belum siap (tabel belum ada atau prodi kosong), hanya role & title

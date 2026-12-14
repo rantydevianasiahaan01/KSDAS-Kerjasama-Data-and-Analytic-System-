@@ -136,6 +136,7 @@ class ModulCAccessTest extends TestCase
             ['kaprodi', [], false],
             ['dekan', ['faculty_id' => $fite], true],
             ['dekan', ['faculty_id' => $fti], false],
+            ['dosen', ['prodi_id' => $if], false],   // akun tanpa jabatan
             ['wr', [], true],   // pejabat: Rektor, WR1, WR2
         ] as [$role, $user, $allowed]) {
             DB::table('roles')->insertOrIgnore(['name' => $role]);

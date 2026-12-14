@@ -50,6 +50,7 @@ class ProdiScopeTest extends TestCase
             'tidak ada di tabel users' => (string) Str::uuid(),
             'tanpa peran' => $this->user(null),
             'peran tidak dikenal' => $this->user('tamu'),
+            'dosen (akun tanpa jabatan)' => $this->user('dosen'),
             'id bukan UUID' => '12345',
             'tanpa id' => '',
         ];
@@ -65,7 +66,7 @@ class ProdiScopeTest extends TestCase
         DB::table('prodi')->insert(['id' => $prodi = (string) Str::uuid(), 'faculty_id' => $faculty, 'name' => 'S1 Informatika', 'kode' => 'S1-IF']);
         $access = app(ModulCAccess::class);
 
-        foreach (['admin', 'wr', 'dekan', 'kaprodi', 'dosen'] as $role) {
+        foreach (['admin', 'wr', 'dekan', 'kaprodi'] as $role) {
             $id = $this->user($role);
             DB::table('users')->where('id', $id)->update(['prodi_id' => $prodi, 'faculty_id' => $faculty]);
             $this->assertNotSame([], (new ProdiScope)->allowedProgramIds($id), "{$role} aktif");

@@ -13,10 +13,11 @@ use Illuminate\Support\Str;
  *   admin, wr        : semua prodi                 -> allowed = null
  *                      (admin = Admin Penuh: WR3/Kabiro/Staf Biro; wr = Pejabat: Rektor, WR1, WR2)
  *   dekan            : prodi di fakultasnya        -> allowed = [uuid, ...]
- *   kaprodi, dosen   : prodinya sendiri            -> allowed = [uuid]
+ *   kaprodi          : prodinya sendiri            -> allowed = [uuid]
  *   belum terhubung ke prodi/fakultas              -> allowed = [] + message
  *   tidak dikenal (H7): tidak ada di tabel users,
  *   peran kosong/tak dikenal, id bukan UUID        -> allowed = [] + UNKNOWN_MESSAGE
+ *                      ('dosen' termasuk di sini: nilai bawaan Modul A untuk akun tanpa jabatan, bukan peran KSDAS)
  *   akun dinonaktifkan (users.is_active = false)   -> allowed = [] + INACTIVE_MESSAGE, apa pun perannya. Akun itu
  *                                                     masih bisa login SSO; Modul A hanya mengosongkan roles & akses.
  *
@@ -33,7 +34,6 @@ class ProdiScope
 
     private const MESSAGES = [
         'kaprodi' => self::NO_PRODI_MESSAGE,
-        'dosen' => 'Akun dosen belum terhubung ke prodi.',
         'dekan' => 'Akun dekan belum terhubung ke fakultas.',
     ];
 
@@ -116,7 +116,7 @@ class ProdiScope
 
         $allowed = match ($user?->role) {
             'admin', 'wr' => null,
-            'kaprodi', 'dosen' => $user->prodi_id !== null ? [$user->prodi_id] : [],
+            'kaprodi' => $user->prodi_id !== null ? [$user->prodi_id] : [],
             'dekan' => $user->faculty_id !== null
                 ? DB::table('prodi')->where('faculty_id', $user->faculty_id)->orderBy('name')->pluck('id')->all()
                 : [],
