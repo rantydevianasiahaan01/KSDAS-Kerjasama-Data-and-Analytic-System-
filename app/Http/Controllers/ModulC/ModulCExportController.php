@@ -24,18 +24,27 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Unduh Excel Modul C (S4-04).
  *
- *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active
+ *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active&cari=<teks>&id=12,15
  *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
  *   GET /modul-c/ami/template
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
  *
  * Parameter kosong atau "Semua" = tanpa filter. Semua rute wajib login (grup check.auth);
- * identitas dari pengguna login (LoginUser). Ekspor naskah (data MoU/PKS/IA) terbuka untuk semua pengguna login;
- * capaian AMI & Laporan Dikti dibatasi ProdiScope/ModulCAccess (mis. kaprodi hanya prodinya sendiri).
+ * identitas dari pengguna login (LoginUser). Keputusan PM 14/12 (N14, N22):
+ *   - ekspor naskah dengan `id=` (tombol di daftar MoU/PKS/IA) mengikuti daftar: semua pengguna login, Draft tidak ikut,
+ *     tidak dipersempit ProdiScope;
+ *   - ekspor naskah tanpa `id=` (halaman Analisis), capaian AMI, dan Laporan Dikti dibatasi ProdiScope/ModulCAccess
+ *     (admin & pejabat semua, dekan fakultasnya, kaprodi prodinya, peran lain ditolak).
  */
 class ModulCExportController extends Controller
 {
     private const ALL = 'Semua';
+
+    /** Ekspor dari daftar MoU/PKS/IA (`id=`): daftar terbuka untuk semua pengguna login, hanya Draft yang tidak ikut (N14). */
+    private const LIST_NOTE = 'Naskah Draft tidak disertakan.';
+
+    /** Pencarian tanpa `id=` tetap dibatasi hak akses prodi. */
+    private const SCOPED_NOTE = 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.';
 
     public function naskah(Request $request, NaskahAnalyticsService $analytics, ModulCExcelBuilder $builder): StreamedResponse
     {
@@ -47,22 +56,36 @@ class ModulCExportController extends Controller
             // Filter TA & status halaman Analisis (S4-05), agar isi file sama dengan layar.
             'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
             'status' => ['nullable', 'string', Rule::in([self::ALL, ...array_keys(NaskahAnalyticsService::STATUSES)])],
+            // Kotak pencarian daftar MoU/PKS/IA (N14).
+            'cari' => ['nullable', 'string', 'max:100'],
+            // Naskah yang sedang tampil di daftar MoU/PKS/IA (items[].dbId, dipisah koma), agar semua filter daftar ikut (N14).
+            'id' => ['nullable', 'string', 'max:6000', 'regex:/^\d{1,9}(,\d{1,9})*$/'],
         ]);
         $actor = LoginUser::from($request);
 
+        // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
+        $ids = $request->query->has('id') ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
+        // Dari daftar MoU/PKS/IA (`id=`): tidak dipersempit ProdiScope. Dari Analisis: dibatasi prodi; peran tanpa prodi ditolak (403).
+        $requested = array_values(array_unique($input['prodi'] ?? []));
+
         $filter = [
-            'programIds' => array_values(array_unique($input['prodi'] ?? [])),
+            'programIds' => $ids !== null ? $requested : app(ProdiScope::class)->narrow($requested, $this->allowed($actor)),
             'type' => ($input['jenis'] ?? self::ALL) === self::ALL ? null : $input['jenis'],
             'year' => ($input['tahun'] ?? self::ALL) === self::ALL ? null : (int) $input['tahun'],
         ];
-        $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name', 'start_date', 'end_date']) : null;
+        $period = isset($input['tahun_akademik']) ? DB::table('academic_years')->where('id', $input['tahun_akademik'])->first(['id', 'name']) : null;
         $status = ($input['status'] ?? self::ALL) === self::ALL ? null : $input['status'];
+
+        $search = trim($input['cari'] ?? '');
 
         $now = now();
         $documents = $analytics->documents();
-        // TA & status dipersempit dulu; sumbu "per tahun mulai" tetap memakai seluruh naskah.
-        $narrowed = $period === null && $status === null ? $documents : array_values(array_filter($documents, fn (array $document) => ($period === null || $analytics->inAcademicYear($document, (string) $period->start_date, (string) $period->end_date))
-            && ($status === null || $analytics->status($document, $now) === $status)));
+        // TA & status dipersempit dulu (fungsi yang sama dengan layar Analisis); sumbu "per tahun mulai" tetap memakai seluruh naskah.
+        $narrowed = $analytics->narrow($documents, $period !== null ? (int) $period->id : null, $status, $now);
+        $narrowed = $analytics->search($narrowed, $search);
+        if ($ids !== null) {
+            $narrowed = array_values(array_filter($narrowed, fn (array $document) => in_array($document['id'], $ids, true)));
+        }
         $selected = $analytics->filter($narrowed, $filter);
         $summary = $analytics->summarize($narrowed, $filter, $now, $documents);
 
@@ -75,11 +98,14 @@ class ModulCExportController extends Controller
             ['Jenis', $filter['type'] ?? self::ALL],
             ['Status', $status !== null ? NaskahAnalyticsService::STATUSES[$status] : self::ALL],
             ['Tahun mulai', $filter['year'] !== null ? (string) $filter['year'] : self::ALL],
+            ...($search !== '' ? [['Pencarian', $search]] : []),
+            ...($ids !== null ? [['Filter daftar', count($selected).' dari '.count($ids).' naskah yang tampil di daftar']] : []),
+            ...($ids !== null ? [['Catatan', self::LIST_NOTE]] : ($search !== '' ? [['Catatan', self::SCOPED_NOTE]] : [])),
             ['Diunduh', $now->format('Y-m-d H:i')],
         ];
 
-        // Kunci TA & status hanya dicatat bila dipakai (bentuk log lama tetap sama).
-        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status], fn ($value) => $value !== null)];
+        // Kunci TA, status, pencarian & ID hanya dicatat bila dipakai (bentuk log lama tetap sama).
+        $logFilters = [...$filter, ...array_filter(['academicYearId' => $period !== null ? (int) $period->id : null, 'status' => $status, 'search' => $search !== '' ? $search : null, 'documentIds' => $ids], fn ($value) => $value !== null)];
         $this->log($actor, 'EXCEL_NASKAH', $logFilters, count($selected));
 
         return $this->download(
@@ -90,13 +116,17 @@ class ModulCExportController extends Controller
 
     public function ami(Request $request, AmiService $ami, ModulCExcelBuilder $builder): StreamedResponse
     {
+        $actor = LoginUser::from($request);
+        // Capaian AMI untuk peran ModulCAccess::CAPAIAN_ROLES (keputusan PM 14/12), ditentukan dari pengguna login; baris dibatasi ProdiScope.
+        // Peran diperiksa sebelum validasi agar penolakan selalu 403 dan tercatat.
+        if (! app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole())) {
+            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'ami_results', 'ekspor', $request->query('prodi'));
+            abort(403, ModulCAccess::CAPAIAN_MESSAGE);
+        }
         $input = $this->validated($request, [
             'tahun_akademik' => ['nullable', 'integer', Rule::exists('academic_years', 'id')],
             'prodi' => ['nullable', 'uuid'],
         ]);
-        $actor = LoginUser::from($request);
-        // Capaian AMI hanya untuk Admin (S5-04/US-3.5), ditentukan dari pengguna login.
-        abort_unless(app(ModulCAccess::class)->canViewCapaian($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::CAPAIAN_MESSAGE);
 
         $allowed = $this->allowed($actor);
         $requested = isset($input['prodi']) ? [$input['prodi']] : [];
@@ -147,6 +177,11 @@ class ModulCExportController extends Controller
      */
     private function diktiReport(Request $request, DiktiReportGenerator $generator, string $format): array
     {
+        $actor = LoginUser::from($request);
+        if (! app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole())) {
+            app(ModulCAccess::class)->recordDenied($actor->scopeUserId(), 'accreditation_reports', "unduh {$format}", $request->query('prodi'));
+            abort(403, ModulCAccess::DIKTI_MESSAGE);
+        }
         $input = $this->validated($request, [
             'prodi' => ['required', 'uuid', Rule::exists('prodi', 'id')],
             'tahun_akademik' => ['required', 'integer', Rule::exists('academic_years', 'id')],
@@ -154,8 +189,6 @@ class ModulCExportController extends Controller
             'prodi.required' => 'Pilih program studi.',
             'tahun_akademik.required' => 'Pilih tahun akademik.',
         ]);
-        $actor = LoginUser::from($request);
-        abort_unless(app(ModulCAccess::class)->canGenerateDikti($actor->scopeUserId(), $actor->routeRole()), 403, ModulCAccess::DIKTI_MESSAGE);
 
         $allowed = $this->allowed($actor);
         abort_if($allowed !== null && ! in_array($input['prodi'], $allowed, true), 403, 'Anda tidak memiliki akses ke prodi ini.');
@@ -196,7 +229,7 @@ class ModulCExportController extends Controller
     }
 
     /**
-     * Batas prodi per peran (ProdiScope): dekan = fakultasnya, kaprodi/dosen = prodinya.
+     * Batas prodi per peran (ProdiScope): dekan = fakultasnya, kaprodi = prodinya.
      * Pengguna yang belum terhubung ke prodi/fakultas ditolak.
      *
      * @return list<string>|null

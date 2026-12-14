@@ -25,7 +25,6 @@ class ModulCContohSeeder extends Seeder
 {
     /** User contoh untuk mencoba komentar sebelum login SSO dipakai (S4-03). */
     private const USERS = [
-        ['email' => 'dosen.contoh@example.com', 'role' => 'dosen'],
         ['email' => 'kaprodi.contoh@example.com', 'role' => 'kaprodi'],
         ['email' => 'dekan.contoh@example.com', 'role' => 'dekan'],
     ];
@@ -67,7 +66,7 @@ class ModulCContohSeeder extends Seeder
      * Akun login demo (config ksdas.demo_accounts) dicatat juga di tabel users dengan id yang sama.
      * Tanpa baris ini panel komentar menampilkan "Komentar belum dapat dikirim." (comments.user_id
      * ber-FK ke users) dan admin demo tidak menerima notifikasi KOMENTAR_BARU di lonceng.
-     * Admin demo = peran admin; akun demo lain = dosen (pengguna CIS non-admin).
+     * Admin demo = peran admin; akun demo lain = 'dosen' (nilai bawaan Modul A untuk akun tanpa jabatan).
      */
     private function seedDemoAccounts(): void
     {
@@ -121,7 +120,7 @@ class ModulCContohSeeder extends Seeder
     private function seedAcademicYears(): void
     {
         foreach (self::ACADEMIC_YEARS as [$name, $start, $end]) {
-            DB::table('academic_years')->insertOrIgnore(['name' => $name, 'start_date' => $start, 'end_date' => $end, 'is_current' => $name === '2025/2026']);
+            DB::table('academic_years')->insertOrIgnore(['name' => $name, 'start_date' => $start, 'end_date' => $end]);
         }
     }
 
@@ -200,12 +199,12 @@ class ModulCContohSeeder extends Seeder
             return;
         }
 
-        $dosen = DB::table('users')->where('email', 'dosen.contoh@example.com')->value('id');
+        $dekan = DB::table('users')->where('email', 'dekan.contoh@example.com')->value('id');
         $kaprodi = DB::table('users')->where('email', 'kaprodi.contoh@example.com')->value('id');
 
         CommentModel::create([
             'naskah_id' => $pks,
-            'user_id' => $dosen,
+            'user_id' => $dekan,
             'content' => 'Contoh: tanggal berakhir di sistem berbeda dengan dokumen PDF.',
             'jenis_ketidaksesuaian' => 'Tanggal berlaku / berakhir keliru',
             'bagian_naskah' => 'Masa berlaku',

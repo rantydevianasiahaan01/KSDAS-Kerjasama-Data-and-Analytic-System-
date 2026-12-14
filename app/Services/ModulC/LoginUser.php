@@ -12,14 +12,14 @@ use Illuminate\Support\Str;
  * dari CheckAuthMiddleware / grup check.auth). Menggantikan `?sebagai=` pratinjau Fase 1.
  *
  *   isAdmin       : Master Admin lokal atau ToolsHelper::hasFullMenuAccess (sama dengan menu admin)
- *   scopeUserId() : null untuk admin (tidak dibatasi); id login untuk non-admin, dibaca
- *                   ProdiScope/ModulCAccess dari tabel users (peran & prodi/fakultas)
+ *   scopeUserId() : null HANYA untuk admin (tidak dibatasi); id login untuk non-admin, dibaca
+ *                   ProdiScope/ModulCAccess dari tabel users (peran & prodi/fakultas);
+ *                   '' untuk non-admin tanpa id, sehingga ProdiScope menolaknya (H7)
  *   routeRole()   : 'admin' | 'user' untuk ModulCAccess::role()
  *   usersId()     : id login hanya bila tercatat di tabel users (FK export_logs.user_id,
  *                   accreditation_reports.generated_by); selain itu null
  *
- * Bagian 2 (menunggu Modul A): peran & scope Hak Akses dipetakan ke prodi/fakultas, sehingga
- * Kaprodi/Dekan dari SSO yang belum ada di tabel users ikut dibatasi.
+ * Akun SSO dicatat ke tabel users saat login (CrossModuleSyncService, Modul A); yang tetap tidak ada di sana ditolak.
  */
 final class LoginUser
 {
@@ -45,12 +45,20 @@ final class LoginUser
     /** Id untuk ProdiScope/ModulCAccess: admin tidak dibatasi (null). */
     public function scopeUserId(): ?string
     {
-        return $this->isAdmin ? null : $this->id;
+        return $this->isAdmin ? null : (string) $this->id;
     }
 
     public function routeRole(): string
     {
         return $this->isAdmin ? 'admin' : 'user';
+    }
+
+    /** Akun tercatat di tabel users tetapi sudah dinonaktifkan admin (masih bisa login SSO, H7). */
+    public function isDeactivated(): bool
+    {
+        $id = $this->usersId();
+
+        return $id !== null && ! DB::table('users')->where('id', $id)->value('is_active');
     }
 
     /** Id login yang ada di tabel users (untuk kolom FK ke users), selain itu null. */

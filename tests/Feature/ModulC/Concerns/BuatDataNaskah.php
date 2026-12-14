@@ -16,10 +16,20 @@ use Illuminate\Support\Facades\DB;
  *   $mou = $this->naskahUji(['jenis' => 'MoU', 'mitra_id' => $mitra, 'tgl_mulai' => '2025-01-01']);
  *   $pks = $this->naskahUji(['jenis' => 'PKS', 'mitra_id' => $mitra, 'induk_id' => $mou]);
  *   $draf = $this->naskahUji(['jenis' => 'PKS', 'status' => 'Draft']);   // tidak dihitung Modul C
+ *   $tanpa = $this->naskahUji(['jenis' => 'PKS', 'tridharma' => []]);     // tanpa Tri Dharma: tidak dihitung AMI (H1)
  */
 trait BuatDataNaskah
 {
     private ?int $penggunaUjiId = null;
+
+    /**
+     * Mengosongkan tahun akademik resmi dari migrasi (N16) supaya tes memakai tahunnya sendiri.
+     * Tahun berjalan ditentukan dari tanggal, jadi tes yang membutuhkannya memanggil juga travelTo().
+     */
+    protected function kosongkanTahunAkademik(): void
+    {
+        DB::table('academic_years')->delete();
+    }
 
     /** Pembuat naskah (tabel pengguna Modul B). */
     protected function penggunaUji(): int
@@ -42,11 +52,14 @@ trait BuatDataNaskah
      * (tanpa naskah_unit), nomor & path PDF contoh, mitra "Mitra Uji Otomatis" bila mitra_id kosong.
      * IA terbit wajib berinduk PKS (aturan Modul B): bila induk_id tidak diisi, dibuatkan induk PKS Draft
      * yang tidak ikut dihitung Modul C.
+     * Tri Dharma bawaan ['Pendidikan'] agar naskah ikut dihitung AMI (H1); isi 'tridharma' => [] untuk naskah tanpa kategori.
      *
-     * @param  array<string, mixed>  $kolom  minimal ['jenis' => 'MoU'|'PKS'|'IA']
+     * @param  array<string, mixed>  $kolom  minimal ['jenis' => 'MoU'|'PKS'|'IA']; 'tridharma' => list<'Pendidikan'|'Penelitian'|'PKM'>
      */
     protected function naskahUji(array $kolom): int
     {
+        $tridharma = $kolom['tridharma'] ?? ['Pendidikan'];
+        unset($kolom['tridharma']);
         $jenis = $kolom['jenis'];
         $terbit = ($kolom['status'] ?? 'Aktif') !== 'Draft';
 
@@ -64,7 +77,12 @@ trait BuatDataNaskah
             ];
         }
 
-        return DB::table('naskah')->insertGetId([...$bawaan, ...$kolom]);
+        $id = DB::table('naskah')->insertGetId([...$bawaan, ...$kolom]);
+        foreach (array_unique($tridharma) as $bidang) {
+            DB::table('naskah_tridharma')->insert(['naskah_id' => $id, 'tridharma' => $bidang]);
+        }
+
+        return $id;
     }
 
     /**

@@ -242,7 +242,11 @@ class AksesModulBTest extends ModulBTestCase
                 $this->get("/documents/{$naskah->id}/download/excel")->assertOk();
             }
         }
-        $this->get('/modul-c/ekspor/naskah?jenis=PKS')->assertOk();
+        // Ekspor dari daftar (id= naskah yang tampil) terbuka untuk semua pengguna login (keputusan PM 14/12, audit N14);
+        // ekspor halaman Analisis (tanpa id=) dibatasi prodi, jadi pegawai tanpa prodi ditolak.
+        $tampil = implode(',', array_column($this->props('/pks')['items'], 'dbId'));
+        $this->get("/modul-c/ekspor/naskah?jenis=PKS&id={$tampil}")->assertOk();
+        $this->get('/modul-c/ekspor/naskah?jenis=PKS')->assertStatus($peran === 'pegawai' ? 403 : 200);
     }
 
     public function test_kaprodi_nonaktif_kehilangan_hak_unduh(): void

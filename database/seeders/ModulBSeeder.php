@@ -110,6 +110,11 @@ class ModulBSeeder extends Seeder
             );
         }
 
+        // Bagian 1-2 = data dasar (dipakai form naskah). Bagian 3-4 = data contoh, tidak diisi di server.
+        if (app()->isProduction()) {
+            return;
+        }
+
         // 3. Seed Pengguna stub Modul A (idempotent)
         if (DB::table('pengguna')->count() === 0) {
             DB::table('pengguna')->insert([

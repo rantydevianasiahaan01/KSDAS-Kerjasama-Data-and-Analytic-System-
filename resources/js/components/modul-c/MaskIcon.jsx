@@ -21,8 +21,9 @@ export default function MaskIcon({ src, width, height, className = '' }) {
             style={{
                 width,
                 height,
-                maskImage: `url(${src})`,
-                WebkitMaskImage: `url(${src})`,
+                // Diberi tanda kutip: SVG kecil disisipkan Vite sebagai data URL yang memuat spasi & kutip tunggal.
+                maskImage: `url("${src}")`,
+                WebkitMaskImage: `url("${src}")`,
                 maskSize: 'contain',
                 WebkitMaskSize: 'contain',
                 maskRepeat: 'no-repeat',

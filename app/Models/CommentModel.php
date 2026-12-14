@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property string $content
  * @property string|null $jenis_ketidaksesuaian
  * @property string|null $bagian_naskah
+ * @property string|null $nilai_seharusnya
  * @property string $status MENUNGGU|DIBACA|DITINDAKLANJUTI
  * @property string|null $dibaca_oleh
  * @property Carbon|null $dibaca_pada
@@ -46,6 +47,7 @@ class CommentModel extends Model
         'content',
         'jenis_ketidaksesuaian',
         'bagian_naskah',
+        'nilai_seharusnya',
         'status',
         'dibaca_oleh',
         'dibaca_pada',

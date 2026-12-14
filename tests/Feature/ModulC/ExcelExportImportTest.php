@@ -40,6 +40,7 @@ class ExcelExportImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->kosongkanTahunAkademik();
         Storage::fake('local');
         // Unduhan Modul C wajib login; bawaan tes = admin (tidak tercatat di tabel users).
         $this->loginAdminUji();
@@ -76,7 +77,7 @@ class ExcelExportImportTest extends TestCase
     private function user(string $role, ?string $prodiId = null): string
     {
         $id = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+        DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
             'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodiId]);
 
         return $id;
@@ -172,6 +173,62 @@ class ExcelExportImportTest extends TestCase
         $this->get('/modul-c/ekspor/naskah?tahun_akademik=9999')->assertStatus(422);
     }
 
+    /** N14: tombol Ekspor di daftar MoU/PKS/IA mengirim kata pencarian; aturannya sama dengan matchesQuery di React. */
+    public function test_ekspor_naskah_mengikuti_pencarian_daftar(): void
+    {
+        $titles = fn (array $query) => array_column(array_slice($this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query($query))), 'Daftar Naskah'), 1), 3);
+        $pks = DB::table('naskah')->where('judul', 'PKS informatika')->first(['kode_dokumen', 'nomor_dokumen']);
+
+        $this->assertSame(['PKS informatika'], $titles(['cari' => '  INFORMATIKA ']));
+        $this->assertSame(['MoU bersama', 'PKS informatika'], $titles(['cari' => 'mitra nasional']));
+        $this->assertSame(['PKS informatika'], $titles(['cari' => 'mitra nasional', 'jenis' => 'PKS']));
+        $this->assertSame(['PKS informatika'], $titles(['cari' => strtolower($pks->nomor_dokumen)]));
+        $this->assertContains('PKS informatika', $titles(['cari' => $pks->kode_dokumen]));
+        $this->assertSame('mitra nasional', json_decode(DB::table('export_logs')->where('filters', 'like', '%mitra nasional%')->value('filters'), true)['search']);
+
+        // Tidak membuka naskah prodi lain.
+        $this->loginUji($this->user('kaprodi', $this->si));
+        $this->assertSame(['MoU bersama'], $titles(['cari' => 'mitra nasional']));
+        $this->get('/modul-c/ekspor/naskah?cari='.str_repeat('a', 101))->assertStatus(422);
+    }
+
+    /** N14: daftar MoU/PKS/IA mengirim ID naskah yang tampil, sehingga semua filter layar ikut. */
+    public function test_ekspor_naskah_mengikuti_naskah_yang_tampil_di_daftar(): void
+    {
+        $export = fn (string $query) => $this->workbook($this->get('/modul-c/ekspor/naskah?'.$query));
+        $titles = fn (Spreadsheet $workbook) => array_column(array_slice($this->rows($workbook, 'Daftar Naskah'), 1), 3);
+        $summary = fn (Spreadsheet $workbook) => array_map(fn ($row) => array_slice($row, 0, 2), $this->rows($workbook, 'Ringkasan'));
+        $id = fn (string $judul) => DB::table('naskah')->where('judul', $judul)->value('id');
+        [$mou, $pks, $ia] = [$id('MoU bersama'), $id('PKS informatika'), $id('IA sistem informasi')];
+        $draft = $this->naskahUji(['jenis' => 'PKS', 'judul' => 'PKS draft', 'status' => 'Draft']);
+
+        $workbook = $export("id={$pks},{$mou},{$draft}");
+        $this->assertSame(['MoU bersama', 'PKS informatika'], $titles($workbook));
+        $this->assertContains(['Total naskah', 2], $summary($workbook));
+        $this->assertContains(['Filter daftar', '2 dari 3 naskah yang tampil di daftar'], $summary($workbook));
+        $this->assertContains(['Catatan', 'Naskah Draft tidak disertakan.'], $summary($workbook));
+        $this->assertSame([$pks, $mou, $draft], json_decode(DB::table('export_logs')->value('filters'), true)['documentIds']);
+
+        $this->assertSame(['PKS informatika'], $titles($export("id={$pks},{$mou}&jenis=PKS")));
+        $this->assertNotContains('MoU bersama', $titles($export('id=')), 'daftar kosong tidak mengekspor semua naskah');
+        $this->assertNotContains('Catatan', array_column($summary($export('jenis=PKS')), 0));
+
+        // Keputusan PM 14/12 (N14): ekspor dari daftar mengikuti daftar, yang terbuka untuk semua pengguna login.
+        // Kaprodi SI tetap mendapat PKS informatika, dan Draft tetap tidak ikut.
+        $this->loginUji($this->user('kaprodi', $this->si));
+        $this->assertSame(['MoU bersama', 'PKS informatika', 'IA sistem informasi'], $titles($export("id={$pks},{$mou},{$ia},{$draft}")));
+
+        // Pengguna tanpa prodi (mis. dosen/pegawai): ekspor dari daftar boleh, ekspor Analisis (tanpa id=) ditolak.
+        $this->loginUji($this->user('dosen'));
+        $this->assertSame(['MoU bersama', 'PKS informatika'], $titles($export("id={$pks},{$mou}")));
+        $this->get('/modul-c/ekspor/naskah?jenis=PKS')->assertForbidden();
+        $this->loginAdminUji();
+
+        foreach (['abc', '1,,2', '1;2', '99999999999'] as $invalid) {
+            $this->get('/modul-c/ekspor/naskah?id='.$invalid)->assertStatus(422);
+        }
+    }
+
     public function test_teks_berawalan_sama_dengan_tidak_menjadi_rumus(): void
     {
         $sheet = $this->workbook($this->get('/modul-c/ekspor/naskah?jenis=IA'))->getSheetByName('Daftar Naskah');
@@ -180,18 +237,16 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame('=HYPERLINK("http://contoh.test","klik")', $sheet->getCell('E2')->getValue());
     }
 
-    public function test_kaprodi_bisa_mengunduh_data_prodi_lain(): void
+    public function test_kaprodi_hanya_mendapat_data_prodinya(): void
     {
         $kaprodi = $this->user('kaprodi', $this->si);
 
+        // Mencoba meminta prodi lain tetap dibatasi ke prodi sendiri.
         $this->loginUji($kaprodi);
         $list = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['prodi' => [$this->if]]))), 'Daftar Naskah');
 
-        $this->loginAdminUji();
-        $admin = $this->rows($this->workbook($this->get('/modul-c/ekspor/naskah?'.http_build_query(['prodi' => [$this->if]]))), 'Daftar Naskah');
-        $this->assertGreaterThan(1, count($list));
-        $this->assertSame($admin, $list);
-        $this->assertDatabaseHas('export_logs', ['user_id' => $kaprodi]);
+        $this->assertSame(['MoU bersama', 'IA sistem informasi'], array_column(array_slice($list, 1), 3));
+        $this->assertSame($kaprodi, DB::table('export_logs')->value('user_id'));
     }
 
     public function test_parameter_tidak_valid_ditolak(): void
@@ -241,7 +296,7 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([5.0, false], [$values['IND-2']['value'], $values['IND-2']['tercapai']]);  // ≥ 6
         $this->assertSame([15.0, false], [$values['IND-4']['value'], $values['IND-4']['tercapai']]); // 3/20 < 17%
         $this->assertSame([-10.0, false], [$values['IND-5']['value'], $values['IND-5']['tercapai']]); // turun 10%
-        $this->assertSame([0.0, false], [$values['IND-6']['value'], $values['IND-6']['tercapai']]);  // tanpa MoU
+        $this->assertSame([null, false], [$values['IND-6']['value'], $values['IND-6']['tercapai']]); // tanpa MoU: "–"
     }
 
     /** SRS 3.2.16: target tren (IND-5) adalah > 0%, jadi tren 0% belum tercapai. */
@@ -255,7 +310,7 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([0.0, false], [$flat['IND-5']['value'], $flat['IND-5']['tercapai']]);
 
         $none = $service->calculate([...$raw, 'kerjasama_ts' => 0, 'kerjasama_ts_lalu' => 0]);
-        $this->assertSame([0.0, false], [$none['IND-5']['value'], $none['IND-5']['tercapai']]);
+        $this->assertSame([null, false], [$none['IND-5']['value'], $none['IND-5']['tercapai']]);   // TS-1 kosong: "–"
 
         $up = $service->calculate([...$raw, 'kerjasama_ts' => 11, 'kerjasama_ts_lalu' => 10]);
         $this->assertSame([10.0, true], [$up['IND-5']['value'], $up['IND-5']['tercapai']]);
@@ -355,6 +410,8 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([...array_slice(self::HEADER, 0, 2), 'Nama Prodi', ...array_slice(self::HEADER, 2)], array_slice($rows[0], 0, 12));
         $this->assertSame(['S1-IF', '2025/2026', 'S1 Informatika', 3, 6, 2, 4, 20, 12, 10, 5, 10], array_slice($rows[1], 0, 12));
         $this->assertSame('Tercapai', end($rows[1]));
+        // S1-SI: TS-1 = 0 dan total MoU = 0, jadi nilai IND-5 & IND-6 ditulis "–" (N3).
+        $this->assertSame(['–', 'Tidak', '–', 'Tidak', 'Belum tercapai'], array_slice($rows[2], 20));
 
         $path = tempnam(sys_get_temp_dir(), 'ami').'.xlsx';
         (new Xlsx($exported))->save($path);

@@ -1,14 +1,17 @@
 import { useId, useRef, useState } from 'react';
 import {
     DEFAULT_MAX_COMMENT_LENGTH,
+    DEFAULT_MAX_NILAI_LENGTH,
     documentOptionLabel,
     documentTypeLabel,
     formatCommentTime,
+    isConflict,
     optionLabel,
     statusOf,
     textLength,
     toOptions,
     validateComment,
+    validateNilai,
     visibleComments,
 } from '../../lib/modul-c/comments';
 import Icon from '../icons/Icon';
@@ -30,9 +33,18 @@ const cardClass = 'flex flex-col gap-3 rounded-tile border border-border-soft bg
 const labelClass = 'pl-1 text-[12px] leading-[23px] font-bold text-fg-ink';
 const textareaClass =
     'w-full rounded-control-sm border border-border-input bg-surface px-3 py-2.5 text-[13px] leading-5 text-fg-ink placeholder:text-fg-subtle focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30 disabled:cursor-not-allowed disabled:bg-surface-muted';
+/** Kotak isian satu baris, sama dengan BenefitFormModal (tinggi 34, seperti ui/SelectField di sampingnya). */
+const inputClass =
+    'h-[34px] w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg-ink placeholder:text-fg-subtle focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30 disabled:cursor-not-allowed disabled:bg-surface-muted';
 
-/** Pesan galat isian dari BE: isi komentar dulu, lalu jenis/bagian. */
-const fieldError = (result) => result?.errors?.content ?? result?.errors?.jenis ?? result?.errors?.bagian ?? null;
+/** Pesan galat isian dari BE: `text` (isi komentar, lalu jenis/bagian) tampil di bawah Komentar, `nilai` di bawah Nilai seharusnya. */
+const fieldErrors = (result) => ({
+    text: result?.errors?.content ?? result?.errors?.jenis ?? result?.errors?.bagian ?? null,
+    nilai: result?.errors?.nilaiSeharusnya ?? null,
+});
+
+/** Isi detail yang dikirim ke BE; '' → null (BE menganggap kosong = tidak diisi). */
+const toDetail = (detail, nilai) => ({ jenis: detail.jenis || null, bagian: detail.bagian || null, nilaiSeharusnya: nilai.trim() || null });
 
 /** "Dibaca admin" (readAt) & "Ditindaklanjuti admin" (followedUpAt) dari BE. */
 function followUpNotes(comment) {
@@ -178,6 +190,58 @@ function CommentTextarea({ label, value, onChange, maxLength, error, disabled = 
 }
 
 /**
+ * "Nilai seharusnya" (H9): nilai yang benar menurut pelapor, mis. nama mitra atau tanggal. Opsional, maks dari BE (500).
+ * ASUMSI: field tidak ada di desain UI-C10 (kata "seharusnya" hanya muncul di contoh isi komentar); gaya mengikuti
+ * ui/SelectField di form yang sama (label 12 bold, kotak 34). Wajib atau tidaknya menunggu keputusan PM.
+ */
+function NilaiField({ value, onChange, maxLength, error, disabled = false }) {
+    const id = useId();
+    const length = textLength(value.trim());
+
+    return (
+        <div className="flex min-w-0 flex-col">
+            <label htmlFor={id} className={labelClass}>
+                Nilai seharusnya <span className="font-normal text-fg-subtle">(opsional)</span>
+            </label>
+            <input
+                id={id}
+                type="text"
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                placeholder="Mis. nama mitra atau tanggal yang benar"
+                disabled={disabled}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={`${id}-count${error ? ` ${id}-error` : ''}`}
+                className={inputClass}
+            />
+            <div className="mt-1 flex items-start justify-between gap-3 pl-1">
+                {error ? (
+                    <p id={`${id}-error`} role="alert" className="text-[12px] leading-4 text-danger-text">
+                        {error}
+                    </p>
+                ) : (
+                    <span />
+                )}
+                <span id={`${id}-count`} className={`shrink-0 text-[11.5px] leading-4 ${length > maxLength ? 'text-danger-text' : 'text-fg-subtle'}`}>
+                    {length} / {maxLength}
+                </span>
+            </div>
+        </div>
+    );
+}
+
+/** "Nilai seharusnya: …" di bawah isi komentar (ASUMSI: tampilan tidak ada di desain). Tidak tampil bila kosong. */
+function NilaiNote({ value }) {
+    if (!value) return null;
+
+    return (
+        <p className="text-[12px] leading-[18px] break-words whitespace-pre-line text-fg-muted">
+            <span className="font-semibold text-fg">Nilai seharusnya:</span> {value}
+        </p>
+    );
+}
+
+/**
  * Pilihan naskah (Figma 105:6930). Memilih naskah memanggil onSelectDocument (NaskahCommentSection memuat komentarnya).
  * `typeLabel` = 'PKS' di halaman daftar PKS → "Naskah PKS" / "Pilih naskah PKS" (desain); '' → "Naskah" / "Pilih naskah".
  */
@@ -201,33 +265,44 @@ const EMPTY_DETAIL = { jenis: '', bagian: '' };
 
 /**
  * Form kirim komentar (Figma KSDAS 363:6555): baris 1 = Naskah + Jenis ketidaksesuaian (+ Bagian naskah, ASUMSI);
- * baris 2 = Komentar + tombol Batal / Kirim komentar sejajar bawah.
+ * baris 2 = Nilai seharusnya (H9, ASUMSI, selebar kolom Naskah); baris 3 = Komentar + tombol Batal / Kirim komentar sejajar bawah.
  */
-function CommentForm({ documentSelect, options, maxLength, disabledReason, onSubmit }) {
+function CommentForm({ documentSelect, options, maxLength, maxNilaiLength, disabledReason, onSubmit }) {
     const [text, setText] = useState('');
     const [detail, setDetail] = useState(EMPTY_DETAIL);
+    const [nilai, setNilai] = useState('');
     const [error, setError] = useState(null);
+    const [nilaiError, setNilaiError] = useState(null);
     const [sending, setSending] = useState(false);
     const disabled = Boolean(disabledReason);
-    const dirty = text !== '' || detail.jenis !== '' || detail.bagian !== '';
+    const dirty = text !== '' || nilai !== '' || detail.jenis !== '' || detail.bagian !== '';
 
     const reset = () => {
         setText('');
         setDetail(EMPTY_DETAIL);
+        setNilai('');
         setError(null);
+        setNilaiError(null);
     };
 
     const submit = async (event) => {
         event.preventDefault();
         const found = validateComment(text, maxLength);
+        const foundNilai = validateNilai(nilai, maxNilaiLength);
         setError(found);
-        if (found) return;
+        setNilaiError(foundNilai);
+        if (found || foundNilai) return;
 
         setSending(true);
-        const result = await onSubmit(text.trim(), { jenis: detail.jenis || null, bagian: detail.bagian || null });
+        const result = await onSubmit(text.trim(), toDetail(detail, nilai));
         setSending(false);
-        if (result?.ok) reset();
-        else setError(fieldError(result));
+        if (result?.ok) {
+            reset();
+        } else {
+            const errors = fieldErrors(result);
+            setError(errors.text);
+            setNilaiError(errors.nilai);
+        }
     };
 
     return (
@@ -235,6 +310,18 @@ function CommentForm({ documentSelect, options, maxLength, disabledReason, onSub
             <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                 {documentSelect}
                 <DetailSelects options={options} value={detail} onChange={setDetail} />
+            </div>
+            <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                <NilaiField
+                    value={nilai}
+                    onChange={(value) => {
+                        setNilai(value);
+                        setNilaiError(null);
+                    }}
+                    maxLength={maxNilaiLength}
+                    error={nilaiError}
+                    disabled={disabled || sending}
+                />
             </div>
             <div className="flex items-start gap-4">
                 <CommentTextarea
@@ -298,33 +385,47 @@ function DeleteDialog({ onConfirm, onClose, boundsRef }) {
 }
 
 /**
- * Satu komentar milik user: status, waktu, jenis/bagian, isi. Ubah/hapus mengikuti `canEdit`/`canDelete` dari BE
- * (BE 08/12: masih boleh saat status Dibaca). ASUMSI: mode ubah ikut menampilkan Jenis & Bagian (tidak ada di desain).
+ * Satu komentar milik user: status, waktu, jenis/bagian, isi, nilai seharusnya. Ubah/hapus mengikuti `canEdit`/`canDelete`
+ * dari BE (BE 08/12: masih boleh saat status Dibaca). ASUMSI: mode ubah ikut menampilkan Jenis, Bagian, dan Nilai
+ * seharusnya (tidak ada di desain). Status 409 (admin sudah menindaklanjuti) menutup mode ubah; daftar dimuat ulang induk.
  */
-function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAskDelete }) {
+function OwnComment({ comment, options, statusLabels, maxLength, maxNilaiLength, onUpdate, onAskDelete }) {
     const initialDetail = { jenis: comment.jenis ?? '', bagian: comment.bagian ?? '' };
     const [editing, setEditing] = useState(false);
     const [text, setText] = useState(comment.content);
     const [detail, setDetail] = useState(initialDetail);
+    const [nilai, setNilai] = useState(comment.nilaiSeharusnya ?? '');
     const [error, setError] = useState(null);
+    const [nilaiError, setNilaiError] = useState(null);
     const [busy, setBusy] = useState(false);
 
     const cancel = () => {
         setEditing(false);
         setText(comment.content);
         setDetail(initialDetail);
+        setNilai(comment.nilaiSeharusnya ?? '');
         setError(null);
+        setNilaiError(null);
     };
 
     const save = async () => {
         const found = validateComment(text, maxLength);
+        const foundNilai = validateNilai(nilai, maxNilaiLength);
         setError(found);
-        if (found) return;
+        setNilaiError(foundNilai);
+        if (found || foundNilai) return;
         setBusy(true);
-        const result = await onUpdate(text.trim(), { jenis: detail.jenis || null, bagian: detail.bagian || null });
+        const result = await onUpdate(text.trim(), toDetail(detail, nilai));
         setBusy(false);
-        if (result?.ok) setEditing(false);
-        else setError(fieldError(result));
+        if (result?.ok) {
+            setEditing(false);
+        } else if (isConflict(result)) {
+            cancel();
+        } else {
+            const errors = fieldErrors(result);
+            setError(errors.text);
+            setNilaiError(errors.nilai);
+        }
     };
 
     return (
@@ -344,6 +445,16 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
             {editing ? (
                 <div className="flex flex-col gap-2">
                     <DetailSelects options={options} value={detail} onChange={setDetail} />
+                    <NilaiField
+                        value={nilai}
+                        onChange={(value) => {
+                            setNilai(value);
+                            setNilaiError(null);
+                        }}
+                        maxLength={maxNilaiLength}
+                        error={nilaiError}
+                        disabled={busy}
+                    />
                     <CommentTextarea
                         label="Ubah komentar"
                         value={text}
@@ -368,6 +479,7 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
                 <>
                     <ReportChips comment={comment} options={options} />
                     <p className="text-[12.5px] leading-[18px] break-words whitespace-pre-line text-fg">{comment.content}</p>
+                    <NilaiNote value={comment.nilaiSeharusnya} />
                 </>
             )}
             {!editing && (comment.canEdit || comment.canDelete) ? (
@@ -406,8 +518,9 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
  * - documentId: number|null = null                   naskah yang sedang dibuka
  * - onSelectDocument(id)                              dipanggil saat naskah lain dipilih
  * - commentable: boolean = true    false = naskah terpilih tidak bisa dikomentari (bukan MoU/PKS/IA) → form disembunyikan
- * - comments: { id, author: { id, email, role }|null, content, jenis, bagian, status: 'MENUNGGU'|'DIBACA'|'DITINDAKLANJUTI',
- *     statusLabel, createdAt, isEdited, readAt, followedUpAt, canEdit, canDelete }[] = []   (bentuk NaskahCommentService::toEntry)
+ * - comments: { id, author: { id, email, role }|null, content, jenis, bagian, nilaiSeharusnya, status: 'MENUNGGU'|'DIBACA'|
+ *     'DITINDAKLANJUTI', statusLabel, createdAt, isEdited, readAt, followedUpAt, canEdit, canDelete }[] = []
+ *     (bentuk NaskahCommentService::toEntry)
  * - loading: boolean = false       true = komentar naskah terpilih sedang dimuat
  * - notice: string = ''            diisi = panel belum bisa dipakai (mis. database belum siap); teks ini tampil, form disembunyikan
  * - jenisOptions / bagianOptions: (string | { value, label })[] = []   pilihan dropdown dari BE; kosong = field disembunyikan
@@ -415,8 +528,11 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
  * - viewerId: string|null = null   pengguna yang melihat; hanya komentar miliknya yang tampil
  * - canComment: boolean = false    false = form nonaktif (belum login, admin, baca saja)
  * - maxLength: number = 2000
- * - onSubmit(content, { jenis, bagian }) / onUpdate(id, content, { jenis, bagian }) / onDelete(id)
- *     → Promise<{ ok: boolean, comment?, message?, status?, errors?: { content?, jenis?, bagian? } }>
+ * - maxNilaiLength: number = 500   batas "Nilai seharusnya" (H9, opsional; BE NaskahCommentService::MAX_NILAI_LENGTH)
+ * - onSubmit(content, { jenis, bagian, nilaiSeharusnya }) / onUpdate(id, content, { jenis, bagian, nilaiSeharusnya }) /
+ *   onDelete(id) → Promise<{ ok: boolean, comment?, message?, status?, errors?: { content?, jenis?, bagian?, nilaiSeharusnya? } }>
+ *     status 409 = komentar sudah ditindaklanjuti admin: pesan tampil sebagai toast, mode ubah / dialog hapus ditutup, dan
+ *     pemanggil sebaiknya memuat ulang `comments` (NaskahCommentSection sudah melakukannya). 403 = bukan pemilik: hanya pesan.
  *
  * Contoh (tanpa NaskahCommentSection): <DiscrepancyCommentFieldset documentType="PKS" documents={docs} documentId={12}
  *   onSelectDocument={buka} comments={comments} jenisOptions={jenis} bagianOptions={bagian} viewerId={viewer.id}
@@ -437,6 +553,7 @@ export default function DiscrepancyCommentFieldset({
     viewerId = null,
     canComment = false,
     maxLength = DEFAULT_MAX_COMMENT_LENGTH,
+    maxNilaiLength = DEFAULT_MAX_NILAI_LENGTH,
     onSubmit = unavailable,
     onUpdate = unavailable,
     onDelete = unavailable,
@@ -496,6 +613,7 @@ export default function DiscrepancyCommentFieldset({
                         documentSelect={select}
                         options={options}
                         maxLength={maxLength}
+                        maxNilaiLength={maxNilaiLength}
                         disabledReason={disabledReason}
                         onSubmit={withToast(onSubmit, 'Komentar berhasil dikirim.')}
                     />
@@ -524,6 +642,7 @@ export default function DiscrepancyCommentFieldset({
                                     options={options}
                                     statusLabels={labels}
                                     maxLength={maxLength}
+                                    maxNilaiLength={maxNilaiLength}
                                     onUpdate={withToast((content, detail) => onUpdate(comment.id, content, detail), 'Komentar diperbarui.')}
                                     onAskDelete={() => setDeleting(comment)}
                                 />
@@ -538,9 +657,11 @@ export default function DiscrepancyCommentFieldset({
                     boundsRef={boundsRef}
                     onClose={() => setDeleting(null)}
                     onConfirm={async () => {
-                        const ok = notify(await onDelete(deleting.id), 'Komentar dihapus.');
-                        if (ok) setDeleting(null);
-                        return ok;
+                        const result = await onDelete(deleting.id);
+                        // 409: komentar sudah ditindaklanjuti admin, tidak bisa dihapus lagi → dialog ditutup (pesan tampil di toast).
+                        const done = notify(result, 'Komentar dihapus.') || isConflict(result);
+                        if (done) setDeleting(null);
+                        return done;
                     }}
                 />
             ) : null}

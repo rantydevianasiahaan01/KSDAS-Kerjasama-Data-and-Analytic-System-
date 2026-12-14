@@ -76,16 +76,14 @@ Route::middleware(['throttle:req-limit'])->group(function () {
 
         // Modul C (S4-04, S5-05): ekspor Excel, template impor AMI, laporan Dikti. Wajib login;
         // identitas & batas prodi dari pengguna login (ModulCExportController, tanpa ?sebagai=).
-        // Ekspor naskah & template AMI terbuka untuk semua peran; capaian AMI hanya admin (US-3.5);
-        // laporan Dikti hanya admin & kaprodi (US-2.14).
+        // Tanpa middleware role: peran capaian AMI (admin, wr, dekan, kaprodi; keputusan PM 14/12) dan laporan Dikti
+        // (admin, kaprodi; US-2.14) diperiksa ModulCAccess, yang juga mencatat penolakan di audit_logs (H5).
         Route::prefix('modul-c')->name('modul-c.')->group(function () {
             Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
-            Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->middleware('role:admin')->name('ekspor.ami');
+            Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
             Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
-            Route::middleware('role:admin,kaprodi')->group(function () {
-                Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
-                Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
-            });
+            Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');
+            Route::get('/laporan-dikti/pdf', [ModulCExportController::class, 'laporanDiktiPdf'])->name('laporan.dikti.pdf');
         });
 
         Route::get('/panduan-sop/attachments/{attachmentId}/download', [GuideController::class, 'downloadAttachment'])
@@ -118,7 +116,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
             Route::delete('/panduan-sop/guides/{id}', [GuideController::class, 'destroy'])->name('panduan-sop.guides.destroy');
             Route::patch('/comments/{commentId}/decision', [DocumentModuleAController::class, 'decideComment'])->name('comments.decision');
             // Modul C: halaman Analisis, Bukti Manfaat, SPMI & AMI (sebelum placeholder agar tidak tertangkap {slug}).
-            // Nama route memakai awalan preview.admin./preview.user. karena dipakai AnalysisLink.
             Route::group([], function () {
                 Route::get('/analisis', [ModulCPageController::class, 'analysis'])->defaults('role', 'admin')->name('analysis');
                 Route::get('/analisis/laporan-dikti', [ModulCPageController::class, 'diktiReport'])->defaults('role', 'admin')->name('analysis.dikti-report');
