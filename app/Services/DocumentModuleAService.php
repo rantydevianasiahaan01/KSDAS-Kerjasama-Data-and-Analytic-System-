@@ -328,15 +328,23 @@ class DocumentModuleAService
             ->exists();
     }
 
-    /** Naskah tingkat prodi. naskah_prodi diisi otomatis dari naskah_unit (trigger Modul B). */
+    /**
+     * Naskah tingkat prodi: unit pelaksana di naskah_unit menunjuk prodi itu secara langsung.
+     * naskah_prodi tidak dipakai bila naskah punya naskah_unit, karena trigger Modul B (migrasi 2026_12_14_000003)
+     * juga menyalin naskah tingkat fakultas ke semua prodi di fakultasnya; dokumen PKS/IA fakultas tetap hanya
+     * untuk Dekan & Rektor (audit N25). naskah_prodi hanya dibaca untuk naskah tanpa naskah_unit (data lama).
+     */
     private function isProdiDocument(int $naskahId, string $prodiUuid): bool
     {
-        return DB::table('naskah_prodi')->where('naskah_id', $naskahId)->where('prodi_id', $prodiUuid)->exists()
-            || DB::table('naskah_unit as nu')
+        if (DB::table('naskah_unit')->where('naskah_id', $naskahId)->exists()) {
+            return DB::table('naskah_unit as nu')
                 ->join('modul_b_prodi as mbp', 'mbp.id', '=', 'nu.prodi_id')
                 ->where('nu.naskah_id', $naskahId)
                 ->where('mbp.prodi_uuid', $prodiUuid)
                 ->exists();
+        }
+
+        return DB::table('naskah_prodi')->where('naskah_id', $naskahId)->where('prodi_id', $prodiUuid)->exists();
     }
 
     /**

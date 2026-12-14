@@ -206,16 +206,23 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame(['MoU bersama', 'PKS informatika'], $titles($workbook));
         $this->assertContains(['Total naskah', 2], $summary($workbook));
         $this->assertContains(['Filter daftar', '2 dari 3 naskah yang tampil di daftar'], $summary($workbook));
-        $this->assertContains(['Catatan', 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.'], $summary($workbook));
+        $this->assertContains(['Catatan', 'Naskah Draft tidak disertakan.'], $summary($workbook));
         $this->assertSame([$pks, $mou, $draft], json_decode(DB::table('export_logs')->value('filters'), true)['documentIds']);
 
         $this->assertSame(['PKS informatika'], $titles($export("id={$pks},{$mou}&jenis=PKS")));
         $this->assertNotContains('MoU bersama', $titles($export('id=')), 'daftar kosong tidak mengekspor semua naskah');
         $this->assertNotContains('Catatan', array_column($summary($export('jenis=PKS')), 0));
 
-        // ID dari browser tidak membuka naskah prodi lain.
+        // Keputusan PM 14/12 (N14): ekspor dari daftar mengikuti daftar, yang terbuka untuk semua pengguna login.
+        // Kaprodi SI tetap mendapat PKS informatika, dan Draft tetap tidak ikut.
         $this->loginUji($this->user('kaprodi', $this->si));
-        $this->assertSame(['MoU bersama', 'IA sistem informasi'], $titles($export("id={$pks},{$mou},{$ia}")));
+        $this->assertSame(['MoU bersama', 'PKS informatika', 'IA sistem informasi'], $titles($export("id={$pks},{$mou},{$ia},{$draft}")));
+
+        // Pengguna tanpa prodi (mis. dosen/pegawai): ekspor dari daftar boleh, ekspor Analisis (tanpa id=) ditolak.
+        $this->loginUji($this->user('dosen'));
+        $this->assertSame(['MoU bersama', 'PKS informatika'], $titles($export("id={$pks},{$mou}")));
+        $this->get('/modul-c/ekspor/naskah?jenis=PKS')->assertForbidden();
+        $this->loginAdminUji();
 
         foreach (['abc', '1,,2', '1;2', '99999999999'] as $invalid) {
             $this->get('/modul-c/ekspor/naskah?id='.$invalid)->assertStatus(422);
