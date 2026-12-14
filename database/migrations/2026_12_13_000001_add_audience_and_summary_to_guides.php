@@ -77,7 +77,7 @@ return new class extends Migration
 
         $touched = DB::table('guides')->whereNotIn('title', self::OLD_DEFAULTS)->exists()
             || (Schema::hasTable('guide_attachments') && DB::table('guide_attachments')->exists())
-            || (Schema::hasTable('audit_logs') && DB::table('audit_logs')->whereIn('action', ['GUIDE_CREATE', 'GUIDE_UPDATE', 'GUIDE_ARCHIVE', 'GUIDE_DELETE'])->exists());
+            || (Schema::hasTable('audit_logs') && DB::table('audit_logs')->where('action', 'like', 'GUIDE\_%')->exists());
 
         if (! $touched) {
             DB::table('guides')->delete();
