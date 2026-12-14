@@ -2,11 +2,13 @@
 
 namespace App\Services\ModulB;
 
+use App\Helper\ToolsHelper;
 use App\Models\ModulB\Fakultas;
 use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
 use App\Services\CrossModuleSyncService;
+use App\Services\DocumentModuleAService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -121,23 +123,67 @@ class FrontendDataService
         ];
     }
 
-    public function userListProps(string $jenisSlug, string $peran): array
+    /**
+     * Identitas & cakupan akun login untuk daftar naskah User (bentuk PreviewRole di mocks/modul-b/peran.js).
+     * Semua naskah non-Draft tetap bisa dilihat; datanya. `canDownload` per naskah menentukan hak
+     * melihat & mengunduh PDF.
+     */
+    public function viewerProps(?object $auth): array
     {
+        $isAdmin = $auth && ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
+        $scope = $auth ? app(DocumentModuleAService::class)->userScope($auth) : ['peran' => 'pegawai', 'scope' => null, 'faculty_id' => null, 'prodi_id' => null];
+
+        $fakultas = $scope['peran'] === 'dekan' && $scope['faculty_id'] !== null
+            ? DB::table('faculties')->where('id', $scope['faculty_id'])->value('name')
+            : null;
+        $prodi = in_array($scope['peran'], ['kaprodi', 'dosen', 'pegawai'], true) && $scope['prodi_id'] !== null
+            ? DB::table('prodi')->where('id', $scope['prodi_id'])->value('name')
+            : null;
+
+        $subtitle = $isAdmin ? 'Admin Kerja Sama' : match ($scope['peran']) {
+            'pejabat', 'wr' => ($scope['scope'] === 'rektor' ? 'Rektor' : 'Pejabat').' · Seluruh Institusi',
+            'dekan' => 'Dekan · '.($fakultas ?? 'belum terhubung ke fakultas'),
+            'kaprodi' => 'Kaprodi · '.($prodi ?? 'belum terhubung ke prodi'),
+            default => $prodi ? "Pegawai · {$prodi}" : 'Pegawai',
+        };
+
+        return [
+            'user' => ['id' => $auth->id ?? null, 'name' => $auth->name ?? ($auth->username ?? 'Pengguna'), 'role' => 'user'],
+            'subtitle' => $subtitle,
+            'fakultasIds' => null,
+            'lockedScope' => false,
+            'download' => 'server',
+        ];
+    }
+
+    public function userListProps(string $jenisSlug, ?object $auth): array
+    {
+        $documents = app(DocumentModuleAService::class);
         $jenis = $this->normalizeJenis($jenisSlug);
         $records = $this->loadNaskahByJenis($jenis)
             ->filter(fn (VNaskah $row) => $row->status !== 'Draft')
             ->values();
 
         $details = [];
+        $allowed = [];
         foreach ($records as $row) {
+            $allowed[$row->id] = $documents->canDownload((object) ['id' => $row->id, 'type' => $row->jenis, 'status' => $row->status], 'pdf', $auth);
             $details[$row->kode_dokumen] = $this->mapDetail($row);
+            if (! $allowed[$row->id]) {
+                // Nama & alamat berkas tidak dikirim ke browser bila dokumennya tidak boleh dilihat.
+                $details[$row->kode_dokumen]['pdf'] = null;
+            }
         }
 
         return [
             'type' => $jenisSlug,
-            'role' => $peran,
+            'viewer' => $this->viewerProps($auth),
             'asOf' => now()->toDateString(),
-            'items' => $records->map(fn (VNaskah $row) => $this->mapItem($row))->values()->all(),
+            'items' => $records->map(fn (VNaskah $row) => [
+                ...$this->mapItem($row),
+                'hasPdf' => (bool) $row->berkas_pdf_path,
+                'canDownload' => $row->berkas_pdf_path && $allowed[$row->id],
+            ])->values()->all(),
             'details' => $details,
             'parents' => $this->loadParentItems(),
             'relationNodes' => $this->loadRelationNodes(includeDraft: false),

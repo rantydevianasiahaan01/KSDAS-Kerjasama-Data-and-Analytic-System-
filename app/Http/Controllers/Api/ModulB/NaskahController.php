@@ -74,14 +74,14 @@ class NaskahController extends ModulBController
 
         $q = trim((string) $request->query('q', ''));
         if ($q !== '') {
-            $escapedLike = '%' . $this->escapeLike($q) . '%';
+            $escapedLike = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
             $hasAlnum = preg_match('/[[:alnum:]]/u', $q) === 1;
 
             $query->where(function ($sub) use ($q, $escapedLike, $hasAlnum): void {
-                $sub->whereRaw("judul ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike]);
+                $sub->whereRaw("judul ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '!'", [$escapedLike]);
 
                 if ($hasAlnum) {
                     $sub->orWhereRaw('similarity(COALESCE(judul, \'\'), ?) > 0.2', [$q])
@@ -413,6 +413,10 @@ class NaskahController extends ModulBController
     {
         $naskah = Naskah::findOrFail($id);
 
+        if ($tolak = $this->tolakUnduhan($request, $naskah)) {
+            return $tolak;
+        }
+
         if (! $naskah->berkas_pdf_path || ! Storage::disk('local')->exists($naskah->berkas_pdf_path)) {
             return $this->error('Berkas PDF naskah tidak ditemukan.', 404);
         }
@@ -440,6 +444,10 @@ class NaskahController extends ModulBController
     public function unduhLampiran(Request $request, int $id): StreamedResponse|JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
+
+        if ($tolak = $this->tolakUnduhan($request, $naskah)) {
+            return $tolak;
+        }
 
         if (! $naskah->berkas_lampiran_path || ! Storage::disk('local')->exists($naskah->berkas_lampiran_path)) {
             return $this->error('Berkas lampiran naskah tidak ditemukan.', 404);

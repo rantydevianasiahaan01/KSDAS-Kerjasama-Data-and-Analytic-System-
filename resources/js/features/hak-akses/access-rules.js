@@ -3,7 +3,7 @@ import { faculties, facultyLabel, officials, programLabel, programs } from '../.
 /**
  * Aturan modal Tambah Akses (admin.pdf hlm. 10–14).
  * Pilihan "Cakupan Data" bergantung pada Peran:
- *   Kaprodi → 10 prodi, Dekan → 4 fakultas, Pejabat → WR I–III, Admin/Pegawai → tidak perlu.
+ *   Kaprodi → 10 prodi, Dekan → 4 fakultas, Pejabat → Rektor & WR I–III, Admin/Pegawai → tidak perlu.
  */
 export const peranOptions = [
     { value: 'admin', label: 'Admin' },
@@ -20,12 +20,12 @@ export const aksesOptions = [
 
 export const needsScope = (peran) => peran === 'pejabat' || peran === 'dekan' || peran === 'kaprodi';
 
-/** Pilihan Cakupan Data per peran. `currentScope` di luar daftar (mis. Rektor saat mengubah data lama) tetap disertakan. */
+/** Pilihan Cakupan Data per peran. `currentScope` di luar daftar tetap disertakan. */
 export function cakupanOptions(peran, currentScope = null) {
     let options = [];
     if (peran === 'kaprodi') options = programs.map((program) => ({ value: program.id, label: programLabel(program) }));
     if (peran === 'dekan') options = faculties.map((faculty) => ({ value: faculty.code.toLowerCase(), label: facultyLabel(faculty) }));
-    if (peran === 'pejabat') options = officials.filter((official) => official.id !== 'rektor').map((official) => ({ value: official.id, label: official.label }));
+    if (peran === 'pejabat') options = officials.map((official) => ({ value: official.id, label: official.label }));
 
     const extra = peran === 'pejabat' && currentScope && !options.some((option) => option.value === currentScope) ? officials.find((official) => official.id === currentScope) : null;
     return extra ? [{ value: extra.id, label: extra.label }, ...options] : options;

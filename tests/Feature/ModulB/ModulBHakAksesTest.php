@@ -51,14 +51,15 @@ class ModulBHakAksesTest extends ModulBTestCase
             'dibuat_oleh' => Pengguna::firstOrFail()->id,
         ]);
 
-        // Halaman: user boleh membuka daftar user, tidak boleh halaman admin.
+        // Halaman: user boleh membuka daftar user; halaman admin dialihkan ke Beranda (middleware Modul A).
         $this->get('/mou')->assertOk();
-        $this->get('/admin/mou')->assertForbidden();
-        $this->get('/admin/mou/catat')->assertForbidden();
+        $this->get('/admin/mou')->assertRedirect(route('user.dashboard'));
+        $this->get('/admin/mou/catat')->assertRedirect(route('user.dashboard'));
 
-        // API baca: boleh.
-        $this->getJson('/api/modul-b/naskah')->assertOk();
-        $this->getJson("/api/modul-b/naskah/{$draft->id}")->assertOk();
+        // API baca naskah hanya admin (aturan Modul A, keputusan PM 14/12, audit N25); data mitra tetap boleh dibaca.
+        $this->getJson('/api/modul-b/naskah')->assertForbidden();
+        $this->getJson("/api/modul-b/naskah/{$draft->id}")->assertForbidden();
+        $this->getJson("/api/modul-b/naskah/{$draft->id}/adendum")->assertForbidden();
         $this->getJson('/api/modul-b/mitra')->assertOk();
 
         // API tulis & impor: ditolak 403, data tidak berubah.
@@ -128,7 +129,7 @@ class ModulBHakAksesTest extends ModulBTestCase
 
     /**
      * Penjaga regresi: setiap route API Modul B wajib login, dan setiap route yang bukan GET
-     * (serta seluruh alur impor) wajib admin. Route baru yang lupa dijaga membuat tes ini gagal.
+     * (serta seluruh alur impor dan baca data naskah, audit N25) wajib admin. Route baru yang lupa dijaga membuat tes ini gagal.
      */
     public function test_semua_route_api_modul_b_terjaga(): void
     {
@@ -144,7 +145,8 @@ class ModulBHakAksesTest extends ModulBTestCase
             $this->assertContains('api.session.auth', $middleware, "{$label} belum wajib login.");
 
             $mengubahData = array_diff($route->methods(), ['GET', 'HEAD']) !== [];
-            if ($mengubahData || str_starts_with($route->uri(), 'api/modul-b/impor')) {
+            $bacaNaskah = in_array($route->uri(), ['api/modul-b/naskah', 'api/modul-b/naskah/{id}', 'api/modul-b/naskah/{naskahId}/adendum'], true);
+            if ($mengubahData || $bacaNaskah || str_starts_with($route->uri(), 'api/modul-b/impor')) {
                 $this->assertContains('role:admin', $middleware, "{$label} belum dibatasi untuk admin.");
             }
         }

@@ -46,6 +46,7 @@ class PartnershipMap extends Component
 
         $rows = DB::table('mitra as m')
             ->join('provinsi as p', 'p.kode', '=', 'm.provinsi_kode')
+            ->when(Schema::hasColumn('provinsi', 'lingkup'), fn ($q) => $q->where('p.lingkup', 'nasional'))
             ->when($hasNaskah, fn ($q) => $q->leftJoin('naskah as n', function ($join) use ($type) {
                 $join->on('n.mitra_id', '=', 'm.id')
                     ->where('n.status', 'Aktif')

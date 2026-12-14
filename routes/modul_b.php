@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\Route;
 |
 | Hak akses (audit keamanan Modul B):
 | - Semua endpoint wajib login (api.session.auth): tanpa sesi dibalas JSON 401.
-| - Endpoint baca (daftar, detail, unduh berkas, kontrak Modul C): semua pengguna yang login.
-| - Endpoint yang mengubah data, impor, dan cron manual: hanya admin (role:admin), selain itu 403.
+| - Baca mitra, unduh berkas (hak per dokumen dicek canDownload), kontrak Modul C: semua pengguna yang login.
+| - Baca daftar/detail naskah dan adendum, ubah data, impor, dan cron manual: hanya admin (role:admin), selain itu 403
+|   (aturan Modul A, keputusan PM 14/12, audit N25).
 */
 Route::prefix('modul-b')->middleware([
     EncryptCookies::class,
@@ -31,16 +32,21 @@ Route::prefix('modul-b')->middleware([
     Route::get('/mitra', [MitraController::class, 'index']);
     Route::get('/mitra/{id}', [MitraController::class, 'show'])->whereNumber('id');
 
-    Route::get('/naskah', [NaskahController::class, 'index']);
-    Route::get('/naskah/{id}', [NaskahController::class, 'show'])->whereNumber('id');
+    // Unduhan berkas: hak per dokumen diperiksa DocumentModuleAService::canDownload (aturan Modul A).
     Route::get('/naskah/{id}/unduh-pdf', [NaskahController::class, 'unduhPdf'])->whereNumber('id');
     Route::get('/naskah/{id}/unduh-lampiran', [NaskahController::class, 'unduhLampiran'])->whereNumber('id');
-
-    Route::get('/naskah/{naskahId}/adendum', [AdendumController::class, 'index'])->whereNumber('naskahId');
     Route::get('/adendum/{id}/unduh-pdf', [AdendumController::class, 'unduhPdf'])->whereNumber('id');
 
     // Kontrak Data Modul C (KA-B05).
     Route::get('/kontrak-modul-c', [KontrakModulCController::class, 'index']);
+
+    // Baca data naskah lewat API: hanya admin (aturan Modul A, keputusan PM 14/12, audit N25).
+    // Halaman daftar user memakai data dari server (Livewire), tidak memanggil endpoint ini.
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/naskah', [NaskahController::class, 'index']);
+        Route::get('/naskah/{id}', [NaskahController::class, 'show'])->whereNumber('id');
+        Route::get('/naskah/{naskahId}/adendum', [AdendumController::class, 'index'])->whereNumber('naskahId');
+    });
 
     // Tulis, impor, dan utilitas: hanya admin.
     Route::middleware('role:admin')->group(function () {

@@ -1,4 +1,4 @@
-import { documentStatus } from './analytics';
+import { partnerActiveCounts } from './analytics';
 
 /**
  * Logika peta sebaran mitra di halaman Analisis (MapPinMitra, revisi klien S3, US-1.1).
@@ -7,27 +7,22 @@ import { documentStatus } from './analytics';
  * Bedanya hanya isi: di Analisis yang tampil mitra dari naskah hasil Generate, dengan angka dihitung ulang dari naskah itu.
  */
 
-/** Status naskah yang dihitung "kerja sama aktif" (label peta Beranda): Aktif & Akan berakhir (belum kedaluwarsa). */
-const ACTIVE_STATUSES = ['active', 'expiring'];
-
 /**
  * `markers`: pin Beranda [{ id, name, address, country, scope, latitude, longitude, activeAgreements }] dari BE.
- * `documents`: naskah yang SUDAH difilter (filterDocuments).
- * Hasil: pin mitra yang punya naskah di `documents`, dengan `activeAgreements` = jumlah naskah mitra itu yang
- * berstatus Aktif/Akan berakhir.
- * ASUMSI: mitra yang semua naskahnya kedaluwarsa tetap tampil dengan angka 0 (Beranda juga menampilkan mitra berangka 0).
+ * `counts`: [{ partnerId, activeAgreements }] hasil Generate (`mapCounts` di kontrak H3, lihat partnerActiveCounts).
+ * Hasil: pin mitra yang ada di `counts`, dengan `activeAgreements` diganti angka dari `counts`.
  * Mitra tanpa koordinat & tanpa provinsi tidak punya pin (sama dengan Beranda).
  */
-export function partnerMarkers(markers, documents, now = new Date()) {
-    const activeByPartner = new Map();
-    for (const document of documents) {
-        if (document.partnerId === null || document.partnerId === undefined) continue;
-        const key = Number(document.partnerId);
-        const active = ACTIVE_STATUSES.includes(documentStatus(document, now)) ? 1 : 0;
-        activeByPartner.set(key, (activeByPartner.get(key) ?? 0) + active);
-    }
+export function markersWithCounts(markers, counts) {
+    const byPartner = new Map(counts.map((item) => [Number(item.partnerId), item.activeAgreements]));
 
-    return markers
-        .filter((marker) => activeByPartner.has(Number(marker.id)))
-        .map((marker) => ({ ...marker, activeAgreements: activeByPartner.get(Number(marker.id)) }));
+    return markers.filter((marker) => byPartner.has(Number(marker.id))).map((marker) => ({ ...marker, activeAgreements: byPartner.get(Number(marker.id)) }));
+}
+
+/**
+ * Sama dengan markersWithCounts, tetapi angka dihitung dari `documents` (naskah yang SUDAH difilter, filterDocuments).
+ * Dipertahankan untuk pemakai lama MapPinMitra yang mengirim `documents`.
+ */
+export function partnerMarkers(markers, documents, now = new Date()) {
+    return markersWithCounts(markers, partnerActiveCounts(documents, now));
 }

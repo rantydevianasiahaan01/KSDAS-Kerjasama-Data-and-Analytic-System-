@@ -1,4 +1,5 @@
 import { daysUntil, formatTimeWib } from '../format';
+import { documentCode } from './benefits';
 
 /** Batas "akan berakhir" mengikuti kartu Beranda: ≤ 30 hari. */
 const EXPIRING_DAYS = 30;
@@ -25,7 +26,7 @@ export const STATUS_OPTIONS = [
     { value: 'expired', label: 'Kedaluwarsa' },
 ];
 
-/** Bidang (kategori) mitra: kode & label sama persis dengan DashboardAnalyticsService::CATEGORIES di BE. */
+/** Bidang (kategori) mitra: kode & label sama persis dengan NaskahAnalyticsService::CATEGORIES di BE. */
 const PARTNER_CATEGORIES = [
     ['PENDIDIKAN', 'Pendidikan'],
     ['INDUSTRI', 'Industri'],
@@ -44,7 +45,7 @@ const PARTNER_SCOPES = [
 ];
 
 /**
- * Hitung naskah per nilai `key` (sama dengan DashboardAnalyticsService::countBy di BE): semua label tetap tampil walau 0,
+ * Hitung naskah per nilai `key` (sama dengan AnalysisReportService::countBy di BE): semua label tetap tampil walau 0,
  * lalu baris `emptyLabel` bila ada naskah yang nilainya kosong. Nilai di luar daftar label tidak dihitung (seperti BE).
  */
 function countByLabel(selected, key, labels, emptyLabel) {
@@ -122,7 +123,7 @@ export function filterDocuments(documents, { programIds, type, year, status = AL
  * tetap saat filter berubah.
  * `partners` = jumlah mitra unik (`partnerId`) dari naskah terpilih; naskah tanpa mitra tidak menambah hitungan.
  * `byCategory` / `byScope` = jumlah NASKAH per bidang mitra (`partnerCategory`) / skop mitra (`partnerScope`), sama dengan
- * `byCategory` / `byScope` di DashboardAnalyticsService::summary (BE).
+ * `byCategory` / `byScope` di AnalysisReportService::build (BE).
  */
 export function summarizeDocuments(documents, filter, now = new Date()) {
     const selected = filterDocuments(documents, filter, now);
@@ -255,4 +256,120 @@ export function programContribution(documents, filter, programs = [], { onlySele
     }
 
     return [...counts.values()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'id'));
+}
+
+/** Status naskah yang dihitung "kerja sama aktif" di pin peta (label peta Beranda): Aktif & Akan berakhir. */
+const ACTIVE_STATUSES = ['active', 'expiring'];
+
+/**
+ * Angka pin peta (MapPinMitra): untuk SETIAP mitra di `selected` (naskah yang SUDAH difilter), jumlah naskahnya yang
+ * berstatus Aktif/Akan berakhir. Hasil: [{ partnerId, activeAgreements }], urutan = kemunculan pertama.
+ * ASUMSI: mitra yang semua naskahnya kedaluwarsa tetap ikut dengan angka 0 (Beranda juga menampilkan mitra berangka 0).
+ */
+export function partnerActiveCounts(selected, now = new Date()) {
+    const counts = new Map();
+    for (const document of selected) {
+        if (!hasPartner(document)) continue;
+        const active = ACTIVE_STATUSES.includes(documentStatus(document, now)) ? 1 : 0;
+        counts.set(document.partnerId, (counts.get(document.partnerId) ?? 0) + active);
+    }
+
+    return [...counts].map(([partnerId, activeAgreements]) => ({ partnerId, activeAgreements }));
+}
+
+/**
+ * Hasil satu kali Generate di halaman Analisis (H3). Bentuknya = kontrak AnalysisLivewire::muat() yang dikirim ke BE
+ * (Dimas, 14/12), supaya halaman memakai satu bentuk data dari mana pun asalnya:
+ *   summary      : summarizeDocuments()
+ *   topPartners  : [{ id, name, count, types }]   inisial TIDAK termasuk (dihitung saat tampil: partnerInitials)
+ *   crossProgram : { total, items }               crossProgramDocuments()
+ *   contribution : [{ id, label, value }]         programContribution()
+ *   mapCounts    : [{ partnerId, activeAgreements }]   partnerActiveCounts()
+ *   results      : halaman 1 tabel rincian (H10)      resultsPage()
+ * Sejak H3 tahap 2 hanya dipakai untuk data contoh (mock) yang tidak punya server; mode database memakai jawaban
+ * AnalysisLivewire::muat() dengan bentuk yang sama.
+ */
+export function buildAnalysisResult(documents, filter, programs = [], now = new Date()) {
+    return {
+        summary: summarizeDocuments(documents, filter, now),
+        topPartners: topPartners(documents, filter).map(({ id, name, count, types }) => ({ id, name, count, types })),
+        crossProgram: crossProgramDocuments(documents, filter, programs),
+        contribution: programContribution(documents, filter, programs),
+        mapCounts: partnerActiveCounts(filterDocuments(documents, filter, now), now),
+        results: resultsPage(documents, filter, programs, 1, now),
+    };
+}
+
+/** Baris per halaman tabel rincian; sama dengan AnalysisReportService::PER_PAGE (BE). */
+export const RESULTS_PER_PAGE = 10;
+
+/**
+ * Satu halaman tabel rincian (H10) untuk data contoh (mock). Bentuk, urutan (tanggal mulai terbaru, lalu id terbesar),
+ * dan pembulatan halaman sama dengan AnalysisReportService::results (BE); mode database memakai muat() / muatRincian().
+ * @returns {{ items: { id, type, number, title, partner, status, startDate, endDate, programNames }[], total: number,
+ *   page: number, perPage: number, lastPage: number }}
+ */
+export function resultsPage(documents, filter, programs = [], page = 1, now = new Date()) {
+    const names = new Map(programs.map((program) => [program.id, program.name]));
+    const selected = filterDocuments(documents, filter, now).sort((a, b) => b.startDate.localeCompare(a.startDate) || b.id - a.id);
+    const lastPage = Math.max(1, Math.ceil(selected.length / RESULTS_PER_PAGE));
+    const current = Math.min(Math.max(1, page), lastPage);
+
+    return {
+        items: selected.slice((current - 1) * RESULTS_PER_PAGE, current * RESULTS_PER_PAGE).map((document) => ({
+            id: document.id,
+            type: document.type,
+            number: document.number ?? null,
+            title: document.title ?? '',
+            partner: document.partner ?? null,
+            status: documentStatus(document, now),
+            startDate: document.startDate,
+            endDate: document.endDate ?? null,
+            programNames: document.programNames ?? document.programIds.map((id) => names.get(id) ?? 'Prodi lain'),
+        })),
+        total: selected.length,
+        page: current,
+        perPage: RESULTS_PER_PAGE,
+        lastPage,
+    };
+}
+
+/**
+ * Tujuan "Lihat detail" satu naskah (H10, saran audit; pola sama dengan tombol kembali BenefitEvidencePage):
+ * admin → halaman detail Modul B `/admin/{jenis}/DOC-{id}`; peran lain → daftar naskah `/{jenis}`, karena Modul B belum
+ * punya halaman detail untuk user (ASUMSI, menunggu keputusan PM). Jenis tanpa halaman di Modul B (LoI, MoA, CA) → null.
+ */
+export function documentDetailHref(document, role) {
+    if (!MAIN_TYPES.includes(document.type)) return null;
+    const type = document.type.toLowerCase();
+
+    return role === 'admin' ? `/admin/${type}/${documentCode(document)}` : `/${type}`;
+}
+
+/**
+ * Filter panel (bentuk emptyFilter) → input AnalysisLivewire::muat() sesuai kontrak H3: "Semua" → null,
+ * tahun akademik → academicYearId. `year` (tahun mulai) tidak dikirim karena panel Analisis tidak punya pilihan itu.
+ */
+export function toServerFilter({ programIds, type, status = ALL, academicYear = null }) {
+    return {
+        programIds,
+        type: type === ALL ? null : type,
+        academicYearId: academicYear?.id ?? null,
+        status: status === ALL ? null : status,
+    };
+}
+
+/**
+ * Kebalikan toServerFilter: `filter` jawaban muat() → bentuk filter panel (emptyFilter), untuk chip "Menampilkan data"
+ * dan ekspor Excel. Filter ini sudah disaring ProdiScope di BE: untuk dekan/kaprodi, programIds kosong dikembalikan
+ * sebagai daftar prodi yang boleh dilihat (Dimas 14/12). null → "Semua"; academicYearId → objek TA dari `academicYears`.
+ */
+export function fromServerFilter({ programIds = [], type = null, academicYearId = null, status = null } = {}, academicYears = []) {
+    return {
+        programIds,
+        type: type ?? ALL,
+        year: ALL,
+        status: status ?? ALL,
+        academicYear: academicYearId === null ? null : (academicYears.find((year) => year.id === academicYearId) ?? null),
+    };
 }

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Services\ModulC\AcademicYearService;
+use App\Services\ModulC\AmiService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -221,6 +223,7 @@ class ModuleADashboardService
         $today = now()->toDateString();
         $hasNaskah = Schema::hasTable('naskah');
         $hasProvinsi = Schema::hasTable('provinsi') && Schema::hasColumn('mitra', 'provinsi_kode');
+        $hasLingkup = $hasProvinsi && Schema::hasColumn('provinsi', 'lingkup');
 
         $query = DB::table('mitra')
             ->where('mitra.aktif', true);
@@ -239,9 +242,11 @@ class ModuleADashboardService
                     'mitra.nama',
                     'mitra.alamat',
                     'mitra.negara',
+                    'mitra.asal_mitra',
                     DB::raw('COALESCE(mitra.latitude, provinsi.latitude) as resolved_latitude'),
                     DB::raw('COALESCE(mitra.longitude, provinsi.longitude) as resolved_longitude'),
                     'provinsi.nama as provinsi_nama',
+                    $hasLingkup ? 'provinsi.lingkup as provinsi_lingkup' : DB::raw('NULL as provinsi_lingkup'),
                 ]);
         } else {
             $query->whereNotNull('mitra.latitude')
@@ -251,9 +256,11 @@ class ModuleADashboardService
                     'mitra.nama',
                     'mitra.alamat',
                     'mitra.negara',
+                    'mitra.asal_mitra',
                     'mitra.latitude as resolved_latitude',
                     'mitra.longitude as resolved_longitude',
                     DB::raw('NULL as provinsi_nama'),
+                    DB::raw('NULL as provinsi_lingkup'),
                 ]);
         }
 
@@ -278,15 +285,32 @@ class ModuleADashboardService
             ->get()
             ->map(function ($mitra) {
                 $country = trim((string) ($mitra->negara ?? ''));
-                $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
-                $address = $mitra->alamat ?: ($mitra->provinsi_nama ? 'Provinsi ' . $mitra->provinsi_nama : null);
+                $asal = trim((string) ($mitra->asal_mitra ?? ''));
+                $provLingkup = $mitra->provinsi_lingkup ?? null;
+
+                if ($provLingkup === 'internasional' || strcasecmp($asal, 'Internasional') === 0) {
+                    $isDomestic = false;
+                } else {
+                    $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
+                }
+
+                $resolvedCountry = $isDomestic
+                    ? 'Indonesia'
+                    : ($country !== '' ? $country : ($mitra->provinsi_nama ?: 'Luar Negeri'));
+
+                $address = $mitra->alamat ?: ($mitra->provinsi_nama
+                    ? ($isDomestic ? 'Provinsi ' . $mitra->provinsi_nama : $mitra->provinsi_nama)
+                    : null);
 
                 return [
                     'id' => $mitra->mitra_id,
                     'name' => $mitra->nama,
                     'address' => $address,
-                    'country' => $country ?: 'Indonesia',
+                    'country' => $resolvedCountry,
+                    'provinceName' => $isDomestic ? ($mitra->provinsi_nama ?: null) : null,
                     'scope' => $isDomestic ? 'indonesia' : 'international',
+                    'lingkup' => $isDomestic ? 'nasional' : 'internasional',
+                    'lingkupLabel' => $isDomestic ? 'Nasional' : 'Internasional',
                     'latitude' => (float) $mitra->resolved_latitude,
                     'longitude' => (float) $mitra->resolved_longitude,
                     'activeAgreements' => (int) $mitra->active_agreements,
@@ -604,6 +628,10 @@ class ModuleADashboardService
     }
 
     /**
+     * Capaian AMI institusi pada tahun akademik berjalan (temuan C2): indikator yang memenuhi target
+     * (is_tercapai) dibagi semua indikator. Nilai > 0 belum tentu tercapai, dan hasil per prodi tidak digabung.
+     * Tahun berjalan ditentukan sama seperti halaman SPMI & AMI Modul C.
+     *
      * @return array{
      *     amiAchievement: float,
      *     standardsMet: int,
@@ -621,7 +649,7 @@ class ModuleADashboardService
         $hasAcademicYears = Schema::hasTable('academic_years');
 
         $currentYear = $hasAcademicYears
-            ? DB::table('academic_years')->where('is_current', true)->first()
+            ? DB::table('academic_years')->where('id', app(AcademicYearService::class)->currentId())->first()
             : null;
 
         if (! $hasIndicators || ! $hasResults) {
@@ -638,15 +666,12 @@ class ModuleADashboardService
 
         $standardsTotal = (int) DB::table('ami_indicators')->count();
 
-        $resultsQuery = DB::table('ami_results');
-        if ($currentYear) {
-            $resultsQuery->where('academic_year_id', $currentYear->id);
-        }
+        $resultsQuery = DB::table('ami_results')
+            ->where('lingkup_data', AmiService::INSTITUSI)
+            ->where('academic_year_id', $currentYear?->id);
 
         $hasResultsRows = (clone $resultsQuery)->exists();
-        $standardsMet = $hasResultsRows
-            ? (int) (clone $resultsQuery)->where('value', '>', 0)->distinct('indicator_id')->count('indicator_id')
-            : 0;
+        $standardsMet = (clone $resultsQuery)->where('is_tercapai', true)->count();
 
         $amiAchievement = ($hasResultsRows && $standardsTotal > 0)
             ? round(($standardsMet / $standardsTotal) * 100, 1)

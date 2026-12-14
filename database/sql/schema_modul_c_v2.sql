@@ -72,7 +72,8 @@ ALTER TABLE prodi
 -- 1.3 NASKAH (Modul B) ------------------------------------------------
 -- Induk naskah (IND-6) memakai naskah.induk_id milik Modul B.
 -- Dua kolom di bawah belum punya padanan di Modul B (fase 2: diisi lewat formulir Modul B):
--- is_pembelajaran_luar_kampus : Indikator 4, mitra MBKM.
+-- is_pembelajaran_luar_kampus : TIDAK DIPAKAI LAGI. Sejak 14/12 Indikator 4 (mitra MBKM) memakai
+--                               naskah.is_magang milik Modul B (keputusan PM; migrasi 2026_12_14_000001).
 -- is_tanpa_batas_waktu        : membedakan "tanpa batas" dari "tanggal belum diisi"
 --                               saat tgl_berakhir NULL.
 ALTER TABLE naskah
@@ -153,7 +154,7 @@ INSERT INTO ami_indicators (code, name, description, formula_note, unit, target_
         'COUNT naskah, mitra.asal_mitra = Lokal/Wilayah', 'jumlah', 2, '>=', 3),
     ('IND-4', 'Persentase mitra MBKM',
         'Persentase mitra yang terlibat pembelajaran di luar kampus.',
-        'mitra unik (nama dinormalisasi) dengan naskah.is_pembelajaran_luar_kampus / seluruh mitra unik x 100', 'persen', 17, '>=', 4),
+        'mitra unik (nama dinormalisasi) dengan naskah.is_magang (magang = MBKM) / seluruh mitra unik x 100', 'persen', 17, '>=', 4),
     ('IND-5', 'Tren kerja sama aktif',
         'Pertumbuhan jumlah kerja sama aktif dibanding TS sebelumnya.',
         '(jumlah TS - jumlah TS-1) / jumlah TS-1 x 100', 'persen', 0, '>=', 5),

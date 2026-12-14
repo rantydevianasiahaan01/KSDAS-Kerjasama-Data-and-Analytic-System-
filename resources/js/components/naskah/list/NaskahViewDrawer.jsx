@@ -30,7 +30,7 @@ function formatSize(bytes) {
 /**
  * Drawer "Lihat" naskah untuk User (Figma 2001:13327 dalam cakupan, 2001:13641 luar cakupan):
  * pratinjau PDF (tiruan halaman pertama), DATA NASKAH 12 kolom, relasi, dan footer Tutup/Unduh.
- * `download`: { allowed: boolean, note: string }.
+ * `download`: { allowed: boolean, note: string, locked?: boolean, hint?: string }; locked = dokumen tidak boleh dilihat akun ini.
  */
 export default function NaskahViewDrawer({ type, item, detail, asOf, options, pages = 1, download, onClose, onDownload, onRelationTree, parent = null }) {
     const titleId = useId();
@@ -92,7 +92,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                             <section aria-label="Pratinjau PDF" className="flex min-h-0 flex-col bg-(--modul-b-preview-bg)">
                                 <div className="flex items-center justify-between px-5 py-3 text-[11px] text-fg-subtle">
                                     <span className="truncate">
-                                        {detail?.pdf ? `${detail.pdf.name} · ${formatSize(detail.pdf.sizeBytes)}` : 'Berkas PDF belum diunggah'}
+                                        {detail?.pdf ? `${detail.pdf.name} · ${formatSize(detail.pdf.sizeBytes)}` : download.locked ? 'Dokumen terbatas' : 'Berkas PDF belum diunggah'}
                                     </span>
                                     {detail?.pdf ? (
                                         <span className="flex items-center gap-1">
@@ -141,7 +141,7 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="mt-10 text-center text-[12px] text-fg-subtle">Belum ada berkas untuk dipratinjau.</p>
+                                        <p className="mt-10 text-center text-[12px] text-fg-subtle">{download.locked ? download.hint : 'Belum ada berkas untuk dipratinjau.'}</p>
                                     )}
                                 </div>
                             </section>

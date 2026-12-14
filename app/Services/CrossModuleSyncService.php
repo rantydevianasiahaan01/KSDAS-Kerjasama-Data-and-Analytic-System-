@@ -16,6 +16,30 @@ use Illuminate\Support\Str;
 class CrossModuleSyncService
 {
     /**
+     * Pilihan "Cakupan Data" di menu Hak Akses (resources/js/mocks/akademik.js) -> kode/nama unit di database.
+     * Nama tanpa awalan "S1"/"Fakultas" = bentuk dari API Kurikulum SDI.
+     */
+    private const PRODI_SCOPES = [
+        'informatika' => ['S1-IF', 'S1 Informatika', 'Informatika'],
+        'sistem-informasi' => ['S1-SI', 'S1 Sistem Informasi', 'Sistem Informasi'],
+        'teknik-elektro' => ['S1-TE', 'S1 Teknik Elektro', 'Teknik Elektro'],
+        'manajemen-rekayasa' => ['S1-MR', 'S1 Manajemen Rekayasa', 'Manajemen Rekayasa'],
+        'teknik-metalurgi' => ['S1-TM', 'S1 Teknik Metalurgi', 'Teknik Metalurgi'],
+        'teknologi-informasi' => ['D3-TI', 'D3 Teknologi Informasi', 'Teknologi Informasi'],
+        'teknologi-komputer' => ['D3-TK', 'D3 Teknologi Komputer', 'Teknologi Komputer'],
+        'trpl' => ['S-TRPL', 'Sarjana Terapan Teknologi Rekayasa Perangkat Lunak', 'Teknologi Rekayasa Perangkat Lunak'],
+        'teknik-bioproses' => ['S1-TB', 'S1 Teknik Bioproses', 'Teknik Bioproses'],
+        'bioteknologi' => ['S1-BT', 'S1 Bioteknologi', 'Bioteknologi'],
+    ];
+
+    private const FACULTY_SCOPES = [
+        'fite' => ['FITE', 'Fakultas Informatika dan Teknik Elektro', 'Informatika dan Teknik Elektro'],
+        'fti' => ['FTI', 'Fakultas Teknologi Industri', 'Teknologi Industri'],
+        'fb' => ['FB', 'Fakultas Bioteknologi', 'Bioteknologi'],
+        'fv' => ['VOKASI', 'FV', 'Fakultas Vokasi', 'Vokasi'],
+    ];
+
+    /**
      * Sinkronkan satu baris akun `users` (HakAksesModel) agar role_id, faculty_id, prodi_id,
      * serta tabel jembatan `pengguna` (Modul B) konsisten. Mengembalikan UUID `users.id`.
      *
@@ -33,6 +57,12 @@ class CrossModuleSyncService
         [$facultyUuid, $prodiUuid] = $this->resolveAcademicScope($record, $extra);
 
         $updates = [];
+        // Cakupan menu yang unitnya belum ada di database: lepas unit lama agar data unit lain tidak terbuka.
+        $scopeKey = strtolower(trim((string) $record->scope));
+        if ($facultyUuid === null && $prodiUuid === null && (isset(self::PRODI_SCOPES[$scopeKey]) || isset(self::FACULTY_SCOPES[$scopeKey]))) {
+            $updates = array_filter(['faculty_id' => $record->faculty_id, 'prodi_id' => $record->prodi_id]);
+            $updates = array_map(fn () => null, $updates);
+        }
         if ($roleId !== null && Schema::hasColumn('users', 'role_id') && (int) $record->role_id !== $roleId) {
             $updates['role_id'] = $roleId;
         }
@@ -98,47 +128,35 @@ class CrossModuleSyncService
             return null;
         }
 
-        $record = HakAksesModel::query()
-            ->where(function ($query) use ($userId, $nim, $username) {
-                if ($userId) {
-                    $query->orWhere('id', $userId)
-                        ->orWhere('sso_user_id', $userId);
-                }
-                if ($nim) {
-                    $query->orWhereRaw('LOWER(nim) = ?', [strtolower($nim)]);
-                }
-                if ($username) {
-                    $query->orWhereRaw('LOWER(username) = ?', [strtolower($username)])
-                        ->orWhereRaw('LOWER(nim) = ?', [strtolower($username)]);
-                }
-            })
-            ->first();
+        $record = $this->findExternalAccount($userId, $nim, $username, $email);
 
         if (! $record) {
             $roles = is_array($auth->roles ?? null) ? $auth->roles : [];
             $hasSdiAdmin = in_array('Admin', $roles, true) || in_array('Super.Admin', $roles, true);
+            $newId = $userId ?: Str::uuid()->toString();
             $record = HakAksesModel::create([
-                'id' => $userId ?: Str::uuid()->toString(),
+                'id' => $newId,
                 'sso_user_id' => $userId,
                 'nim' => $nim,
                 'username' => $username,
                 'name' => $name,
-                'email' => $email,
+                'email' => $email !== null ? $this->uniqueEmailForUser($newId, $email) : null,
                 'akses' => $hasSdiAdmin ? 'Kerjasama.Admin' : '',
                 'peran' => $hasSdiAdmin ? 'admin' : 'pegawai',
-                'jabatan' => $hasSdiAdmin ? 'Admin Kerja Sama' : 'Pengguna SDI',
+                'position' => $hasSdiAdmin ? 'Admin Kerja Sama' : 'Pengguna SDI',
                 'cakupan' => $hasSdiAdmin ? 'Seluruh Institusi' : 'Sesuai unit kerja',
                 'is_active' => true,
                 'status' => 'Enrolled',
                 'is_master_admin' => false,
             ]);
         } else {
+            // Akun dari menu Hak Akses menyimpan email sebagai username & sso_user_id sampai login SDI pertama.
             $updates = array_filter([
-                'sso_user_id' => $record->sso_user_id ?: $userId,
+                'sso_user_id' => $userId && ! Str::isUuid((string) $record->sso_user_id) ? $userId : $record->sso_user_id,
                 'nim' => $record->nim ?: $nim,
-                'username' => $username ?: $record->username,
+                'username' => $username && ! $this->takenByOther($record, 'username', $username) ? $username : $record->username,
                 'name' => $name ?: $record->name,
-                'email' => $email ?: $record->email,
+                'email' => $email && ! $this->takenByOther($record, 'email', $email) ? $email : $record->email,
             ], fn ($v) => $v !== null && $v !== '');
 
             if ($updates !== []) {
@@ -171,6 +189,50 @@ class CrossModuleSyncService
         $auth->roles = $roles;
 
         return $record;
+    }
+
+    /**
+     * Cari akun lokal milik pengguna SDI, dari kunci paling kuat: ID SDI, lalu NIM/username, lalu email.
+     * Email dipakai untuk akun yang didaftarkan admin di menu Hak Akses sebelum pemiliknya pernah login.
+     */
+    private function findExternalAccount(?string $userId, ?string $nim, ?string $username, ?string $email): ?HakAksesModel
+    {
+        if ($userId) {
+            $record = HakAksesModel::query()->where('id', $userId)->orWhere('sso_user_id', $userId)->first();
+            if ($record) {
+                return $record;
+            }
+        }
+
+        $handles = array_values(array_unique(array_map('strtolower', array_filter([$nim, $username]))));
+        if ($handles !== []) {
+            $marks = implode(', ', array_fill(0, count($handles), '?'));
+            $record = HakAksesModel::query()
+                ->whereRaw("LOWER(nim) IN ({$marks})", $handles)
+                ->orWhereRaw("LOWER(username) IN ({$marks})", $handles)
+                ->orderByDesc('is_master_admin')
+                ->first();
+            if ($record) {
+                return $record;
+            }
+        }
+
+        if (! $email) {
+            return null;
+        }
+
+        $record = HakAksesModel::query()->whereRaw('LOWER(email) = ?', [strtolower($email)])->first();
+
+        // Akun yang sudah tertaut ke ID SDI lain tidak boleh diambil alih hanya karena emailnya sama.
+        return $record && $userId && Str::isUuid((string) $record->sso_user_id) ? null : $record;
+    }
+
+    private function takenByOther(HakAksesModel $record, string $column, string $value): bool
+    {
+        return DB::table('users')
+            ->whereRaw("LOWER({$column}) = ?", [strtolower($value)])
+            ->where('id', '<>', $record->id)
+            ->exists();
     }
 
     /**
@@ -465,7 +527,17 @@ class CrossModuleSyncService
         }
 
         $scopeText = trim((string) ($record->scope ?: $record->cakupan ?: ''));
-        if ($scopeText !== '' && strcasecmp($scopeText, 'Seluruh Institusi') !== 0 && strcasecmp($scopeText, 'Sesuai unit kerja') !== 0) {
+        $scopeKey = strtolower($scopeText);
+        if ($prodiUuid === null && isset(self::PRODI_SCOPES[$scopeKey]) && Schema::hasTable('prodi')) {
+            $unit = $this->findUnit('prodi', self::PRODI_SCOPES[$scopeKey], ['kode', 'name']);
+            if ($unit) {
+                $prodiUuid = (string) $unit->id;
+                $facultyUuid ??= (string) $unit->faculty_id;
+            }
+        } elseif ($facultyUuid === null && isset(self::FACULTY_SCOPES[$scopeKey]) && Schema::hasTable('faculties')) {
+            $unit = $this->findUnit('faculties', self::FACULTY_SCOPES[$scopeKey], ['abbreviation', 'name']);
+            $facultyUuid = $unit ? (string) $unit->id : null;
+        } elseif ($scopeText !== '' && strcasecmp($scopeText, 'Seluruh Institusi') !== 0 && strcasecmp($scopeText, 'Sesuai unit kerja') !== 0) {
             if ($prodiUuid === null && Schema::hasTable('prodi')) {
                 $pQuery = DB::table('prodi')->whereRaw('LOWER(name) = ?', [strtolower($scopeText)]);
                 if (Schema::hasColumn('prodi', 'kode')) {
@@ -504,6 +576,23 @@ class CrossModuleSyncService
         }
 
         return [$facultyUuid, $prodiUuid];
+    }
+
+    /**
+     * @param  list<string>  $candidates
+     * @param  list<string>  $columns
+     */
+    private function findUnit(string $table, array $candidates, array $columns): ?object
+    {
+        $columns = array_filter($columns, fn (string $column) => Schema::hasColumn($table, $column));
+        $names = array_map('strtolower', $candidates);
+        $marks = implode(', ', array_fill(0, count($names), '?'));
+
+        return DB::table($table)->where(function ($query) use ($columns, $names, $marks) {
+            foreach ($columns as $column) {
+                $query->orWhereRaw("LOWER({$column}) IN ({$marks})", $names);
+            }
+        })->first();
     }
 
     private function uniqueEmailForUser(string $userId, string $candidate): string
