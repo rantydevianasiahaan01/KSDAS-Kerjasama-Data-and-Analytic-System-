@@ -81,6 +81,18 @@ export function validateComment(content, maxLength = DEFAULT_MAX_COMMENT_LENGTH)
     return null;
 }
 
+/** Batas panjang "nilai seharusnya" bawaan; nilai asli dikirim BE (`maxNilaiLength`, NaskahCommentService::MAX_NILAI_LENGTH). */
+export const DEFAULT_MAX_NILAI_LENGTH = 500;
+
+/** "Nilai seharusnya" (H9) boleh kosong. Pesan sama dengan BE (NaskahCommentService::nilaiError); null berarti valid. */
+export function validateNilai(value, maxLength = DEFAULT_MAX_NILAI_LENGTH) {
+    if (textLength(value.trim()) > maxLength) return `Nilai seharusnya maksimal ${maxLength} karakter.`;
+    return null;
+}
+
+/** Status 409 dari BE: komentar sudah ditindaklanjuti admin (keadaan berubah), daftar komentar perlu dimuat ulang (H9). */
+export const isConflict = (result) => result?.ok !== true && result?.status === 409;
+
 /**
  * Pengguna hanya melihat komentar miliknya (desain: "Komentar yang Anda kirim untuk naskah ini"; BE juga hanya mengirim
  * komentar milik sendiri). Terbaru di atas, seperti desain Riwayat Komentar.
