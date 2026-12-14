@@ -40,6 +40,8 @@ class NaskahResource extends JsonResource
             'is_pembelajaran_luar_kampus' => (bool) ($this->is_pembelajaran_luar_kampus ?? false),
             // Audit #7: tgl_berakhir kosong hanya sah bila ditandai tanpa batas waktu.
             'is_tanpa_batas_waktu' => (bool) ($this->is_tanpa_batas_waktu ?? false),
+            // Audit B7: teks tanggal asli dari impor (mis. "TA 2526-1 & 2"), null bila tidak ada.
+            'keterangan_tanggal_asli' => $this->keterangan_tanggal_asli ?? null,
             'perlu_tgl_berakhir' => isset($this->perlu_tgl_berakhir) ? (bool) $this->perlu_tgl_berakhir : false,
             // Audit #8: penanda perpanjangan (null | 'Proses perpanjangan' | 'Diperpanjang').
             'perpanjangan_id' => isset($this->perpanjangan_id) ? (int) $this->perpanjangan_id : null,

@@ -32,6 +32,8 @@ class StoreNaskahRequest extends FormRequest
             'is_pembelajaran_luar_kampus' => ['sometimes', 'boolean'],
             // Audit #7: naskah tanpa batas waktu = tgl_berakhir kosong yang disengaja.
             'is_tanpa_batas_waktu' => ['sometimes', 'boolean'],
+            // Audit B7: teks tanggal asli dari Excel lama (bukan tanggal); boleh dikoreksi/dikosongkan admin.
+            'keterangan_tanggal_asli' => ['sometimes', 'nullable', 'string', 'max:255'],
             'penandatangan_itdel' => ['nullable', 'string', 'max:150'],
             'penandatangan_mitra' => ['nullable', 'string', 'max:150'],
             'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
