@@ -7,11 +7,11 @@ use Illuminate\Support\Str;
 
 /**
  * Batas data prodi menurut peran pengguna (drill-down per peran, S4-05/S5-01).
- * Dipakai halaman Analisis, dasbor Beranda, chart AMI, dan ekspor Excel agar
- * aturannya sama di semua tempat.
+ * Dipakai halaman Analisis, dasbor Beranda, chart AMI, ekspor Excel, dan unduhan laporan
+ * Bukti Manfaat agar aturannya sama di semua tempat.
  *
  *   admin, wr        : semua prodi                 -> allowed = null
- *                      (admin = Admin Penuh: WR3/Kabiro/Staf Biro; wr = WR1/WR2, visibilitas rektor)
+ *                      (admin = Admin Penuh: WR3/Kabiro/Staf Biro; wr = Pejabat: Rektor, WR1, WR2)
  *   dekan            : prodi di fakultasnya        -> allowed = [uuid, ...]
  *   kaprodi, dosen   : prodinya sendiri            -> allowed = [uuid]
  *   belum terhubung ke prodi/fakultas              -> allowed = [] + message
@@ -52,6 +52,18 @@ class ProdiScope
     public function message(?string $userId): ?string
     {
         return $this->resolve($userId)['message'];
+    }
+
+    /**
+     * Apakah pengguna boleh mengambil dokumen milik satu naskah. Prodi naskah dibaca dari naskah_prodi, sama dengan
+     * halaman Analisis; naskah tanpa prodi hanya untuk pengguna yang tidak dibatasi.
+     */
+    public function allowsNaskah(?string $userId, int $naskahId): bool
+    {
+        $allowed = $this->allowedProgramIds($userId);
+
+        return $allowed === null
+            || ($allowed !== [] && DB::table('naskah_prodi')->where('naskah_id', $naskahId)->whereIn('prodi_id', $allowed)->exists());
     }
 
     /**
