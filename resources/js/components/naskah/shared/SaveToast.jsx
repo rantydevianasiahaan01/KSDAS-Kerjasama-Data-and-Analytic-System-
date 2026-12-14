@@ -27,6 +27,14 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
         saved: { title: `${code} berhasil disimpan`, text: `${label} sudah masuk ke Daftar ${code}.`, link: { href: detailHref, text: 'Lihat detail' }, tone: 'success' },
         fromDraft: { title: `${code} berhasil disimpan`, text: `${label} tidak lagi Draft dan sekarang berstatus Aktif.`, link: { href: detailHref, text: 'Lihat detail' }, tone: 'success' },
         draft: { title: 'Disimpan sebagai draf', text: `${label} belum diajukan. Draf hanya terlihat oleh Admin sampai disimpan.`, link: { href: draftHref, text: 'Lanjutkan mengisi' }, tone: 'draft' },
+        // Audit #5: diminta Aktif, tetapi server menyimpan sebagai Draft karena data belum lengkap (meta.kolom_kurang).
+        downgraded: {
+            title: 'Data belum lengkap, disimpan sebagai Draft',
+            text: `${label} belum Aktif.${flash.missing?.length ? '' : ` ${flash.message ?? ''}`}`,
+            missing: flash.missing ?? [],
+            link: { href: draftHref, text: 'Lengkapi sekarang' },
+            tone: 'draft',
+        },
         deleted: { title: 'Draf dihapus', text: `${label} dihapus dari Daftar ${code} (simulasi).`, link: null, tone: 'neutral' },
         // Figma 2001:4244: "7 MoU berhasil diimpor"
         imported: {
@@ -64,6 +72,18 @@ export default function SaveToast({ flash, code, detailHref, draftHref, onClose,
                 <div className="min-w-0 flex-1">
                     <p className="text-[12.5px] font-bold text-fg">{variant.title}</p>
                     <p className="mt-0.5 text-[11.5px] leading-[15px] text-fg-subtle">{variant.text}</p>
+                    {variant.missing?.length ? (
+                        <div className="mt-1.5">
+                            <p className="text-[11px] font-bold text-menu-fg">Lengkapi:</p>
+                            <ul className="mt-1 flex flex-wrap gap-1">
+                                {variant.missing.map((name) => (
+                                    <li key={name} className="rounded-full bg-(--modul-b-draft-bg) px-2 py-px text-[10.5px] font-bold text-(--modul-b-draft-fg)">
+                                        {name}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
                     {variant.link ? (
                         <a href={variant.link.href} className="mt-1.5 inline-block text-[11.5px] font-bold text-link hover:underline">
                             {variant.link.text}

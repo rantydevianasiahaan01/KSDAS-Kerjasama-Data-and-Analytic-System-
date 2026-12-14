@@ -297,6 +297,12 @@ class FrontendDataService
             ],
             'startDate' => $row->tgl_mulai?->format('Y-m-d'),
             'endDate' => $row->tgl_berakhir?->format('Y-m-d'),
+            // Audit #7: tanpa batas waktu. endDateText dipakai FE saat endDate kosong ("s.d. Tanpa batas waktu").
+            'noEndDate' => (bool) $row->is_tanpa_batas_waktu,
+            'endDateText' => $row->is_tanpa_batas_waktu ? 'Tanpa batas waktu' : null,
+            // Audit #8: null | 'Proses perpanjangan' | 'Diperpanjang'.
+            'renewalStatus' => $row->status_perpanjangan ?? null,
+            'renewalDbId' => $row->perpanjangan_id ? (int) $row->perpanjangan_id : null,
             'scope' => [
                 'institutionLevel' => $row->tingkat === 'Institusi',
                 'fakultasIds' => $fakultasIds,
