@@ -11,10 +11,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
 use Tests\TestCase;
 
 class ModuleABackendIntegrationTest extends TestCase
 {
+    use BuatDataNaskah;
     use RefreshDatabase;
 
     private const ADMIN_ID = '00000000-0000-0000-0000-000000000001';
@@ -31,13 +33,15 @@ class ModuleABackendIntegrationTest extends TestCase
         ]);
     }
 
-    public function test_m_hak_akses_table_is_available_after_fresh_migrations(): void
+    public function test_users_account_columns_are_available_after_fresh_migrations(): void
     {
-        $this->assertTrue(Schema::hasTable('m_hak_akses'));
-        $this->assertTrue(Schema::hasColumns('m_hak_akses', [
+        $this->assertTrue(Schema::hasTable('users'));
+        $this->assertTrue(Schema::hasColumns('users', [
             'id',
-            'user_id',
+            'sso_user_id',
             'akses',
+            'is_active',
+            'is_master_admin',
             'created_at',
             'updated_at',
         ]));
@@ -90,7 +94,7 @@ class ModuleABackendIntegrationTest extends TestCase
         ]);
     }
 
-    public function test_directory_sync_maps_api_ids_to_existing_legacy_directory_tables(): void
+    public function test_directory_sync_maps_api_ids_to_canonical_directory_tables(): void
     {
         $originalConnection = config('database.default');
         $legacyConnection = config('database.connections.sqlite');
@@ -101,14 +105,13 @@ class ModuleABackendIntegrationTest extends TestCase
 
         try {
             Schema::create('faculties', function (Blueprint $table) {
-                $table->bigIncrements('id');
-                $table->string('sdi_faculty_id')->unique();
+                $table->uuid('id')->primary();
+                $table->string('sdi_faculty_id')->nullable()->unique();
                 $table->string('name');
             });
-            Schema::create('study_programs', function (Blueprint $table) {
-                $table->bigIncrements('id');
-                $table->string('sdi_prodi_id')->unique();
-                $table->unsignedBigInteger('faculty_id');
+            Schema::create('prodi', function (Blueprint $table) {
+                $table->uuid('id')->primary();
+                $table->uuid('faculty_id');
                 $table->string('name');
             });
 
@@ -139,15 +142,15 @@ class ModuleABackendIntegrationTest extends TestCase
 
             $this->assertSame(['faculties' => 1, 'prodi' => 1], $counts);
             $this->assertDatabaseHas('faculties', [
-                'sdi_faculty_id' => self::FACULTY_ID,
+                'id' => self::FACULTY_ID,
                 'name' => 'Fakultas Informatika',
             ], 'legacy_directory_test');
-            $this->assertDatabaseHas('study_programs', [
-                'sdi_prodi_id' => self::PRODI_ID,
+            $this->assertDatabaseHas('prodi', [
+                'id' => self::PRODI_ID,
                 'name' => 'Informatika',
             ], 'legacy_directory_test');
-            $this->assertDatabaseHas('study_programs', [
-                'faculty_id' => DB::table('faculties')->where('sdi_faculty_id', self::FACULTY_ID)->value('id'),
+            $this->assertDatabaseHas('prodi', [
+                'faculty_id' => self::FACULTY_ID,
             ], 'legacy_directory_test');
         } finally {
             DB::setDefaultConnection($originalConnection);
@@ -155,7 +158,7 @@ class ModuleABackendIntegrationTest extends TestCase
         }
     }
 
-    public function test_module_a_migrations_preserve_preexisting_legacy_tables(): void
+    public function test_module_a_migrations_preserve_preexisting_canonical_tables(): void
     {
         $originalConnection = config('database.default');
         $legacyConnection = config('database.connections.sqlite');
@@ -177,10 +180,9 @@ class ModuleABackendIntegrationTest extends TestCase
                 $table->string('sdi_faculty_id')->nullable();
                 $table->string('name');
             });
-            Schema::create('study_programs', function (Blueprint $table) {
-                $table->bigIncrements('id');
-                $table->string('sdi_prodi_id')->nullable();
-                $table->unsignedBigInteger('faculty_id')->nullable();
+            Schema::create('prodi', function (Blueprint $table) {
+                $table->uuid('id')->primary();
+                $table->uuid('faculty_id')->nullable();
                 $table->string('name');
             });
             Schema::create('users', function (Blueprint $table) {
@@ -215,7 +217,7 @@ class ModuleABackendIntegrationTest extends TestCase
             $notificationTable->up();
 
             $this->assertSame(1, DB::table('roles')->where('name', 'legacy-role')->count());
-            $this->assertFalse(Schema::hasTable('prodi'));
+            $this->assertTrue(Schema::hasTable('prodi'));
             $this->assertTrue(Schema::hasTable('academic_years'));
             $this->assertTrue(Schema::hasTable('mitra'));
             $this->assertTrue(Schema::hasTable('naskah'));
@@ -304,21 +306,21 @@ class ModuleABackendIntegrationTest extends TestCase
             'aktif' => true,
             'latitude' => 2.385,
             'longitude' => 99.148,
-        ], 'mitra_id');
+        ]);
 
         foreach ([
             ['judul' => 'Aktif', 'tgl_berakhir' => $soon],
             ['judul' => 'Kedaluwarsa', 'tgl_berakhir' => $past],
         ] as $document) {
-            DB::table('naskah')->insert([
+            // Tabel naskah Modul B: "valid" = terbit (Aktif), pembuat dari tabel pengguna (ASUMSI A2/A3).
+            $this->naskahUji([
                 'jenis' => 'MoU',
                 'judul' => $document['judul'],
                 'mitra_id' => $mitraId,
                 'tgl_mulai' => now()->subYear()->toDateString(),
                 'tgl_berakhir' => $document['tgl_berakhir'],
-                'status_validasi' => 'valid',
-                'dibuat_oleh' => $userId,
-                'waktu_dibuat' => now()->toDateTimeString(),
+                'status' => 'Aktif',
+                'dibuat_pada' => now()->toDateTimeString(),
             ]);
         }
 
@@ -365,23 +367,28 @@ class ModuleABackendIntegrationTest extends TestCase
     {
         $userId = self::ADMIN_ID;
         $this->createLocalUser($userId, 'owner@example.test');
+        $ownerPenggunaId = DB::table('pengguna')->insertGetId([
+            'nama' => 'Owner',
+            'peran' => 'Pengguna',
+            'user_id' => $userId,
+        ]);
         $expiryDate = now()->addDays(10)->toDateString();
 
-        DB::table('naskah')->insert([
+        $this->naskahUji([
             'jenis' => 'MoU',
             'judul' => 'Kerja Sama Contoh',
             'tgl_mulai' => now()->subDay()->toDateString(),
             'tgl_berakhir' => $expiryDate,
-            'status_validasi' => 'valid',
-            'dibuat_oleh' => $userId,
+            'status' => 'Aktif',
+            'dibuat_oleh' => $ownerPenggunaId,
         ]);
-        DB::table('naskah')->insert([
+        $this->naskahUji([
             'jenis' => 'MoU',
             'judul' => 'Sudah Berakhir',
             'tgl_mulai' => now()->subYear()->toDateString(),
             'tgl_berakhir' => now()->subDay()->toDateString(),
-            'status_validasi' => 'valid',
-            'dibuat_oleh' => $userId,
+            'status' => 'Aktif',
+            'dibuat_oleh' => $ownerPenggunaId,
         ]);
 
         $service = app(ExpiringAgreementNotificationService::class);

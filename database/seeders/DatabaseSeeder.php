@@ -29,6 +29,11 @@ class DatabaseSeeder extends Seeder
             DB::table('roles')->insertOrIgnore($role);
         }
 
-        $this->call([MasterAdminSeeder::class, PanduanSopSeeder::class]);
+        $this->call([
+            MasterAdminSeeder::class,
+            ProvinceSeeder::class,
+            ModulBSeeder::class,
+            PanduanSopSeeder::class,
+        ]);
     }
 }

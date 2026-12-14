@@ -1,0 +1,333 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import AppLayout from '../../components/layout/AppLayout';
+import { AccessNotice } from '../../components/modul-c/AmiRoleGuard';
+import AnalyticSummaryCharts from '../../components/modul-c/AnalyticSummaryCharts';
+import AssetIcon from '../../components/modul-c/AssetIcon';
+import DiktiReportModal from '../../components/modul-c/DiktiReportModal';
+import ExportExcelButton from '../../components/modul-c/ExportExcelButton';
+import ExportSuccessToast from '../../components/modul-c/ExportSuccessToast';
+import MapPinMitra from '../../components/modul-c/MapPinMitra';
+import MultiProdiContributionTab, { ProgramContributionPanel } from '../../components/modul-c/MultiProdiContributionTab';
+import ProdiFilterBar, { WaitingForGenerate } from '../../components/modul-c/ProdiFilterBar';
+import reportWhiteIcon from '../../components/modul-c/icons/report-white.svg';
+import TopPartnersPanel from '../../components/modul-c/TopPartnersPanel';
+import Button from '../../components/ui/Button';
+import { useToast } from '../../components/ui/Toast';
+import {
+    ALL,
+    crossProgramDocuments,
+    describeProgramSelection,
+    emptyFilter,
+    filterDocuments,
+    formatUpdatedAt,
+    programContribution,
+    summarizeDocuments,
+    topPartners,
+    typeOptions,
+} from '../../lib/modul-c/analytics';
+import { spmiPageUrl } from '../../lib/modul-c/ami';
+import { reportPageUrl } from '../../lib/modul-c/dikti';
+import { buildExportUrl, downloadExcel } from '../../lib/modul-c/exportExcel';
+
+/**
+ * Judul & subjudul (Figma KSDAS 363:7906). Judul dari PreviewController ("Analisis & Pelaporan").
+ * `withGenerateHint` = false saat filter disembunyikan (pesan akses dari BE), karena kalimat "Pilih prodi lalu tekan
+ * Generate." tidak berlaku (ASUMSI: keadaan ini tidak ada di desain).
+ */
+function PageHeader({ title, withGenerateHint = true }) {
+    return (
+        <header>
+            <h1 className="text-[24px] leading-normal font-bold text-fg">{title}</h1>
+            <p className="mt-1 text-[14px] leading-normal text-fg-muted">
+                Ringkasan dan analitik kerja sama per program studi.{withGenerateHint ? ' Pilih prodi lalu tekan Generate.' : ''}
+            </p>
+        </header>
+    );
+}
+
+/**
+ * Bar hasil (Figma KSDAS 363:8174): chip "Menampilkan data", waktu Generate ("Diperbarui …"), tombol Ekspor,
+ * "Buat Laporan Dikti" (US-2.14), dan "Lihat SPMI & AMI →". Chip #e7ecf5 → surface-selected; teks waktu #8a8f99 → fg-subtle.
+ */
+function ResultBar({ selection, generatedAt, action }) {
+    const shortened = selection.full !== selection.label;
+
+    return (
+        <div className="flex items-center gap-2 font-inter max-lg:flex-wrap">
+            <p
+                aria-live="polite"
+                title={shortened ? selection.full : undefined}
+                className="flex min-w-0 items-center gap-[7px] rounded-[20px] bg-surface-selected py-1.5 pr-[13px] pl-3 text-[12px] leading-normal font-semibold text-fg"
+            >
+                <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-fg" />
+                <span className="truncate">Menampilkan data: {selection.label}</span>
+                {shortened ? <span className="sr-only">({selection.full})</span> : null}
+            </p>
+            <p className="ml-auto shrink-0 text-[11.5px] leading-normal text-fg-subtle">Diperbarui {formatUpdatedAt(generatedAt)}</p>
+            {action}
+        </div>
+    );
+}
+
+/** Alasan tombol Laporan Dikti mati untuk peran selain Admin & Kaprodi (sama dengan ModulCAccess::DIKTI_MESSAGE di BE). */
+const DIKTI_FORBIDDEN = 'Laporan Dikti hanya dapat dibuat oleh Admin atau Kaprodi.';
+
+/**
+ * Tombol "Buat Laporan Dikti" (Figma KSDAS 126:2130): navy + ikon report 15 putih, Inter SemiBold 13, padding 10/18.
+ * Memakai ui/Button primary md bersama (41 px, sudut 8; desain 36 px, sudut 9 → beda dicatat untuk UI/UX).
+ */
+function DiktiReportButton({ onClick, disabledReason }) {
+    const reasonId = useId();
+
+    return (
+        <>
+            <Button
+                className="px-[18px] font-inter text-[13px]"
+                onClick={onClick}
+                disabled={disabledReason !== ''}
+                aria-haspopup="dialog"
+                aria-describedby={disabledReason ? reasonId : undefined}
+                title={disabledReason || undefined}
+            >
+                <AssetIcon icon={{ src: reportWhiteIcon, box: 15, width: 15, height: 15 }} />
+                Buat Laporan Dikti
+            </Button>
+            {disabledReason ? (
+                <span id={reasonId} className="sr-only">
+                    {disabledReason}
+                </span>
+            ) : null}
+        </>
+    );
+}
+
+/**
+ * Tautan "Lihat SPMI & AMI →" (Figma KSDAS 363:8189): navy #112b55 (= primary), tinggi 36, sudut 10, padding 16,
+ * Plus Jakarta Sans Medium 14 (`font-sans` ditulis karena bar hasil memakai font-inter). Berupa tautan <a> karena
+ * berpindah halaman (ui/Button hanya <button>); warnanya sama dengan ui/Button primary agar mode gelap ikut.
+ * ASUMSI: desain hanya menampilkan tampilan admin; tautan juga tampil untuk peran lain karena halaman SPMI & AMI
+ * terbuka untuk semua peran dan membatasi isinya sendiri (capaian hanya admin, US-3.5; carry-over untuk semua, US-3.1).
+ */
+function SpmiPageLink() {
+    const href = typeof window !== 'undefined' ? spmiPageUrl(window.location) : undefined;
+
+    return (
+        <a
+            href={href}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-control border border-primary-border bg-primary px-4 font-sans text-[14px] leading-5 font-medium whitespace-nowrap text-on-primary transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+        >
+            {/* Satu span agar teks & panah satu baris teks (bukan dua item flex); panah tidak dibacakan pembaca layar. */}
+            <span>
+                Lihat SPMI & AMI <span aria-hidden="true">→</span>
+            </span>
+        </a>
+    );
+}
+
+/**
+ * Halaman dibuka dari "Lihat Detail" di Beranda (S5-01): alamatnya membawa ?prodi[]=… .
+ * Prodi di alamat itu sudah disaring BE (ProdiScope); di sini hanya dicek apakah halaman datang dari tautan tersebut.
+ */
+const openedFromDetailLink = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('prodi[]');
+
+function AnalysisContent({ title, programs, documents, academicYears, defaultAcademicYear, partnerMap, defaultProgramIds, lockedProgramIds, exportUrl, canGenerateDikti }) {
+    const toast = useToast();
+    // Hasil Generate terakhir ({ filter, generatedAt }); null = belum pernah Generate (tampil keadaan kosong).
+    // Dari "Lihat Detail" hasil langsung tampil tanpa menekan Generate (keputusan Panji 06/12), memakai prodi yang
+    // sama dengan yang tercentang di panel filter (prodi terkunci + prodi dari tautan).
+    const [applied, setApplied] = useState(() => {
+        const startIds = [...new Set([...lockedProgramIds, ...defaultProgramIds])];
+
+        return openedFromDetailLink() && startIds.length > 0 ? { filter: emptyFilter(startIds, defaultAcademicYear), generatedAt: new Date() } : null;
+    });
+    const [exporting, setExporting] = useState(false);
+    // Hasil ekspor terakhir untuk notifikasi "Berkas berhasil diunduh" ({ fileName, rowCount }); null = tidak tampil.
+    const [exported, setExported] = useState(null);
+    // Modal Laporan Dikti (UI-C06): isian prodi & periode, lalu keadaan proses selama pindah ke halaman laporan.
+    const contentRef = useRef(null);
+    const [dikti, setDikti] = useState({ open: false, phase: 'form', value: { prodiId: '', academicYearId: '' } });
+    const summary = applied ? summarizeDocuments(documents, applied.filter) : null;
+    const partners = applied ? topPartners(documents, applied.filter) : [];
+    const crossProgram = applied ? crossProgramDocuments(documents, applied.filter, programs) : null;
+    const contribution = applied ? programContribution(documents, applied.filter, programs) : [];
+    // Di-memo agar peta (Leaflet) tidak melompat ke tampilan awal setiap kali halaman dirender ulang (mis. toast).
+    const mapDocuments = useMemo(() => (applied ? filterDocuments(documents, applied.filter) : []), [documents, applied]);
+
+    // Cara A (sekarang): hitung dari `documents` yang sudah dikirim AnalysisLivewire.
+    // Cara B (nanti): ganti isi fungsi ini dengan wire.call('muat', …) di AnalyticsDashboardLivewire
+    // + state loading untuk prop `loading`; ProdiFilterBar tidak perlu diubah.
+    const runGenerate = (filter) => setApplied({ filter, generatedAt: new Date() });
+
+    // Tombol Ekspor baru tampil setelah Generate. Tanpa exportUrl = data mock (tidak ada di database),
+    // jadi isi file tidak akan sama dengan layar.
+    const exportBlocked = !exportUrl ? 'Ekspor Excel butuh data dari database.' : summary?.total === 0 ? 'Tidak ada naskah sesuai filter untuk diekspor.' : '';
+
+    // Kembali ke halaman ini lewat tombol Back browser (cache halaman): modal proses ditutup lagi.
+    useEffect(() => {
+        const reset = (event) => {
+            if (event.persisted) setDikti((current) => ({ ...current, open: false, phase: 'form' }));
+        };
+        window.addEventListener('pageshow', reset);
+        return () => window.removeEventListener('pageshow', reset);
+    }, []);
+
+    // US-2.14: hanya Admin & Kaprodi yang boleh membuat laporan (`canGenerateDikti` dari BE, ModulCAccess; BE juga
+    // menolak pratinjau & unduhan dengan 403). Prodi tetap dibatasi ProdiScope. Tanpa exportUrl = data mock, sehingga
+    // laporan dari database tidak bisa disusun.
+    const diktiBlocked = !exportUrl
+        ? 'Laporan Dikti butuh data dari database.'
+        : !canGenerateDikti
+          ? DIKTI_FORBIDDEN
+          : programs.length === 0
+            ? 'Tidak ada program studi yang bisa dilaporkan.'
+            : '';
+
+    // Laporan disusun di halaman laporan (DiktiReportLivewire::pratinjau); modal menampilkan keadaan proses
+    // selama browser berpindah halaman.
+    const buildDiktiReport = (value) => {
+        setDikti({ open: true, phase: 'processing', value });
+        window.location.assign(reportPageUrl(window.location, value));
+    };
+
+    // S4-04: unduh .xlsx sesuai filter yang sedang tampil (BE: GET /modul-c/ekspor/naskah, mencatat export_logs).
+    const exportExcel = async () => {
+        setExporting(true);
+        setExported(null);
+        try {
+            const fileName = await downloadExcel(buildExportUrl(exportUrl, applied.filter));
+            // Jumlah baris file = kartu Total (filter sama dengan BE; dicek sama di 5 skenario S4-04).
+            setExported({ fileName, rowCount: summary.total });
+        } catch (error) {
+            // ASUMSI: notifikasi ekspor gagal tidak ada di desain → tetap memakai notifikasi bersama (ui/Toast).
+            toast.show(`Ekspor gagal: ${error.message}`);
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    return (
+        <div ref={contentRef} className="mt-[22px] flex flex-col gap-5">
+            <PageHeader title={title} />
+
+            <ProdiFilterBar
+                programs={programs}
+                typeOptions={typeOptions(documents)}
+                academicYears={academicYears}
+                initialValue={emptyFilter(defaultProgramIds, defaultAcademicYear)}
+                lockedProgramIds={lockedProgramIds}
+                onGenerate={runGenerate}
+            />
+
+            {summary ? (
+                <>
+                    <ResultBar
+                        selection={describeProgramSelection(programs, applied.filter.programIds)}
+                        generatedAt={applied.generatedAt}
+                        action={
+                            <>
+                                <ExportExcelButton
+                                    appearance="outline"
+                                    label="Ekspor Excel"
+                                    onExport={exportExcel}
+                                    loading={exporting}
+                                    disabled={exportBlocked !== ''}
+                                    disabledReason={exportBlocked}
+                                />
+                                <DiktiReportButton onClick={() => setDikti((current) => ({ ...current, open: true, phase: 'form' }))} disabledReason={diktiBlocked} />
+                                <SpmiPageLink />
+                            </>
+                        }
+                    />
+                    <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
+                    {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri) + "Mitra Kerja Sama Teratas" (kanan). */}
+                    <div className="grid grid-cols-2 items-start gap-4 max-md:grid-cols-1">
+                        <ProgramContributionPanel items={contribution} />
+                        <TopPartnersPanel partners={partners} />
+                    </div>
+                    {/* `key` = waktu Generate, agar "Tampilkan semua" kembali ringkas setiap hasil baru. */}
+                    <MultiProdiContributionTab key={applied.generatedAt.getTime()} items={crossProgram.items} total={crossProgram.total} />
+                    {/* Peta sebaran mitra = peta Beranda (keputusan Panji 10/12). ASUMSI: posisinya tidak ada di desain Analisis
+                        KSDAS; diletakkan paling bawah agar urutan bagian yang didesain tidak berubah. */}
+                    <MapPinMitra mapData={partnerMap} documents={mapDocuments} />
+                </>
+            ) : (
+                <WaitingForGenerate />
+            )}
+
+            <ExportSuccessToast result={exported} onClose={() => setExported(null)} />
+
+            <DiktiReportModal
+                open={dikti.open}
+                programs={programs}
+                academicYears={academicYears}
+                value={dikti.value}
+                onChange={(value) => setDikti((current) => ({ ...current, value }))}
+                phase={dikti.phase}
+                onSubmit={buildDiktiReport}
+                onCancel={() => setDikti((current) => ({ ...current, open: false, phase: 'form' }))}
+                boundsRef={contentRef}
+            />
+        </div>
+    );
+}
+
+/**
+ * Halaman "Analisis & Pelaporan" Modul C (US-1.1, US-2.13), dipakai admin & user (Figma KSDAS: filter 363:1461,
+ * hasil 363:7643). Hasil (bar hasil, kartu, grafik, Kontribusi per Prodi, Mitra Teratas, Naskah Lintas Prodi) tampil
+ * setelah Generate, atau langsung bila halaman dibuka dari "Lihat Detail" Beranda (?prodi[]=, S5-01). Filter TA bawaan =
+ * TA berjalan (desain). Halaman SPMI & AMI dibuka lewat tautan "Lihat SPMI & AMI →" di bar hasil (bukan tab).
+ * Props dari AnalysisLivewire:
+ * - `programs`, `documents`: prodi & naskah dari database (dari mock bila database belum siap).
+ * - `defaultProgramIds`: prodi yang langsung tercentang (drill-down dari Beranda, atau prodi sendiri untuk kaprodi/dosen).
+ * - `lockedProgramIds`: prodi yang tidak boleh dilepas (kaprodi/dosen: prodinya sendiri); kosong untuk peran lain.
+ * - `exportUrl`: alamat ekspor Excel; null saat memakai data mock.
+ * - `academicYears`: [{ id, name, startDate, endDate }] pilihan filter TA; `defaultAcademicYearId`: TA berjalan (null = Semua periode).
+ * - `partnerMap`: { tileUrl, attribution, markers[] } pin peta sebaran mitra, sama dengan Beranda (MapPinMitra).
+ * - `canGenerateDikti`: boolean dari BE (Admin & Kaprodi, US-2.14); false = tombol "Buat Laporan Dikti" nonaktif dengan
+ *   alasan. Bawaan true agar mode data contoh tetap memakai alasan "butuh data dari database".
+ * - `message`: pesan BE bila pengguna tidak boleh melihat data (mis. akun kaprodi belum terhubung ke prodi);
+ *   filter, grafik, dan tombol Export disembunyikan.
+ */
+export default function AnalysisPage({
+    layout,
+    layoutByRole,
+    role,
+    title,
+    programs = [],
+    documents = [],
+    defaultProgramIds = [],
+    lockedProgramIds = [],
+    exportUrl = null,
+    academicYears = [],
+    defaultAcademicYearId = null,
+    partnerMap = null,
+    canGenerateDikti = true,
+    message = null,
+}) {
+    const frame = layout ?? layoutByRole[role];
+    const defaultAcademicYear = academicYears.find((year) => year.id === defaultAcademicYearId) ?? null;
+
+    return (
+        <AppLayout role={role} user={frame.user} notifications={frame.notifications}>
+            {message ? (
+                <div className="mt-[22px] flex flex-col gap-5">
+                    <PageHeader title={title} withGenerateHint={false} />
+                    <AccessNotice message={message} />
+                </div>
+            ) : (
+                <AnalysisContent
+                    title={title}
+                    programs={programs}
+                    documents={documents}
+                    academicYears={academicYears}
+                    defaultAcademicYear={defaultAcademicYear}
+                    partnerMap={partnerMap}
+                    defaultProgramIds={defaultProgramIds}
+                    lockedProgramIds={lockedProgramIds}
+                    exportUrl={exportUrl}
+                    canGenerateDikti={canGenerateDikti}
+                />
+            )}
+        </AppLayout>
+    );
+}

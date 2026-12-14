@@ -7,7 +7,7 @@ class HakAksesHelper
     // getAkses
     public static function getAkses($model, $userId)
     {
-        $rawAkses = $model::where('user_id', $userId)->first();
+        $rawAkses = $model::where('id', $userId)->first();
         if(!$rawAkses){
             return [];
         }

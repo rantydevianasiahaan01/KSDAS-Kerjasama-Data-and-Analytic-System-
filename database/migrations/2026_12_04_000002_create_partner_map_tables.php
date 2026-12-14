@@ -53,26 +53,28 @@ return new class extends Migration
             });
         }
 
+        $naskahPk = Schema::hasColumn('naskah', 'naskah_id') ? 'naskah_id' : 'id';
+
         $hasNaskahCommentForeignKey = collect(Schema::getForeignKeys('comments'))
             ->contains(fn (array $foreignKey) => in_array('naskah_id', $foreignKey['columns'], true));
         if (! $hasNaskahCommentForeignKey) {
-            Schema::table('comments', function (Blueprint $table) {
-                $table->foreign('naskah_id')->references('naskah_id')->on('naskah')->cascadeOnDelete();
+            Schema::table('comments', function (Blueprint $table) use ($naskahPk) {
+                $table->foreign('naskah_id')->references($naskahPk)->on('naskah')->cascadeOnDelete();
             });
         }
 
         if (! Schema::hasTable('naskah_tridharma')) {
-            Schema::create('naskah_tridharma', function (Blueprint $table) {
+            Schema::create('naskah_tridharma', function (Blueprint $table) use ($naskahPk) {
                 $table->unsignedBigInteger('naskah_id')->primary();
                 $table->string('tridharma', 50);
-                $table->foreign('naskah_id')->references('naskah_id')->on('naskah')->cascadeOnDelete();
+                $table->foreign('naskah_id')->references($naskahPk)->on('naskah')->cascadeOnDelete();
             });
         }
 
         $facultyIdType = Schema::getColumnType('faculties', 'id');
         $facultyIdsAreUuid = $facultyIdType === 'uuid';
         if (! Schema::hasTable('naskah_fakultas')) {
-            Schema::create('naskah_fakultas', function (Blueprint $table) use ($facultyIdsAreUuid) {
+            Schema::create('naskah_fakultas', function (Blueprint $table) use ($facultyIdsAreUuid, $naskahPk) {
                 $table->unsignedBigInteger('naskah_id');
                 if ($facultyIdsAreUuid) {
                     $table->uuid('fakultas_id');
@@ -80,7 +82,7 @@ return new class extends Migration
                     $table->unsignedBigInteger('fakultas_id');
                 }
                 $table->primary(['naskah_id', 'fakultas_id']);
-                $table->foreign('naskah_id')->references('naskah_id')->on('naskah')->cascadeOnDelete();
+                $table->foreign('naskah_id')->references($naskahPk)->on('naskah')->cascadeOnDelete();
                 $table->foreign('fakultas_id')->references('id')->on('faculties')->cascadeOnDelete();
             });
         }
@@ -89,7 +91,7 @@ return new class extends Migration
         $programIdType = Schema::getColumnType($programTable, 'id');
         $programIdsAreUuid = $programIdType === 'uuid';
         if (! Schema::hasTable('naskah_prodi')) {
-            Schema::create('naskah_prodi', function (Blueprint $table) use ($programTable, $programIdsAreUuid) {
+            Schema::create('naskah_prodi', function (Blueprint $table) use ($programTable, $programIdsAreUuid, $naskahPk) {
                 $table->unsignedBigInteger('naskah_id');
                 if ($programIdsAreUuid) {
                     $table->uuid('prodi_id');
@@ -97,7 +99,7 @@ return new class extends Migration
                     $table->unsignedBigInteger('prodi_id');
                 }
                 $table->primary(['naskah_id', 'prodi_id']);
-                $table->foreign('naskah_id')->references('naskah_id')->on('naskah')->cascadeOnDelete();
+                $table->foreign('naskah_id')->references($naskahPk)->on('naskah')->cascadeOnDelete();
                 $table->foreign('prodi_id')->references('id')->on($programTable)->cascadeOnDelete();
             });
         }
