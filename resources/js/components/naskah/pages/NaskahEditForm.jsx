@@ -53,7 +53,11 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
     const changed = new Set(changes.map((change) => change.key));
     const addenda = detail?.addenda ?? [];
 
-    const required = [form.title, form.documentNumber, form.partnerName].every((value) => value.trim());
+    // Semua isian bertanda * wajib (penandatangan tidak wajib).
+    const required =
+        [form.title, form.documentNumber, form.partnerName, form.origin, form.field, form.partnerAddress].every((value) => (value ?? '').trim()) &&
+        form.triDharma.length > 0 &&
+        form.internship !== null;
     const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
     const canSave = required && scopeFilled && changes.length > 0 && !busy;
     const blockedReason = !required || !scopeFilled ? 'Lengkapi kolom wajib.' : !changes.length ? 'Belum ada data yang diubah.' : undefined;
@@ -180,13 +184,13 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
                                 {(props) => <TextInput {...props} changed={changed.has('partnerName')} value={form.partnerName} onChange={(partnerName) => set({ partnerName })} placeholder="Nama instansi mitra" />}
                             </FormField>
 
-                            <FormField label="Asal mitra" note={<OldValue show={changed.has('origin')}>{oldValueText('origin', before, options)}</OldValue>}>
+                            <FormField label="Asal mitra" required error={form.origin ? null : 'Kolom wajib.'} note={<OldValue show={changed.has('origin')}>{oldValueText('origin', before, options)}</OldValue>}>
                                 {(props) => <SelectInput {...props} changed={changed.has('origin')} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
-                            <FormField label="Bidang mitra" note={<OldValue show={changed.has('field')}>{oldValueText('field', before, options)}</OldValue>}>
+                            <FormField label="Bidang mitra" required error={form.field ? null : 'Kolom wajib.'} note={<OldValue show={changed.has('field')}>{oldValueText('field', before, options)}</OldValue>}>
                                 {(props) => <SelectInput {...props} changed={changed.has('field')} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
-                            <FormField label="Alamat mitra" className="col-span-2" note={<OldValue show={changed.has('partnerAddress')}>{oldValueText('partnerAddress', before, options)}</OldValue>}>
+                            <FormField label="Alamat mitra" required error={(form.partnerAddress ?? '').trim() ? null : 'Kolom wajib.'} className="col-span-2" note={<OldValue show={changed.has('partnerAddress')}>{oldValueText('partnerAddress', before, options)}</OldValue>}>
                                 {(props) => <WilayahCombobox {...props} changed={changed.has('partnerAddress')} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
@@ -206,7 +210,7 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
                                 {(props) => <FakultasProdiPicker {...props} changed={changed.has('scope')} value={form.scope} onChange={(scope) => set({ scope })} fakultas={options.fakultas} />}
                             </FormField>
 
-                            <GroupField label="Tri Dharma" note={<OldValue show={changed.has('triDharma')}>{oldValueText('triDharma', before, options)}</OldValue>}>
+                            <GroupField label="Tri Dharma" required error={form.triDharma.length ? null : 'Kolom wajib.'} note={<OldValue show={changed.has('triDharma')}>{oldValueText('triDharma', before, options)}</OldValue>}>
                                 <div className="flex flex-wrap gap-2">
                                     {TRI_DHARMA.map((option) => {
                                         const checked = form.triDharma.includes(option.id);
@@ -223,7 +227,7 @@ export default function NaskahEditForm({ type, item, detail, asOf, options, pare
                                     })}
                                 </div>
                             </GroupField>
-                            <GroupField label="Kerjasama magang" note={<OldValue show={changed.has('internship')}>{oldValueText('internship', before, options)}</OldValue>}>
+                            <GroupField label="Kerjasama magang" required error={form.internship === null ? 'Kolom wajib.' : null} note={<OldValue show={changed.has('internship')}>{oldValueText('internship', before, options)}</OldValue>}>
                                 <div className="flex gap-2">
                                     <RadioChip name="magang-edit" checked={form.internship === true} changed={changed.has('internship')} onChange={() => set({ internship: true })}>
                                         Ya

@@ -58,14 +58,29 @@ function completenessOf(form, code, type, item) {
     const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
     const columns = [form.partnerName, form.documentNumber, form.title, form.startDate, form.noEndDate || form.endDate, form.triDharma, form.origin, form.field, form.internship, form.signatoryItDel, form.signatoryPartner];
     const count = columns.filter(filled).length + (scopeFilled ? 1 : 0) + (form.pdf ? 1 : 0);
-    const requiredOk = [form.partnerName, form.title, form.documentNumber, form.startDate].every(filled);
+    // Semua isian bertanda * wajib untuk Simpan (penandatangan, relasi, dan Berkas Excel tidak wajib). Draf boleh belum lengkap.
+    const requiredFields = [
+        ['Nama mitra', form.partnerName],
+        ['Asal mitra', form.origin],
+        ['Bidang mitra', form.field],
+        ['Alamat mitra', form.partnerAddress],
+        ['Judul dokumen', form.title],
+        ['Nomor dokumen', form.documentNumber],
+        ['Tanggal mulai', form.startDate],
+        ['Berlaku s.d.', form.noEndDate || form.endDate],
+        ['Fakultas / Prodi', scopeFilled || ''],
+        ['Tri Dharma', form.triDharma],
+        ['Kerjasama magang', form.internship],
+    ];
+    const missingFields = requiredFields.filter(([, value]) => !filled(value)).map(([label]) => label);
+    const requiredOk = missingFields.length === 0;
     const signatoriesOk = filled(form.signatoryItDel) && filled(form.signatoryPartner);
     const relationMarked = (form.forwardPks && form.pksIds.length > 0) || (form.forwardIa && form.iaIds.length > 0);
     const parentMarked = form.hasParent && form.parentIds.length > 0;
     // IA wajib punya induk (BE: induk_id kosong = belum lengkap). IA lama yang langsung tertaut ke MoU tetap sah.
     const iaParentOk = type !== 'ia' || form.parentIds.length > 0 || (item?.parentType === 'mou' && Boolean(item?.parentId));
     const checks = [
-        { ok: requiredOk, text: requiredOk ? 'Data wajib terisi' : 'Data wajib belum lengkap' },
+        { ok: requiredOk, text: requiredOk ? 'Data wajib terisi' : `Belum diisi: ${missingFields.join(', ')}` },
         { ok: signatoriesOk, text: signatoriesOk ? 'Penandatangan terisi' : 'Penandatangan belum diisi (opsional)' },
         // Figma PKS 2001:6753: "✓ MoU induk dipilih"; MoU 2001:2229: "✓ Relasi naskah ditandai".
         ...(type === 'pks' && parentMarked ? [{ ok: true, text: 'MoU induk dipilih' }] : []),
@@ -113,7 +128,9 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     const set = (patch) => setForm((current) => ({ ...current, ...patch }));
     const status = useMemo(() => completenessOf(form, meta.code, type, item), [form, meta.code, type, item]);
 
-    const requiredError = (value) => (isDraft && !value ? 'Kolom wajib.' : null);
+    // Pesan "Kolom wajib." tampil di Lanjutkan Draf; di Catat baru, isian yang kurang disebut di kartu Kelengkapan.
+    const requiredError = (value) => (isDraft && (Array.isArray(value) ? value.length === 0 : value === null || value === '' || value === false) ? 'Kolom wajib.' : null);
+    const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
 
     // Dialog calon duplikat (409): { asDraft, duplicates, saving, error }.
     const [duplicate, setDuplicate] = useState(null);
@@ -291,13 +308,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                 {(props) => <TextInput {...props} value={form.partnerName} onChange={(partnerName) => set({ partnerName })} placeholder="Nama instansi mitra" />}
                             </FormField>
 
-                            <FormField label="Asal mitra" hint={options.asalMitra.map((o) => o.label).join(' · ')}>
+                            <FormField label="Asal mitra" required error={requiredError(form.origin)} hint={options.asalMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
-                            <FormField label="Bidang mitra" hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
+                            <FormField label="Bidang mitra" required error={requiredError(form.field)} hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
-                            <FormField label="Alamat mitra" className="col-span-2" hint="Provinsi untuk mitra Nasional, negara untuk mitra Internasional.">
+                            <FormField label="Alamat mitra" required error={requiredError(form.partnerAddress)} className="col-span-2" hint="Provinsi untuk mitra Nasional, negara untuk mitra Internasional.">
                                 {(props) => <WilayahCombobox {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
@@ -312,7 +329,11 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             <FormField label="Tanggal mulai" required error={requiredError(form.startDate)}>
                                 {(props) => <DateInput {...props} value={form.startDate} onChange={(startDate) => set({ startDate })} />}
                             </FormField>
-                            <FormField label="Berlaku s.d." error={!form.noEndDate && form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : null}>
+                            <FormField
+                                label="Berlaku s.d."
+                                required
+                                error={!form.noEndDate && form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : requiredError(form.noEndDate || form.endDate)}
+                            >
                                 {(props) => (
                                     <>
                                         <DateInput {...props} value={form.endDate} disabled={form.noEndDate} onChange={(endDate) => set({ endDate })} />
@@ -326,11 +347,11 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                 )}
                             </FormField>
 
-                            <FormField label="Fakultas / Prodi" className="col-span-2">
+                            <FormField label="Fakultas / Prodi" required error={requiredError(scopeFilled)} className="col-span-2">
                                 {(props) => <FakultasProdiPicker {...props} value={form.scope} onChange={(scope) => set({ scope })} fakultas={options.fakultas} />}
                             </FormField>
 
-                            <GroupField label="Tri Dharma" hint="Boleh lebih dari satu.">
+                            <GroupField label="Tri Dharma" required error={requiredError(form.triDharma)} hint="Boleh lebih dari satu.">
                                 <div className="flex flex-wrap gap-2">
                                     {TRI_DHARMA.map((option) => (
                                         <CheckChip
@@ -343,7 +364,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                     ))}
                                 </div>
                             </GroupField>
-                            <GroupField label="Kerjasama magang" hint="Dipakai untuk indikator AMI.">
+                            <GroupField label="Kerjasama magang" required error={isDraft && form.internship === null ? 'Kolom wajib.' : null} hint="Dipakai untuk indikator AMI.">
                                 <div className="flex gap-2">
                                     <RadioChip name="magang" checked={form.internship === true} onChange={() => set({ internship: true })}>
                                         Ya

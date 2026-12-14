@@ -48,17 +48,29 @@ export function FormField({ label, required, hint, error, note, className = '', 
     );
 }
 
-/** Grup pilihan (Tri Dharma, Magang, Relasi): label sebagai judul grup. */
-export function GroupField({ label, hint, note, className = '', children }) {
+/** Grup pilihan (Tri Dharma, Magang, Relasi): label sebagai judul grup. `required`/`error` sama dengan FormField. */
+export function GroupField({ label, required, hint, error, note, className = '', children }) {
     const id = useId();
     return (
-        <div role="group" aria-labelledby={id} className={`min-w-0 ${className}`}>
+        <div role="group" aria-labelledby={id} aria-describedby={error ? `${id}-desc` : undefined} className={`min-w-0 ${className}`}>
             <p id={id} className="mb-1.5 text-[12px] font-bold text-menu-fg">
                 {label}
+                {required ? (
+                    <span className="ml-1 text-danger" aria-hidden="true">
+                        *
+                    </span>
+                ) : null}
+                {required ? <span className="sr-only"> (wajib)</span> : null}
             </p>
             {children}
             {note}
-            {hint ? <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p> : null}
+            {error ? (
+                <p id={`${id}-desc`} className="mt-1 text-[10.5px] text-danger">
+                    {error}
+                </p>
+            ) : hint ? (
+                <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p>
+            ) : null}
         </div>
     );
 }
