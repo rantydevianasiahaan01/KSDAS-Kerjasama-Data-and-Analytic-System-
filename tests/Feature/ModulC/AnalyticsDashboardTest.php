@@ -105,7 +105,6 @@ class AnalyticsDashboardTest extends TestCase
 
         $this->assertSame(['S1 Informatika', 'S1 Sistem Informasi', 'S1 Teknik Elektro'], array_column($props['options']['programs'], 'name'));
         $this->assertSame([2026, 2025, 2024], $props['options']['years']);
-        $this->assertSame([], $props['options']['lockedProgramIds']);
         $this->assertNull($props['filter']['search']);
 
         $summary = $props['dashboard']['summary'];
@@ -177,33 +176,21 @@ class AnalyticsDashboardTest extends TestCase
         );
     }
 
-    public function test_kaprodi_dibatasi_ke_prodinya(): void
+    public function test_data_semua_prodi_terbuka_untuk_kaprodi(): void
     {
-        $kaprodi = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi@uji.test', 'password_hash' => 'x',
-            'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $this->te]);
+        $semua = $this->props($this->dashboard())['dashboard']['summary']['total'];
+        foreach ([$this->te, null] as $i => $prodi) {
+            $kaprodi = (string) Str::uuid();
+            DB::table('users')->insert(['id' => $kaprodi, 'email' => "kaprodi{$i}@uji.test", 'password_hash' => 'x',
+                'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id'), 'prodi_id' => $prodi]);
 
-        $props = $this->props($this->dashboard($kaprodi));
-        $this->assertSame([$this->te], $props['options']['lockedProgramIds']);
-        $this->assertSame(1, $props['dashboard']['summary']['total']);
+            $props = $this->props($this->dashboard($kaprodi));
+            $this->assertSame($semua, $props['dashboard']['summary']['total']);
+            $this->assertNull($props['message']);
 
-        // Meminta prodi lain tetap dibatasi.
-        $result = $this->load(['programIds' => [$this->if, $this->si]], $kaprodi);
-        $this->assertSame([$this->te], $result['filter']['programIds']);
-        $this->assertSame(['IA Riset Robotika'], array_column($result['dashboard']['results'], 'title'));
-        $this->assertSame([], $result['dashboard']['tabs']);
-    }
-
-    public function test_kaprodi_tanpa_prodi_tidak_melihat_data(): void
-    {
-        $kaprodi = (string) Str::uuid();
-        DB::table('users')->insert(['id' => $kaprodi, 'email' => 'kaprodi2@uji.test', 'password_hash' => 'x',
-            'role_id' => DB::table('roles')->where('name', 'kaprodi')->value('id')]);
-
-        $props = $this->props($this->dashboard($kaprodi));
-        $this->assertNull($props['dashboard']);
-        $this->assertSame('Akun kaprodi belum terhubung ke prodi.', $props['message']);
-        $this->assertSame(['ok' => false, 'message' => 'Akun kaprodi belum terhubung ke prodi.', 'errors' => []], $this->load([], $kaprodi));
+            $result = $this->load(['programIds' => [$this->if, $this->si]], $kaprodi);
+            $this->assertSame([$this->if, $this->si], $result['filter']['programIds']);
+        }
     }
 
     public function test_filter_tidak_valid_ditolak_dan_identitas_terkunci(): void

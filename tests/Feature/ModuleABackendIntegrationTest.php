@@ -288,6 +288,42 @@ class ModuleABackendIntegrationTest extends TestCase
             ->assertJsonPath('data.markers.0.longitude', 99.148);
     }
 
+    public function test_partner_map_differentiates_national_and_international_from_provinsi_lingkup(): void
+    {
+        $this->fakeCurrentUser(['Dosen']);
+        $this->seed(\Database\Seeders\ProvinceSeeder::class);
+
+        DB::table('mitra')->insert([
+            [
+                'nama' => 'Mitra Jakarta',
+                'provinsi_kode' => '31',
+                'negara' => null,
+                'aktif' => true,
+            ],
+            [
+                'nama' => 'Mitra Tokyo',
+                'provinsi_kode' => '99',
+                'negara' => null,
+                'aktif' => true,
+            ],
+        ]);
+
+        $response = $this->withToken('test-token')
+            ->getJson('/api/module-a/map/partners')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.markers');
+
+        $markers = collect($response->json('data.markers'))->keyBy('name');
+
+        $this->assertSame('indonesia', $markers['Mitra Jakarta']['scope']);
+        $this->assertSame('nasional', $markers['Mitra Jakarta']['lingkup']);
+        $this->assertSame('Nasional', $markers['Mitra Jakarta']['lingkupLabel']);
+
+        $this->assertSame('international', $markers['Mitra Tokyo']['scope']);
+        $this->assertSame('internasional', $markers['Mitra Tokyo']['lingkup']);
+        $this->assertSame('Internasional', $markers['Mitra Tokyo']['lingkupLabel']);
+    }
+
     public function test_dashboard_uses_database_agreements_and_partner_coordinates(): void
     {
         $userId = (string) Str::uuid();

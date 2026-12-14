@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Application;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -74,7 +75,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($request->is('api/*')) {
                 $status = 500;
-                if (method_exists($e, 'getCode') && is_int($e->getCode()) && $e->getCode() >= 400 && $e->getCode() < 600) {
+                if ($e instanceof HttpExceptionInterface) {
+                    // abort(403) dkk. menyimpan status di getStatusCode(), bukan getCode().
+                    $status = $e->getStatusCode();
+                } elseif (method_exists($e, 'getCode') && is_int($e->getCode()) && $e->getCode() >= 400 && $e->getCode() < 600) {
                     $status = $e->getCode();
                 }
                 return response()->json([

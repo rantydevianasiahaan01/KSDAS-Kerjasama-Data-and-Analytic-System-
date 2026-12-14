@@ -26,7 +26,8 @@ class PartnershipMapTest extends TestCase
             'diubah_pada' => now(),
         ]);
 
-        $this->assertSame(38, DB::table('provinsi')->count());
+        $this->assertSame(38, DB::table('provinsi')->where('lingkup', 'nasional')->count());
+        $this->assertSame(34, DB::table('provinsi')->where('lingkup', 'internasional')->count());
         $this->assertSame(1, DB::table('mitra')->count());
 
         $this->get('/national-partnerships')

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\ModulB;
 
+use App\Models\ModulB\Naskah;
+use App\Services\DocumentModuleAService;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
@@ -86,5 +88,18 @@ abstract class ModulBController extends Controller
     protected function escapeLike(string $value): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /** Respons 403 bila pengguna login tidak boleh mengunduh berkas naskah ini, selain itu null. */
+    protected function tolakUnduhan(Request $request, Naskah $naskah): ?JsonResponse
+    {
+        $auth = $request->attributes->get('auth');
+        $doc = (object) ['id' => $naskah->id, 'type' => $naskah->jenis, 'status' => $naskah->status];
+
+        if (app(DocumentModuleAService::class)->canDownload($doc, 'pdf', $auth)) {
+            return null;
+        }
+
+        return $this->error('Anda tidak memiliki hak untuk melihat atau mengunduh berkas naskah ini.', 403);
     }
 }

@@ -162,6 +162,15 @@ class DashboardAnalyticsService
         $provinceList = [];
         foreach ($provinces as $code => $data) {
             $province = $reference->get((string) $code);
+            if ($province !== null && ($province->lingkup ?? 'nasional') === 'internasional') {
+                $key = Str::lower($province->nama);
+                $countries[$key]['name'] ??= $province->nama;
+                foreach ($data['partners'] as $partner => $v) {
+                    $countries[$key]['partners'][$partner] = true;
+                }
+                $countries[$key]['documents'] = ($countries[$key]['documents'] ?? 0) + $data['documents'];
+                continue;
+            }
             $provinceList[] = [
                 'code' => (string) $code,
                 'name' => $province !== null ? $province->nama : (string) $code,

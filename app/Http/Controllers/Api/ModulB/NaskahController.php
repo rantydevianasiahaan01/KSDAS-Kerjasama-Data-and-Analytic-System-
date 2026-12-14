@@ -413,6 +413,10 @@ class NaskahController extends ModulBController
     {
         $naskah = Naskah::findOrFail($id);
 
+        if ($tolak = $this->tolakUnduhan($request, $naskah)) {
+            return $tolak;
+        }
+
         if (! $naskah->berkas_pdf_path || ! Storage::disk('local')->exists($naskah->berkas_pdf_path)) {
             return $this->error('Berkas PDF naskah tidak ditemukan.', 404);
         }
@@ -440,6 +444,10 @@ class NaskahController extends ModulBController
     public function unduhLampiran(Request $request, int $id): StreamedResponse|JsonResponse
     {
         $naskah = Naskah::findOrFail($id);
+
+        if ($tolak = $this->tolakUnduhan($request, $naskah)) {
+            return $tolak;
+        }
 
         if (! $naskah->berkas_lampiran_path || ! Storage::disk('local')->exists($naskah->berkas_lampiran_path)) {
             return $this->error('Berkas lampiran naskah tidak ditemukan.', 404);

@@ -10,19 +10,15 @@ use App\Livewire\ModulB\Admin\NaskahFormLivewire;
 use App\Livewire\ModulB\Admin\NaskahImportLivewire;
 use App\Livewire\ModulB\Admin\NaskahListLivewire;
 use App\Livewire\ModulB\User\NaskahUserLivewire;
-use Illuminate\Http\Request;
 
 /**
- * Modul B — Fase 1: route preview halaman React (tanpa auth dan tanpa database).
+ * Modul B — halaman React. Login & peran diperiksa middleware di routes/modul-b.php.
  * Dipisah dari PreviewController bersama agar tidak bentrok dengan kelompok lain.
  * `$jenis` (mou | pks | ia) dibatasi oleh pola route di routes/modul-b.php.
  */
 class PreviewController extends Controller
 {
     private const LABELS = ['mou' => 'MoU', 'pks' => 'PKS', 'ia' => 'IA'];
-
-    /** Peran preview sisi User (Fase 1, tanpa login). */
-    private const PREVIEW_ROLES = ['dekan', 'dekan-terkunci', 'rektor', 'akreditator'];
 
     public function adminList(string $jenis)
     {
@@ -61,15 +57,10 @@ class PreviewController extends Controller
         return $this->page('Impor Excel '.self::LABELS[$jenis], NaskahImportLivewire::getComponentName(), ['jenis' => $jenis]);
     }
 
-    /** Daftar naskah User. Peran dari query `?peran=`. */
-    public function userList(Request $request, string $jenis)
+    /** Daftar naskah User. Peran dari akun yang login. */
+    public function userList(string $jenis)
     {
-        $peran = (string) $request->query('peran', 'dekan');
-
-        return $this->page(self::LABELS[$jenis], NaskahUserLivewire::getComponentName(), [
-            'jenis' => $jenis,
-            'peran' => in_array($peran, self::PREVIEW_ROLES, true) ? $peran : 'dekan',
-        ]);
+        return $this->page(self::LABELS[$jenis], NaskahUserLivewire::getComponentName(), ['jenis' => $jenis]);
     }
 
     /**
