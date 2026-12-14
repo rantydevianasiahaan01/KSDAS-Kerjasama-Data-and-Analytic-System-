@@ -9,35 +9,33 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
+/**
+ * Panduan & SOP: kelola panduan (admin) dan unduh lampiran (semua yang login).
+ * Tambah/ubah dikirim sebagai multipart agar lampiran PDF tersimpan bersama isinya
+ * (ubah memakai POST + _method=PUT karena PHP tidak membaca berkas pada PUT).
+ */
 class GuideController extends Controller
 {
+    private const MAX_FILE_KB = 10240;
+
     public function store(Request $request, GuideService $service): JsonResponse
     {
         $this->authorizeAdmin($request);
-
-        $validated = $request->validate([
-            ...$this->guideRules(),
-            'status' => 'nullable|string|in:Active,Archived',
-        ]);
-
-        $auth = $request->attributes->get('auth');
+        $validated = $this->validated($request, ['status' => 'nullable|string|in:Active,Archived']);
 
         return response()->json([
             'status' => 'success',
-            'guides' => $service->createGuide($validated, $request->file('file'), $auth->id ?? null, $request->ip()),
+            'guides' => $service->createGuide($validated, $request->file('file'), $this->actorId($request), $request->ip()),
         ], 201);
     }
 
     public function update(Request $request, int $id, GuideService $service): JsonResponse
     {
         $this->authorizeAdmin($request);
-
-        $validated = $request->validate([
-            ...$this->guideRules(),
-            'remove_attachment' => 'nullable|boolean',
+        $validated = $this->validated($request, [
+            'remove_attachments' => 'nullable|array',
+            'remove_attachments.*' => 'integer',
         ]);
-
-        $auth = $request->attributes->get('auth');
 
         return response()->json([
             'status' => 'success',
@@ -45,21 +43,21 @@ class GuideController extends Controller
                 $id,
                 $validated,
                 $request->file('file'),
-                $request->boolean('remove_attachment'),
-                $auth->id ?? null,
+                array_map('intval', $validated['remove_attachments'] ?? []),
+                $this->actorId($request),
                 $request->ip(),
             ),
         ]);
     }
+
     public function toggleStatus(Request $request, int $id, GuideService $service): JsonResponse
     {
         $this->authorizeAdmin($request);
-
-        $auth = $request->attributes->get('auth');
+        $validated = $request->validate(['status' => 'nullable|string|in:Active,Archived']);
 
         return response()->json([
             'status' => 'success',
-            'guides' => $service->toggleStatus($id, $auth->id ?? null, $request->ip()),
+            'guides' => $service->toggleStatus($id, $validated['status'] ?? null, $this->actorId($request), $request->ip()),
         ]);
     }
 
@@ -67,63 +65,53 @@ class GuideController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        $auth = $request->attributes->get('auth');
-
         return response()->json([
             'status' => 'success',
-            'guides' => $service->deleteGuide($id, $auth->id ?? null, $request->ip()),
+            'guides' => $service->deleteGuide($id, $this->actorId($request), $request->ip()),
         ]);
     }
 
-    public function storeAttachment(Request $request, int $id, GuideService $service): JsonResponse
-    {
-        $this->authorizeAdmin($request);
-
-        $request->validate([
-            'file' => 'required|file|mimes:pdf|max:10240',
-        ]);
-
-        $auth = $request->attributes->get('auth');
-
-        return response()->json([
-            'status' => 'success',
-            'guides' => $service->addAttachment($id, $request->file('file'), $auth->id ?? null, $request->ip()),
-        ], 201);
-    }
-
-    public function destroyAttachment(Request $request, int $attachmentId, GuideService $service): JsonResponse
-    {
-        $this->authorizeAdmin($request);
-
-        $auth = $request->attributes->get('auth');
-
-        return response()->json([
-            'status' => 'success',
-            'guides' => $service->deleteAttachment($attachmentId, $auth->id ?? null, $request->ip()),
-        ]);
-    }
-
+    /** User hanya dapat mengunduh lampiran panduan yang tampil di halamannya (aktif, bukan Admin Biro). */
     public function downloadAttachment(Request $request, int $attachmentId, GuideService $service)
     {
-        $att = $service->findDownloadable($attachmentId, $this->isAdmin($request));
-        abort_unless($att, 404, 'Lampiran tidak ditemukan.');
-        abort_unless($att->file_url && Storage::disk('local')->exists($att->file_url), 404, 'Berkas lampiran tidak ditemukan di server.');
+        $attachment = $service->findAttachment($attachmentId, $this->isAdmin($request));
+        abort_unless($attachment !== null, 404, 'Lampiran tidak ditemukan.');
+        abort_unless($attachment->file_url && Storage::disk('local')->exists($attachment->file_url), 404, 'Berkas lampiran tidak ditemukan di server.');
 
-        return Storage::disk('local')->download($att->file_url, $att->file_name);
+        return Storage::disk('local')->download($attachment->file_url, $attachment->file_name);
     }
 
     /**
+     * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
      */
-    private function guideRules(): array
+    private function validated(Request $request, array $extra): array
     {
-        return [
+        return $request->validate([
             'title' => 'required|string|max:200',
-            'audience' => ['required', Rule::in(GuideService::AUDIENCES)],
+            'audience' => ['required', 'string', Rule::in(GuideService::AUDIENCES)],
             'summary' => 'required|string|max:255',
-            'content' => 'required|string',
-            'file' => 'nullable|file|mimes:pdf|max:10240',
-        ];
+            'content' => 'required|string|max:20000',
+            'file' => 'nullable|file|mimes:pdf|max:'.self::MAX_FILE_KB,
+            ...$extra,
+        ], [
+            'title.required' => 'Judul panduan wajib diisi.',
+            'title.max' => 'Judul panduan maksimal 200 karakter.',
+            'audience.required' => 'Pilih sasaran pengguna.',
+            'audience.in' => 'Sasaran pengguna tidak dikenal.',
+            'summary.required' => 'Ringkasan singkat wajib diisi.',
+            'summary.max' => 'Ringkasan singkat maksimal 255 karakter.',
+            'content.required' => 'Langkah-langkah panduan wajib diisi.',
+            'content.max' => 'Langkah-langkah panduan maksimal 20.000 karakter.',
+            'file.mimes' => 'Lampiran harus berupa berkas PDF.',
+            'file.max' => 'Ukuran lampiran maksimal 10 MB.',
+            'file.uploaded' => 'Lampiran gagal diunggah. Ukurannya mungkin melebihi batas server.',
+        ]);
+    }
+
+    private function actorId(Request $request): ?string
+    {
+        return $request->attributes->get('auth')->id ?? null;
     }
 
     private function isAdmin(Request $request): bool

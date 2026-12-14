@@ -1,96 +1,263 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import UiIcon from '../../components/icons/UiIcon';
 import Button from '../../components/ui/Button';
 import Dialog from '../../components/ui/Dialog';
 import { Field, TextArea, TextInput } from '../../components/ui/FormControls';
 import Listbox from '../../components/ui/Listbox';
-import { formatDateShort } from '../../lib/format';
-import { attachmentOf, audienceLabels, audienceOptions, formatFileSize, parseSteps, statusLabels, summaryOf } from './guides';
+import { formatShortDate } from '../../lib/format';
+import { audienceLabel, audiences, formatFileSize, MAX_PDF_BYTES, parseSteps, statusLabel } from './guides';
 
-export function AudienceBadge({ audience, highlighted, muted = false }) {
-    const tone = highlighted && !muted ? 'bg-surface-selected/70 text-fg' : 'bg-bg text-fg-body';
-    return <span className={`inline-flex h-6 items-center rounded-[6px] px-2.5 text-[11px] font-semibold whitespace-nowrap ${tone}`}>{audienceLabels[audience] ?? audience}</span>;
+const joinInfo = (...parts) => parts.filter(Boolean).join(' · ');
+
+/** Galat dari server ditampilkan di dalam dialog: toast berada di belakang lapisan <dialog>. */
+function ErrorMessage({ children }) {
+    return children ? (
+        <p role="alert" className="rounded-control-sm bg-danger-soft px-3.5 py-2.5 text-[12px] text-danger-text">
+            {children}
+        </p>
+    ) : null;
 }
 
-/** Kartu berkas PDF: tile "PDF", nama, keterangan, dan aksi di kanan. */
-function FileCard({ name, caption, children }) {
+function FileCard({ name, info, children }) {
     return (
         <div className="flex flex-wrap items-center gap-3 rounded-control border border-border-soft bg-bg/40 px-4 py-3.5">
-            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-control-sm bg-surface-selected/70 text-[10.5px] font-bold text-fg">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-control-sm bg-surface-selected text-[10.5px] font-bold text-fg">
                 PDF
             </span>
             <div className="min-w-0 flex-1 basis-40">
                 <p className="truncate text-[13px] font-bold text-fg" title={name}>
                     {name}
                 </p>
-                <p className="text-[11.5px] text-fg-subtle">{caption}</p>
+                <p className="text-[11.5px] text-fg-subtle">{info}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">{children}</div>
+            <div className="flex shrink-0 items-center gap-2">{children}</div>
         </div>
     );
 }
 
-function ErrorMessage({ children }) {
-    return children ? (
-        <p role="alert" className="rounded-control-sm bg-danger-soft px-3 py-2 text-[12px] text-danger-text">
-            {children}
-        </p>
-    ) : null;
-}
-
-const joinCaption = (...parts) => parts.filter(Boolean).join(' · ');
-
-/** "Baca": langkah-langkah panduan beserta lampirannya (bila ada). */
-export function GuideDetailDialog({ guide, onClose }) {
-    const attachment = attachmentOf(guide);
-    const sectionTitle = 'text-[11px] font-bold tracking-[0.3px] text-fg-subtle uppercase';
+/** "Baca": ringkasan, langkah bernomor, dan lampiran (bila ada). */
+export function GuideReadDialog({ guide, onClose }) {
+    const steps = parseSteps(guide.content);
+    const hasFile = guide.attachments.length > 0;
+    const sectionTitle = 'text-[11px] font-bold tracking-[0.4px] text-fg-subtle uppercase';
 
     return (
         <Dialog
             open
-            dim={false}
             onClose={onClose}
+            width={760}
             title={guide.title}
-            width={700}
             description={
-                <span className="mt-1.5 flex flex-wrap items-center gap-3">
-                    <AudienceBadge audience={guide.audience} highlighted />
-                    Diperbarui {formatDateShort(guide.updatedAt)}
-                </span>
+                <>
+                    <span className="mr-2.5 inline-flex h-6 items-center rounded-[6px] bg-surface-selected px-2.5 text-[11.5px] font-bold text-fg">{audienceLabel(guide.audience)}</span>
+                    Diperbarui {formatShortDate(guide.updatedAt)}
+                </>
             }
             actions={
-                <Button variant={attachment ? 'ghost' : 'primary'} size="sm" className="min-w-[92px]" onClick={onClose}>
+                <Button variant={hasFile ? 'ghost' : 'primary'} size="sm" className="min-w-[96px]" onClick={onClose}>
                     Tutup
                 </Button>
             }
         >
-            <p className="text-[12.5px] leading-5 text-fg-body">{summaryOf(guide)}</p>
-
+            <p className="text-[13px] leading-5 text-fg-body">{guide.summary}</p>
             <h3 className={`mt-4 ${sectionTitle}`}>Langkah-langkah</h3>
-            <ol className="mt-3 flex flex-col gap-3.5">
-                {parseSteps(guide.content).map((step, index) => (
+            <ol className="mt-3 flex flex-col gap-3">
+                {steps.map((step, index) => (
                     <li key={index} className="flex gap-3 text-[13px] leading-5 text-fg">
-                        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-selected/70 text-[11px] font-bold">
+                        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-selected text-[11px] font-bold">
                             {index + 1}
                         </span>
                         <span className="min-w-0 break-words">{step}</span>
                     </li>
                 ))}
             </ol>
-
-            {attachment ? (
+            {hasFile ? (
                 <>
-                    <h3 className={`mt-6 mb-2.5 ${sectionTitle}`}>Lampiran dokumen</h3>
-                    <FileCard name={attachment.fileName} caption={joinCaption(attachment.fileSize && formatFileSize(attachment.fileSize), 'Berkas panduan resmi')}>
-                        <a
-                            href={attachment.downloadUrl}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-control-sm bg-primary px-3 text-[12px] font-semibold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
-                        >
-                            <UiIcon name="download" size={14} /> Unduh PDF
-                        </a>
-                    </FileCard>
+                    <h3 className={`mt-5 ${sectionTitle}`}>Lampiran dokumen</h3>
+                    <div className="mt-2.5 flex flex-col gap-2">
+                        {guide.attachments.map((file) => (
+                            <FileCard key={file.id} name={file.fileName} info={joinInfo(formatFileSize(file.size), 'Berkas panduan resmi')}>
+                                <a
+                                    href={file.downloadUrl}
+                                    className="inline-flex h-9 items-center gap-2 rounded-control-sm bg-primary px-4 text-[12.5px] font-semibold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+                                >
+                                    <UiIcon name="download" size={14} /> Unduh PDF
+                                </a>
+                            </FileCard>
+                        ))}
+                    </div>
                 </>
             ) : null}
+        </Dialog>
+    );
+}
+
+function FileActions({ name, disabled, onReplace, onRemove }) {
+    return (
+        <>
+            <Button variant="ghost" size="xs" disabled={disabled} onClick={onReplace} aria-label={`Ganti PDF ${name}`}>
+                Ganti PDF
+            </Button>
+            <Button variant="ghostDanger" size="xs" disabled={disabled} onClick={onRemove} aria-label={`Hapus berkas ${name}`}>
+                Hapus Berkas
+            </Button>
+        </>
+    );
+}
+
+/** "Tambah Panduan" (tanpa `guide`) dan "Ubah Panduan". */
+export function GuideFormDialog({ guide, onClose, onSave }) {
+    const editing = Boolean(guide);
+    const formId = useId();
+    const fileRef = useRef(null);
+    const [form, setForm] = useState(() => ({ title: guide?.title ?? '', audience: guide?.audience ?? '', summary: guide?.summary ?? '', content: guide?.content ?? '' }));
+    const [kept, setKept] = useState(() => guide?.attachments ?? []);
+    const [file, setFile] = useState(null);
+    const [replacing, setReplacing] = useState(null); // id lampiran tersimpan yang akan diganti
+    const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
+
+    const change = (key) => (value) => {
+        setForm((current) => ({ ...current, [key]: value }));
+        setErrors((current) => ({ ...current, [key]: undefined, form: undefined }));
+    };
+
+    const pickFile = (attachmentId = null) => {
+        setReplacing(attachmentId);
+        fileRef.current?.click();
+    };
+
+    const chooseFile = (picked) => {
+        if (!picked) return;
+        let error;
+        if (!/\.pdf$/i.test(picked.name)) error = 'Lampiran harus berupa berkas PDF.';
+        else if (picked.size > MAX_PDF_BYTES) error = 'Ukuran lampiran maksimal 10 MB.';
+        setErrors((current) => ({ ...current, file: error, form: undefined }));
+        if (error) return;
+        setFile(picked);
+        if (replacing !== null) setKept((list) => list.filter((item) => item.id !== replacing));
+    };
+
+    const submit = async (event) => {
+        event.preventDefault();
+        if (saving) return;
+        const next = {};
+        if (!form.title.trim()) next.title = 'Judul panduan wajib diisi.';
+        if (!form.audience) next.audience = 'Pilih sasaran pengguna.';
+        if (!form.summary.trim()) next.summary = 'Ringkasan singkat wajib diisi.';
+        if (!form.content.trim()) next.content = 'Langkah-langkah panduan wajib diisi.';
+        setErrors(next);
+        if (Object.keys(next).length) return;
+
+        setSaving(true);
+        try {
+            const keptIds = new Set(kept.map((item) => item.id));
+            await onSave({ ...form, file, removeAttachments: (guide?.attachments ?? []).filter((item) => !keptIds.has(item.id)).map((item) => item.id) });
+        } catch (error) {
+            const fields = error.fields ?? {};
+            setErrors(Object.keys(fields).length ? fields : { form: error.message });
+            setSaving(false);
+        }
+    };
+
+    return (
+        <Dialog
+            open
+            onClose={saving ? () => {} : onClose}
+            width={760}
+            title={editing ? 'Ubah Panduan' : 'Tambah Panduan'}
+            description={editing ? 'Perbarui isi panduan atau ganti berkas lampiran PDF yang aktif.' : 'Tambahkan panduan kerja sama atau SOP resmi baru untuk pengguna sistem.'}
+            actions={
+                <>
+                    <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
+                        Batal
+                    </Button>
+                    <Button type="submit" size="sm" form={formId} disabled={saving} aria-busy={saving || undefined}>
+                        {saving ? 'Menyimpan…' : editing ? 'Simpan' : 'Simpan Panduan'}
+                    </Button>
+                </>
+            }
+        >
+            <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+                <ErrorMessage>{errors.form}</ErrorMessage>
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
+                    <Field label="Judul Panduan" required error={errors.title}>
+                        <TextInput value={form.title} maxLength={200} invalid={Boolean(errors.title)} onChange={(event) => change('title')(event.target.value)} />
+                    </Field>
+                    <Field label="Sasaran Pengguna" required error={errors.audience}>
+                        <Listbox value={form.audience} onChange={change('audience')} options={audiences} placeholder="Pilih sasaran" invalid={Boolean(errors.audience)} />
+                    </Field>
+                </div>
+                <Field label="Ringkasan Singkat" required error={errors.summary}>
+                    <TextInput value={form.summary} maxLength={255} invalid={Boolean(errors.summary)} onChange={(event) => change('summary')(event.target.value)} />
+                </Field>
+                <Field label="Langkah-Langkah Panduan" required error={errors.content} hint="Tulis satu langkah per baris.">
+                    <TextArea
+                        rows={6}
+                        value={form.content}
+                        invalid={Boolean(errors.content)}
+                        placeholder={'1. Langkah pertama\n2. Langkah kedua'}
+                        onChange={(event) => change('content')(event.target.value)}
+                    />
+                </Field>
+
+                <div role="group" aria-labelledby={`${formId}-lampiran`} className="flex flex-col gap-2">
+                    <p id={`${formId}-lampiran`} className="text-[12.5px] leading-4 font-bold text-fg">
+                        {kept.length && !file ? (
+                            'Lampiran PDF Saat Ini'
+                        ) : (
+                            <>
+                                Lampiran PDF <span className="text-fg-subtle">(Opsional)</span>
+                            </>
+                        )}
+                    </p>
+                    {kept.map((item) => (
+                        <FileCard key={item.id} name={item.fileName} info={joinInfo(formatFileSize(item.size), item.uploadedAt ? `Diunggah ${formatShortDate(item.uploadedAt)}` : 'Tersimpan')}>
+                            <FileActions name={item.fileName} disabled={saving} onReplace={() => pickFile(item.id)} onRemove={() => setKept((list) => list.filter((entry) => entry.id !== item.id))} />
+                        </FileCard>
+                    ))}
+                    {file ? (
+                        <FileCard name={file.name} info={`${formatFileSize(file.size)} · Siap disimpan`}>
+                            <FileActions name={file.name} disabled={saving} onReplace={() => pickFile()} onRemove={() => setFile(null)} />
+                        </FileCard>
+                    ) : null}
+                    {!kept.length && !file ? (
+                        <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => pickFile()}
+                            onDragOver={(event) => event.preventDefault()}
+                            onDrop={(event) => {
+                                event.preventDefault();
+                                chooseFile(event.dataTransfer.files?.[0]);
+                            }}
+                            className="flex flex-col items-center gap-1 rounded-control border border-dashed border-border-input bg-bg/40 px-4 py-5 text-center hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-link"
+                        >
+                            <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-fg">
+                                <UiIcon name="upload" size={15} /> Pilih atau seret berkas PDF
+                            </span>
+                            <span className="text-[11.5px] text-fg-subtle">Format PDF · maks. 10 MB</span>
+                        </button>
+                    ) : null}
+                    {errors.file ? (
+                        <p role="alert" className="text-[11.5px] text-danger-text">
+                            {errors.file}
+                        </p>
+                    ) : null}
+                    <input
+                        ref={fileRef}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className="hidden"
+                        onChange={(event) => {
+                            chooseFile(event.target.files?.[0]);
+                            event.target.value = '';
+                        }}
+                    />
+                </div>
+            </form>
         </Dialog>
     );
 }
@@ -98,209 +265,68 @@ export function GuideDetailDialog({ guide, onClose }) {
 const confirmations = {
     archive: {
         title: 'Arsipkan Panduan?',
-        body: 'Panduan yang diarsipkan disembunyikan dari tampilan pengguna, namun tetap tersimpan dan dapat diaktifkan kembali kapan saja.',
+        message: 'Panduan yang diarsipkan disembunyikan dari tampilan pengguna, namun tetap tersimpan dan dapat diaktifkan kembali kapan saja.',
         confirm: 'Ya, Arsipkan',
     },
     activate: {
         title: 'Aktifkan Kembali Panduan?',
-        body: 'Panduan yang diaktifkan kembali akan tampil lagi pada halaman pengguna sesuai sasaran yang ditentukan.',
+        message: 'Panduan yang diaktifkan kembali akan tampil lagi pada halaman pengguna sesuai sasaran yang ditentukan.',
         confirm: 'Ya, Aktifkan',
     },
     delete: {
         title: 'Hapus Panduan?',
-        body: 'Panduan beserta lampirannya akan dihapus permanen dan tidak dapat dikembalikan.',
+        message: 'Panduan beserta lampirannya dihapus permanen dan tidak dapat dikembalikan.',
         confirm: 'Ya, Hapus',
-        variant: 'danger',
+        danger: true,
     },
 };
 
-/** Jalankan aksi sambil mengunci tombol; galat ditampilkan di dalam modal. */
-function useSubmit(action) {
+/** Konfirmasi Arsipkan / Aktifkan Kembali / Hapus (`kind`: kunci `confirmations`). */
+export function GuideConfirmDialog({ kind, guide, onClose, onConfirm }) {
+    const text = confirmations[kind];
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(null);
 
-    const submit = async (...args) => {
+    const confirm = async () => {
         setBusy(true);
-        setError('');
+        setError(null);
         try {
-            await action(...args);
-        } catch (err) {
-            setError(err.message);
+            await onConfirm();
+        } catch (failure) {
+            setError(failure.message);
             setBusy(false);
         }
     };
 
-    return { busy, error, submit };
-}
-
-/** Konfirmasi arsip / aktifkan / hapus. `onConfirm` menutup modal bila berhasil. */
-export function GuideConfirmDialog({ kind, guide, onClose, onConfirm }) {
-    const { title, body, confirm, variant = 'primary' } = confirmations[kind];
-    const { busy, error, submit } = useSubmit(onConfirm);
-
     return (
         <Dialog
             open
-            dim={false}
-            onClose={onClose}
-            title={title}
-            width={470}
+            onClose={busy ? () => {} : onClose}
+            width={480}
+            title={text.title}
             actions={
                 <>
-                    <Button variant="ghost" size="sm" className="min-w-[92px]" onClick={onClose}>
+                    <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>
                         Batal
                     </Button>
-                    <Button variant={variant} size="sm" disabled={busy} onClick={() => submit()}>
-                        {confirm}
+                    <Button variant={text.danger ? 'danger' : 'primary'} size="sm" onClick={confirm} disabled={busy} aria-busy={busy || undefined}>
+                        {text.confirm}
                     </Button>
                 </>
             }
         >
-            <div className="flex flex-col gap-3">
-                <div className="rounded-control-sm border border-border-soft bg-bg/40 px-4 py-3">
-                    <p className="text-[13px] font-bold text-fg">{guide.title}</p>
-                    <p className="mt-0.5 text-[12px] text-fg-subtle">
-                        Sasaran: {audienceLabels[guide.audience]} · Status saat ini: {statusLabels[guide.status]}
-                    </p>
-                </div>
-                <p className="text-[12.5px] leading-5 text-fg-body">{body}</p>
-                <ErrorMessage>{error}</ErrorMessage>
+            <div className="rounded-control-sm border border-border-soft bg-bg/40 px-4 py-3">
+                <p className="text-[12.5px] font-bold text-fg">{guide.title}</p>
+                <p className="mt-0.5 text-[11.5px] text-fg-subtle">
+                    Sasaran: {audienceLabel(guide.audience)} · Status saat ini: {statusLabel(guide.status)}
+                </p>
             </div>
-        </Dialog>
-    );
-}
-
-/** Tambah Panduan (tanpa `guide`) atau Ubah Panduan. */
-export function GuideFormDialog({ guide, maxUploadBytes, onClose, onSave }) {
-    const existing = attachmentOf(guide);
-    const [form, setForm] = useState({
-        title: guide?.title ?? '',
-        audience: guide?.audience ?? '',
-        summary: guide ? summaryOf(guide) : '',
-        content: guide?.content ?? '',
-    });
-    const [file, setFile] = useState(null);
-    const [removed, setRemoved] = useState(false);
-    const [errors, setErrors] = useState({});
-    const fileRef = useRef(null);
-    const { busy, error, submit } = useSubmit(onSave);
-
-    const set = (key, value) => {
-        setForm((current) => ({ ...current, [key]: value }));
-        setErrors((current) => ({ ...current, [key]: undefined }));
-    };
-
-    const pickFile = (event) => {
-        const picked = event.target.files?.[0];
-        event.target.value = '';
-        if (!picked) return;
-        if (!picked.name.toLowerCase().endsWith('.pdf')) return setErrors((current) => ({ ...current, file: 'Berkas harus berformat PDF.' }));
-        if (picked.size > maxUploadBytes) return setErrors((current) => ({ ...current, file: `Ukuran berkas melebihi ${formatFileSize(maxUploadBytes)}.` }));
-        setErrors((current) => ({ ...current, file: undefined }));
-        setFile(picked);
-    };
-
-    const save = () => {
-        const required = {
-            title: 'Judul panduan wajib diisi.',
-            audience: 'Pilih sasaran pengguna.',
-            summary: 'Ringkasan singkat wajib diisi.',
-            content: 'Langkah-langkah panduan wajib diisi.',
-        };
-        const missing = Object.fromEntries(Object.entries(required).filter(([key]) => !form[key].trim()));
-        setErrors(missing);
-        if (Object.keys(missing).length) return;
-        submit({ ...form, file, removeAttachment: removed && !file });
-    };
-
-    let card = null;
-    if (file) card = { name: file.name, caption: `${formatFileSize(file.size)} · Siap disimpan` };
-    else if (existing && !removed) {
-        card = {
-            name: existing.fileName,
-            caption: joinCaption(existing.fileSize && formatFileSize(existing.fileSize), existing.uploadedAt && `Diunggah ${formatDateShort(existing.uploadedAt)}`),
-        };
-    }
-
-    return (
-        <Dialog
-            open
-            dim={false}
-            onClose={onClose}
-            title={guide ? 'Ubah Panduan' : 'Tambah Panduan'}
-            description={guide ? 'Perbarui isi panduan atau ganti berkas lampiran PDF yang aktif.' : 'Tambahkan panduan kerja sama atau SOP resmi baru untuk pengguna sistem.'}
-            width={670}
-            actions={
-                <>
-                    <Button variant="ghost" size="sm" className="min-w-[92px]" onClick={onClose}>
-                        Batal
-                    </Button>
-                    <Button size="sm" className="min-w-[92px]" disabled={busy} onClick={save}>
-                        {busy ? 'Menyimpan…' : guide ? 'Simpan' : 'Simpan Panduan'}
-                    </Button>
-                </>
-            }
-        >
-            <div className="flex flex-col gap-3.5">
-                <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-[minmax(0,1fr)_200px]">
-                    <Field label="Judul Panduan" required error={errors.title}>
-                        <TextInput value={form.title} maxLength={200} invalid={Boolean(errors.title)} onChange={(event) => set('title', event.target.value)} placeholder="Tulis judul panduan" />
-                    </Field>
-                    <Field label="Sasaran Pengguna" required error={errors.audience}>
-                        <Listbox value={form.audience} onChange={(value) => set('audience', value)} options={audienceOptions} placeholder="Pilih sasaran" invalid={Boolean(errors.audience)} placement="bottom-end" />
-                    </Field>
+            <p className="mt-3.5 text-[12.5px] leading-5 text-fg-body">{text.message}</p>
+            {error ? (
+                <div className="mt-3">
+                    <ErrorMessage>{error}</ErrorMessage>
                 </div>
-                <Field label="Ringkasan Singkat" required error={errors.summary}>
-                    <TextInput value={form.summary} maxLength={255} invalid={Boolean(errors.summary)} onChange={(event) => set('summary', event.target.value)} placeholder="Jelaskan isi panduan dalam satu kalimat" />
-                </Field>
-                <Field label="Langkah-Langkah Panduan" required error={errors.content}>
-                    <TextArea
-                        rows={5}
-                        value={form.content}
-                        invalid={Boolean(errors.content)}
-                        onChange={(event) => set('content', event.target.value)}
-                        placeholder={'Satu langkah per baris, misalnya:\n1. Buka menu PKS.\n2. Pilih naskah yang dicari.'}
-                    />
-                </Field>
-
-                <div role="group" aria-label="Lampiran PDF" className="flex flex-col gap-1.5">
-                    <p className="text-[12.5px] leading-4 font-bold text-fg">
-                        {existing && !removed && !file ? 'Lampiran PDF Saat Ini' : 'Lampiran PDF'}
-                        {existing && !removed ? null : <span className="font-medium text-fg-subtle"> (Opsional)</span>}
-                    </p>
-                    <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={pickFile} />
-                    {card ? (
-                        <FileCard {...card}>
-                            <Button variant="ghost" size="xs" onClick={() => fileRef.current.click()}>
-                                Ganti PDF
-                            </Button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFile(null);
-                                    setRemoved(true);
-                                }}
-                                className="inline-flex h-8 items-center rounded-control-sm border border-danger/30 bg-danger-soft px-3 text-[11.5px] font-semibold text-danger-text hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
-                            >
-                                Hapus Berkas
-                            </button>
-                        </FileCard>
-                    ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-dashed border-border-input bg-bg/40 px-4 py-3.5">
-                            <p className="text-[12px] text-fg-subtle">Belum ada berkas. Format PDF, maksimal {formatFileSize(maxUploadBytes)}.</p>
-                            <Button variant="ghost" size="xs" onClick={() => fileRef.current.click()}>
-                                <UiIcon name="upload" size={13} /> Pilih PDF
-                            </Button>
-                        </div>
-                    )}
-                    {errors.file ? (
-                        <p role="alert" className="text-[11.5px] text-danger-text">
-                            {errors.file}
-                        </p>
-                    ) : null}
-                </div>
-                <ErrorMessage>{error}</ErrorMessage>
-            </div>
+            ) : null}
         </Dialog>
     );
 }

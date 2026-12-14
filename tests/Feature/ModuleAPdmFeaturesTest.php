@@ -214,6 +214,7 @@ class ModuleAPdmFeaturesTest extends TestCase
             'title' => 'Panduan Baru',
             'audience' => 'umum',
             'summary' => 'Alur pengajuan.',
+            'file' => UploadedFile::fake()->create('sop.pdf', 10, 'application/pdf'),
             'content' => 'Langkah-langkah pengajuan kerja sama.',
         ])->assertCreated();
 
@@ -236,12 +237,7 @@ class ModuleAPdmFeaturesTest extends TestCase
             'status' => 'Archived',
         ]);
 
-        $file = UploadedFile::fake()->create('sop.pdf', 10, 'application/pdf');
-        $attRes = $this->postJson("/admin/panduan-sop/guides/{$guideId}/attachments", [
-            'file' => $file,
-        ])->assertCreated();
-
-        $attId = $attRes->json('guides.0.attachments.0.id');
+        $attId = $res->json('guides.0.attachments.0.id');
         $this->get("/panduan-sop/attachments/{$attId}/download")->assertOk();
     }
 

@@ -5,68 +5,90 @@ namespace App\Http\Middleware;
 use App\Helper\ToolsHelper;
 use Closure;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Otorisasi per route: `role:admin` atau `role:admin,kaprodi` (cukup salah satu cocok).
- * Dipasang setelah check.auth / api.check.auth, yang mengisi atribut request `auth`.
+ * Otorisasi per peran (RBAC). Dipasang SETELAH check.auth / api.check.auth, yang mengisi attribute `auth`:
+ *
+ *   Route::middleware(['check.auth', 'role:admin'])
+ *   Route::middleware(['check.auth', 'role:admin,kaprodi'])   // salah satu peran cukup
+ *
+ * Sumber peran:
+ *   admin      : is_master_admin atau ToolsHelper::hasFullMenuAccess (role SDI + akses lokal), sama dengan menu admin
+ *   peran lain : role dari API SDI, digabung auth->peran (m_hak_akses; kosong bila akun lokal nonaktif)
+ *
+ * Nama peran "admin" sengaja tidak dicocokkan: akun berperan admin tetap bisa diberi akses "user".
  */
 class RoleMiddleware
 {
-    private const DENIED = 'Anda tidak memiliki hak akses untuk menjalankan tindakan ini.';
+    public const MESSAGE = 'Anda tidak memiliki hak akses untuk menjalankan tindakan ini.';
+
+    private const ADMIN = 'admin';
 
     /**
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        $auth = $request->attributes->get('auth');
+        $allowed = self::normalize($roles);
+        if ($allowed === []) {
+            throw new InvalidArgumentException('Middleware role membutuhkan minimal satu peran, mis. role:admin.');
+        }
 
-        if (is_object($auth) && $this->hasAnyRole($auth, $roles)) {
+        $auth = $request->attributes->get('auth');
+        if (is_object($auth) && $this->isAllowed($auth, $allowed)) {
             return $next($request);
         }
 
-        // Halaman yang dibuka langsung di browser dialihkan; API dan aksi tulis mendapat 403.
-        if (is_object($auth) && $request->isMethodSafe() && ! $request->expectsJson() && ! $request->is('api/*')) {
-            return redirect()->route('user.dashboard');
-        }
-
-        abort(403, self::DENIED);
+        return $this->deny($request);
     }
 
     /**
-     * @param  array<int, string>  $allowed
+     * @param  list<string>  $allowed
      */
-    private function hasAnyRole(object $auth, array $allowed): bool
+    private function isAllowed(object $auth, array $allowed): bool
     {
-        $allowed = $this->normalize($allowed);
-
-        if (in_array('admin', $allowed, true) && $this->isAdmin($auth)) {
+        if (in_array(self::ADMIN, $allowed, true)
+            && (! empty($auth->is_master_admin) || ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []))) {
             return true;
         }
 
-        // `admin` sengaja tidak dicocokkan lewat nama: `peran` hanyalah label, dan akun
-        // berperan admin tetap bisa diberi akses "user" pada halaman Hak Akses.
-        $named = array_diff($allowed, ['admin']);
-        $owned = $this->normalize([...(array) ($auth->roles ?? []), $auth->peran ?? null]);
+        // Admin hanya ditentukan oleh pemeriksaan di atas, bukan dari nama peran.
+        $others = array_values(array_diff($allowed, [self::ADMIN]));
+        if ($others === []) {
+            return false;
+        }
 
-        return array_intersect($named, $owned) !== [];
-    }
-
-    private function isAdmin(object $auth): bool
-    {
-        return ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? [])
-            || ($auth->is_master_admin ?? false) === true;
+        return array_intersect($others, self::normalize((array) ($auth->roles ?? []))) !== []
+            || array_intersect($others, self::normalize([$auth->peran ?? null])) !== [];
     }
 
     /**
-     * @param  array<int, mixed>  $roles
-     * @return array<int, string>
+     * Halaman admin dialihkan ke dashboard user (perilaku lama KsdasController); selain itu 403.
+     * Respons JSON dibuat langsung agar bentuknya sama untuk api/* dan web.
      */
-    private function normalize(array $roles): array
+    private function deny(Request $request): Response
     {
-        $names = array_map(fn ($role) => is_string($role) ? strtolower(trim($role)) : '', $roles);
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['ok' => false, 'status' => 'error', 'message' => self::MESSAGE], 403);
+        }
 
-        return array_values(array_filter($names, fn (string $name) => $name !== ''));
+        if ($request->isMethod('GET') && $request->routeIs('admin.*')) {
+            return redirect()->route('user.dashboard');
+        }
+
+        abort(403, self::MESSAGE);
+    }
+
+    /**
+     * @param  array<mixed>  $roles
+     * @return list<string>
+     */
+    private static function normalize(array $roles): array
+    {
+        $names = array_map(fn ($role) => strtolower(trim($role)), array_filter($roles, 'is_string'));
+
+        return array_values(array_unique(array_filter($names, fn (string $name) => $name !== '')));
     }
 }

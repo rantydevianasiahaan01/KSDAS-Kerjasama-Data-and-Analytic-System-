@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\RoleMiddleware;
 use App\Models\HakAksesModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -129,6 +132,22 @@ class RbacMiddlewareTest extends TestCase
     public function test_request_without_auth_is_denied(): void
     {
         $this->get('/_rbac/tanpa-auth')->assertForbidden();
+    }
+
+    public function test_role_without_parameter_is_a_configuration_error(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new RoleMiddleware)->handle(Request::create('/uji'), fn () => response('ok'));
+    }
+
+    public function test_directory_sync_api_answers_403_json_for_non_admin(): void
+    {
+        $this->loginAs(['Dosen']);
+
+        $this->withToken('test-token')->post('/api/module-a/directory/sync')
+            ->assertForbidden()
+            ->assertExactJson(['ok' => false, 'status' => 'error', 'message' => RoleMiddleware::MESSAGE]);
     }
 
     /**

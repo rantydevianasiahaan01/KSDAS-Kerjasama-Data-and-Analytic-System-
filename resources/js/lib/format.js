@@ -16,7 +16,7 @@ export function formatDate(value) {
 }
 
 /** "11 Des 2026" */
-export function formatDateShort(value) {
+export function formatShortDate(value) {
     return new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric' }).format(toDate(value));
 }
 

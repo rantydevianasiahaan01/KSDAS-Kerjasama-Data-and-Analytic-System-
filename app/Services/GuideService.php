@@ -4,32 +4,42 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use stdClass;
+use Throwable;
 
 class GuideService
 {
-    /** Sasaran pengguna panduan. `admin_biro` tidak pernah dikirim ke halaman user. */
+    /** Sasaran panduan (kolom guides.audience). Sama dengan resources/js/features/panduan-sop/guides.js. */
     public const AUDIENCES = ['admin_biro', 'dekan_kaprodi', 'kaprodi', 'pimpinan', 'umum'];
 
-    private const ADMIN_AUDIENCE = 'admin_biro';
+    /** Sasaran "Admin Biro": tidak pernah dikirim ke halaman user. */
+    public const AUDIENCE_ADMIN = 'admin_biro';
+
+    private const DISK = 'local';
 
     public function __construct(
         private readonly AuditLogService $audit,
     ) {}
 
+    /** Isi panduan bawaan saat tabel masih kosong; tidak diisi ulang bila admin yang mengosongkannya. */
     public function ensureSeeded(): void
     {
         if (! Schema::hasTable('guides') || DB::table('guides')->exists()) {
+            return;
+        }
+        if (Schema::hasTable('audit_logs') && DB::table('audit_logs')->where('action', 'GUIDE_DELETE')->exists()) {
             return;
         }
 
         $this->seedDefaults();
     }
 
-    /** Menambahkan panduan awal yang judulnya belum ada. */
+    /** Menambahkan panduan awal (database/seeders/data/panduan-sop.php) yang judulnya belum ada, beserta PDF-nya. */
     public function seedDefaults(): void
     {
         $creatorId = $this->resolveDefaultCreatorId();
@@ -44,9 +54,9 @@ class GuideService
 
             $id = DB::table('guides')->insertGetId([
                 'title' => $guide['title'],
-                'audience' => $guide['audience'],
                 'summary' => $guide['summary'],
-                'content' => collect($guide['steps'])->map(fn ($step, $i) => ($i + 1).". {$step}")->implode("\n"),
+                'audience' => $guide['audience'],
+                'content' => implode("\n", array_map(fn (int $i, string $step) => ($i + 1).". {$step}", array_keys($guide['steps']), $guide['steps'])),
                 'status' => 'Active',
                 'created_by' => $creatorId,
                 'updated_at' => $guide['updated_at'],
@@ -55,7 +65,7 @@ class GuideService
             if ($guide['file']) {
                 $contents = file_get_contents(database_path("seeders/files/panduan-sop/{$guide['file']}"));
                 $path = 'guides/'.Str::uuid().'.pdf';
-                Storage::disk('local')->put($path, $contents);
+                Storage::disk(self::DISK)->put($path, $contents);
                 DB::table('guide_attachments')->insert([
                     'guide_id' => $id,
                     'file_name' => $guide['file'],
@@ -68,7 +78,7 @@ class GuideService
     }
 
     /**
-     * Admin menerima semua panduan; user hanya panduan aktif yang bukan untuk Admin Biro.
+     * Admin: semua panduan. User: hanya yang aktif dan bukan untuk Admin Biro.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -81,41 +91,43 @@ class GuideService
         $this->ensureSeeded();
 
         $guides = DB::table('guides')
-            ->when(! $forAdmin, fn ($q) => $q->where('status', 'Active')->where('audience', '!=', self::ADMIN_AUDIENCE))
+            ->when(! $forAdmin, fn ($q) => $q->where('status', 'Active')->where('audience', '<>', self::AUDIENCE_ADMIN))
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->get();
 
-        $attachments = Schema::hasTable('guide_attachments')
-            ? DB::table('guide_attachments')->whereIn('guide_id', $guides->pluck('id'))->orderBy('id')->get()->groupBy('guide_id')
-            : collect();
+        $attachments = DB::table('guide_attachments')
+            ->whereIn('guide_id', $guides->pluck('id'))
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('guide_id');
 
         return $guides->map(fn ($g) => [
             'id' => $g->id,
             'title' => $g->title,
-            'audience' => $g->audience,
             'summary' => $g->summary,
+            'audience' => $g->audience,
             'content' => $g->content,
             'status' => $g->status,
-            'updatedAt' => $this->toIso($g->updated_at),
+            'updatedAt' => $this->iso($g->updated_at),
             'attachments' => ($attachments->get($g->id) ?? collect())->map(fn ($a) => [
                 'id' => $a->id,
                 'fileName' => $a->file_name,
-                'fileSize' => $a->file_size === null ? null : (int) $a->file_size,
-                'uploadedAt' => $this->toIso($a->uploaded_at),
+                'size' => $this->attachmentSize($a),
+                'uploadedAt' => $this->iso($a->uploaded_at),
                 'downloadUrl' => "/panduan-sop/attachments/{$a->id}/download",
             ])->values()->all(),
         ])->values()->all();
     }
 
-    /** Lampiran yang boleh diunduh peminta, atau null bila tidak ada / panduannya tidak tampil untuknya. */
-    public function findDownloadable(int $attachmentId, bool $forAdmin): ?object
+    /** Lampiran yang boleh diunduh; null bila tidak ada atau panduannya tidak tampil untuk pengguna ini. */
+    public function findAttachment(int $attachmentId, bool $forAdmin): ?object
     {
-        return DB::table('guide_attachments')
-            ->join('guides', 'guides.id', '=', 'guide_attachments.guide_id')
-            ->where('guide_attachments.id', $attachmentId)
-            ->when(! $forAdmin, fn ($q) => $q->where('guides.status', 'Active')->where('guides.audience', '!=', self::ADMIN_AUDIENCE))
-            ->first(['guide_attachments.file_name', 'guide_attachments.file_url']);
+        return DB::table('guide_attachments as a')
+            ->join('guides as g', 'g.id', '=', 'a.guide_id')
+            ->where('a.id', $attachmentId)
+            ->when(! $forAdmin, fn ($q) => $q->where('g.status', 'Active')->where('g.audience', '<>', self::AUDIENCE_ADMIN))
+            ->first(['a.id', 'a.file_name', 'a.file_url']);
     }
 
     /**
@@ -124,92 +136,77 @@ class GuideService
     public function createGuide(array $data, ?UploadedFile $file, ?string $actorId, ?string $ip): array
     {
         $creatorId = $this->resolveValidUserId($actorId) ?? $this->resolveDefaultCreatorId();
-        $fields = $this->fields($data);
 
-        DB::transaction(function () use ($fields, $data, $file, $creatorId, $actorId, $ip) {
-            $id = DB::table('guides')->insertGetId([
-                ...$fields,
-                'status' => $data['status'] ?? 'Active',
-                'created_by' => $creatorId,
-                'updated_at' => now(),
-            ]);
-
-            if ($file) {
-                $this->insertAttachment($id, $file);
+        $this->withStoredFile($file, function (?string $path) use ($data, $file, $creatorId, $actorId, $ip) {
+            $row = [...$this->fields($data), 'status' => $data['status'] ?? 'Active'];
+            $id = (int) DB::table('guides')->insertGetId([...$row, 'created_by' => $creatorId, 'updated_at' => now()]);
+            if ($path !== null) {
+                $this->insertAttachment($id, $file, $path);
             }
 
-            $this->audit->record(
-                $actorId,
-                'GUIDE_CREATE',
-                'guides',
-                (string) $id,
-                null,
-                [
-                    'title' => $fields['title'],
-                    'audience' => $fields['audience'],
-                    'status' => $data['status'] ?? 'Active',
-                    'file_name' => $file?->getClientOriginalName(),
-                ],
-                $ip,
-            );
+            $this->audit->record($actorId, 'GUIDE_CREATE', 'guides', (string) $id, null, [
+                'title' => $row['title'],
+                'audience' => $row['audience'],
+                'status' => $row['status'],
+                'file_name' => $file?->getClientOriginalName(),
+            ], $ip);
         });
 
         return $this->listGuides(true);
     }
 
     /**
-     * `$file` menggantikan lampiran yang sedang tampil (terbaru); `$removeAttachment` hanya menghapusnya.
+     * Simpan perubahan panduan beserta lampirannya sekaligus: semua berhasil atau tidak ada yang berubah.
      *
      * @param  array<string, mixed>  $data
+     * @param  list<int>  $removeAttachmentIds
      */
-    public function updateGuide(int $id, array $data, ?UploadedFile $file, bool $removeAttachment, ?string $actorId, ?string $ip): array
+    public function updateGuide(int $id, array $data, ?UploadedFile $file, array $removeAttachmentIds, ?string $actorId, ?string $ip): array
     {
-        $existing = DB::table('guides')->where('id', $id)->first();
-        abort_unless($existing, 404, 'Panduan tidak ditemukan.');
+        $existing = $this->guideOrFail($id);
+        $removed = DB::table('guide_attachments')->where('guide_id', $id)->whereIn('id', $removeAttachmentIds)->get();
 
-        $fields = $this->fields($data);
-        $current = $file || $removeAttachment
-            ? DB::table('guide_attachments')->where('guide_id', $id)->orderByDesc('id')->first()
-            : null;
-
-        DB::transaction(function () use ($id, $existing, $fields, $current, $file, $actorId, $ip) {
-            DB::table('guides')->where('id', $id)->update([...$fields, 'updated_at' => now()]);
-
-            if ($current) {
-                DB::table('guide_attachments')->where('id', $current->id)->delete();
-            }
-            if ($file) {
-                $this->insertAttachment($id, $file);
+        $this->withStoredFile($file, function (?string $path) use ($id, $data, $file, $existing, $removed, $actorId, $ip) {
+            $row = $this->fields($data);
+            DB::table('guides')->where('id', $id)->update([...$row, 'updated_at' => now()]);
+            DB::table('guide_attachments')->whereIn('id', $removed->pluck('id'))->delete();
+            if ($path !== null) {
+                $this->insertAttachment($id, $file, $path);
             }
 
-            $old = collect($fields)->map(fn ($value, $key) => $existing->{$key})->all();
-            $new = $fields;
-            if ($current || $file) {
-                $old['file_name'] = $current?->file_name;
-                $new['file_name'] = $file?->getClientOriginalName();
-            }
-
-            $this->audit->record($actorId, 'GUIDE_UPDATE', 'guides', (string) $id, $old, $new, $ip);
+            $this->audit->record(
+                $actorId,
+                'GUIDE_UPDATE',
+                'guides',
+                (string) $id,
+                [
+                    'title' => $existing->title,
+                    'summary' => $existing->summary,
+                    'audience' => $existing->audience,
+                    'content' => $existing->content,
+                    ...($removed->isEmpty() ? [] : ['removed_files' => $removed->pluck('file_name')->all()]),
+                ],
+                [...$row, ...($file === null ? [] : ['added_file' => $file->getClientOriginalName()])],
+                $ip,
+            );
         });
 
-        // Berkas lama baru dibuang setelah perubahan database berhasil.
-        if ($current?->file_url) {
-            Storage::disk('local')->delete($current->file_url);
-        }
+        $this->deleteFiles($removed);
 
         return $this->listGuides(true);
     }
 
-    public function toggleStatus(int $id, ?string $actorId, ?string $ip): array
+    /** $target = status yang diminta; tanpa $target status dibalik. */
+    public function toggleStatus(int $id, ?string $target, ?string $actorId, ?string $ip): array
     {
-        $existing = DB::table('guides')->where('id', $id)->first();
-        abort_unless($existing, 404, 'Panduan tidak ditemukan.');
+        $existing = $this->guideOrFail($id);
 
-        $next = $existing->status === 'Active' ? 'Archived' : 'Active';
-        DB::table('guides')->where('id', $id)->update([
-            'status' => $next,
-            'updated_at' => now(),
-        ]);
+        $next = $target ?? ($existing->status === 'Active' ? 'Archived' : 'Active');
+        if ($next === $existing->status) {
+            return $this->listGuides(true);
+        }
+
+        DB::table('guides')->where('id', $id)->update(['status' => $next, 'updated_at' => now()]);
 
         $this->audit->record(
             $actorId,
@@ -226,105 +223,93 @@ class GuideService
 
     public function deleteGuide(int $id, ?string $actorId, ?string $ip): array
     {
-        $existing = DB::table('guides')->where('id', $id)->first();
-        abort_unless($existing, 404, 'Panduan tidak ditemukan.');
-
+        $existing = $this->guideOrFail($id);
         $attachments = DB::table('guide_attachments')->where('guide_id', $id)->get();
-        foreach ($attachments as $att) {
-            if ($att->file_url && Storage::disk('local')->exists($att->file_url)) {
-                Storage::disk('local')->delete($att->file_url);
-            }
-        }
-        DB::table('guide_attachments')->where('guide_id', $id)->delete();
-        DB::table('guides')->where('id', $id)->delete();
 
-        $this->audit->record(
-            $actorId,
-            'GUIDE_DELETE',
-            'guides',
-            (string) $id,
-            ['title' => $existing->title],
-            null,
-            $ip,
-        );
+        DB::transaction(function () use ($id, $existing, $actorId, $ip) {
+            DB::table('guide_attachments')->where('guide_id', $id)->delete();
+            DB::table('guides')->where('id', $id)->delete();
+            $this->audit->record($actorId, 'GUIDE_DELETE', 'guides', (string) $id, ['title' => $existing->title], null, $ip);
+        });
 
-        return $this->listGuides(true);
-    }
-
-    public function addAttachment(int $guideId, UploadedFile $file, ?string $actorId, ?string $ip): array
-    {
-        $guide = DB::table('guides')->where('id', $guideId)->first();
-        abort_unless($guide, 404, 'Panduan tidak ditemukan.');
-
-        $attId = $this->insertAttachment($guideId, $file);
-
-        DB::table('guides')->where('id', $guideId)->update(['updated_at' => now()]);
-
-        $this->audit->record(
-            $actorId,
-            'GUIDE_UPDATE',
-            'guide_attachments',
-            (string) $attId,
-            null,
-            ['guide_id' => $guideId, 'file_name' => $file->getClientOriginalName()],
-            $ip,
-        );
-
-        return $this->listGuides(true);
-    }
-
-    public function deleteAttachment(int $attachmentId, ?string $actorId, ?string $ip): array
-    {
-        $att = DB::table('guide_attachments')->where('id', $attachmentId)->first();
-        abort_unless($att, 404, 'Lampiran tidak ditemukan.');
-
-        if ($att->file_url && Storage::disk('local')->exists($att->file_url)) {
-            Storage::disk('local')->delete($att->file_url);
-        }
-        DB::table('guide_attachments')->where('id', $attachmentId)->delete();
-
-        $this->audit->record(
-            $actorId,
-            'GUIDE_UPDATE',
-            'guide_attachments',
-            (string) $attachmentId,
-            ['file_name' => $att->file_name],
-            null,
-            $ip,
-        );
+        $this->deleteFiles($attachments);
 
         return $this->listGuides(true);
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{title: string, audience: string, summary: string, content: string}
+     * @return array{title: string, summary: string, audience: string, content: string}
      */
     private function fields(array $data): array
     {
         return [
             'title' => trim($data['title']),
-            'audience' => $data['audience'],
             'summary' => trim($data['summary']),
+            'audience' => $data['audience'],
             'content' => trim($data['content']),
         ];
     }
 
-    private function insertAttachment(int $guideId, UploadedFile $file): int
+    private function guideOrFail(int $id): object
     {
-        return DB::table('guide_attachments')->insertGetId([
+        $guide = DB::table('guides')->where('id', $id)->first();
+        abort_unless($guide !== null, 404, 'Panduan tidak ditemukan.');
+
+        return $guide;
+    }
+
+    /** Simpan berkas lalu jalankan $write dalam transaksi; berkas dihapus lagi bila transaksi gagal. */
+    private function withStoredFile(?UploadedFile $file, callable $write): void
+    {
+        $path = $file?->store('guides', self::DISK);
+        abort_if($path === false, 500, 'Berkas lampiran gagal disimpan.');
+
+        try {
+            DB::transaction(fn () => $write($path));
+        } catch (Throwable $e) {
+            if ($path !== null) {
+                Storage::disk(self::DISK)->delete($path);
+            }
+
+            throw $e;
+        }
+    }
+
+    private function insertAttachment(int $guideId, UploadedFile $file, string $path): void
+    {
+        DB::table('guide_attachments')->insert([
             'guide_id' => $guideId,
-            'file_name' => $file->getClientOriginalName(),
-            'file_url' => $file->store('guides', 'local'),
-            'file_size' => $file->getSize(),
+            'file_name' => mb_substr($file->getClientOriginalName(), -255),
+            'file_url' => $path,
+            'file_size' => $file->getSize() ?: null,
             'uploaded_at' => now(),
         ]);
     }
 
-    private function toIso(?string $timestamp): ?string
+    /** @param  Collection<int, stdClass>  $attachments */
+    private function deleteFiles(Collection $attachments): void
     {
-        return $timestamp ? Carbon::parse($timestamp)->toIso8601String() : null;
+        Storage::disk(self::DISK)->delete($attachments->pluck('file_url')->filter()->values()->all());
     }
+
+    /** Lampiran lama belum menyimpan ukuran: dibaca dari berkasnya. */
+    private function attachmentSize(object $attachment): ?int
+    {
+        if ($attachment->file_size !== null) {
+            return (int) $attachment->file_size;
+        }
+
+        return $attachment->file_url && Storage::disk(self::DISK)->exists($attachment->file_url)
+            ? Storage::disk(self::DISK)->size($attachment->file_url)
+            : null;
+    }
+
+    private function iso(?string $value): ?string
+    {
+        return $value === null ? null : Carbon::parse($value)->toIso8601String();
+    }
+
     private function resolveValidUserId(?string $userId): ?string
     {
         if (! $userId || ! Schema::hasTable('users')) {

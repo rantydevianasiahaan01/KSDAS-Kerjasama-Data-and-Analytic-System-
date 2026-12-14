@@ -82,8 +82,6 @@ Route::middleware(['throttle:req-limit'])->group(function () {
             Route::put('/panduan-sop/guides/{id}', [\App\Http\Controllers\GuideController::class, 'update'])->name('panduan-sop.guides.update');
             Route::patch('/panduan-sop/guides/{id}/status', [\App\Http\Controllers\GuideController::class, 'toggleStatus'])->name('panduan-sop.guides.status');
             Route::delete('/panduan-sop/guides/{id}', [\App\Http\Controllers\GuideController::class, 'destroy'])->name('panduan-sop.guides.destroy');
-            Route::post('/panduan-sop/guides/{id}/attachments', [\App\Http\Controllers\GuideController::class, 'storeAttachment'])->name('panduan-sop.guides.attachments.store');
-            Route::delete('/panduan-sop/attachments/{attachmentId}', [\App\Http\Controllers\GuideController::class, 'destroyAttachment'])->name('panduan-sop.attachments.destroy');
             Route::patch('/comments/{commentId}/decision', [\App\Http\Controllers\DocumentModuleAController::class, 'decideComment'])->name('comments.decision');
             Route::get('/{slug}', [KsdasController::class, 'documents'])->where('slug', 'mou|pks|ia')->defaults('role', 'admin')->name('documents');
             Route::get('/{slug}', [KsdasController::class, 'placeholder'])->where('slug', 'analisis')->defaults('role', 'admin')->name('placeholder');

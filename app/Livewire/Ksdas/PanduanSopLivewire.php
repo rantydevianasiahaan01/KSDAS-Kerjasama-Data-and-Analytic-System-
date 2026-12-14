@@ -3,10 +3,14 @@
 namespace App\Livewire\Ksdas;
 
 use App\Services\GuideService;
-use Illuminate\Http\UploadedFile;
+use Livewire\Attributes\Locked;
 
 class PanduanSopLivewire extends RoleScopedLivewire
 {
+    /** Dikunci: menentukan apakah panduan Admin Biro & arsip ikut dikirim ke browser. */
+    #[Locked]
+    public string $role = 'admin';
+
     protected function reactPage(): string
     {
         return "{$this->role}/panduan-sop";
@@ -14,13 +18,8 @@ class PanduanSopLivewire extends RoleScopedLivewire
 
     protected function reactProps(): array
     {
-        $props = parent::reactProps();
-        $isAdmin = $this->role === 'admin';
-
-        return array_merge($props, [
-            'guides' => app(GuideService::class)->listGuides($isAdmin),
-            // Batas aplikasi 10 MB, atau lebih kecil bila php.ini membatasinya.
-            'maxUploadBytes' => (int) min(10 * 1024 * 1024, UploadedFile::getMaxFilesize()),
+        return array_merge(parent::reactProps(), [
+            'guides' => app(GuideService::class)->listGuides($this->role === 'admin'),
         ]);
     }
 }

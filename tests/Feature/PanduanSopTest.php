@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Ksdas\PanduanSopLivewire;
 use App\Services\GuideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class PanduanSopTest extends TestCase
@@ -93,7 +96,7 @@ class PanduanSopTest extends TestCase
         $id = $created->json('guides.0.id');
         $firstPath = DB::table('guide_attachments')->value('file_url');
 
-        $this->submit('PUT', "/{$id}", $this->payload(['file' => $this->pdf('baru.pdf')]))
+        $this->submit('PUT', "/{$id}", $this->payload(['file' => $this->pdf('baru.pdf'), 'remove_attachments' => [DB::table('guide_attachments')->value('id')]]))
             ->assertOk()
             ->assertJsonCount(1, 'guides.0.attachments')
             ->assertJsonPath('guides.0.attachments.0.fileName', 'baru.pdf');
@@ -106,7 +109,7 @@ class PanduanSopTest extends TestCase
             ->assertJsonPath('guides.0.attachments.0.fileName', 'baru.pdf');
 
         $secondPath = DB::table('guide_attachments')->value('file_url');
-        $this->submit('PUT', "/{$id}", $this->payload(['remove_attachment' => '1']))
+        $this->submit('PUT', "/{$id}", $this->payload(['remove_attachments' => [DB::table('guide_attachments')->value('id')]]))
             ->assertOk()
             ->assertJsonCount(0, 'guides.0.attachments');
         Storage::disk('local')->assertMissing($secondPath);
@@ -123,6 +126,47 @@ class PanduanSopTest extends TestCase
         ]))->assertUnprocessable()->assertJsonValidationErrors(['audience', 'summary', 'file']);
 
         $this->assertDatabaseCount('guides', 0);
+    }
+
+    public function test_removing_attachments_never_touches_another_guide(): void
+    {
+        $other = $this->guideWithPdf([]);
+        $id = DB::table('guides')->insertGetId(['title' => 'Lain', 'content' => '1. Langkah.', 'updated_at' => now()]);
+
+        $this->as('admin')->submit('PUT', "/{$id}", $this->payload(['remove_attachments' => [$other]]))->assertOk();
+
+        $this->assertDatabaseHas('guide_attachments', ['id' => $other]);
+    }
+
+    public function test_archiving_twice_does_not_reactivate_the_guide(): void
+    {
+        $id = DB::table('guides')->insertGetId(['title' => 'Panduan', 'content' => '1. Langkah.', 'status' => 'Active', 'updated_at' => now()]);
+        $this->as('admin');
+
+        foreach (['Archived', 'Archived', 'Active'] as $status) {
+            $this->patchJson("/admin/panduan-sop/guides/{$id}/status", ['status' => $status])
+                ->assertOk()
+                ->assertJsonPath('guides.0.status', $status);
+        }
+    }
+
+    public function test_default_guides_do_not_return_after_admin_deletes_them_all(): void
+    {
+        $service = app(GuideService::class);
+        $this->as('admin');
+        foreach ($service->listGuides(true) as $guide) {
+            $this->deleteJson("/admin/panduan-sop/guides/{$guide['id']}")->assertOk();
+        }
+
+        $this->assertSame([], $service->listGuides(true));
+        $this->assertSame([], Storage::disk('local')->allFiles('guides'));
+    }
+
+    public function test_browser_cannot_switch_the_page_to_the_admin_role(): void
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test(PanduanSopLivewire::class, ['role' => 'user', 'title' => 'Panduan & SOP'])->set('role', 'admin');
     }
 
     private function as(string $demoUser): static

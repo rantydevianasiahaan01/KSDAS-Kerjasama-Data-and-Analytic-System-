@@ -6,9 +6,8 @@ import UiIcon from '../icons/UiIcon';
  * - `<dialog>` + showModal(): fokus terkunci di dalam modal.
  * - Esc menutup modal, kecuali sudah ditangani popover di dalamnya (event.defaultPrevented).
  * - `badge`: chip di samping judul; `note`: teks kecil di kiri footer.
- * - `dim={false}`: latar tidak digelapkan (halaman Panduan & SOP).
  */
-export default function Dialog({ open, onClose, title, description, badge, note, actions, children, width = 520, dim = true }) {
+export default function Dialog({ open, onClose, title, description, badge, note, actions, children, width = 520 }) {
     const dialogRef = useRef(null);
     const titleId = useId();
 
@@ -42,7 +41,7 @@ export default function Dialog({ open, onClose, title, description, badge, note,
                 // Klik di latar (di luar kartu) menutup modal.
                 if (event.target === dialogRef.current) onClose();
             }}
-            className={`m-auto max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-visible rounded-dialog bg-transparent p-0 text-fg ${dim ? 'backdrop:bg-[rgb(15_23_42/0.38)]' : 'backdrop:bg-transparent'}`}
+            className="m-auto max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-visible rounded-dialog bg-transparent p-0 text-fg backdrop:bg-[rgb(15_23_42/0.38)]"
             style={{ maxWidth: width }}
         >
             {open ? (
