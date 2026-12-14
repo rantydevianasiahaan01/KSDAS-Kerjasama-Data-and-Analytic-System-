@@ -1,29 +1,29 @@
-<div class="flex min-h-screen min-w-[1280px]">
-    <aside class="relative isolate flex min-h-screen w-[54%] shrink-0 flex-col justify-between overflow-hidden bg-sidebar p-16 text-on-primary">
+<div class="flex min-h-screen flex-col lg:flex-row">
+    <aside class="relative isolate flex shrink-0 flex-col justify-between gap-6 overflow-hidden bg-sidebar px-6 py-8 text-on-primary sm:px-10 lg:min-h-screen lg:w-[54%] lg:gap-0 lg:p-16">
         <div
             aria-hidden="true"
-            class="absolute inset-0 bg-no-repeat dark:hidden"
-            style="background-image: url('/images/ksdas/login-background.jpg'); background-size: 100% 100%; background-position: center"
+            class="absolute inset-0 bg-cover bg-no-repeat lg:bg-[length:100%_100%] dark:hidden"
+            style="background-image: url('/images/ksdas/login-background.jpg'); background-position: center"
         ></div>
         <div
             aria-hidden="true"
-            class="absolute inset-0 hidden bg-no-repeat dark:block"
-            style="background-image: url('/images/ksdas/login-background-dark.jpg'); background-size: 100% 100%; background-position: center"
+            class="absolute inset-0 hidden bg-cover bg-no-repeat lg:bg-[length:100%_100%] dark:block"
+            style="background-image: url('/images/ksdas/login-background-dark.jpg'); background-position: center"
         ></div>
         <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-b from-sidebar/65 via-sidebar/20 to-sidebar/70"></div>
-        <div class="relative z-10 flex flex-col gap-6">
-            <span class="flex size-[72px] items-center justify-center rounded-tile bg-surface">
+        <div class="relative z-10 flex flex-col gap-4 lg:gap-6">
+            <span class="flex size-14 items-center justify-center rounded-tile bg-surface lg:size-[72px]">
                 <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width="47" height="50" />
             </span>
-            <div class="flex flex-col gap-6">
-                <p class="max-w-[512px] text-[32px] leading-[40px] font-bold">Kerjasama Data Analytics System</p>
+            <div class="flex flex-col gap-3 lg:gap-6">
+                <p class="max-w-[512px] text-[24px] leading-[30px] font-bold lg:text-[32px] lg:leading-[40px]">Kerjasama Data Analytics System</p>
                 <p class="font-inter text-[16px] leading-5 text-on-primary-muted">Sistem pengelolaan naskah kerja sama: MoU, PKS, dan IA.</p>
             </div>
         </div>
         <p class="relative z-10 font-inter text-[14px] leading-[17px] text-on-primary-subtle">Biro Kerjasama Institut Teknologi Del</p>
     </aside>
 
-    <main class="flex min-h-screen flex-1 items-start justify-center bg-surface px-10 py-[10vh]">
+    <main class="flex flex-1 items-start justify-center bg-surface px-6 py-10 sm:px-10 lg:min-h-screen lg:py-[10vh]">
         <form
             wire:submit.prevent="submit"
             class="flex w-full max-w-[430px] flex-col gap-8"

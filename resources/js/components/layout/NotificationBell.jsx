@@ -4,12 +4,52 @@ import Icon from '../icons/Icon';
 import { formatRelative, initialOf } from '../../lib/format';
 import { useClock } from '../../hooks/useClock';
 
-/** Panel notifikasi (frame #3). Item unread berlatar `surface-muted` dan centang hijau. */
+/**
+ * Modul C (US-5.4): notifikasi komentar ketidaksesuaian baru. Centang = komentar "Sudah Ditindaklanjuti"
+ * (PATCH /modul-c/komentar/{commentId}/tindaklanjuti; endpoint itu juga menandai notifikasinya terbaca).
+ * Notifikasi lain tetap memakai /module-a/notifications/{id}/read.
+ */
+const isCommentFollowUp = (item) => item.type === 'KOMENTAR_BARU' && Boolean(item.commentId);
+
+const patch = (url) =>
+    fetch(url, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
+        },
+    });
+
+async function markNotificationRead(id) {
+    const response = await patch(`/module-a/notifications/${encodeURIComponent(id)}/read`);
+    if (!response.ok) {
+        throw new Error(`Notification update failed with status ${response.status}`);
+    }
+}
+
+async function followUpComment(notification) {
+    const response = await patch(`/modul-c/komentar/${encodeURIComponent(notification.commentId)}/tindaklanjuti`);
+    const body = await response.json().catch(() => null);
+    if (body?.ok === true) {
+        return;
+    }
+    if (response.status === 404) {
+        await markNotificationRead(notification.id);
+        return;
+    }
+    const error = new Error(`Comment follow-up failed with status ${response.status}`);
+    error.userMessage = body?.message;
+    throw error;
+}
+
+/** Panel notifikasi (frame #3). Item unread berlatar `surface-muted`; centang abu saat belum, hijau saat sudah. */
 export function NotificationPanel({ notifications, onRead, readError }) {
     const now = useClock(60_000);
 
     return (
-        <div className="flex max-h-[371px] w-[377px] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
+        <div className="flex max-h-[371px] w-[377px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-control-sm border-2 border-border bg-surface">
             <h2 className="flex h-[34px] shrink-0 items-center border-b-2 border-border px-[13px] text-[15px] leading-none font-bold text-fg-ink">Notification</h2>
             {readError ? <p role="alert" className="border-b border-border px-3 py-2 text-xs text-danger">{readError}</p> : null}
             {notifications.length ? (
@@ -35,7 +75,12 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                                         {formatRelative(item.createdAt, now)}
                                     </time>
                                 </span>
-                                <Icon name="checkCircle" size={18} className={`mt-2 ${item.read ? 'text-success-strong' : 'text-fg-subtle'}`} title={item.read ? 'Sudah dibaca' : 'Belum dibaca'} />
+                                <Icon
+                                    name="checkCircle"
+                                    size={18}
+                                    className={`mt-2 ${item.read ? 'text-success-strong' : 'text-fg-subtle'}`}
+                                    title={isCommentFollowUp(item) ? (item.read ? 'Sudah ditindaklanjuti' : 'Tandai sudah ditindaklanjuti') : item.read ? 'Sudah dibaca' : 'Belum dibaca'}
+                                />
                             </button>
                         </li>
                     ))}
@@ -70,24 +115,16 @@ export default function NotificationBell({ notifications: initial = [] }) {
 
         try {
             if (notification.persisted) {
-                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-                const response = await fetch(`/module-a/notifications/${encodeURIComponent(id)}/read`, {
-                    method: 'PATCH',
-                    credentials: 'same-origin',
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': csrfToken ?? '',
-                    },
-                });
-                if (!response.ok) {
-                    throw new Error(`Notification update failed with status ${response.status}`);
+                if (isCommentFollowUp(notification)) {
+                    await followUpComment(notification);
+                } else {
+                    await markNotificationRead(id);
                 }
             }
             setNotifications((list) => list.map((item) => (item.id === id ? { ...item, read: true } : item)));
             setReadError('');
-        } catch {
-            setReadError('Gagal menyimpan status notifikasi. Silakan coba lagi.');
+        } catch (error) {
+            setReadError(error?.userMessage || 'Gagal menyimpan status notifikasi. Silakan coba lagi.');
         }
     };
 
@@ -101,7 +138,6 @@ export default function NotificationBell({ notifications: initial = [] }) {
                 {...getReferenceProps()}
             >
                 <Icon name="bell" size={21} />
-                {/* admin.pdf: badge merah berangka; jumlah juga dibacakan lewat aria-label. */}
                 {unread ? (
                     <span aria-hidden="true" className="absolute top-0.5 right-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-notify px-1 text-[9.5px] leading-none font-bold text-on-primary ring-2 ring-bg">
                         {unread > 9 ? '9+' : unread}

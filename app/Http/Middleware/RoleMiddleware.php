@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Helper\ToolsHelper;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,9 +18,12 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Sumber peran:
  *   admin      : is_master_admin atau ToolsHelper::hasFullMenuAccess (role SDI + akses lokal), sama dengan menu admin
- *   peran lain : role dari API SDI, digabung auth->peran (m_hak_akses; kosong bila akun lokal nonaktif)
+ *   peran lain : role dari API SDI, digabung peran akun lokal yang aktif (users.role_id)
  *
- * Nama peran "admin" sengaja tidak dicocokkan: akun berperan admin tetap bisa diberi akses "user".
+ * auth->peran sengaja tidak dipakai: nilainya tetap terisi walau akun sudah dinonaktifkan, sedangkan
+ * roles & akses dikosongkan (CrossModuleSyncService::syncExternalAuth).
+ *
+ * Batas prodi/fakultas tetap diperiksa di controller (ProdiScope, ModulCAccess).
  */
 class RoleMiddleware
 {
@@ -61,7 +66,24 @@ class RoleMiddleware
         }
 
         return array_intersect($others, self::normalize((array) ($auth->roles ?? []))) !== []
-            || array_intersect($others, self::normalize([$auth->peran ?? null])) !== [];
+            || in_array($this->localRole($auth), $others, true);
+    }
+
+    /** Peran akun lokal (users.role_id) selama akunnya aktif. */
+    private function localRole(object $auth): ?string
+    {
+        $id = $auth->id ?? null;
+        if (! is_string($id) || ! Str::isUuid($id)) {
+            return null;
+        }
+
+        $role = DB::table('users as u')
+            ->join('roles as r', 'r.id', '=', 'u.role_id')
+            ->where('u.id', $id)
+            ->where('u.is_active', true)
+            ->value('r.name');
+
+        return $role === null ? null : strtolower(trim((string) $role));
     }
 
     /**

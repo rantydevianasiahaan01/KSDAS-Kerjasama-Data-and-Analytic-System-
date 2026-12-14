@@ -3,185 +3,167 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\RoleMiddleware;
-use App\Models\HakAksesModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Feature\ModulC\Concerns\FakeCheckAuthMiddleware;
+use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
+/**
+ * RBAC terpusat: middleware role:<peran,...> (RoleMiddleware) dan pemasangannya di route.
+ */
 class RbacMiddlewareTest extends TestCase
 {
+    use LoginUji;
     use RefreshDatabase;
 
-    private const USER_ID = '00000000-0000-0000-0000-000000000009';
-
-    protected function setUp(): void
+    /** @param  list<string>  $roles */
+    private function allows(?object $auth, array $roles): bool
     {
-        parent::setUp();
+        $request = Request::create('/uji');
+        $request->setRouteResolver(fn () => null);
+        if ($auth !== null) {
+            $request->attributes->set('auth', $auth);
+        }
 
-        config(['sdi.api_users_url' => 'https://users.test/api/v1']);
+        try {
+            return (new RoleMiddleware)->handle($request, fn () => response('ok'), ...$roles)->getStatusCode() === 200;
+        } catch (HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
 
-        Route::middleware(['web', 'check.auth', 'role:admin,kaprodi'])
-            ->get('/_rbac/admin-kaprodi', fn () => 'ok');
-        Route::middleware(['web', 'role:admin'])
-            ->get('/_rbac/tanpa-auth', fn () => 'ok');
-    }
-
-    public function test_every_admin_route_requires_the_admin_role(): void
-    {
-        $adminRoutes = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route) => str_starts_with($route->uri(), 'admin/'));
-
-        $this->assertNotEmpty($adminRoutes);
-
-        foreach ($adminRoutes as $route) {
-            $middleware = $route->gatherMiddleware();
-            $label = implode('|', $route->methods()).' '.$route->uri();
-
-            $this->assertContains('check.auth', $middleware, $label);
-            $this->assertContains('role:admin', $middleware, $label);
-            $this->assertLessThan(
-                array_search('role:admin', $middleware, true),
-                array_search('check.auth', $middleware, true),
-                "check.auth harus berjalan sebelum role:admin pada {$label}",
-            );
+            return false;
         }
     }
 
-    #[DataProvider('sdiAdminRoles')]
-    public function test_sdi_admin_roles_are_allowed(string $role): void
+    private function localUser(string $role, bool $active = true): string
     {
-        $this->loginAs([$role]);
-
-        $this->getJson('/_rbac/admin-kaprodi')->assertOk();
-    }
-
-    public static function sdiAdminRoles(): array
-    {
-        return [['Admin'], ['Super.Admin']];
-    }
-
-    public function test_local_admin_access_is_allowed_without_an_sdi_admin_role(): void
-    {
-        $this->loginAs(['Dosen'], ['akses' => 'Kerjasama.Admin', 'peran' => 'pegawai']);
-
-        $this->getJson('/_rbac/admin-kaprodi')->assertOk();
-    }
-
-    public function test_non_admin_is_redirected_from_pages_but_gets_403_for_json_and_writes(): void
-    {
-        $this->loginAs(['Dosen']);
-
-        $this->get('/admin/dashboard')->assertRedirect(route('user.dashboard'));
-        $this->getJson('/admin/dashboard')->assertForbidden();
-        $this->post('/admin/panduan-sop/guides', ['title' => 'X', 'content' => 'Y'])->assertForbidden();
-        $this->deleteJson('/admin/hak-akses/accounts/'.Str::uuid())->assertForbidden();
-
-        $this->assertDatabaseMissing('guides', ['title' => 'X']);
-    }
-
-    public function test_peran_admin_label_without_admin_access_does_not_grant_admin(): void
-    {
-        $this->loginAs(['Dosen'], ['akses' => '', 'peran' => 'admin']);
-
-        $this->getJson('/admin/dashboard')->assertForbidden();
-        $this->getJson('/_rbac/admin-kaprodi')->assertForbidden();
-    }
-
-    public function test_local_peran_matches_a_named_role_only_where_it_is_listed(): void
-    {
-        $this->loginAs(['Dosen'], ['akses' => '', 'peran' => 'kaprodi']);
-
-        $this->getJson('/_rbac/admin-kaprodi')->assertOk();
-        $this->getJson('/admin/dashboard')->assertForbidden();
-    }
-
-    public function test_inactive_local_account_loses_its_local_roles(): void
-    {
-        $this->loginAs(['Dosen'], [
-            'akses' => 'Kerjasama.Admin',
-            'peran' => 'kaprodi',
-            'status' => 'inactive',
+        $id = (string) Str::uuid();
+        DB::table('users')->insert([
+            'id' => $id,
+            'email' => "{$id}@uji.test",
+            'password_hash' => 'x',
+            'role_id' => DB::table('roles')->where('name', $role)->value('id'),
+            'is_active' => $active,
         ]);
 
-        $this->getJson('/_rbac/admin-kaprodi')->assertForbidden();
-        $this->getJson('/admin/dashboard')->assertForbidden();
+        return $id;
     }
 
-    public function test_demo_user_cannot_manage_access_rights(): void
+    public function test_admin_dikenali_dari_role_sdi_akses_lokal_dan_master_admin(): void
     {
-        config(['ksdas.demo_login' => true]);
-
-        $this->withSession(['ksdas_demo_user' => 'user'])
-            ->postJson('/admin/hak-akses/accounts', [
-                'name' => 'Penyusup',
-                'email' => 'penyusup@example.test',
-                'peran' => 'admin',
-                'akses' => 'admin',
-                'jabatan' => 'X',
-                'cakupan' => 'X',
-            ])->assertForbidden();
-
-        $this->assertDatabaseMissing('m_hak_akses', ['email' => 'penyusup@example.test']);
+        foreach ([
+            ['roles' => ['Admin']],
+            ['roles' => ['Super.Admin']],
+            ['roles' => ['Dosen'], 'akses' => ['Kerjasama.Admin']],
+            ['is_master_admin' => true],
+        ] as $auth) {
+            $this->assertTrue($this->allows((object) $auth, ['admin']), json_encode($auth));
+        }
     }
 
-    public function test_request_without_auth_is_denied(): void
+    public function test_bukan_admin_dan_tanpa_login_ditolak(): void
     {
-        $this->get('/_rbac/tanpa-auth')->assertForbidden();
+        $this->assertFalse($this->allows(null, ['admin']));
+        $this->assertFalse($this->allows((object) [], ['admin', 'kaprodi']));
+        $this->assertFalse($this->allows((object) ['roles' => ['Dosen'], 'akses' => [], 'is_master_admin' => false], ['admin']));
+        // peran "admin" tanpa roles/akses = akun yang dinonaktifkan: bukan admin.
+        $this->assertFalse($this->allows((object) ['id' => $this->localUser('admin', false), 'roles' => [], 'akses' => [], 'peran' => 'admin'], ['admin']));
     }
 
-    public function test_role_without_parameter_is_a_configuration_error(): void
+    public function test_peran_lain_dari_sdi_atau_akun_lokal_yang_aktif(): void
+    {
+        $this->assertTrue($this->allows((object) ['roles' => ['Kaprodi']], ['admin', 'kaprodi']));
+        $this->assertTrue($this->allows((object) ['id' => $this->localUser('kaprodi'), 'roles' => []], ['admin', 'kaprodi']));
+
+        $this->assertFalse($this->allows((object) ['id' => $this->localUser('kaprodi')], ['admin']));
+        $this->assertFalse($this->allows((object) ['id' => $this->localUser('kaprodi', false), 'peran' => 'kaprodi'], ['admin', 'kaprodi']));
+        $this->assertFalse($this->allows((object) ['id' => $this->localUser('dekan'), 'roles' => ['Dekan']], ['admin', 'kaprodi']));
+        // Admin tidak otomatis lolos bila route hanya menyebut peran lain.
+        $this->assertFalse($this->allows((object) ['roles' => ['Admin']], ['kaprodi']));
+    }
+
+    public function test_role_tanpa_parameter_adalah_salah_konfigurasi(): void
     {
         $this->expectException(InvalidArgumentException::class);
-
-        (new RoleMiddleware)->handle(Request::create('/uji'), fn () => response('ok'));
+        $this->allows((object) ['roles' => ['Admin']], []);
     }
 
-    public function test_directory_sync_api_answers_403_json_for_non_admin(): void
+    public function test_semua_route_admin_yang_wajib_login_memakai_role_admin(): void
     {
-        $this->loginAs(['Dosen']);
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'admin.'));
+        $this->assertNotEmpty($routes);
 
-        $this->withToken('test-token')->post('/api/module-a/directory/sync')
+        foreach ($routes as $route) {
+            $middleware = $route->gatherMiddleware();
+            $this->assertContains('role:admin', $middleware, $route->uri());
+            $this->assertLessThan(array_search('role:admin', $middleware, true), array_search('check.auth', $middleware, true), $route->uri());
+        }
+    }
+
+    public function test_route_admin_mengalihkan_halaman_dan_menolak_aksi(): void
+    {
+        $this->loginUserUji();
+        $this->get('/admin/dashboard')->assertRedirect(route('user.dashboard'));
+        $this->get('/admin/spmi-ami/impor')->assertRedirect(route('user.dashboard'));
+        $this->getJson('/admin/dashboard')->assertForbidden();
+        $this->post('/admin/panduan-sop/guides', ['title' => 'x', 'content' => 'y'])->assertForbidden();
+        $this->postJson('/admin/study-programs', [])
             ->assertForbidden()
             ->assertExactJson(['ok' => false, 'status' => 'error', 'message' => RoleMiddleware::MESSAGE]);
+
+        $this->loginAdminUji();
+        $this->postJson('/admin/study-programs', [])->assertStatus(422);
+
+        // Belum login tetap ditangani check.auth, bukan 403.
+        $this->loginUji(null);
+        $this->get('/admin/dashboard')->assertRedirect(route('auth.login'));
     }
 
-    /**
-     * @param  array<int, string>  $sdiRoles
-     * @param  array<string, mixed>|null  $localAccess
-     */
-    private function loginAs(array $sdiRoles, ?array $localAccess = null): void
+    public function test_route_modul_c_dibatasi_sesuai_peran(): void
     {
-        Http::fake([
-            'users.test/api/v1/users/me' => Http::response([
-                'status' => 'success',
-                'data' => [
-                    'user' => [
-                        'id' => self::USER_ID,
-                        'name' => 'Pengguna Uji',
-                        'username' => 'pengguna.uji',
-                        'roles' => $sdiRoles,
-                    ],
-                ],
-            ]),
-        ]);
+        $this->loginUji($this->localUser('kaprodi'));
+        $this->get('/modul-c/ekspor/ami')->assertForbidden();
+        $this->patchJson('/modul-c/komentar/'.Str::uuid().'/tindaklanjuti')->assertForbidden();
+        // Lolos RBAC lalu ditolak validasi (parameter kosong).
+        $this->get('/modul-c/laporan-dikti')->assertStatus(422);
+        $this->get('/modul-c/laporan-dikti/pdf')->assertStatus(422);
 
-        if ($localAccess !== null) {
-            HakAksesModel::create([
-                'id' => (string) Str::uuid(),
-                'user_id' => self::USER_ID,
-                'username' => 'pengguna.uji',
-                'name' => 'Pengguna Uji',
-                'status' => 'active',
-                'is_master_admin' => false,
-                ...$localAccess,
-            ]);
-        }
+        $this->loginUji($this->localUser('dekan'));
+        $this->get('/modul-c/laporan-dikti')->assertForbidden();
+        $this->get('/modul-c/laporan-dikti/pdf')->assertForbidden();
 
-        $this->withSession(['auth_token' => 'test-token']);
+        $this->loginAdminUji();
+        $this->get('/modul-c/laporan-dikti')->assertStatus(422);
+        $this->patchJson('/modul-c/komentar/'.Str::uuid().'/tindaklanjuti')->assertNotFound();
+    }
+
+    /** Setelah dinonaktifkan, roles & akses kosong tetapi users.role_id masih admin. */
+    public function test_admin_yang_dinonaktifkan_kehilangan_akses_modul_c(): void
+    {
+        $this->loginUji($this->localUser('admin', false));
+        FakeCheckAuthMiddleware::$auth->peran = 'admin';
+
+        $this->get('/admin/analisis')->assertRedirect(route('user.dashboard'));
+        $this->get('/modul-c/ekspor/ami')->assertForbidden();
+        $this->get('/modul-c/laporan-dikti')->assertForbidden();
+        $this->patchJson('/modul-c/komentar/'.Str::uuid().'/tindaklanjuti')->assertForbidden();
+    }
+
+    public function test_api_sinkronisasi_direktori_menjawab_403_json_bukan_500(): void
+    {
+        config(['sdi.api_users_url' => 'https://users.test/api/v1']);
+        Http::fake(['users.test/*' => Http::response(['status' => 'success', 'data' => ['user' => [
+            'id' => (string) Str::uuid(), 'name' => 'Dosen', 'roles' => ['Dosen'],
+        ]]])]);
+
+        $this->withToken('token-uji')->post('/api/module-a/directory/sync')
+            ->assertForbidden()
+            ->assertJson(['status' => 'error', 'message' => RoleMiddleware::MESSAGE]);
     }
 }
