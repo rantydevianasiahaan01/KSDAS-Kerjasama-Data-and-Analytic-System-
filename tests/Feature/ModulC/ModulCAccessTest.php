@@ -6,7 +6,6 @@ use App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire;
 use App\Livewire\Ksdas\ModulC\AmiImportLivewire;
 use App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire;
 use App\Models\BenefitModel;
-use App\Services\DocumentModuleAService;
 use App\Services\ModulC\BenefitEvidenceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -117,22 +116,25 @@ class ModulCAccessTest extends TestCase
             'jenis_bukti' => 'LAPORAN_TINDAK_LANJUT', 'is_tautan' => false, 'mime_type' => 'application/pdf']);
         $url = route('modul-c.laporan.unduh', $report->id);
 
-        // Batas prodi saat mengunduh dokumen, aturan sama dengan Modul A: IA ini milik prodi S1-IF (FITE).
+        // Batas per peran dari ProdiScope, sama dengan halaman Analisis (N22): IA ini milik prodi S1-IF (FITE).
         [$fite, $fti] = [$this->fakultas('FITE'), $this->fakultas('FTI')];
         [$if, $si, $mr] = [$this->prodi('S1-IF', $fite), $this->prodi('S1-SI', $fite), $this->prodi('S1-MR', $fti)];
         DB::table('naskah_prodi')->insert(['naskah_id' => $this->ia, 'prodi_id' => $if]);
 
-        $this->get($url)->assertForbidden();   // tanpa peran
+        $this->get($url)->assertForbidden();   // tidak tercatat di tabel users
         foreach ([
-            [['peran' => 'kaprodi', 'prodi_id' => $if], true],
-            [['peran' => 'kaprodi', 'prodi_id' => $si], false],
-            [['peran' => 'kaprodi', 'prodi_id' => $mr], false],
-            [['peran' => 'dekan', 'faculty_id' => $fite], true],
-            [['peran' => 'dekan', 'faculty_id' => $fti], false],
-            [['peran' => 'pejabat'], true],
-        ] as [$user, $allowed]) {
+            ['kaprodi', ['prodi_id' => $if], true],
+            ['kaprodi', ['prodi_id' => $si], false],
+            ['kaprodi', ['prodi_id' => $mr], false],
+            ['kaprodi', [], false],
+            ['dekan', ['faculty_id' => $fite], true],
+            ['dekan', ['faculty_id' => $fti], false],
+            ['wr', [], true],   // pejabat: Rektor, WR1, WR2
+        ] as [$role, $user, $allowed]) {
+            DB::table('roles')->insertOrIgnore(['name' => $role]);
             $id = (string) Str::uuid();
-            DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true, ...$user]);
+            DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
+                'role_id' => DB::table('roles')->where('name', $role)->value('id'), ...$user]);
             $this->loginUji($id);
             $response = $this->get($url);
             $allowed ? $response->assertOk()->assertDownload('uji.pdf') : $response->assertForbidden();
@@ -141,26 +143,16 @@ class ModulCAccessTest extends TestCase
             $this->get($url)->assertForbidden();   // akun dinonaktifkan (H7)
         }
 
+        // Naskah tanpa prodi hanya untuk yang tidak dibatasi.
+        DB::table('naskah_prodi')->where('naskah_id', $this->ia)->delete();
+        DB::table('users')->update(['is_active' => true]);
+        foreach (['wr' => true, 'dekan' => false, 'kaprodi' => false] as $role => $allowed) {
+            $this->loginUji(DB::table('users')->where('role_id', DB::table('roles')->where('name', $role)->value('id'))->value('id'));
+            $allowed ? $this->get($url)->assertOk() : $this->get($url)->assertForbidden();
+        }
+
         $this->loginAdminUji();
         $this->get($url)->assertOk()->assertDownload('uji.pdf');
-    }
-
-    /** Aturan unduh Modul A membaca status naskah: tanpa status, naskah dianggap Draft dan semua non-admin ditolak. */
-    public function test_unduh_laporan_mengirim_status_naskah_ke_aturan_modul_a(): void
-    {
-        Storage::disk(BenefitEvidenceService::DISK)->put('modul-c/laporan-tindak-lanjut/uji.pdf', '%PDF-1.4');
-        $benefit = BenefitModel::create(['naskah_id' => $this->ia, 'benefit_type' => 'MAGANG', 'description' => 'Ada PDF', 'tanggal_manfaat' => '2025-10-01']);
-        $report = $benefit->evidenceFiles()->create(['file_name' => 'uji.pdf', 'file_url' => 'modul-c/laporan-tindak-lanjut/uji.pdf',
-            'jenis_bukti' => 'LAPORAN_TINDAK_LANJUT', 'is_tautan' => false, 'mime_type' => 'application/pdf']);
-        $status = DB::table('naskah')->where('id', $this->ia)->value('status');
-        $this->assertNotNull($status);
-
-        $this->mock(DocumentModuleAService::class)->shouldReceive('canDownload')->once()
-            ->withArgs(fn (object $doc, string $format) => $doc->id === $this->ia && $doc->type === 'IA' && $doc->status === $status && $format === 'pdf')
-            ->andReturn(true);
-
-        $this->loginUserUji();
-        $this->get(route('modul-c.laporan.unduh', $report->id))->assertOk()->assertDownload('uji.pdf');
     }
 
     private function fakultas(string $name): string
