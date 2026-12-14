@@ -45,8 +45,7 @@ class NaskahResource extends JsonResource
             'status_perpanjangan' => $this->status_perpanjangan ?? null,
             'penandatangan_itdel' => $this->penandatangan_itdel,
             'penandatangan_mitra' => $this->penandatangan_mitra,
-            'berkas_pdf_path' => $this->berkas_pdf_path,
-            'berkas_lampiran_path' => $this->berkas_lampiran_path,
+            // Audit BUG-015: path penyimpanan berkas di server tidak dikirim ke klien; cukup URL unduh.
             'unduh_pdf_url' => $this->berkas_pdf_path ? url("/api/modul-b/naskah/{$this->id}/unduh-pdf") : null,
             'unduh_lampiran_url' => $this->berkas_lampiran_path ? url("/api/modul-b/naskah/{$this->id}/unduh-lampiran") : null,
             'status' => $this->status,
