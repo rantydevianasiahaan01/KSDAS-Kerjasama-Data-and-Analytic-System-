@@ -62,12 +62,10 @@ services:
 volumes:
   itdel-aka-app:
 
+# Jaringan dibuat di luar Compose (lihat .docs/DEPLOY.md), jadi di sini cukup nama dan external.
+# Compose tidak membuat jaringan external, sehingga driver dan subnet (10.11.0.0/16) diatur
+# saat `docker network create`, bukan di sini.
 networks:
   itdel-app-network:
     name: itdel-app-network
-    driver: bridge
     external: true
-    ipam:
-      config:
-        - subnet: 10.11.0.0/16
-          gateway: 10.11.0.1
