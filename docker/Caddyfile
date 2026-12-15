@@ -6,6 +6,13 @@
 			max_execution_time 600
 			max_input_time 600
 			default_socket_timeout 600
+			# Image tidak membawa php.ini, jadi bawaan PHP berlaku (unggah 2 MB, POST 8 MB).
+			# Form naskah Modul B menerima PDF + lampiran masing-masing 20 MB dalam satu kiriman.
+			# Batas berkas dibuat sedikit di atas 20 MB agar pesan validasi Laravel yang tampil.
+			upload_max_filesize 25M
+			post_max_size 64M
+			expose_php Off
+			display_errors Off
 		}
 	}
 	servers {

@@ -3,11 +3,26 @@ set -e
 
 echo "Syncing application code from image to volume..."
 
+if [ ! -f /opt/itdel-app/artisan ]; then
+    echo "Kode aplikasi tidak ada di image (/opt/itdel-app). Build ulang image." >&2
+    exit 1
+fi
+
 # Seed awal jika volume kosong
 if [ ! -f /app/artisan ]; then
     cp -a /opt/itdel-app/. /app/
 else
-    # Update kode dari image; storage & bootstrap/cache di volume tidak dihapus
+    # Hapus kode lama dulu. Tanpa ini berkas yang sudah dihapus atau di-rename di repo
+    # (mis. migrasi) tertinggal di volume dan ikut dijalankan, juga saat kembali ke versi lama.
+    # storage (berkas unggahan) dan bootstrap/cache tidak disentuh.
+    find /app -mindepth 1 -maxdepth 1 \
+        ! -name storage ! -name bootstrap ! -name .composer \
+        -exec rm -rf {} +
+    if [ -d /app/bootstrap ]; then
+        find /app/bootstrap -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
+    fi
+
+    # Salin kode dari image; storage & bootstrap/cache di volume tidak ditimpa
     tar -C /opt/itdel-app \
         --exclude='./storage' \
         --exclude='./bootstrap/cache' \

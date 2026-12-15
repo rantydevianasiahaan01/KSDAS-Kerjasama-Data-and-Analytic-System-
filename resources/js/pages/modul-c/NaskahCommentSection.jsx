@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { useWire } from '../../bridge/wire';
 import DiscrepancyCommentFieldset from '../../components/modul-c/DiscrepancyCommentFieldset';
 import { useToast } from '../../components/ui/Toast';
-import { isConflict } from '../../lib/modul-c/comments';
 
 const offline = { ok: false, message: 'Koneksi ke server belum siap. Muat ulang halaman.' };
 /** ASUMSI: teks keadaan database belum siap (tidak ada di desain). */
@@ -23,11 +22,10 @@ const UNAVAILABLE = 'Komentar ketidaksesuaian belum dapat digunakan.';
  * - ready: boolean = false               false = tabel komentar Modul C belum siap → panel menampilkan catatan, tidak error
  * - documents: { id, type, title, partner }[] = []
  * - viewer: { id, email, role }|null = null, canComment: boolean = false (false = belum login atau admin)
- * - maxLength, maxNilaiLength, jenisOptions, bagianOptions, statusLabels   (diteruskan ke DiscrepancyCommentFieldset)
+ * - maxLength, jenisOptions, bagianOptions, statusLabels   (diteruskan ke DiscrepancyCommentFieldset)
  * - initialDocumentId / initialComments / initialCommentable   naskah yang langsung terbuka (opsional, mis. ?naskah=)
  * - onDocumentChange(id)   opsional, dipanggil setelah naskah lain dipilih (mis. menyimpan ?naskah= di URL)
- * Memilih naskah memuat komentar milik pengguna lewat komentarMuat (tanpa memuat ulang halaman). Jawaban status 409
- * (komentar sudah ditindaklanjuti admin saat diubah/dihapus) memuat ulang komentar naskah itu agar status di layar benar (H9).
+ * Memilih naskah memuat komentar milik pengguna lewat komentarMuat (tanpa memuat ulang halaman).
  */
 export default function NaskahCommentSection({
     type = null,
@@ -36,20 +34,18 @@ export default function NaskahCommentSection({
     viewer = null,
     canComment = false,
     maxLength,
-    maxNilaiLength,
     jenisOptions = [],
     bagianOptions = [],
     statusLabels = {},
     initialDocumentId = null,
     initialComments = [],
     initialCommentable = true,
+    highlightCommentId = null,
     onDocumentChange = () => {},
 }) {
     const getWire = useWire();
     const toast = useToast();
     const latest = useRef(0);
-    /** Naskah yang sedang terbuka saat jawaban server tiba (state `documentId` di closure bisa sudah usang). */
-    const openDocument = useRef(initialDocumentId);
     const [documentId, setDocumentId] = useState(initialDocumentId);
     const [comments, setComments] = useState(initialComments);
     const [commentable, setCommentable] = useState(initialCommentable);
@@ -68,7 +64,6 @@ export default function NaskahCommentSection({
     /** Buka naskah lain; jawaban yang datang terlambat (naskah sudah diganti lagi) diabaikan. */
     const selectDocument = async (id) => {
         const ticket = ++latest.current;
-        openDocument.current = id;
         setDocumentId(id);
         setComments([]);
         setCommentable(true);
@@ -86,42 +81,25 @@ export default function NaskahCommentSection({
         }
     };
 
-    /**
-     * Muat ulang komentar naskah `id` tanpa mengosongkan daftar (setelah status 409). Diabaikan bila pengguna sudah membuka
-     * naskah lain atau sedang memuat naskah lain.
-     */
-    const reload = async (id) => {
-        if (openDocument.current !== id) return;
-        const ticket = ++latest.current;
-        const result = await call('komentarMuat', id);
-        if (ticket !== latest.current || !result?.ok) return;
-        setComments(result.comments ?? []);
-        setCommentable(result.commentable !== false);
-    };
-
-    /** Jawaban aksi untuk naskah `id`: perbarui daftar hanya bila naskah itu masih terbuka; 409 → muat ulang. */
-    const settle = (id, result, apply) => {
-        if (result?.ok && openDocument.current === id) setComments(apply);
-        else if (isConflict(result)) reload(id);
+    const submit = async (content, detail = {}) => {
+        const result = await call('komentarKirim', documentId, content, detail.jenis ?? null, detail.bagian ?? null);
+        if (result?.ok) {
+            setComments((current) => [...current, result.comment]);
+            window.dispatchEvent(new Event('ksdas:notifications-refresh'));
+        }
         return result;
     };
 
-    const submit = async (content, detail = {}) => {
-        const id = documentId;
-        const result = await call('komentarKirim', id, content, detail.jenis ?? null, detail.bagian ?? null, detail.nilaiSeharusnya ?? null);
-        return settle(id, result, (current) => [...current, result.comment]);
+    const update = async (id, content, detail = {}) => {
+        const result = await call('komentarUbah', id, content, detail.jenis ?? null, detail.bagian ?? null);
+        if (result?.ok) setComments((current) => current.map((item) => (item.id === id ? result.comment : item)));
+        return result;
     };
 
-    const update = async (commentId, content, detail = {}) => {
-        const id = documentId;
-        const result = await call('komentarUbah', commentId, content, detail.jenis ?? null, detail.bagian ?? null, detail.nilaiSeharusnya ?? null);
-        return settle(id, result, (current) => current.map((item) => (item.id === commentId ? result.comment : item)));
-    };
-
-    const remove = async (commentId) => {
-        const id = documentId;
-        const result = await call('komentarHapus', commentId);
-        return settle(id, result, (current) => current.filter((item) => item.id !== commentId));
+    const remove = async (id) => {
+        const result = await call('komentarHapus', id);
+        if (result?.ok) setComments((current) => current.filter((item) => item.id !== id));
+        return result;
     };
 
     return (
@@ -129,6 +107,7 @@ export default function NaskahCommentSection({
             documentType={type}
             documents={ready ? documents : []}
             documentId={documentId}
+            highlightCommentId={highlightCommentId}
             onSelectDocument={selectDocument}
             commentable={commentable}
             comments={comments}
@@ -140,7 +119,6 @@ export default function NaskahCommentSection({
             viewerId={viewer?.id ?? null}
             canComment={ready && canComment}
             maxLength={maxLength}
-            maxNilaiLength={maxNilaiLength}
             onSubmit={submit}
             onUpdate={update}
             onDelete={remove}

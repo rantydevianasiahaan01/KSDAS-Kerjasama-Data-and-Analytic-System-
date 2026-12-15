@@ -10,6 +10,8 @@ import NaskahIcon from '../shared/NaskahIcon';
 import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
 import NaskahDuplicateDialog from '../shared/NaskahDuplicateDialog';
+import NaskahConfirmDialog from '../shared/NaskahConfirmDialog';
+import DeleteDraftDialog from '../shared/DeleteDraftDialog';
 import { deleteNaskahFromApi, isDuplicateError, isSessionExpired, KOLOM_KURANG_LABEL, saveNaskahToApi } from '../../../lib/modul-b-api';
 import { formatShortDate, matchesPartner, STATUS_META, TYPE_META } from '../lib/naskah-utils';
 
@@ -50,6 +52,16 @@ function initialForm(item, detail) {
 }
 
 /**
+ * Relasi yang dipilih hanya berlaku selama mitranya sama (BUG-044): setelah Nama Mitra diganti, induk/turunan milik
+ * mitra lain tidak ikut tampil maupun tersimpan. Tautan lama dari Draft dipertahankan selama nama mitranya tidak diubah.
+ */
+function withPartnerRelations(form, item, candidates) {
+    if (item && form.partnerName === (item.partner.name ?? '')) return form;
+    const keep = (ids) => ids.filter((id) => candidates.some((candidate) => candidate.id === id && matchesPartner(candidate, form.partnerName)));
+    return { ...form, parentIds: keep(form.parentIds), pksIds: keep(form.pksIds), iaIds: keep(form.iaIds) };
+}
+
+/**
  * Kelengkapan SIMULASI: 12 kolom template impor + berkas PDF.
  * Rumus resmi belum diketahui (K-11: requirement menyebut "kolom inti terisi ÷ 10" dan ambang 40%).
  */
@@ -58,14 +70,29 @@ function completenessOf(form, code, type, item) {
     const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
     const columns = [form.partnerName, form.documentNumber, form.title, form.startDate, form.noEndDate || form.endDate, form.triDharma, form.origin, form.field, form.internship, form.signatoryItDel, form.signatoryPartner];
     const count = columns.filter(filled).length + (scopeFilled ? 1 : 0) + (form.pdf ? 1 : 0);
-    const requiredOk = [form.partnerName, form.title, form.documentNumber, form.startDate].every(filled);
+    // Semua isian bertanda * wajib untuk Simpan (penandatangan, relasi, dan Berkas Excel tidak wajib). Draf boleh belum lengkap.
+    const requiredFields = [
+        ['Nama mitra', form.partnerName],
+        ['Asal mitra', form.origin],
+        ['Bidang mitra', form.field],
+        ['Alamat mitra', form.partnerAddress],
+        ['Judul dokumen', form.title],
+        ['Nomor dokumen', form.documentNumber],
+        ['Tanggal mulai', form.startDate],
+        ['Berlaku s.d.', form.noEndDate || form.endDate],
+        ['Fakultas / Prodi', scopeFilled || ''],
+        ['Tri Dharma', form.triDharma],
+        ['Kerjasama magang', form.internship],
+    ];
+    const missingFields = requiredFields.filter(([, value]) => !filled(value)).map(([label]) => label);
+    const requiredOk = missingFields.length === 0;
     const signatoriesOk = filled(form.signatoryItDel) && filled(form.signatoryPartner);
     const relationMarked = (form.forwardPks && form.pksIds.length > 0) || (form.forwardIa && form.iaIds.length > 0);
     const parentMarked = form.hasParent && form.parentIds.length > 0;
     // IA wajib punya induk (BE: induk_id kosong = belum lengkap). IA lama yang langsung tertaut ke MoU tetap sah.
     const iaParentOk = type !== 'ia' || form.parentIds.length > 0 || (item?.parentType === 'mou' && Boolean(item?.parentId));
     const checks = [
-        { ok: requiredOk, text: requiredOk ? 'Data wajib terisi' : 'Data wajib belum lengkap' },
+        { ok: requiredOk, text: requiredOk ? 'Data wajib terisi' : `Belum diisi: ${missingFields.join(', ')}` },
         { ok: signatoriesOk, text: signatoriesOk ? 'Penandatangan terisi' : 'Penandatangan belum diisi (opsional)' },
         // Figma PKS 2001:6753: "✓ MoU induk dipilih"; MoU 2001:2229: "✓ Relasi naskah ditandai".
         ...(type === 'pks' && parentMarked ? [{ ok: true, text: 'MoU induk dipilih' }] : []),
@@ -107,13 +134,30 @@ function formatStamp(value) {
 export default function NaskahForm({ type, item, detail, draftInfo, allItems, options, relationCandidates, listHref, useApi = false }) {
     const meta = TYPE_META[type];
     const isDraft = Boolean(item);
-    const [form, setForm] = useState(() => initialForm(item, detail));
+    const [rawForm, setForm] = useState(() => initialForm(item, detail));
+    const form = useMemo(() => withPartnerRelations(rawForm, item, relationCandidates), [rawForm, item, relationCandidates]);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
-    const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+    // `dirty`: form sudah diubah sejak dibuka, jadi keluar lewat Batal/Kembali perlu konfirmasi (BUG-040).
+    const [dirty, setDirty] = useState(false);
+    const set = (patch) => {
+        setForm((current) => ({ ...current, ...patch }));
+        setDirty(true);
+    };
+    const [leaveOpen, setLeaveOpen] = useState(false);
+    const guardLeave = (event) => {
+        // Ctrl/Cmd/Shift/klik tengah membuka tab baru: isian tetap ada, tidak perlu konfirmasi.
+        if (!dirty || submitting || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        setLeaveOpen(true);
+    };
+    // Konfirmasi Hapus draf (BUG-026): { busy, error }.
+    const [deleteState, setDeleteState] = useState(null);
     const status = useMemo(() => completenessOf(form, meta.code, type, item), [form, meta.code, type, item]);
 
-    const requiredError = (value) => (isDraft && !value ? 'Kolom wajib.' : null);
+    // Pesan "Kolom wajib." tampil di Lanjutkan Draf; di Catat baru, isian yang kurang disebut di kartu Kelengkapan.
+    const requiredError = (value) => (isDraft && (Array.isArray(value) ? value.length === 0 : value === null || value === '' || value === false) ? 'Kolom wajib.' : null);
+    const scopeFilled = form.scope.institutionLevel || form.scope.prodiIds.length > 0;
 
     // Dialog calon duplikat (409): { asDraft, duplicates, saving, error }.
     const [duplicate, setDuplicate] = useState(null);
@@ -210,17 +254,17 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     };
 
     const removeDraft = async () => {
-        if (submitting) return;
-        setSubmitError('');
+        if (submitting || deleteState?.busy) return;
 
         if (useApi && item?.dbId) {
             setSubmitting(true);
+            setDeleteState({ busy: true, error: '' });
             try {
                 await deleteNaskahFromApi(item.dbId);
                 setFlash({ kind: 'deleted', id: item.id, title: item.title, partner: item.partner.name });
                 window.location.assign(listHref);
             } catch (err) {
-                setSubmitError(err.message || 'Gagal menghapus draf.');
+                setDeleteState({ busy: false, error: err.message || 'Gagal menghapus draf.' });
                 setSubmitting(false);
             }
             return;
@@ -234,13 +278,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     return (
         <div className="font-inter">
             <nav aria-label="Breadcrumb" className="text-[11.5px] text-fg-subtle">
-                <a href={listHref} className="font-bold text-menu-fg hover:underline">
+                <a href={listHref} onClick={guardLeave} className="font-bold text-menu-fg hover:underline">
                     {meta.code}
                 </a>{' '}
                 / {isDraft ? `${item.id} / Lanjutkan draf` : `Catat ${meta.code}`}
             </nav>
             <div className="mt-1 flex items-center gap-1.5">
-                <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
+                <BackLink href={listHref} onClick={guardLeave} label={`Kembali ke Daftar ${meta.code}`} />
                 <h1 className="text-[25px] leading-[30px] font-bold text-fg">{isDraft ? `Lanjutkan Draf ${meta.code}` : `Catat ${meta.code}`}</h1>
             </div>
 
@@ -291,13 +335,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                 {(props) => <TextInput {...props} value={form.partnerName} onChange={(partnerName) => set({ partnerName })} placeholder="Nama instansi mitra" />}
                             </FormField>
 
-                            <FormField label="Asal mitra" hint={options.asalMitra.map((o) => o.label).join(' · ')}>
+                            <FormField label="Asal mitra" required error={requiredError(form.origin)} hint={options.asalMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.origin} onChange={(origin) => set({ origin, partnerAddress: isWilayahOf(form.partnerAddress, origin, options.wilayah) ? form.partnerAddress : '' })} options={options.asalMitra} placeholder="Pilih asal mitra" />}
                             </FormField>
-                            <FormField label="Bidang mitra" hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
+                            <FormField label="Bidang mitra" required error={requiredError(form.field)} hint={options.bidangMitra.map((o) => o.label).join(' · ')}>
                                 {(props) => <SelectInput {...props} value={form.field} onChange={(field) => set({ field })} options={options.bidangMitra} placeholder="Pilih bidang mitra" />}
                             </FormField>
-                            <FormField label="Alamat mitra" className="col-span-2" hint="Provinsi untuk mitra Nasional, negara untuk mitra Internasional.">
+                            <FormField label="Alamat mitra" required error={requiredError(form.partnerAddress)} className="col-span-2" hint="Lokal: Sumatera Utara. Nasional: provinsi. Internasional: negara.">
                                 {(props) => <WilayahCombobox {...props} value={form.partnerAddress} onChange={(partnerAddress) => set({ partnerAddress })} origin={form.origin} wilayah={options.wilayah} />}
                             </FormField>
 
@@ -312,7 +356,11 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                             <FormField label="Tanggal mulai" required error={requiredError(form.startDate)}>
                                 {(props) => <DateInput {...props} value={form.startDate} onChange={(startDate) => set({ startDate })} />}
                             </FormField>
-                            <FormField label="Berlaku s.d." error={!form.noEndDate && form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : null}>
+                            <FormField
+                                label="Berlaku s.d."
+                                required
+                                error={!form.noEndDate && form.endDate && form.startDate && form.endDate < form.startDate ? 'Tanggal berakhir sebelum tanggal mulai.' : requiredError(form.noEndDate || form.endDate)}
+                            >
                                 {(props) => (
                                     <>
                                         <DateInput {...props} value={form.endDate} disabled={form.noEndDate} onChange={(endDate) => set({ endDate })} />
@@ -326,11 +374,11 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                 )}
                             </FormField>
 
-                            <FormField label="Fakultas / Prodi" className="col-span-2">
+                            <FormField label="Fakultas / Prodi" required error={requiredError(scopeFilled)} className="col-span-2">
                                 {(props) => <FakultasProdiPicker {...props} value={form.scope} onChange={(scope) => set({ scope })} fakultas={options.fakultas} />}
                             </FormField>
 
-                            <GroupField label="Tri Dharma" hint="Boleh lebih dari satu.">
+                            <GroupField label="Tri Dharma" required error={requiredError(form.triDharma)} hint="Boleh lebih dari satu.">
                                 <div className="flex flex-wrap gap-2">
                                     {TRI_DHARMA.map((option) => (
                                         <CheckChip
@@ -343,7 +391,7 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                                     ))}
                                 </div>
                             </GroupField>
-                            <GroupField label="Kerjasama magang" hint="Dipakai untuk indikator AMI.">
+                            <GroupField label="Kerjasama magang" required error={isDraft && form.internship === null ? 'Kolom wajib.' : null} hint="Dipakai untuk indikator AMI.">
                                 <div className="flex gap-2">
                                     <RadioChip name="magang" checked={form.internship === true} onChange={() => set({ internship: true })}>
                                         Ya
@@ -474,13 +522,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                 <div className="mt-5 flex items-center justify-between gap-3">
                     <div>
                         {isDraft ? (
-                            <button type="button" onClick={removeDraft} className="inline-flex h-[34px] items-center gap-2 rounded-[7px] border border-border bg-surface px-3.5 text-[12px] font-bold text-danger-text hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-link">
+                            <button type="button" onClick={() => setDeleteState({ busy: false, error: '' })} className="inline-flex h-[34px] items-center gap-2 rounded-[7px] border border-border bg-surface px-3.5 text-[12px] font-bold text-danger-text hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-link">
                                 <Icon name="trash" size={12} /> Hapus draf
                             </button>
                         ) : null}
                     </div>
                     <div className="flex gap-2">
-                        <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                        <a href={listHref} onClick={guardLeave} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                             Batal
                         </a>
                         <button type="button" disabled={submitting} onClick={() => submit(true)} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link disabled:opacity-60">
@@ -507,6 +555,30 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                     error={duplicate.error}
                     onCancel={() => setDuplicate(null)}
                     onConfirm={(alasan) => submitToApi(duplicate.asDraft, alasan)}
+                />
+            ) : null}
+
+            {leaveOpen ? (
+                <NaskahConfirmDialog
+                    title="Buang isian?"
+                    confirmLabel="Buang dan keluar"
+                    cancelLabel="Lanjut mengisi"
+                    danger
+                    onCancel={() => setLeaveOpen(false)}
+                    onConfirm={() => window.location.assign(listHref)}
+                >
+                    <p>Isian yang belum disimpan akan hilang. Pilih “Simpan sebagai draf” bila ingin melanjutkannya nanti.</p>
+                </NaskahConfirmDialog>
+            ) : null}
+
+            {deleteState && item ? (
+                <DeleteDraftDialog
+                    item={item}
+                    code={meta.code}
+                    busy={deleteState.busy}
+                    error={deleteState.error}
+                    onCancel={() => setDeleteState(null)}
+                    onConfirm={removeDraft}
                 />
             ) : null}
         </div>

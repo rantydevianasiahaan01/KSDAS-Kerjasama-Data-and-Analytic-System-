@@ -238,7 +238,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                     }`}
                 >
                     <Icon name="filter" size={14} />
-                    {filterCount ? <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] font-bold text-on-primary">{filterCount}</span> : null}
+                    {filterCount ? <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] font-bold text-surface">{filterCount}</span> : null}
                 </button>
             </div>
 
@@ -325,7 +325,7 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
                                         <td key="validity" className="px-2">
                                             <span className="block text-[12px] font-bold text-menu-fg">{endLabel(item)}</span>
                                             {status === 'akan-berakhir' ? (
-                                                <span className="mt-0.5 block text-[11.5px] font-bold text-warning">sisa {daysLeft(item, asOf)} hari</span>
+                                                <span className="mt-0.5 block text-[11.5px] font-bold text-(--modul-b-warning-fg)">sisa {daysLeft(item, asOf)} hari</span>
                                             ) : (
                                                 <span className="mt-0.5 block text-[11.5px] text-fg-subtle">mulai {formatShortDate(item.startDate)}</span>
                                             )}

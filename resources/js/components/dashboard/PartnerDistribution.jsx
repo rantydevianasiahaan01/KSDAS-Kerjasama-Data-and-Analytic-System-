@@ -66,7 +66,7 @@ function ScopePill({ scope }) {
 }
 
 /** Panel peta OSM global + nasional + internasional dengan pembeda warna pin, badge lingkup, dan Top Wilayah. */
-export default function PartnerDistribution({ mapData, className = '' }) {
+export default function PartnerDistribution({ mapData, className = '', mapClassName = 'h-[440px] lg:h-[500px]' }) {
     const mapElement = useRef(null);
     const mapInstance = useRef(null);
     const markersLayer = useRef(null);
@@ -362,7 +362,7 @@ export default function PartnerDistribution({ mapData, className = '' }) {
                     : `Menampilkan ${visibleMarkers.length} lokasi mitra (${scopeStats.nationalCount} nasional, ${scopeStats.internationalCount} internasional) dengan total ${totalMappedAgreements} kerja sama aktif pada tampilan ${activeRegionLabel}.`}
             </p>
 
-            <figure className="relative mt-3 mb-[22px] h-[440px] w-full overflow-hidden rounded-[8px] border border-[#ddd] bg-white lg:h-[500px]">
+            <figure className={`relative mt-3 mb-[22px] w-full overflow-hidden rounded-[8px] border border-[#ddd] bg-white ${mapClassName}`}>
                 <div
                     ref={mapElement}
                     className="absolute inset-0 z-0 h-full w-full"
