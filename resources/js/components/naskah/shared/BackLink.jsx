@@ -7,13 +7,13 @@
  * - `href` kosong: kembali ke halaman sebelumnya di riwayat browser (halaman Daftar;
  *   Beranda bukan bagian Modul B sehingga tidak punya tujuan tetap).
  */
-export default function BackLink({ href, label = 'Kembali', className = '' }) {
+export default function BackLink({ href, label = 'Kembali', className = '', onClick }) {
     const style = `inline-flex h-[21px] w-6 shrink-0 items-center justify-center rounded-[4px] hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link ${className}`;
-    const icon = <img src="/images/ksdas/back.png" alt="" width={21} height={21} className="size-[21px] object-contain" />;
+    const icon = <img src="/images/ksdas/back.png" alt="" width={21} height={21} className="size-[21px] object-contain dark:brightness-0 dark:invert" />;
 
     if (href) {
         return (
-            <a href={href} aria-label={label} title={label} className={style}>
+            <a href={href} aria-label={label} title={label} onClick={onClick} className={style}>
                 {icon}
             </a>
         );

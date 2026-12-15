@@ -32,7 +32,9 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
             if (!pdfFile) return setError('Berkas PDF adendum wajib diunggah.');
         } else {
             if (!asDraft && !nomor.trim()) return setError('Nomor dokumen baru wajib diisi untuk langsung mengaktifkan.');
+            if (!asDraft && !judul.trim()) return setError('Judul naskah wajib diisi untuk langsung mengaktifkan.');
             if (!asDraft && !tglMulai) return setError('Tanggal mulai baru wajib diisi.');
+            if (!asDraft && !tglBerakhir) return setError('Tanggal berakhir baru wajib diisi untuk langsung mengaktifkan.');
             if (!asDraft && !pdfFile) return setError('Berkas PDF perpanjangan wajib diunggah untuk langsung mengaktifkan.');
         }
 
@@ -59,11 +61,11 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
     };
 
     const inputClass =
-        'h-[34px] w-full rounded-[6px] border border-border bg-surface px-3 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none';
+        'h-[34px] w-full rounded-[6px] border border-border bg-surface px-3 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none dark:placeholder:text-fg-subtle';
 
     return (
         <FloatingPortal>
-            <FloatingOverlay lockScroll className="z-50 grid place-items-center bg-fg/40 p-4">
+            <FloatingOverlay lockScroll className="z-50 grid place-items-center bg-fg/40 p-4 dark:bg-(--modul-b-overlay-modal)">
                 <FloatingFocusManager context={context}>
                     <div ref={setFloating} {...getFloatingProps()} className="w-full max-w-[520px] rounded-control border border-border bg-surface p-5 font-inter shadow-lg">
                         <h2 className="text-[16px] font-bold text-fg">
@@ -101,27 +103,35 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
                                             value={keterangan}
                                             onChange={(e) => setKeterangan(e.target.value)}
                                             placeholder="Ringkasan perubahan isi atau masa berlaku dokumen..."
-                                            className="w-full rounded-[6px] border border-border bg-surface p-2.5 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none"
+                                            className="w-full rounded-[6px] border border-border bg-surface p-2.5 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none dark:placeholder:text-fg-subtle"
                                         />
                                     </label>
                                 </>
                             ) : (
                                 <>
                                     <label className="block">
-                                        <span className="mb-1 block text-[12px] font-bold text-menu-fg">Nomor Dokumen Baru</span>
+                                        <span className="mb-1 block text-[12px] font-bold text-menu-fg">
+                                            Nomor Dokumen Baru <span className="text-danger">*</span>
+                                        </span>
                                         <input type="text" value={nomor} onChange={(e) => setNomor(e.target.value)} placeholder="Mis. 002/ITDEL/MOU/2026" className={inputClass} />
                                     </label>
                                     <label className="block">
-                                        <span className="mb-1 block text-[12px] font-bold text-menu-fg">Judul Naskah</span>
+                                        <span className="mb-1 block text-[12px] font-bold text-menu-fg">
+                                            Judul Naskah <span className="text-danger">*</span>
+                                        </span>
                                         <input type="text" value={judul} onChange={(e) => setJudul(e.target.value)} className={inputClass} />
                                     </label>
                                     <div className="grid grid-cols-2 gap-3">
                                         <label className="block">
-                                            <span className="mb-1 block text-[12px] font-bold text-menu-fg">Tanggal Mulai Baru</span>
+                                            <span className="mb-1 block text-[12px] font-bold text-menu-fg">
+                                                Tanggal Mulai Baru <span className="text-danger">*</span>
+                                            </span>
                                             <input type="date" value={tglMulai} onChange={(e) => setTglMulai(e.target.value)} className={inputClass} />
                                         </label>
                                         <label className="block">
-                                            <span className="mb-1 block text-[12px] font-bold text-menu-fg">Tanggal Berakhir Baru</span>
+                                            <span className="mb-1 block text-[12px] font-bold text-menu-fg">
+                                                Tanggal Berakhir Baru <span className="text-danger">*</span>
+                                            </span>
                                             <input type="date" value={tglBerakhir} onChange={(e) => setTglBerakhir(e.target.value)} className={inputClass} />
                                         </label>
                                     </div>
@@ -130,7 +140,7 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
 
                             <label className="block">
                                 <span className="mb-1 block text-[12px] font-bold text-menu-fg">
-                                    Unggah Dokumen PDF {isAdendum ? <span className="text-danger">*</span> : '(wajib jika langsung Aktif)'}
+                                    Unggah Dokumen PDF <span className="text-danger">*</span>
                                 </span>
                                 <input
                                     type="file"
@@ -140,6 +150,12 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
                                 />
                             </label>
                         </div>
+
+                        {!isAdendum ? (
+                            <p className="mt-3 text-[11px] text-fg-subtle">
+                                <span className="text-danger">*</span> wajib diisi untuk langsung Aktif. Simpan sebagai Draft boleh belum lengkap.
+                            </p>
+                        ) : null}
 
                         <div className="mt-5 flex justify-end gap-2">
                             <button

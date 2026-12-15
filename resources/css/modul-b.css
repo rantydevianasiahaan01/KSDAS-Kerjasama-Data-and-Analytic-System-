@@ -3,9 +3,15 @@
  * Hanya untuk peran yang TIDAK punya padanan di token bersama (resources/css/app.css).
  * Sisanya memakai token bersama. File ini di-import hanya oleh halaman Modul B,
  * dan dipakai lewat sintaks Tailwind v4: bg-(--modul-b-chip-bg), text-(--modul-b-draft-fg), dst.
- * Nilai = Figma Modul B (docs/modul-b/DESIGN.md § 2.2). Figma B tidak punya frame dark (K-2).
+ * Nilai light = Figma Modul B (docs/modul-b/DESIGN.md § 2.2). Figma B tidak punya frame dark (K-2), jadi nilai
+ * di blok `.dark` diturunkan dari palet dark token bersama.
+ * WAJIB: variabel warna baru di `:root` harus punya pasangan di `.dark`, kalau tidak warnanya tetap light saat Dark Mode.
  */
-:root {
+:root,
+.light {
+    /* Teks peringatan ("sisa N hari", "Akan berakhir"). Token bersama --ksdas-warning versi dark terlalu gelap untuk teks. */
+    --modul-b-warning-fg: var(--ksdas-warning);
+
     /* Chip status tidak aktif, pill turunan, chip filter */
     --modul-b-chip-bg: #f7f6f2;
     --modul-b-chip-border: #d9d8d2;
@@ -110,4 +116,94 @@
     --modul-b-latest-bg: #e2f0e6;
     --modul-b-latest-fg: #1e6b3a;
     --modul-b-file-ok-bg: #f7fbf8;
+}
+
+.dark {
+    --modul-b-warning-fg: #f4bf68;
+
+    --modul-b-chip-bg: #243348;
+    --modul-b-chip-border: #4a5d78;
+    --modul-b-chip-fg: #e4ecf7;
+
+    --modul-b-nonaktif-bg: #364254;
+    --modul-b-nonaktif-fg: #c6cfdc;
+    --modul-b-draft-bg: #453716;
+    --modul-b-draft-fg: #f6cf74;
+
+    --modul-b-disabled-fg: #8393aa;
+
+    --modul-b-row-new-bg: #1a3433;
+    --modul-b-row-new-bar: #52ca90;
+    --modul-b-row-draft-bg: #332e24;
+    --modul-b-row-draft-bar: #e0b040;
+
+    --modul-b-row-active: #243348;
+
+    --modul-b-anomaly-bg: #30272f;
+
+    --modul-b-overlay-modal: rgb(4 8 15 / 0.65);
+    --modul-b-shadow-modal: 0 24px 60px rgb(0 0 0 / 0.6);
+
+    --modul-b-banner-bg: #22334f;
+    --modul-b-banner-border: #3f5a85;
+    --modul-b-banner-fg: #c6dbff;
+
+    --modul-b-preview-bg: #121a26;
+
+    --modul-b-panel-bg: #1b2738;
+    --modul-b-panel-border: #344458;
+    --modul-b-panel-input-border: #3b4b61;
+    --modul-b-panel-button-border: #4a5d78;
+    --modul-b-panel-fg: #e4ecf7;
+    --modul-b-shadow-panel-komentar: 0 8px 24px rgb(0 0 0 / 0.45);
+
+    --modul-b-callout-bg: #352c20;
+    --modul-b-callout-border: #8a6a24;
+    --modul-b-callout-fg: #f6cf74;
+
+    --modul-b-overlay-filter: rgb(4 8 15 / 0.35);
+
+    --modul-b-shadow-menu: 0 8px 24px rgb(0 0 0 / 0.45);
+    --modul-b-shadow-panel: 0 14px 34px rgb(0 0 0 / 0.5);
+
+    --modul-b-menu-border: #3b4b61;
+    --modul-b-menu-desc: #a6b5ca;
+    --modul-b-header-name: #e4ecf7;
+    --modul-b-header-sub: #a6b5ca;
+    --modul-b-avatar: #a1c4f5;
+    --modul-b-menu-danger: #ff878e;
+    --modul-b-menu-disabled: #8393aa;
+    --modul-b-shadow-menu-lg: 0 10px 14px rgb(0 0 0 / 0.45);
+
+    --modul-b-menu-sm-border: #3b4b61;
+    --modul-b-menu-sm-divider: #344458;
+    --modul-b-menu-sm-hover: #2a3e5b;
+    --modul-b-menu-sm-fg: #e4ecf7;
+    --modul-b-menu-sm-danger: #ff878e;
+    --modul-b-shadow-menu-sm: 0 12px 14px rgb(0 0 0 / 0.45);
+
+    --modul-b-menu-md-border: #3b4b61;
+    --modul-b-menu-md-hover: #2a3e5b;
+    --modul-b-menu-md-desc: #a6b5ca;
+    --modul-b-menu-md-divider: #344458;
+
+    --modul-b-shadow-menu-user: 0 10px 26px rgb(0 0 0 / 0.45);
+
+    --modul-b-addendum-banner-bg: #22334f;
+    --modul-b-addendum-banner-border: #3f5a85;
+    --modul-b-locked-bg: #223047;
+    --modul-b-locked-border: #4a5d78;
+    --modul-b-locked-fg: #b3c0d3;
+    --modul-b-changed-bg: #352f1f;
+    --modul-b-changed-border: #c9a227;
+    --modul-b-changed-note: #f6cf74;
+    --modul-b-old-value: #a6b5ca;
+    --modul-b-new-value: #52ca90;
+    --modul-b-history-bg: #1f2e45;
+    --modul-b-history-border: #4a6796;
+    --modul-b-addendum-pill-bg: #30496b;
+    --modul-b-addendum-pill-fg: #c6dbff;
+    --modul-b-latest-bg: #163d31;
+    --modul-b-latest-fg: #7ddeae;
+    --modul-b-file-ok-bg: #1a3433;
 }

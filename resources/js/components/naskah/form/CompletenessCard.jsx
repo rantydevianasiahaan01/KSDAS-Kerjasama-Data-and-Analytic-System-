@@ -16,7 +16,7 @@ export default function CompletenessCard({ percent, checks, note }) {
             </div>
             <ul className="mt-3.5 space-y-[7px] text-[11.5px]">
                 {checks.map((check) => (
-                    <li key={check.text} className={`flex gap-1.5 ${check.ok ? 'text-success' : 'text-warning'}`}>
+                    <li key={check.text} className={`flex gap-1.5 ${check.ok ? 'text-success' : 'text-(--modul-b-warning-fg)'}`}>
                         <span aria-hidden="true">{check.ok ? '✓' : '•'}</span>
                         {check.text}
                     </li>

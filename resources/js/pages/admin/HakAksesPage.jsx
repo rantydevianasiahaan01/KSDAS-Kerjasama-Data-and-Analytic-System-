@@ -107,6 +107,7 @@ function HakAksesContent({ accounts: initialAccounts, canManageRoles = true, rol
             setDialog(null);
         } catch (err) {
             toast.show(err.message || 'Gagal menyimpan hak akses.');
+            throw err;
         }
     };
 

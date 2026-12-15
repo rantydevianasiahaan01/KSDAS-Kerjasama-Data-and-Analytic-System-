@@ -48,6 +48,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
     require __DIR__.'/modul-b.php'; // Modul B: naskah MoU, PKS, IA (Admin & User).
 
     Route::group(['middleware' => 'check.auth'], function () {
+        Route::get('/module-a/notifications', [ModuleANotificationController::class, 'index'])
+            ->name('module-a.notifications.index');
         Route::patch('/module-a/notifications/{notificationId}/read', [ModuleANotificationController::class, 'markRead'])
             ->name('module-a.notifications.read');
         Route::patch('/module-a/theme', [ModuleANotificationController::class, 'updateTheme'])

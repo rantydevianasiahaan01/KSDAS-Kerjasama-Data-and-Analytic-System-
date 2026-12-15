@@ -19,6 +19,8 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
     const [termStart, setTermStart] = useState(account?.termStart ?? new Date().toISOString().slice(0, 10));
     const [termEnd, setTermEnd] = useState(account?.termEnd ?? '');
     const [errors, setErrors] = useState({});
+    const [saving, setSaving] = useState(false);
+    const [submitError, setSubmitError] = useState('');
 
     const taken = useMemo(() => new Set(accounts.filter((item) => item.id !== account?.id).map((item) => item.email)), [accounts, account]);
     const scopeOptions = cakupanOptions(peran, account?.peran === peran ? account?.scope : null);
@@ -32,8 +34,9 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
         clearError('scope');
     };
 
-    const submit = (event) => {
+    const submit = async (event) => {
         event.preventDefault();
+        if (saving) return;
         const next = {};
         if (!person) next.person = 'Pilih pengguna dari daftar SDI.';
         if (!peran) next.peran = 'Pilih peran pengguna.';
@@ -47,16 +50,24 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
         // Data lama (mis. jabatan "Kepala Biro Kerja Sama") dipertahankan bila peran & cakupan tidak berubah.
         const unchanged = editing && account.peran === peran && account.scope === finalScope;
         const described = unchanged ? { jabatan: account.jabatan, cakupan: account.cakupan } : describeAccess(peran, finalScope);
-        return onSave({
-            name: person.name,
-            email: person.email,
-            peran,
-            scope: finalScope,
-            akses,
-            term_start: termStart,
-            term_end: termEnd || null,
-            ...described,
-        });
+        setSaving(true);
+        setSubmitError('');
+        try {
+            await onSave({
+                name: person.name,
+                email: person.email,
+                peran,
+                scope: finalScope,
+                akses,
+                term_start: termStart,
+                term_end: termEnd || null,
+                ...described,
+            });
+        } catch (err) {
+            setSubmitError(err?.message || 'Gagal menyimpan hak akses. Silakan coba lagi.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -69,16 +80,21 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
             note="Perubahan tercatat di Audit Log"
             actions={
                 <>
-                    <Button variant="ghost" size="sm" onClick={onClose}>
+                    <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
                         Batal
                     </Button>
-                    <Button type="submit" size="sm" form="form-akses">
-                        Simpan Akses
+                    <Button type="submit" size="sm" form="form-akses" disabled={saving} aria-busy={saving || undefined}>
+                        {saving ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Akses'}
                     </Button>
                 </>
             }
         >
             <form id="form-akses" onSubmit={submit} noValidate className="flex flex-col gap-4">
+                {submitError ? (
+                    <p role="alert" className="rounded-control-sm border border-danger/40 bg-danger-soft px-3.5 py-2.5 text-[12.5px] font-medium text-danger-text">
+                        {submitError}
+                    </p>
+                ) : null}
                 <Field label="Pengguna (SDI)" required error={errors.person}>
                     <SdiCombobox
                         people={directory}

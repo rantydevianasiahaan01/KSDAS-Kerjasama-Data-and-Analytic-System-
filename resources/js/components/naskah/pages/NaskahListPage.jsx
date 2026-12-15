@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../../icons/Icon';
 import { useToast } from '../../ui/Toast';
+import Pagination from '../../ui/Pagination';
 import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import { adminActionsFor } from '../list/admin-actions';
+import { benefitActions } from '../list/benefit-actions';
 import SaveToast from '../shared/SaveToast';
 import NaskahActionModal from '../shared/NaskahActionModal';
+import DeleteDraftDialog from '../shared/DeleteDraftDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
-import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
+import { clearFlash, deleteItem, loadItems, loadListState, peekFlash, saveListState } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
 import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
 import { downloadListExcel } from '../../../lib/modul-c/exportExcel';
@@ -31,35 +35,7 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
  */
 function actionsFor(status, handlers, type) {
     if (type !== 'ia') return adminActionsFor(status, handlers);
-    const open = (action) => () => handlers.onBenefit(action);
-    return [
-        ...adminActionsFor(status, handlers),
-        { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: open('manfaat') },
-        { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: open('bukti') },
-        { key: 'trace', label: 'Telusur bukti asesor', icon: 'm:route', feature: true, onSelect: open('telusur') },
-    ];
-}
-
-function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew, renewal, onOpenRenewal }) {
-    if (status === 'draft') {
-        return [
-            { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
-            { key: 'delete', label: 'Hapus', icon: 'm:trashLine', tone: 'danger', dividerBefore: true, onSelect: onDelete },
-        ];
-    }
-    const detail = { key: 'detail', label: 'Lihat Detail', icon: '/images/ksdas/menu-eye.png', iconSize: 17, minor: true, onSelect: onDetail };
-    if (status === 'nonaktif') {
-        if (renewal) {
-            const label = renewal === 'Proses perpanjangan' ? 'Lanjutkan perpanjangan' : 'Lihat perpanjangan';
-            return [detail, { key: 'renewal', label, icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onOpenRenewal }];
-        }
-        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onRenew }];
-    }
-    return [
-        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
-        { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: onEdit },
-        { ...detail, dividerBefore: true },
-    ];
+    return [...adminActionsFor(status, handlers), ...benefitActions(handlers.onBenefit)];
 }
 
 function derivativeLabel(item) {
@@ -71,7 +47,7 @@ function derivativeLabel(item) {
 
 /** Label tambahan hasil impor (Figma 2001:4244). */
 const FLAG_META = {
-    'perlu-pdf': { label: 'Perlu PDF', tone: 'bg-warning-soft text-warning' },
+    'perlu-pdf': { label: 'Perlu PDF', tone: 'bg-warning-soft text-(--modul-b-warning-fg)' },
     'belum-lengkap': { label: 'Belum lengkap', tone: 'bg-badge-inactive-bg text-danger' },
 };
 
@@ -104,6 +80,9 @@ function ToolbarButton({ primary, children, onClick, disabled = false }) {
     );
 }
 
+/** Jumlah baris per halaman (sama dengan Riwayat admin). */
+const PAGE_SIZE = 10;
+
 /**
  * Daftar naskah Admin (Figma 2001:6/2001:44 dan state-nya). Saat ini dipakai untuk MoU;
  * dirancang agar PKS/IA cukup memakai `type` lain (TASK § 7 Langkah 3.6–3.7).
@@ -119,12 +98,16 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     useEffect(() => clearFlash(), []);
     const highlightIds = flash ? (flash.ids ?? (flash.kind !== 'deleted' ? [flash.id] : [])) : [];
     const highlightDraft = flash?.kind === 'draft' || flash?.kind === 'downgraded';
-    const [query, setQuery] = useState('');
-    const [tab, setTab] = useState('semua');
-    const [filters, setFilters] = useState(EMPTY_FILTERS);
+    // Filter dipulihkan saat kembali dari Detail (BUG-039), kecuali ada naskah yang baru disimpan: naskah itu harus terlihat.
+    const [restored] = useState(() => (highlightIds.length ? null : loadListState(type, detailBase)));
+    const [query, setQuery] = useState(restored?.query ?? '');
+    const [tab, setTab] = useState(restored?.tab ?? 'semua');
+    const [filters, setFilters] = useState({ ...EMPTY_FILTERS, ...restored?.filters });
     const [filterOpen, setFilterOpen] = useState(false);
     const [activeRow, setActiveRow] = useState(null);
     const [actionModal, setActionModal] = useState(null);
+    // Konfirmasi Hapus Draft (BUG-026): { item, busy, error }.
+    const [pendingDelete, setPendingDelete] = useState(null);
     const [exporting, setExporting] = useState(false);
 
     const filterCount = countFilters(filters);
@@ -160,7 +143,41 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         [items, query, tab, filters, filterCount, asOf],
     );
 
+    // Paginasi (BUG-018). `pageState.key` berubah saat pencarian/tab/filter berubah, jadi daftar kembali ke halaman 1.
+    // Saat baru kembali dari form, buka halaman yang memuat naskah yang baru disimpan.
+    const listKey = JSON.stringify([query, tab, filters]);
+    const [pageState, setPageState] = useState(() => {
+        const index = rows.findIndex((item) => highlightIds.includes(item.id));
+        return { key: listKey, page: index < 0 ? (restored?.page ?? 1) : Math.floor(index / PAGE_SIZE) + 1 };
+    });
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const page = pageState.key === listKey ? Math.min(pageState.page, pageCount) : 1;
+    useEffect(() => saveListState(type, { query, tab, filters, page }), [type, query, tab, filters, page]);
+    const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
+
+    const confirmDelete = async () => {
+        const item = pendingDelete?.item;
+        if (!item || pendingDelete.busy) return;
+        if (useApi && item.dbId) {
+            setPendingDelete((current) => ({ ...current, busy: true, error: '' }));
+            try {
+                await deleteNaskahFromApi(item.dbId);
+                setItems((list) => list.filter((row) => row.id !== item.id));
+                setPendingDelete(null);
+                toast.show(`${item.id} berhasil dihapus.`);
+            } catch (err) {
+                setPendingDelete((current) => ({ ...current, busy: false, error: err.message || `Gagal menghapus ${item.id}.` }));
+            }
+            return;
+        }
+        deleteItem(type, item.id);
+        setItems((list) => list.filter((row) => row.id !== item.id));
+        setPendingDelete(null);
+        toast.show(`${item.id} dihapus (simulasi, data mock).`);
+    };
+
     const handlers = (item) => ({
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
         onNotYet: (what) => notYet(`${what} ${item.id}`),
@@ -175,21 +192,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
         onEdit: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/edit`),
-        onDelete: async () => {
-            if (useApi && item.dbId) {
-                try {
-                    await deleteNaskahFromApi(item.dbId);
-                    setItems((list) => list.filter((row) => row.id !== item.id));
-                    toast.show(`${item.id} berhasil dihapus dari database.`);
-                } catch (err) {
-                    toast.show(err.message || `Gagal menghapus ${item.id}.`);
-                }
-                return;
-            }
-            deleteItem(type, item.id);
-            setItems((list) => list.filter((row) => row.id !== item.id));
-            toast.show(`${item.id} dihapus (simulasi, data mock).`);
-        },
+        onDelete: () => setPendingDelete({ item, busy: false, error: '' }),
     });
 
     const applyFilters = (next) => {
@@ -249,7 +252,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                 >
                     <Icon name="filter" size={14} />
                     {filterCount ? (
-                        <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] leading-none font-bold text-on-primary">{filterCount}</span>
+                        <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] leading-none font-bold text-surface">{filterCount}</span>
                     ) : null}
                 </button>
             </div>
@@ -281,7 +284,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                         Daftar {meta.code}
                     </h2>
                     <p className="text-[11px] text-fg-subtle" aria-live="polite">
-                        Menampilkan {filterCount ? `${rows.length} dari ${items.length}` : rows.length} {meta.code}
+                        Total {filterCount ? `${rows.length} dari ${items.length}` : rows.length} {meta.code}
                     </p>
                 </div>
 
@@ -303,7 +306,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                     </thead>
                     <tbody>
                         {rows.length ? (
-                            rows.map((item) => {
+                            pageRows.map((item) => {
                                 const status = statusOf(item, asOf);
                                 const derivatives = derivativeLabel(item);
                                 const left = daysLeft(item, asOf);
@@ -360,7 +363,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                             {!item.startDate ? (
                                                 <span className="mt-0.5 block text-[11.5px] text-danger">Tanggal belum diisi</span>
                                             ) : status === 'akan-berakhir' ? (
-                                                <span className="mt-0.5 block text-[11.5px] font-bold text-warning">sisa {left} hari</span>
+                                                <span className="mt-0.5 block text-[11.5px] font-bold text-(--modul-b-warning-fg)">sisa {left} hari</span>
                                             ) : (
                                                 <span className="mt-0.5 block text-[11.5px] text-fg-subtle">mulai {formatShortDate(item.startDate)}</span>
                                             )}
@@ -390,6 +393,11 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                         )}
                     </tbody>
                 </table>
+                {rows.length > PAGE_SIZE ? (
+                    <div className="-mx-5 border-t border-divider">
+                        <Pagination page={page} pageSize={PAGE_SIZE} total={rows.length} onPageChange={(next) => setPageState({ key: listKey, page: next })} noun={meta.code} />
+                    </div>
+                ) : null}
             </section>
 
             <SaveToast
@@ -400,6 +408,17 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                 onClose={() => setFlash(null)}
                 onAction={(action) => notYet(action)}
             />
+
+            {pendingDelete ? (
+                <DeleteDraftDialog
+                    item={pendingDelete.item}
+                    code={meta.code}
+                    busy={pendingDelete.busy}
+                    error={pendingDelete.error}
+                    onCancel={() => setPendingDelete(null)}
+                    onConfirm={confirmDelete}
+                />
+            ) : null}
 
             {actionModal ? (
                 <NaskahActionModal
