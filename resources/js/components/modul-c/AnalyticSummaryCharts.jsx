@@ -33,8 +33,6 @@ const STATUS_ITEMS = [
     { key: 'expired', label: 'Kedaluwarsa', fill: 'bg-danger-strong' },
 ];
 
-/** Status Draft ada di desain, tetapi belum ada di data BE/SA: tampil di legenda saja, tanpa angka & batang. */
-const DRAFT_REASON = 'Status Draft belum tersedia di data (menunggu BE/SA).';
 
 const EMPTY_SUMMARY = { total: 0, active: 0, expiring: 0, expired: 0, partners: 0, byType: [], byYear: [], byCategory: [], byScope: [] };
 
@@ -203,10 +201,98 @@ export function BarList({ label, items, total = null, order = 'data', collapseZe
 }
 
 /**
- * "Status Naskah" (Figma 106:6767 & 106:6772): batang bertumpuk 100% (lebar bagian = jumlah ÷ total) + legenda.
- * ASUMSI: perapian tata letak (untuk Cahaya): desain memakai legenda satu baris "Aktif (n)"; di sini legenda berupa daftar
- * (titik, label, jumlah, persen) agar tinggi kartu sebanding dengan "Jumlah Naskah per Jenis", batang berujung bulat dengan
- * celah tipis antarbagian, dan status bernilai 0 diredupkan. Draft tetap tanpa angka (menunggu BE/SA).
+ * Warna bagian donat "per Jenis", tua → muda mengikuti urutan MoU → PKS → IA (→ jenis lain bila ada): navy (token `bar`),
+ * lalu biru `info` dengan tingkat terang berbeda. Tetap keluarga biru KSDAS; kedua token ikut tema (terang/gelap).
+ * `stroke` = potongan donat, `fill` = kotak legenda.
+ */
+const TYPE_SHADES = [
+    { stroke: 'stroke-bar', fill: 'bg-bar' },
+    { stroke: 'stroke-info opacity-75', fill: 'bg-info opacity-75' },
+    { stroke: 'stroke-info opacity-40', fill: 'bg-info opacity-40' },
+    { stroke: 'stroke-info opacity-20', fill: 'bg-info opacity-20' },
+    { stroke: 'stroke-info opacity-10', fill: 'bg-info opacity-10' },
+];
+const DONUT_RADIUS = 42;
+const DONUT_LENGTH = 2 * Math.PI * DONUT_RADIUS;
+
+/**
+ * "Jumlah Naskah per Jenis" berbentuk donat + legenda (jumlah & persen). Total naskah di tengah donat.
+ * ASUMSI: perapian tata letak (untuk Cahaya): desain memakai batang mendatar; donat dipilih karena datanya bagian dari
+ * keseluruhan (satu naskah satu jenis) dan memberi variasi bentuk antarkartu. Urutan tetap MoU → PKS → IA.
+ */
+function TypeDonut({ items, total }) {
+    const sum = items.reduce((acc, item) => acc + item.value, 0);
+    const drawn = items.map((item, index) => ({ ...item, shade: TYPE_SHADES[Math.min(index, TYPE_SHADES.length - 1)] }));
+    const visible = drawn.filter((item) => item.value > 0);
+    // Celah tipis antarbagian (dalam satuan keliling) hanya bila ada lebih dari satu bagian.
+    const gap = visible.length > 1 ? 1.6 : 0;
+    const description = items.map((item) => `${item.label} ${item.value} (${percentOf(item.value, total)}%)`).join(', ');
+    let offset = 0;
+
+    return (
+        <div className="flex items-center gap-6 max-sm:flex-col max-sm:items-stretch">
+            <div className="relative size-[132px] shrink-0 max-sm:self-center">
+                <svg role="img" aria-label={`Naskah per jenis: ${description}`} viewBox="0 0 100 100" className="size-full -rotate-90">
+                    <circle cx="50" cy="50" r={DONUT_RADIUS} fill="none" strokeWidth="12" className="stroke-progress-track" />
+                    {sum > 0
+                        ? visible.map((item) => {
+                              const length = (item.value / sum) * DONUT_LENGTH;
+                              const segment = (
+                                  <circle
+                                      key={item.id ?? item.label}
+                                      cx="50"
+                                      cy="50"
+                                      r={DONUT_RADIUS}
+                                      fill="none"
+                                      strokeWidth="12"
+                                      strokeDasharray={`${Math.max(length - gap, 0.8)} ${DONUT_LENGTH}`}
+                                      strokeDashoffset={-offset}
+                                      className={item.shade.stroke}
+                                  />
+                              );
+                              offset += length;
+
+                              return segment;
+                          })
+                        : null}
+                </svg>
+                <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-[24px] leading-none font-bold text-fg">{total}</span>
+                    <span className="mt-1 text-[11.5px] leading-none font-medium text-fg-subtle">naskah</span>
+                </div>
+            </div>
+            <ul aria-label="Keterangan naskah per jenis" className="flex min-w-0 flex-1 flex-col gap-3 text-[12.5px] leading-normal">
+                {drawn.map((item) => {
+                    const empty = item.value === 0;
+
+                    return (
+                        <li key={item.id ?? item.label} className="flex items-center gap-2">
+                            <span aria-hidden="true" className="relative size-2.5 shrink-0 overflow-hidden rounded-[3px] bg-progress-track">
+                                {empty ? null : <span className={`absolute inset-0 ${item.shade.fill}`} />}
+                            </span>
+                            <span className={`min-w-0 flex-1 truncate font-medium ${empty ? 'text-fg-subtle' : 'text-fg-label'}`}>{item.label}</span>
+                            <ValueCell value={item.value} percent={percentOf(item.value, total)} empty={empty} />
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+/** Kotak status (latar lembut + teks kuat), pola sama dengan kotak Valid/Menunggu/Ditolak di Beranda. */
+const STATUS_TILES = {
+    active: 'bg-badge-active-bg text-badge-valid-fg',
+    expiring: 'bg-warning-soft text-warning-icon',
+    expired: 'bg-danger-soft text-danger-text',
+};
+
+/**
+ * "Status Naskah" (Figma 106:6767 & 106:6772): batang bertumpuk 100% (lebar bagian = jumlah ÷ total) + keterangan.
+ * ASUMSI: perapian tata letak (untuk Cahaya): desain memakai legenda satu baris "Aktif (n)"; di sini keterangan berupa
+ * 3 kotak berwarna lembut (jumlah + persen), batang berujung bulat dengan celah tipis antarbagian.
+ * ASUMSI: status Draft di desain TIDAK ditampilkan (keputusan Panji 15/12): naskah Draft belum terbit dan memang tidak
+ * dihitung di Analisis (NaskahModulB::terbit di BE), jadi tidak ada angkanya. Perlu dikabarkan ke UI/UX & SA.
  */
 function StatusBar({ summary }) {
     const total = STATUS_ITEMS.reduce((sum, item) => sum + summary[item.key], 0);
@@ -221,29 +307,84 @@ function StatusBar({ summary }) {
                       ))
                     : null}
             </div>
-            <ul aria-label="Keterangan status naskah" className="flex flex-col gap-3 text-[12.5px] leading-normal">
+            <ul aria-label="Keterangan status naskah" className="grid grid-cols-3 gap-3">
                 {STATUS_ITEMS.map((item) => {
                     const value = summary[item.key];
-                    const empty = value === 0;
 
                     return (
-                        <li key={item.key} className="flex items-center gap-2">
-                            <span aria-hidden="true" className={`size-[9px] shrink-0 rounded-full ${item.fill} ${empty ? 'opacity-40' : ''}`} />
-                            <span className={`min-w-0 flex-1 truncate font-medium ${empty ? 'text-fg-subtle' : 'text-fg-label'}`}>{item.label}</span>
-                            <ValueCell value={value} percent={percentOf(value, total)} empty={empty} />
+                        <li key={item.key} className={`flex min-w-0 flex-col justify-between gap-1 rounded-control px-3 py-2.5 max-sm:px-2.5 ${STATUS_TILES[item.key]}`}>
+                            {/* Label boleh turun baris (layar HP sempit), tidak dipotong. */}
+                            <span className="flex min-w-0 items-start gap-1.5 text-[12px] leading-snug font-semibold">
+                                <span aria-hidden="true" className={`mt-[5px] size-2 shrink-0 rounded-full ${item.fill}`} />
+                                <span className="min-w-0">{item.label}</span>
+                            </span>
+                            <span className="flex items-baseline gap-1.5 tabular-nums">
+                                <span className={`text-[20px] leading-none font-bold ${value === 0 ? 'text-fg-subtle' : 'text-fg'}`}>{value}</span>
+                                <span className="text-[11.5px] leading-normal font-medium text-fg-subtle">{percentOf(value, total)}%</span>
+                            </span>
                         </li>
                     );
                 })}
-                <li title={DRAFT_REASON} className="flex items-center gap-2">
-                    <span aria-hidden="true" className="size-[9px] shrink-0 rounded-full bg-connector" />
-                    <span className="min-w-0 flex-1 truncate font-medium text-fg-subtle">Draft (menunggu BE)</span>
-                    <span aria-hidden="true" className="min-w-[26px] pr-10 text-right font-bold text-fg-subtle">
-                        —
-                    </span>
-                    <span className="sr-only">{DRAFT_REASON}</span>
-                </li>
             </ul>
         </>
+    );
+}
+
+/** Tinggi area kolom grafik Skop (px), di luar angka di atas kolom. */
+const COLUMN_PLOT = 116;
+
+/**
+ * "Naskah per Skop Mitra" berbentuk kolom tegak: angka + persen di atas kolom, label di bawah garis dasar.
+ * ASUMSI: perapian tata letak (untuk Cahaya): grafik ini tidak ada di desain; kolom tegak dipilih karena kategorinya sedikit
+ * dan berurutan (Internasional → Nasional → Lokal), sekaligus memberi variasi bentuk. Skop bernilai 0 = kolom tipis redup.
+ */
+function ScopeColumns({ label, items, total }) {
+    const max = Math.max(...items.map((item) => item.value), 1);
+
+    return (
+        <ul aria-label={label} className="mt-auto flex items-end justify-around gap-3 border-b border-border-soft">
+            {items.map((item) => {
+                const empty = item.value === 0;
+                const percent = percentOf(item.value, total);
+
+                return (
+                    <li
+                        key={item.id ?? `kosong-${item.label}`}
+                        title={`${item.label}: ${item.value} naskah, ${percent}%`}
+                        className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+                        style={{ height: COLUMN_PLOT + 22 }}
+                    >
+                        <span className="flex items-baseline gap-1 tabular-nums">
+                            <span className={`text-[14px] leading-none font-bold ${empty ? 'text-fg-subtle' : 'text-fg'}`}>{item.value}</span>
+                            <span className="text-[11px] leading-none font-medium text-fg-subtle">{percent}%</span>
+                        </span>
+                        <div
+                            role="progressbar"
+                            aria-label={item.label}
+                            aria-valuemin={0}
+                            aria-valuemax={max}
+                            aria-valuenow={item.value}
+                            aria-valuetext={`${item.value} naskah, ${percent}%`}
+                            className={`w-full max-w-14 rounded-t-[8px] ${empty ? 'bg-progress-track' : 'bg-bar'}`}
+                            style={{ height: empty ? 4 : Math.max((item.value / max) * COLUMN_PLOT, 4) }}
+                        />
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+/** Label di bawah kolom Skop (dipisah dari kolom agar garis dasar lurus walau label dua baris). */
+function ScopeColumnLabels({ items }) {
+    return (
+        <div aria-hidden="true" className="-mt-2.5 flex justify-around gap-3">
+            {items.map((item) => (
+                <span key={item.id ?? `kosong-${item.label}`} className={`min-w-0 flex-1 truncate text-center text-[12px] leading-normal font-medium ${item.value === 0 ? 'text-fg-subtle' : 'text-fg-label'}`}>
+                    {item.label}
+                </span>
+            ))}
+        </div>
     );
 }
 
@@ -267,6 +408,7 @@ export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCa
     // Dasar persen = jumlah naskah hasil filter (satu naskah hanya masuk satu jenis/status/bidang/skop).
     const total = summary.total ?? 0;
     const totalMeta = `Total ${total} naskah`;
+    const scopes = orderItems(summary.byScope ?? [], SCOPE_ORDER);
 
     return (
         <div className="flex flex-col gap-5 font-inter">
@@ -277,10 +419,10 @@ export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCa
             </section>
 
             {/* ASUMSI: perapian tata letak (untuk Cahaya): kedua kartu sebaris dibuat sama tinggi (desain: rata atas, tinggi
-                mengikuti isi). Urutan jenis tetap seperti desain (MoU → PKS → IA), tidak diurut nilai. */}
+                mengikuti isi). Jenis berbentuk donat (lihat TypeDonut), Status berupa kotak berwarna (lihat StatusBar). */}
             <div className="flex gap-4 max-md:flex-col">
                 <ChartPanel id="grafik-jenis" title="Jumlah Naskah per Jenis" meta={totalMeta}>
-                    <BarList label="Naskah per jenis" items={summary.byType} total={total} />
+                    <TypeDonut items={summary.byType} total={total} />
                 </ChartPanel>
                 <ChartPanel id="grafik-status" title="Status Naskah" meta={totalMeta}>
                     <StatusBar summary={summary} />
@@ -292,14 +434,15 @@ export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCa
                 Judul "Skop" = istilah revisi klien untuk skala wilayah mitra; perlu dicek UI/UX & SA.
                 ASUMSI: perapian tata letak (untuk Cahaya): kartu sebaris sama tinggi; Bidang diurut dari terbesar, bidang
                 tanpa naskah diringkas menjadi satu baris, dan hanya CATEGORY_LIMIT baris teratas tampil sebelum "Tampilkan
-                semua"; Skop diurut menurut skala wilayah (Internasional → Nasional → Lokal). */}
+                semua"; Skop berbentuk kolom tegak, diurut menurut skala wilayah (Internasional → Nasional → Lokal). */}
             {showPartnerCharts ? (
                 <div className="flex gap-4 max-md:flex-col">
                     <ChartPanel id="grafik-bidang" title="Naskah per Bidang Mitra" meta={totalMeta}>
                         <BarList label="Naskah per bidang mitra" items={summary.byCategory ?? []} total={total} order="desc" collapseZero limit={CATEGORY_LIMIT} />
                     </ChartPanel>
                     <ChartPanel id="grafik-skop" title="Naskah per Skop Mitra" meta={totalMeta}>
-                        <BarList label="Naskah per skop mitra" items={summary.byScope ?? []} total={total} order={SCOPE_ORDER} />
+                        <ScopeColumns label="Naskah per skop mitra" items={scopes} total={total} />
+                        <ScopeColumnLabels items={scopes} />
                     </ChartPanel>
                 </div>
             ) : null}
