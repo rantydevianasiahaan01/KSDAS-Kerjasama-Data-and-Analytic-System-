@@ -157,8 +157,9 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
             ['mitra', 'asal_mitra', 'bidang_mitra', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat', 'tridharma', 'is_magang'],
-            // Baris 2 (TC-IMP-07): nilai 'NA' / 'N/A' di kolom opsional -> harus Valid (dianggap kosong)
-            ['PT Mitra Opsional NA', 'NA', 'N/A', 'MOU-NA-001', 'Kerjasama Dengan Kolom Opsional NA', '2026-03-10', 'NA', 'Institusi', 'NA', 'NA'],
+            // Baris 2 (TC-IMP-07): nilai 'NA' / 'N/A' di kolom opsional -> harus Valid (dianggap kosong).
+            // tgl_berakhir bukan kolom opsional (audit #7, temuan SQA 15/12): NA di sana = Anomali, diuji di test ..._audit_bug046.
+            ['PT Mitra Opsional NA', 'NA', 'N/A', 'MOU-NA-001', 'Kerjasama Dengan Kolom Opsional NA', '2026-03-10', '2028-03-10', 'Institusi', 'NA', 'NA'],
             // Baris 3 (TC-IMP-11 / BUG-004): nomor_dokumen berisi '_' -> harus Anomali
             ['PT Mitra Underscore', 'Nasional', 'Industri', '_', 'Kerjasama Nomor Underscore', '2026-03-10', '2028-03-10', 'Institusi', 'Pendidikan', 'tidak'],
             // Baris 4 (TC-IMP-14 / BUG-004): tgl_mulai = 1900-01-01 -> harus Anomali
@@ -194,7 +195,7 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
 
         $batchId = $previewRes->json('data.id');
 
-        // Eksekusi mode 'Semua' (seperti TC-IMP-29) memastikan baris NA (tgl_berakhir kosong, audit #7) dan baris anomali jadi 'Belum lengkap' tanpa error
+        // Eksekusi mode 'Semua' (seperti TC-IMP-29): baris NA opsional hanya kurang PDF, baris anomali jadi 'Belum lengkap' tanpa error
         $execRes = $this->postJson("/api/modul-b/impor/{$batchId}/eksekusi", [
             'mode_impor' => 'Semua',
         ]);
@@ -208,10 +209,9 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
         $this->assertDatabaseHas('naskah', [
             'id' => $naskahNaId,
             'nomor_dokumen' => 'MOU-NA-001',
-            'tgl_berakhir' => null,
+            'tgl_berakhir' => '2028-03-10',
             'status' => 'Draft',
-            // Audit #7: tgl_berakhir NA (kosong) dan belum ditandai tanpa batas waktu = belum lengkap.
-            'label_draf' => 'Belum lengkap',
+            'label_draf' => 'Perlu PDF',
         ]);
         $this->assertDatabaseHas('naskah', [
             'id' => $naskahUnderscoreId,
@@ -296,5 +296,62 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
         $this->assertStringContainsString('baris 2', mb_strtolower($alasanBaris3));
         $this->assertStringContainsString('dugaan duplikat', mb_strtolower($alasanBaris4));
         $this->assertStringContainsString('baris 2', mb_strtolower($alasanBaris4));
+    }
+
+    /**
+     * Temuan baru SQA 15/12 + BUG-046 (TC-UIM-07): hasil pratinjau harus konsisten dengan hasil impor.
+     * - tgl_berakhir kosong/"NA" (bukan tanpa batas waktu) dan tingkat kosong = Anomali di pratinjau,
+     *   karena setelah diimpor naskahnya pasti "Belum lengkap".
+     * - Baris Anomali yang ikut "Impor semua" disimpan sebagai Draft "Belum lengkap", bukan "Perlu PDF".
+     */
+    public function test_pratinjau_konsisten_dengan_hasil_impor_tgl_berakhir_dan_anomali_belum_lengkap_audit_bug046(): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['mitra', 'asal_mitra', 'bidang_mitra', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat', 'tridharma', 'induk_nomor'],
+            // Baris 2: lengkap -> Valid, setelah impor "Perlu PDF"
+            ['PT Konsisten Satu', 'Nasional', 'Industri', 'KONS/001', 'Kerja Sama Lengkap', '2026-01-10', '2029-01-10', 'Institusi', 'Pendidikan', ''],
+            // Baris 3: berlaku s.d. "NA" -> Anomali (tanggal berakhir wajib)
+            ['PT Konsisten Dua', 'Nasional', 'Industri', 'KONS/002', 'Kerja Sama Berakhir NA', '2026-01-10', 'NA', 'Institusi', 'Pendidikan', ''],
+            // Baris 4: "Masih Berlaku" = tanpa batas waktu -> tetap Valid
+            ['PT Konsisten Tiga', 'Nasional', 'Industri', 'KONS/003', 'Kerja Sama Tanpa Batas', '2026-01-10', 'Masih Berlaku', 'Institusi', 'Pendidikan', ''],
+            // Baris 5: tingkat kosong -> Anomali (tingkat wajib)
+            ['PT Konsisten Empat', 'Nasional', 'Industri', 'KONS/004', 'Kerja Sama Tanpa Tingkat', '2026-01-10', '2029-01-10', '', 'Pendidikan', ''],
+            // Baris 6: MoU dengan induk -> Anomali; setelah "Impor semua" harus "Belum lengkap" (BUG-046)
+            ['PT Konsisten Lima', 'Nasional', 'Industri', 'KONS/005', 'Kerja Sama Berinduk', '2026-01-10', '2029-01-10', 'Institusi', 'Pendidikan', 'KONS/001'],
+        ]);
+        $tmpPath = tempnam(sys_get_temp_dir(), 'impor_konsisten_').'.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
+        $upload = new UploadedFile($tmpPath, 'impor_konsisten.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $preview = $this->post('/api/modul-b/impor/pratinjau', ['jenis' => 'MoU', 'file' => $upload], ['Accept' => 'application/json']);
+        @unlink($tmpPath);
+
+        $preview->assertStatus(201)
+            ->assertJsonPath('data.jumlah_baris', 5)
+            ->assertJsonPath('data.jumlah_valid', 2)
+            ->assertJsonPath('data.jumlah_anomali', 3)
+            ->assertJsonPath('data.baris.0.hasil', 'Valid')
+            ->assertJsonPath('data.baris.1.hasil', 'Anomali')
+            ->assertJsonPath('data.baris.2.hasil', 'Valid')
+            ->assertJsonPath('data.baris.3.hasil', 'Anomali')
+            ->assertJsonPath('data.baris.4.hasil', 'Anomali');
+        $this->assertStringContainsString('Tanggal berakhir wajib diisi', implode(' ', $preview->json('data.baris.1.alasan')));
+        $this->assertStringContainsString('Tingkat wajib diisi', implode(' ', $preview->json('data.baris.3.alasan')));
+        $this->assertStringContainsString('MoU tidak boleh memiliki induk', implode(' ', $preview->json('data.baris.4.alasan')));
+
+        $this->postJson('/api/modul-b/impor/'.$preview->json('data.id').'/eksekusi', ['mode_impor' => 'Semua'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'Diimpor');
+
+        $label = fn (string $nomor) => Naskah::where('nomor_dokumen', $nomor)->firstOrFail()->label_draf;
+        // Valid -> hanya kurang PDF
+        $this->assertSame('Perlu PDF', $label('KONS/001'));
+        $this->assertSame('Perlu PDF', $label('KONS/003'));
+        // Anomali -> Belum lengkap, sama dengan yang dijanjikan pratinjau
+        $this->assertSame('Belum lengkap', $label('KONS/002'));
+        $this->assertSame('Belum lengkap', $label('KONS/004'));
+        $this->assertSame('Belum lengkap', $label('KONS/005'));
+        $this->assertNull(Naskah::where('nomor_dokumen', 'KONS/005')->firstOrFail()->induk_id);
     }
 }
