@@ -1,41 +1,28 @@
 import { lazy, Suspense } from 'react';
 import GreetingHero from '../../components/dashboard/GreetingHero';
-import QuickAccess from '../../components/dashboard/QuickAccess';
-import ReminderList from '../../components/dashboard/ReminderList';
 import StatCard from '../../components/dashboard/StatCard';
 import AppLayout from '../../components/layout/AppLayout';
 
 const PartnerDistribution = lazy(() => import('../../components/dashboard/PartnerDistribution'));
 
-const quickAccess = [
-    { id: 'cari', title: 'Cari Naskah', subtitle: 'MoU / PKS / MoA', href: '/mou', icon: 'qaSearch', iconSize: 39 },
-    { id: 'analisis', title: 'Lihat Analisis', subtitle: 'Grafik & capaian', href: '/analisis', icon: 'qaChart', iconSize: 38 },
-    { id: 'petunjuk', title: 'Petunjuk', subtitle: 'Panduan pengguna', href: '/panduan-sop', icon: 'qaHelp', iconSize: 44 },
-];
-
 /** Beranda User (frame #14). I-13: memakai AppLayout yang sama dengan admin. */
-export default function DashboardPage({ layout, stats, reminders, remindersUpdatedAt, partnerMap }) {
+export default function DashboardPage({ layout, stats, partnerMap }) {
     return (
         <AppLayout role="user" user={layout.user} notifications={layout.notifications}>
-            {/* Responsif: kartu 1 kolom (HP) → 2 (sm) → 4 (xl); daftar & peta bertumpuk sampai xl, lalu berdampingan seperti desain desktop. */}
+            {/* Responsif: kartu 1 kolom (HP) → 2 (sm) → 3 (xl); peta tampil lebar penuh di bawah ringkasan. */}
             <div className="pt-20 pb-1">
-                <GreetingHero name={layout.user.name} summary={{ before: 'Ada ', highlight: `${stats.expiringAgreements} kerja sama`, after: ' yang perlu perhatianmu bulan ini.' }} />
+                <GreetingHero name={layout.user.name} summary={{ before: 'Saat ini terdapat ', highlight: `${stats.activeAgreements} kerja sama aktif`, after: ' yang sedang berjalan.' }} />
 
                 {/* I-17: posisi teks stat card mengikuti layout admin. */}
-                <section aria-label="Ringkasan" className="mt-[17px] grid grid-cols-1 gap-[17.5px] sm:grid-cols-2 xl:grid-cols-4">
+                <section aria-label="Ringkasan" className="mt-[17px] grid grid-cols-1 gap-[17.5px] sm:grid-cols-2 xl:grid-cols-3">
                     <StatCard kind="active" label="Kerja Sama Aktif" value={stats.activeAgreements} caption="Naskah masih berlaku" />
-                    <StatCard kind="expiring" label="Akan Berakhir" value={stats.expiringAgreements} caption="Berakhir dalam 30 hari" />
                     <StatCard kind="expired" label="Kedaluwarsa" value={stats.expiredAgreements} caption="Masa berlaku sudah lewat" />
                     <StatCard kind="ami" label="Capaian AMI" value={`${stats.amiAchievement}%`} caption="Capaian audit mutu internal" progress={stats.amiAchievement} />
                 </section>
 
-                <div className="mt-[21.5px] grid grid-cols-1 gap-4 xl:grid-cols-[499fr_543fr]">
-                    <div className="flex flex-col gap-[17px]">
-                        <ReminderList title="Perlu Perhatian" items={reminders} updatedAt={remindersUpdatedAt} action={{ label: 'Lihat semua →', href: '/mou' }} className="min-h-[335px]" />
-                        <QuickAccess items={quickAccess} />
-                    </div>
-                    <Suspense fallback={<div className="h-[600px] rounded-tile border border-border-soft bg-surface p-6 text-[13px] text-fg-subtle">Memuat peta sebaran mitra...</div>}>
-                        <PartnerDistribution mapData={partnerMap} />
+                <div className="mt-[21.5px]">
+                    <Suspense fallback={<div className="h-[680px] rounded-tile border border-border-soft bg-surface p-6 text-[13px] text-fg-subtle">Memuat peta sebaran mitra...</div>}>
+                        <PartnerDistribution mapData={partnerMap} className="w-full" mapClassName="h-[520px] lg:h-[600px]" />
                     </Suspense>
                 </div>
             </div>

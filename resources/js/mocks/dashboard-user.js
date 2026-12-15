@@ -7,7 +7,6 @@ export default {
     layout: { user: regularUser, notifications },
     stats: {
         activeAgreements: 128,
-        expiringAgreements: 9,
         expiredAgreements: 1,
         amiAchievement: 90,
     },

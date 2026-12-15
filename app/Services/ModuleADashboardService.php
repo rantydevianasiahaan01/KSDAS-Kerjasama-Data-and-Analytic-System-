@@ -71,14 +71,15 @@ class ModuleADashboardService
                 ->whereIn('status', self::NASKAH_TERBIT)
                 ->whereDate('tgl_berakhir', '<', $today);
 
-            $expiring = (clone $documents)
-                ->whereIn('status', self::NASKAH_TERBIT)
-                ->whereBetween('tgl_berakhir', [$today->toDateString(), $expiresSoon->toDateString()]);
-
             $activeAgreements = (clone $active)->count();
             $expiredAgreements = (clone $expired)->count();
             $activePics = (clone $active)->whereNotNull('dibuat_oleh')->distinct('dibuat_oleh')->count('dibuat_oleh');
-            $expiringAgreements = (clone $expiring)->count();
+            if ($isAdmin) {
+                $expiring = (clone $documents)
+                    ->whereIn('status', self::NASKAH_TERBIT)
+                    ->whereBetween('tgl_berakhir', [$today->toDateString(), $expiresSoon->toDateString()]);
+                $expiringAgreements = (clone $expiring)->count();
+            }
 
             $totalDocuments = (clone $documents)->count();
             $uploadedToday = (clone $documents)
@@ -99,7 +100,6 @@ class ModuleADashboardService
             'activeAgreements' => $activeAgreements,
             'expiredAgreements' => $expiredAgreements,
             'activePics' => $activePics,
-            'expiringAgreements' => $expiringAgreements,
             'totalDocuments' => $totalDocuments,
             'uploadedToday' => $uploadedToday,
             'uploadedThisMonth' => $uploadedThisMonth,
@@ -113,7 +113,9 @@ class ModuleADashboardService
             'totalActivities' => $this->countActivities(),
         ];
 
-        if (! $isAdmin) {
+        if ($isAdmin) {
+            $stats['expiringAgreements'] = $expiringAgreements;
+        } else {
             $stats['amiAchievement'] = $spmi['amiAchievement'];
         }
 
