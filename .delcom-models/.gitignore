@@ -9,6 +9,7 @@ package-lock.json
 /public/img/users
 /models/src/seed.js
 
+/coverage
 /tmp
 backups/
 .env.production
