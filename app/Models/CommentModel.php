@@ -36,8 +36,11 @@ class CommentModel extends Model
     /** Label: "Sudah Ditindaklanjuti". */
     public const STATUS_DITINDAKLANJUTI = 'DITINDAKLANJUTI';
 
-    /** Status yang masih boleh diubah/dihapus pemilik dan ditindaklanjuti admin. */
+    /** Status yang masih boleh ditindaklanjuti admin. */
     public const OPEN_STATUSES = [self::STATUS_MENUNGGU, self::STATUS_DIBACA];
+
+    /** Status yang masih boleh diubah/dihapus pemilik: hanya sebelum dibaca admin (keputusan PM, audit M7). */
+    public const EDITABLE_STATUSES = [self::STATUS_MENUNGGU];
 
     protected $table = 'comments';
 
@@ -64,9 +67,23 @@ class CommentModel extends Model
         ];
     }
 
-    /** Pemilik hanya boleh mengubah/menghapus selama belum ditindaklanjuti. */
+    /** Sudah ditindaklanjuti: admin tidak bisa menindaklanjuti lagi. */
     public function isLocked(): bool
     {
         return ! in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    /** Pemilik hanya boleh mengubah/menghapus selama Menunggu Konfirmasi (M7). */
+    public function isEditable(): bool
+    {
+        return in_array($this->status, self::EDITABLE_STATUSES, true);
+    }
+
+    /** Pesan untuk pemilik yang mencoba mengubah/menghapus komentar yang sudah dibaca atau ditindaklanjuti. */
+    public function lockedMessage(string $verb): string
+    {
+        $state = $this->status === self::STATUS_DIBACA ? 'dibaca' : 'ditindaklanjuti';
+
+        return "Komentar sudah {$state} admin dan tidak dapat {$verb}.";
     }
 }

@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\FakeCheckAuthMiddleware;
 use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
@@ -146,6 +147,9 @@ class ExcelExportImportTest extends TestCase
         $this->assertContains(['Prodi', 'S1 Informatika'], array_map(fn ($row) => array_slice($row, 0, 2), $this->rows($workbook, 'Ringkasan')));
 
         $filters = json_decode(DB::table('export_logs')->value('filters'), true);
+        // Admin uji tidak ada di tabel users, jadi identitas loginnya ikut di filters (M9).
+        $this->assertArrayHasKey('login', $filters);
+        unset($filters['login']);
         $this->assertEquals(['programIds' => [$this->if], 'type' => 'PKS', 'year' => 2025], $filters);
     }
 
@@ -364,6 +368,28 @@ class ExcelExportImportTest extends TestCase
             });
 
         $this->assertSame(0, DB::table('ami_results')->count());
+    }
+
+    /** Audit M9: master admin/akun demo tidak ada di tabel users, jadi identitas loginnya disimpan di filters. */
+    public function test_log_ekspor_menyimpan_identitas_login_di_luar_tabel_users(): void
+    {
+        $masterId = (string) Str::uuid();
+        $this->loginUji($masterId, ['Admin']);
+        FakeCheckAuthMiddleware::$auth->name = 'Master Admin Uji';
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
+
+        $log = DB::table('export_logs')->latest('created_at')->first();
+        $this->assertNull($log->user_id);
+        $this->assertSame(['id' => $masterId, 'name' => 'Master Admin Uji'], json_decode($log->filters, true)['login']);
+
+        // Akun yang ada di tabel users tetap memakai user_id, tanpa salinan di filters.
+        DB::table('export_logs')->delete();
+        $admin = $this->user('admin');
+        $this->loginUji($admin, ['Admin']);
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
+        $log = DB::table('export_logs')->first();
+        $this->assertSame($admin, $log->user_id);
+        $this->assertArrayNotHasKey('login', json_decode($log->filters, true));
     }
 
     /** Audit M4: impor dan hitung AMI mencatat admin yang menjalankannya di calculated_by. */

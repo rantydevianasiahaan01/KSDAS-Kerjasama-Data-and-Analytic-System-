@@ -201,13 +201,13 @@ class NaskahCommentService
     }
 
     /**
-     * Hanya berhasil selama belum ditindaklanjuti, termasuk bila admin
-     * menindaklanjuti pada saat yang hampir bersamaan.
+     * Hanya berhasil selama Menunggu Konfirmasi (M7), termasuk bila admin
+     * membaca atau menindaklanjuti pada saat yang hampir bersamaan.
      */
     public function update(CommentModel $comment, string $content, ?string $jenis = null, ?string $bagian = null, ?string $nilai = null): bool
     {
         return CommentModel::whereKey($comment->id)
-            ->whereIn('status', CommentModel::OPEN_STATUSES)
+            ->whereIn('status', CommentModel::EDITABLE_STATUSES)
             ->update([
                 'content' => $content,
                 'jenis_ketidaksesuaian' => $jenis,
@@ -221,7 +221,7 @@ class NaskahCommentService
     {
         return DB::transaction(function () use ($comment) {
             $deleted = CommentModel::whereKey($comment->id)
-                ->whereIn('status', CommentModel::OPEN_STATUSES)
+                ->whereIn('status', CommentModel::EDITABLE_STATUSES)
                 ->delete() === 1;
             if ($deleted) {
                 // Komentarnya sudah tidak ada; jangan biarkan admin menindaklanjuti dari lonceng.
@@ -315,6 +315,7 @@ class NaskahCommentService
         $authors ??= $this->authors(array_filter([$comment->user_id]));
         $isOwner = ! $viewerIsAdmin && $viewerId !== null && $comment->user_id === $viewerId;
         $isOpen = ! $comment->isLocked();
+        $isEditable = $isOwner && $comment->isEditable();
 
         return [
             'id' => $comment->id,
@@ -332,8 +333,8 @@ class NaskahCommentService
                 && $comment->updated_at->gt($comment->created_at),
             'readAt' => $comment->dibaca_pada?->toIso8601String(),
             'followedUpAt' => $comment->ditindaklanjuti_pada?->toIso8601String(),
-            'canEdit' => $isOwner && $isOpen,
-            'canDelete' => $isOwner && $isOpen,
+            'canEdit' => $isEditable,
+            'canDelete' => $isEditable,
             'canMarkRead' => $viewerIsAdmin && $comment->status === CommentModel::STATUS_MENUNGGU,
             'canFollowUp' => $viewerIsAdmin && $isOpen,
         ];
