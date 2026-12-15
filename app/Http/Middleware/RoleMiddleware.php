@@ -92,6 +92,17 @@ class RoleMiddleware
      */
     private function deny(Request $request): Response
     {
+        // API Modul B memakai format respons sendiri {success, message, data, meta}, sama dengan 401
+        // (ApiSessionAuthMiddleware) dan galat controller Modul B (temuan SQA 15/12). Modul lain tetap format lama.
+        if ($request->is('api/modul-b', 'api/modul-b/*')) {
+            return response()->json([
+                'success' => false,
+                'message' => self::MESSAGE,
+                'data' => null,
+                'meta' => (object) [],
+            ], 403);
+        }
+
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json(['ok' => false, 'status' => 'error', 'message' => self::MESSAGE], 403);
         }
