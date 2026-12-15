@@ -347,7 +347,7 @@ export default function NaskahAdendumForm({ type, item, detail, asOf, options, p
                         <Card title="Data adendum">
                             <div className="flex flex-col gap-[13px]">
                                 <GroupField label="Nomor adendum" hint={previous.length ? `Otomatis. Adendum terakhir: Adendum ke-${previous.length}.` : 'Otomatis. Belum pernah ada adendum.'}>
-                                    <span className="inline-flex h-[29px] items-center gap-1.5 rounded-[6px] bg-(--modul-b-avatar) px-3 text-[12.5px] font-bold text-white">
+                                    <span className="inline-flex h-[29px] items-center gap-1.5 rounded-[6px] bg-(--modul-b-avatar) px-3 text-[12.5px] font-bold text-surface">
                                         <NaskahIcon name="lock" size={11} /> Adendum ke-{number}
                                     </span>
                                 </GroupField>

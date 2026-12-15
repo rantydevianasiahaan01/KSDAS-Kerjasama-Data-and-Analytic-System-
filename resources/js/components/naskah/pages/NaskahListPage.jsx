@@ -6,6 +6,7 @@ import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
 import SaveToast from '../shared/SaveToast';
 import NaskahActionModal from '../shared/NaskahActionModal';
+import DeleteDraftDialog from '../shared/DeleteDraftDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
 import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
@@ -71,7 +72,7 @@ function derivativeLabel(item) {
 
 /** Label tambahan hasil impor (Figma 2001:4244). */
 const FLAG_META = {
-    'perlu-pdf': { label: 'Perlu PDF', tone: 'bg-warning-soft text-warning' },
+    'perlu-pdf': { label: 'Perlu PDF', tone: 'bg-warning-soft text-(--modul-b-warning-fg)' },
     'belum-lengkap': { label: 'Belum lengkap', tone: 'bg-badge-inactive-bg text-danger' },
 };
 
@@ -125,6 +126,8 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     const [filterOpen, setFilterOpen] = useState(false);
     const [activeRow, setActiveRow] = useState(null);
     const [actionModal, setActionModal] = useState(null);
+    // Konfirmasi Hapus Draft (BUG-026): { item, busy, error }.
+    const [pendingDelete, setPendingDelete] = useState(null);
     const [exporting, setExporting] = useState(false);
 
     const filterCount = countFilters(filters);
@@ -161,6 +164,28 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     );
 
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
+
+    const confirmDelete = async () => {
+        const item = pendingDelete?.item;
+        if (!item || pendingDelete.busy) return;
+        if (useApi && item.dbId) {
+            setPendingDelete((current) => ({ ...current, busy: true, error: '' }));
+            try {
+                await deleteNaskahFromApi(item.dbId);
+                setItems((list) => list.filter((row) => row.id !== item.id));
+                setPendingDelete(null);
+                toast.show(`${item.id} berhasil dihapus.`);
+            } catch (err) {
+                setPendingDelete((current) => ({ ...current, busy: false, error: err.message || `Gagal menghapus ${item.id}.` }));
+            }
+            return;
+        }
+        deleteItem(type, item.id);
+        setItems((list) => list.filter((row) => row.id !== item.id));
+        setPendingDelete(null);
+        toast.show(`${item.id} dihapus (simulasi, data mock).`);
+    };
+
     const handlers = (item) => ({
         onDetail: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}`),
         onNotYet: (what) => notYet(`${what} ${item.id}`),
@@ -175,21 +200,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         onContinueDraft: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
         onAddendum: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/adendum`),
         onEdit: () => window.location.assign(`${detailBase}/${encodeURIComponent(item.id)}/edit`),
-        onDelete: async () => {
-            if (useApi && item.dbId) {
-                try {
-                    await deleteNaskahFromApi(item.dbId);
-                    setItems((list) => list.filter((row) => row.id !== item.id));
-                    toast.show(`${item.id} berhasil dihapus dari database.`);
-                } catch (err) {
-                    toast.show(err.message || `Gagal menghapus ${item.id}.`);
-                }
-                return;
-            }
-            deleteItem(type, item.id);
-            setItems((list) => list.filter((row) => row.id !== item.id));
-            toast.show(`${item.id} dihapus (simulasi, data mock).`);
-        },
+        onDelete: () => setPendingDelete({ item, busy: false, error: '' }),
     });
 
     const applyFilters = (next) => {
@@ -249,7 +260,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                 >
                     <Icon name="filter" size={14} />
                     {filterCount ? (
-                        <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] leading-none font-bold text-on-primary">{filterCount}</span>
+                        <span className="absolute -top-[7px] -right-[7px] inline-flex size-[17px] items-center justify-center rounded-full bg-notify text-[10px] leading-none font-bold text-surface">{filterCount}</span>
                     ) : null}
                 </button>
             </div>
@@ -360,7 +371,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                                             {!item.startDate ? (
                                                 <span className="mt-0.5 block text-[11.5px] text-danger">Tanggal belum diisi</span>
                                             ) : status === 'akan-berakhir' ? (
-                                                <span className="mt-0.5 block text-[11.5px] font-bold text-warning">sisa {left} hari</span>
+                                                <span className="mt-0.5 block text-[11.5px] font-bold text-(--modul-b-warning-fg)">sisa {left} hari</span>
                                             ) : (
                                                 <span className="mt-0.5 block text-[11.5px] text-fg-subtle">mulai {formatShortDate(item.startDate)}</span>
                                             )}
@@ -400,6 +411,17 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                 onClose={() => setFlash(null)}
                 onAction={(action) => notYet(action)}
             />
+
+            {pendingDelete ? (
+                <DeleteDraftDialog
+                    item={pendingDelete.item}
+                    code={meta.code}
+                    busy={pendingDelete.busy}
+                    error={pendingDelete.error}
+                    onCancel={() => setPendingDelete(null)}
+                    onConfirm={confirmDelete}
+                />
+            ) : null}
 
             {actionModal ? (
                 <NaskahActionModal

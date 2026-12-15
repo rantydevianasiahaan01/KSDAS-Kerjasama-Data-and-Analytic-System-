@@ -76,7 +76,7 @@ function Field({ label, value, hint, children }) {
 function PdfRow({ pdf, caption, onNotYet }) {
     return (
         <div className="flex items-center gap-2.5 rounded-control-sm border border-border px-2.5 py-2">
-            <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-on-primary">PDF</span>
+            <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-surface">PDF</span>
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-bold text-menu-fg" title={pdf.name}>
                     {pdf.name}
@@ -138,7 +138,7 @@ function AddendumHistory({ addenda, onNotYet }) {
                         ) : null}
                         {entry.pdf ? (
                             <div className="mt-1.5 flex h-[37px] items-center gap-2.5 rounded-[6px] bg-(--modul-b-chip-bg) pr-3 pl-2.5">
-                                <span className="inline-flex h-5 w-[22px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[7.2px] font-extrabold text-on-primary">PDF</span>
+                                <span className="inline-flex h-5 w-[22px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[7.2px] font-extrabold text-surface">PDF</span>
                                 <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-menu-fg" title={entry.pdf.name}>
                                     {entry.pdf.name}
                                 </span>
@@ -379,7 +379,7 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                                 </div>
                                 <ul className="mt-3.5 space-y-[7px] text-[11.5px]">
                                     {detail.completeness.checks.map((check) => (
-                                        <li key={check.text} className={`flex gap-1.5 ${check.ok ? 'text-success' : 'text-warning'}`}>
+                                        <li key={check.text} className={`flex gap-1.5 ${check.ok ? 'text-success' : 'text-(--modul-b-warning-fg)'}`}>
                                             <span aria-hidden="true">{check.ok ? '✓' : '•'}</span>
                                             {check.text}
                                         </li>

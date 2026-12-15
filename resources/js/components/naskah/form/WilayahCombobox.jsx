@@ -96,7 +96,7 @@ export default function WilayahCombobox({ describedBy, invalid = false, value, o
                     setOpen(false);
                 }}
                 onKeyDown={onKeyDown}
-                className={`h-9 w-full rounded-[7px] border bg-surface px-3 pr-9 text-[12.5px] text-fg focus-visible:outline-2 focus-visible:outline-link disabled:bg-surface-muted ${invalid ? 'border-danger' : changed ? 'border-link' : 'border-border'}`}
+                className={`h-9 w-full rounded-[7px] border bg-surface px-3 pr-9 text-[12.5px] text-fg focus-visible:outline-2 focus-visible:outline-link disabled:bg-surface-muted dark:placeholder:text-fg-subtle ${invalid ? 'border-danger' : changed ? 'border-link' : 'border-border'}`}
             />
             <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-fg-subtle">▼</span>
 

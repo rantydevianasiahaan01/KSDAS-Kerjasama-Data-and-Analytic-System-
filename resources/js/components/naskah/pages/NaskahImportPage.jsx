@@ -24,7 +24,7 @@ function Stepper({ current }) {
                     <li key={label} aria-current={active ? 'step' : undefined} className={`flex items-center gap-2 ${active ? 'font-bold text-fg' : done ? 'font-bold text-success' : 'text-fg-subtle'}`}>
                         <span
                             className={`inline-flex size-[21px] items-center justify-center rounded-full text-[10.5px] font-bold ${
-                                active ? 'bg-fg text-on-primary' : done ? 'bg-success text-on-primary' : 'bg-surface-muted text-fg-subtle'
+                                active ? 'bg-fg text-surface' : done ? 'bg-success text-surface' : 'bg-surface-muted text-fg-subtle'
                             }`}
                         >
                             {done ? <NaskahIcon name="check" size={11} strokeWidth={3} /> : step}
@@ -68,7 +68,7 @@ function TemplateCard({ code, template, onDownload }) {
     return (
         <Card title={`Template ${code}`} aside={<span className="text-[11px] text-fg-subtle">{template.columns.length} kolom</span>}>
             <div className="flex items-center gap-2.5 rounded-control-sm border border-badge-active-bg bg-(--modul-b-row-new-bg) px-2.5 py-2">
-                <span className="inline-flex h-[24px] w-[32px] items-center justify-center rounded-[4px] bg-success text-[9px] font-bold text-on-primary">XLSX</span>
+                <span className="inline-flex h-[24px] w-[32px] items-center justify-center rounded-[4px] bg-success text-[9px] font-bold text-surface">XLSX</span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-[12px] font-bold text-menu-fg">{template.fileName}</span>
                     <span className="block text-[10.5px] text-fg-subtle">{template.note}</span>
@@ -120,7 +120,7 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
             {file ? (
                 <>
                     <div className="flex items-center gap-2.5 rounded-control-sm border border-badge-active-bg bg-(--modul-b-row-new-bg) px-3 py-2.5">
-                        <span className="inline-flex h-[24px] w-[32px] items-center justify-center rounded-[4px] bg-success text-[9px] font-bold text-on-primary">XLSX</span>
+                        <span className="inline-flex h-[24px] w-[32px] items-center justify-center rounded-[4px] bg-success text-[9px] font-bold text-surface">XLSX</span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-[12px] font-bold text-menu-fg">{file.name}</span>
                             <span className="block text-[10.5px] text-fg-subtle">
@@ -135,7 +135,7 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
                     <p className="mt-2.5 text-[10.5px] text-fg-subtle">
                         File berhasil dibaca. Klik <b>Lanjut ke Preview</b> untuk memeriksa tiap baris.
                     </p>
-                    <p className="mt-1 text-[10.5px] text-warning">Simulasi Fase 1: isi file belum dibaca; preview memakai {rowsCount} baris contoh dari desain.</p>
+                    <p className="mt-1 text-[10.5px] text-(--modul-b-warning-fg)">Simulasi Fase 1: isi file belum dibaca; preview memakai {rowsCount} baris contoh dari desain.</p>
                 </>
             ) : (
                 <>
@@ -281,7 +281,7 @@ function Preview({ type, code, file, rows, options, expanded, onToggle }) {
                                             </span>
                                             <span className="mt-0.5 block text-[11px] text-fg-subtle">{row.partner.name}</span>
                                             {row.issues.map((issue) => (
-                                                <span key={issue.message} className={`mt-1 block text-[11px] ${issue.level === 'warning' ? 'text-warning' : 'text-danger'}`}>
+                                                <span key={issue.message} className={`mt-1 block text-[11px] ${issue.level === 'warning' ? 'text-(--modul-b-warning-fg)' : 'text-danger'}`}>
                                                     ⚠ {issue.message}
                                                 </span>
                                             ))}

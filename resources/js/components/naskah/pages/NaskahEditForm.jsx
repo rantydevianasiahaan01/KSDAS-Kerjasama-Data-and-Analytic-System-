@@ -22,7 +22,7 @@ const lowerFirst = (label) => label.charAt(0).toLowerCase() + label.slice(1);
 function FileRow({ pdf, caption }) {
     return (
         <li className="flex items-center gap-2.5 rounded-control-sm border border-border px-2.5 py-2">
-            <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-on-primary">PDF</span>
+            <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-surface">PDF</span>
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-bold text-menu-fg" title={pdf.name}>
                     {pdf.name}

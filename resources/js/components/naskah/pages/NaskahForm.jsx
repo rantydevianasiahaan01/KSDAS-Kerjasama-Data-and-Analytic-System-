@@ -10,6 +10,8 @@ import NaskahIcon from '../shared/NaskahIcon';
 import RelasiNaskahPicker from '../form/RelasiNaskahPicker';
 import { deleteItem, nextId, saveItem, setFlash } from '../lib/naskah-store';
 import NaskahDuplicateDialog from '../shared/NaskahDuplicateDialog';
+import NaskahConfirmDialog from '../shared/NaskahConfirmDialog';
+import DeleteDraftDialog from '../shared/DeleteDraftDialog';
 import { deleteNaskahFromApi, isDuplicateError, isSessionExpired, KOLOM_KURANG_LABEL, saveNaskahToApi } from '../../../lib/modul-b-api';
 import { formatShortDate, matchesPartner, STATUS_META, TYPE_META } from '../lib/naskah-utils';
 
@@ -125,7 +127,21 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     const [form, setForm] = useState(() => initialForm(item, detail));
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
-    const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+    // `dirty`: form sudah diubah sejak dibuka, jadi keluar lewat Batal/Kembali perlu konfirmasi (BUG-040).
+    const [dirty, setDirty] = useState(false);
+    const set = (patch) => {
+        setForm((current) => ({ ...current, ...patch }));
+        setDirty(true);
+    };
+    const [leaveOpen, setLeaveOpen] = useState(false);
+    const guardLeave = (event) => {
+        // Ctrl/Cmd/Shift/klik tengah membuka tab baru: isian tetap ada, tidak perlu konfirmasi.
+        if (!dirty || submitting || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        setLeaveOpen(true);
+    };
+    // Konfirmasi Hapus draf (BUG-026): { busy, error }.
+    const [deleteState, setDeleteState] = useState(null);
     const status = useMemo(() => completenessOf(form, meta.code, type, item), [form, meta.code, type, item]);
 
     // Pesan "Kolom wajib." tampil di Lanjutkan Draf; di Catat baru, isian yang kurang disebut di kartu Kelengkapan.
@@ -227,17 +243,17 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     };
 
     const removeDraft = async () => {
-        if (submitting) return;
-        setSubmitError('');
+        if (submitting || deleteState?.busy) return;
 
         if (useApi && item?.dbId) {
             setSubmitting(true);
+            setDeleteState({ busy: true, error: '' });
             try {
                 await deleteNaskahFromApi(item.dbId);
                 setFlash({ kind: 'deleted', id: item.id, title: item.title, partner: item.partner.name });
                 window.location.assign(listHref);
             } catch (err) {
-                setSubmitError(err.message || 'Gagal menghapus draf.');
+                setDeleteState({ busy: false, error: err.message || 'Gagal menghapus draf.' });
                 setSubmitting(false);
             }
             return;
@@ -251,13 +267,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
     return (
         <div className="font-inter">
             <nav aria-label="Breadcrumb" className="text-[11.5px] text-fg-subtle">
-                <a href={listHref} className="font-bold text-menu-fg hover:underline">
+                <a href={listHref} onClick={guardLeave} className="font-bold text-menu-fg hover:underline">
                     {meta.code}
                 </a>{' '}
                 / {isDraft ? `${item.id} / Lanjutkan draf` : `Catat ${meta.code}`}
             </nav>
             <div className="mt-1 flex items-center gap-1.5">
-                <BackLink href={listHref} label={`Kembali ke Daftar ${meta.code}`} />
+                <BackLink href={listHref} onClick={guardLeave} label={`Kembali ke Daftar ${meta.code}`} />
                 <h1 className="text-[25px] leading-[30px] font-bold text-fg">{isDraft ? `Lanjutkan Draf ${meta.code}` : `Catat ${meta.code}`}</h1>
             </div>
 
@@ -495,13 +511,13 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                 <div className="mt-5 flex items-center justify-between gap-3">
                     <div>
                         {isDraft ? (
-                            <button type="button" onClick={removeDraft} className="inline-flex h-[34px] items-center gap-2 rounded-[7px] border border-border bg-surface px-3.5 text-[12px] font-bold text-danger-text hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-link">
+                            <button type="button" onClick={() => setDeleteState({ busy: false, error: '' })} className="inline-flex h-[34px] items-center gap-2 rounded-[7px] border border-border bg-surface px-3.5 text-[12px] font-bold text-danger-text hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-link">
                                 <Icon name="trash" size={12} /> Hapus draf
                             </button>
                         ) : null}
                     </div>
                     <div className="flex gap-2">
-                        <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
+                        <a href={listHref} onClick={guardLeave} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                             Batal
                         </a>
                         <button type="button" disabled={submitting} onClick={() => submit(true)} className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link disabled:opacity-60">
@@ -528,6 +544,30 @@ export default function NaskahForm({ type, item, detail, draftInfo, allItems, op
                     error={duplicate.error}
                     onCancel={() => setDuplicate(null)}
                     onConfirm={(alasan) => submitToApi(duplicate.asDraft, alasan)}
+                />
+            ) : null}
+
+            {leaveOpen ? (
+                <NaskahConfirmDialog
+                    title="Buang isian?"
+                    confirmLabel="Buang dan keluar"
+                    cancelLabel="Lanjut mengisi"
+                    danger
+                    onCancel={() => setLeaveOpen(false)}
+                    onConfirm={() => window.location.assign(listHref)}
+                >
+                    <p>Isian yang belum disimpan akan hilang. Pilih “Simpan sebagai draf” bila ingin melanjutkannya nanti.</p>
+                </NaskahConfirmDialog>
+            ) : null}
+
+            {deleteState && item ? (
+                <DeleteDraftDialog
+                    item={item}
+                    code={meta.code}
+                    busy={deleteState.busy}
+                    error={deleteState.error}
+                    onCancel={() => setDeleteState(null)}
+                    onConfirm={removeDraft}
                 />
             ) : null}
         </div>
