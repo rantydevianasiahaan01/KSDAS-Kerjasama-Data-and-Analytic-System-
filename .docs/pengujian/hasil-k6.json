@@ -1,0 +1,158 @@
+{
+    "metrics": {
+        "http_req_blocked": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_receiving": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "data_sent": {
+            "count": 0,
+            "rate": 0
+        },
+        "iteration_duration": {
+            "p(95)": 2001.7385,
+            "avg": 1132.11923347826,
+            "min": 1000.0687,
+            "med": 1001.6656,
+            "max": 2005.9825,
+            "p(90)": 2001.25395
+        },
+        "data_received": {
+            "count": 0,
+            "rate": 0
+        },
+        "http_req_duration": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0
+        },
+        "vus_max": {
+            "value": 13,
+            "min": 13,
+            "max": 13
+        },
+        "vus": {
+            "min": 13,
+            "max": 13,
+            "value": 13
+        },
+        "http_req_sending": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "checks": {
+            "passes": 0,
+            "fails": 780,
+            "value": 0
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "http_req_waiting": {
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0
+        },
+        "http_req_duration{scenario:ekspor_excel}": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(95)<10000": false
+            }
+        },
+        "iterations": {
+            "count": 690,
+            "rate": 11.480362896667065
+        },
+        "http_req_failed": {
+            "passes": 690,
+            "fails": 0,
+            "thresholds": {
+                "rate<0.01": true
+            },
+            "value": 1
+        },
+        "http_reqs": {
+            "count": 690,
+            "rate": 11.480362896667065
+        },
+        "http_req_duration{scenario:halaman_analisis}": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(95)<2000": false
+            }
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "ekspor 200": {
+                    "path": "::ekspor 200",
+                    "id": "ba3e348effc255533d12906cd4eefd0c",
+                    "passes": 0,
+                    "fails": 90,
+                    "name": "ekspor 200"
+                },
+                "analisis 200": {
+                    "passes": 0,
+                    "fails": 600,
+                    "name": "analisis 200",
+                    "path": "::analisis 200",
+                    "id": "0218f143502f7c93dddef2e5223ec648"
+                },
+                "ekspor berupa xlsx": {
+                    "fails": 90,
+                    "name": "ekspor berupa xlsx",
+                    "path": "::ekspor berupa xlsx",
+                    "id": "f4494e374d4632d64516a1a1505a4845",
+                    "passes": 0
+                }
+            }
+    }
+}

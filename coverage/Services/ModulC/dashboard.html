@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app\Services\ModulC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../_css/bootstrap.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../../_css/nv.d3.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../../_css/style.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../index.html">D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">Services</a></li>
+         <li class="breadcrumb-item"><a href="index.html">ModulC</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AmiService.php.html#325"><abbr title="App\Services\ModulC\AmiService::meetsTarget">meetsTarget</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="AmiCalculationService.php.html#141"><abbr title="App\Services\ModulC\AmiCalculationService::partnerKey">partnerKey</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="BenefitEvidenceService.php.html#282"><abbr title="App\Services\ModulC\BenefitEvidenceService::storeReport">storeReport</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="NaskahAnalyticsService.php.html#165"><abbr title="App\Services\ModulC\NaskahAnalyticsService::narrow">narrow</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="AmiService.php.html#374"><abbr title="App\Services\ModulC\AmiService::wholeNumber">wholeNumber</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="BenefitEvidenceService.php.html#112"><abbr title="App\Services\ModulC\BenefitEvidenceService::create">create</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="NaskahCommentService.php.html#294"><abbr title="App\Services\ModulC\NaskahCommentService::closeAdminNotifications">closeAdminNotifications</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="BenefitEvidenceService.php.html#144"><abbr title="App\Services\ModulC\BenefitEvidenceService::update">update</abbr></a></td><td class="text-right">86%</td></tr>
+       <tr><td><a href="NaskahModulB.php.html#65"><abbr title="App\Services\ModulC\NaskahModulB::turunan">turunan</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="AmiService.php.html#150"><abbr title="App\Services\ModulC\AmiService::inspect">inspect</abbr></a></td><td class="text-right">89%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AmiService.php.html#150"><abbr title="App\Services\ModulC\AmiService::inspect">inspect</abbr></a></td><td class="text-right">28</td></tr>
+       <tr><td><a href="BenefitEvidenceService.php.html#144"><abbr title="App\Services\ModulC\BenefitEvidenceService::update">update</abbr></a></td><td class="text-right">8</td></tr>
+       <tr><td><a href="NaskahAnalyticsService.php.html#165"><abbr title="App\Services\ModulC\NaskahAnalyticsService::narrow">narrow</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="AmiService.php.html#325"><abbr title="App\Services\ModulC\AmiService::meetsTarget">meetsTarget</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="AmiService.php.html#374"><abbr title="App\Services\ModulC\AmiService::wholeNumber">wholeNumber</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="BenefitEvidenceService.php.html#112"><abbr title="App\Services\ModulC\BenefitEvidenceService::create">create</abbr></a></td><td class="text-right">5</td></tr>
+       <tr><td><a href="AmiCalculationService.php.html#141"><abbr title="App\Services\ModulC\AmiCalculationService::partnerKey">partnerKey</abbr></a></td><td class="text-right">4</td></tr>
+       <tr><td><a href="BenefitEvidenceService.php.html#282"><abbr title="App\Services\ModulC\BenefitEvidenceService::storeReport">storeReport</abbr></a></td><td class="text-right">3</td></tr>
+       <tr><td><a href="NaskahModulB.php.html#65"><abbr title="App\Services\ModulC\NaskahModulB::turunan">turunan</abbr></a></td><td class="text-right">3</td></tr>
+       <tr><td><a href="NaskahCommentService.php.html#294"><abbr title="App\Services\ModulC\NaskahCommentService::closeAdminNotifications">closeAdminNotifications</abbr></a></td><td class="text-right">2</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 11.0.12</a> using <a href="https://www.php.net/" target="_top">PHP 8.4.27</a> and <a href="https://phpunit.de/">PHPUnit 11.5.57</a> at Tue Dec 15 14:48:50 WIB 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../../_js/jquery.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../../_js/d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../../_js/nv.d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script type="text/javascript">
+$(document).ready(function() {
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#classCoverageDistribution svg')
+      .datum(getCoverageDistributionData([0,0,0,0,0,0,0,0,0,0,10,4], "Class Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#methodCoverageDistribution svg')
+      .datum(getCoverageDistributionData([0,0,0,0,0,0,0,1,1,8,6,111], "Method Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getCoverageDistributionData(data, label) {
+    var labels = [
+      '0%',
+      '0-10%',
+      '10-20%',
+      '20-30%',
+      '30-40%',
+      '40-50%',
+      '50-60%',
+      '60-70%',
+      '70-80%',
+      '80-90%',
+      '90-100%',
+      '100%'
+    ];
+    var values = [];
+    $.each(labels, function(key) {
+      values.push({x: labels[key], y: data[key]});
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Cyclomatic Complexity');
+
+    d3.select('#classComplexity svg')
+      .datum(getComplexityData([[100,7,"<a href=\"AcademicYearService.php.html#15\">App\\Services\\ModulC\\AcademicYearService<\/a>"],[98.24561403508771,44,"<a href=\"AmiAnalysisService.php.html#14\">App\\Services\\ModulC\\AmiAnalysisService<\/a>"],[99.17355371900827,32,"<a href=\"AmiCalculationService.php.html#31\">App\\Services\\ModulC\\AmiCalculationService<\/a>"],[93.37016574585635,69,"<a href=\"AmiService.php.html#19\">App\\Services\\ModulC\\AmiService<\/a>"],[98.91304347826086,25,"<a href=\"AnalysisReportService.php.html#15\">App\\Services\\ModulC\\AnalysisReportService<\/a>"],[94.48818897637796,34,"<a href=\"BenefitEvidenceService.php.html#21\">App\\Services\\ModulC\\BenefitEvidenceService<\/a>"],[99.30555555555556,45,"<a href=\"DiktiReportGenerator.php.html#20\">App\\Services\\ModulC\\DiktiReportGenerator<\/a>"],[100,21,"<a href=\"LoginUser.php.html#25\">App\\Services\\ModulC\\LoginUser<\/a>"],[100,15,"<a href=\"ModulCAccess.php.html#30\">App\\Services\\ModulC\\ModulCAccess<\/a>"],[100,45,"<a href=\"ModulCExcelBuilder.php.html#15\">App\\Services\\ModulC\\ModulCExcelBuilder<\/a>"],[98.88888888888889,39,"<a href=\"NaskahAnalyticsService.php.html#20\">App\\Services\\ModulC\\NaskahAnalyticsService<\/a>"],[99.04761904761905,56,"<a href=\"NaskahCommentService.php.html#32\">App\\Services\\ModulC\\NaskahCommentService<\/a>"],[93.33333333333333,8,"<a href=\"NaskahModulB.php.html#17\">App\\Services\\ModulC\\NaskahModulB<\/a>"],[97.05882352941177,23,"<a href=\"ProdiScope.php.html#27\">App\\Services\\ModulC\\ProdiScope<\/a>"]], 'Class Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Method Complexity');
+
+    d3.select('#methodComplexity svg')
+      .datum(getComplexityData([[100,2,"<a href=\"AcademicYearService.php.html#23\">App\\Services\\ModulC\\AcademicYearService::currentId<\/a>"],[100,5,"<a href=\"AcademicYearService.php.html#34\">App\\Services\\ModulC\\AcademicYearService::ensureUntilCurrent<\/a>"],[100,1,"<a href=\"AmiAnalysisService.php.html#18\">App\\Services\\ModulC\\AmiAnalysisService::__construct<\/a>"],[100,2,"<a href=\"AmiAnalysisService.php.html#25\">App\\Services\\ModulC\\AmiAnalysisService::formulas<\/a>"],[100,2,"<a href=\"AmiAnalysisService.php.html#44\">App\\Services\\ModulC\\AmiAnalysisService::entities<\/a>"],[100,1,"<a href=\"AmiAnalysisService.php.html#57\">App\\Services\\ModulC\\AmiAnalysisService::academicYears<\/a>"],[100,13,"<a href=\"AmiAnalysisService.php.html#69\">App\\Services\\ModulC\\AmiAnalysisService::detail<\/a>"],[100,4,"<a href=\"AmiAnalysisService.php.html#117\">App\\Services\\ModulC\\AmiAnalysisService::trend<\/a>"],[96.55172413793103,3,"<a href=\"AmiAnalysisService.php.html#144\">App\\Services\\ModulC\\AmiAnalysisService::evidence<\/a>"],[96.29629629629629,14,"<a href=\"AmiAnalysisService.php.html#191\">App\\Services\\ModulC\\AmiAnalysisService::carryover<\/a>"],[100,3,"<a href=\"AmiAnalysisService.php.html#267\">App\\Services\\ModulC\\AmiAnalysisService::withActivities<\/a>"],[100,1,"<a href=\"AmiAnalysisService.php.html#297\">App\\Services\\ModulC\\AmiAnalysisService::results<\/a>"],[100,1,"<a href=\"AmiCalculationService.php.html#39\">App\\Services\\ModulC\\AmiCalculationService::__construct<\/a>"],[100,7,"<a href=\"AmiCalculationService.php.html#48\">App\\Services\\ModulC\\AmiCalculationService::calculate<\/a>"],[100,3,"<a href=\"AmiCalculationService.php.html#111\">App\\Services\\ModulC\\AmiCalculationService::documents<\/a>"],[75,4,"<a href=\"AmiCalculationService.php.html#141\">App\\Services\\ModulC\\AmiCalculationService::partnerKey<\/a>"],[100,4,"<a href=\"AmiCalculationService.php.html#151\">App\\Services\\ModulC\\AmiCalculationService::isActive<\/a>"],[100,5,"<a href=\"AmiCalculationService.php.html#162\">App\\Services\\ModulC\\AmiCalculationService::followedMouIds<\/a>"],[100,2,"<a href=\"AmiCalculationService.php.html#180\">App\\Services\\ModulC\\AmiCalculationService::rawNumbers<\/a>"],[100,6,"<a href=\"AmiCalculationService.php.html#217\">App\\Services\\ModulC\\AmiCalculationService::syncCarryovers<\/a>"],[100,1,"<a href=\"AmiService.php.html#58\">App\\Services\\ModulC\\AmiService::inputLabels<\/a>"],[100,1,"<a href=\"AmiService.php.html#66\">App\\Services\\ModulC\\AmiService::indicators<\/a>"],[100,5,"<a href=\"AmiService.php.html#80\">App\\Services\\ModulC\\AmiService::calculate<\/a>"],[100,7,"<a href=\"AmiService.php.html#112\">App\\Services\\ModulC\\AmiService::exportRows<\/a>"],[89.87341772151899,28,"<a href=\"AmiService.php.html#150\">App\\Services\\ModulC\\AmiService::inspect<\/a>"],[100,3,"<a href=\"AmiService.php.html#277\">App\\Services\\ModulC\\AmiService::import<\/a>"],[100,4,"<a href=\"AmiService.php.html#296\">App\\Services\\ModulC\\AmiService::store<\/a>"],[66.66666666666666,6,"<a href=\"AmiService.php.html#325\">App\\Services\\ModulC\\AmiService::meetsTarget<\/a>"],[100,2,"<a href=\"AmiService.php.html#341\">App\\Services\\ModulC\\AmiService::existingQuery<\/a>"],[100,5,"<a href=\"AmiService.php.html#355\">App\\Services\\ModulC\\AmiService::mapHeader<\/a>"],[83.33333333333334,7,"<a href=\"AmiService.php.html#374\">App\\Services\\ModulC\\AmiService::wholeNumber<\/a>"],[100,1,"<a href=\"AnalysisReportService.php.html#25\">App\\Services\\ModulC\\AnalysisReportService::__construct<\/a>"],[100,1,"<a href=\"AnalysisReportService.php.html#33\">App\\Services\\ModulC\\AnalysisReportService::build<\/a>"],[100,1,"<a href=\"AnalysisReportService.php.html#67\">App\\Services\\ModulC\\AnalysisReportService::results<\/a>"],[100,1,"<a href=\"AnalysisReportService.php.html#80\">App\\Services\\ModulC\\AnalysisReportService::page<\/a>"],[100,1,"<a href=\"AnalysisReportService.php.html#100\">App\\Services\\ModulC\\AnalysisReportService::rows<\/a>"],[100,3,"<a href=\"AnalysisReportService.php.html#124\">App\\Services\\ModulC\\AnalysisReportService::countBy<\/a>"],[92.3076923076923,6,"<a href=\"AnalysisReportService.php.html#144\">App\\Services\\ModulC\\AnalysisReportService::topPartners<\/a>"],[100,1,"<a href=\"AnalysisReportService.php.html#171\">App\\Services\\ModulC\\AnalysisReportService::crossProgram<\/a>"],[100,4,"<a href=\"AnalysisReportService.php.html#195\">App\\Services\\ModulC\\AnalysisReportService::contribution<\/a>"],[100,4,"<a href=\"AnalysisReportService.php.html#215\">App\\Services\\ModulC\\AnalysisReportService::mapCounts<\/a>"],[100,2,"<a href=\"AnalysisReportService.php.html#228\">App\\Services\\ModulC\\AnalysisReportService::compareNames<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#51\">App\\Services\\ModulC\\BenefitEvidenceService::documents<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#81\">App\\Services\\ModulC\\BenefitEvidenceService::entries<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#94\">App\\Services\\ModulC\\BenefitEvidenceService::documentType<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#99\">App\\Services\\ModulC\\BenefitEvidenceService::canHaveEvidence<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#104\">App\\Services\\ModulC\\BenefitEvidenceService::canHaveReport<\/a>"],[83.33333333333334,5,"<a href=\"BenefitEvidenceService.php.html#112\">App\\Services\\ModulC\\BenefitEvidenceService::create<\/a>"],[86.36363636363636,8,"<a href=\"BenefitEvidenceService.php.html#144\">App\\Services\\ModulC\\BenefitEvidenceService::update<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#181\">App\\Services\\ModulC\\BenefitEvidenceService::delete<\/a>"],[100,2,"<a href=\"BenefitEvidenceService.php.html#199\">App\\Services\\ModulC\\BenefitEvidenceService::toEntry<\/a>"],[100,2,"<a href=\"BenefitEvidenceService.php.html#222\">App\\Services\\ModulC\\BenefitEvidenceService::isReport<\/a>"],[100,2,"<a href=\"BenefitEvidenceService.php.html#227\">App\\Services\\ModulC\\BenefitEvidenceService::isLink<\/a>"],[100,3,"<a href=\"BenefitEvidenceService.php.html#233\">App\\Services\\ModulC\\BenefitEvidenceService::syncLink<\/a>"],[100,1,"<a href=\"BenefitEvidenceService.php.html#264\">App\\Services\\ModulC\\BenefitEvidenceService::createReport<\/a>"],[80,3,"<a href=\"BenefitEvidenceService.php.html#282\">App\\Services\\ModulC\\BenefitEvidenceService::storeReport<\/a>"],[100,2,"<a href=\"BenefitEvidenceService.php.html#297\">App\\Services\\ModulC\\BenefitEvidenceService::deleteFiles<\/a>"],[100,11,"<a href=\"DiktiReportGenerator.php.html#47\">App\\Services\\ModulC\\DiktiReportGenerator::build<\/a>"],[100,1,"<a href=\"DiktiReportGenerator.php.html#102\">App\\Services\\ModulC\\DiktiReportGenerator::archive<\/a>"],[100,2,"<a href=\"DiktiReportGenerator.php.html#122\">App\\Services\\ModulC\\DiktiReportGenerator::documents<\/a>"],[95,6,"<a href=\"DiktiReportGenerator.php.html#160\">App\\Services\\ModulC\\DiktiReportGenerator::activities<\/a>"],[100,11,"<a href=\"DiktiReportGenerator.php.html#198\">App\\Services\\ModulC\\DiktiReportGenerator::row<\/a>"],[100,4,"<a href=\"DiktiReportGenerator.php.html#245\">App\\Services\\ModulC\\DiktiReportGenerator::progress<\/a>"],[100,6,"<a href=\"DiktiReportGenerator.php.html#259\">App\\Services\\ModulC\\DiktiReportGenerator::duration<\/a>"],[100,3,"<a href=\"DiktiReportGenerator.php.html#281\">App\\Services\\ModulC\\DiktiReportGenerator::byTingkat<\/a>"],[100,1,"<a href=\"DiktiReportGenerator.php.html#293\">App\\Services\\ModulC\\DiktiReportGenerator::yearLabel<\/a>"],[100,1,"<a href=\"LoginUser.php.html#27\">App\\Services\\ModulC\\LoginUser::__construct<\/a>"],[100,10,"<a href=\"LoginUser.php.html#33\">App\\Services\\ModulC\\LoginUser::from<\/a>"],[100,2,"<a href=\"LoginUser.php.html#56\">App\\Services\\ModulC\\LoginUser::scopeUserId<\/a>"],[100,2,"<a href=\"LoginUser.php.html#61\">App\\Services\\ModulC\\LoginUser::routeRole<\/a>"],[100,2,"<a href=\"LoginUser.php.html#67\">App\\Services\\ModulC\\LoginUser::isDeactivated<\/a>"],[100,4,"<a href=\"LoginUser.php.html#75\">App\\Services\\ModulC\\LoginUser::usersId<\/a>"],[100,7,"<a href=\"ModulCAccess.php.html#40\">App\\Services\\ModulC\\ModulCAccess::role<\/a>"],[100,1,"<a href=\"ModulCAccess.php.html#55\">App\\Services\\ModulC\\ModulCAccess::canViewCapaian<\/a>"],[100,1,"<a href=\"ModulCAccess.php.html#60\">App\\Services\\ModulC\\ModulCAccess::canGenerateDikti<\/a>"],[100,6,"<a href=\"ModulCAccess.php.html#72\">App\\Services\\ModulC\\ModulCAccess::recordDenied<\/a>"],[100,7,"<a href=\"ModulCExcelBuilder.php.html#27\">App\\Services\\ModulC\\ModulCExcelBuilder::naskah<\/a>"],[100,9,"<a href=\"ModulCExcelBuilder.php.html#89\">App\\Services\\ModulC\\ModulCExcelBuilder::ami<\/a>"],[100,13,"<a href=\"ModulCExcelBuilder.php.html#129\">App\\Services\\ModulC\\ModulCExcelBuilder::dikti<\/a>"],[100,3,"<a href=\"ModulCExcelBuilder.php.html#205\">App\\Services\\ModulC\\ModulCExcelBuilder::amiTemplate<\/a>"],[100,3,"<a href=\"ModulCExcelBuilder.php.html#242\">App\\Services\\ModulC\\ModulCExcelBuilder::indicatorSheet<\/a>"],[100,1,"<a href=\"ModulCExcelBuilder.php.html#256\">App\\Services\\ModulC\\ModulCExcelBuilder::table<\/a>"],[100,1,"<a href=\"ModulCExcelBuilder.php.html#268\">App\\Services\\ModulC\\ModulCExcelBuilder::noDataRow<\/a>"],[100,6,"<a href=\"ModulCExcelBuilder.php.html#282\">App\\Services\\ModulC\\ModulCExcelBuilder::write<\/a>"],[100,2,"<a href=\"ModulCExcelBuilder.php.html#299\">App\\Services\\ModulC\\ModulCExcelBuilder::autoSize<\/a>"],[100,4,"<a href=\"NaskahAnalyticsService.php.html#52\">App\\Services\\ModulC\\NaskahAnalyticsService::documents<\/a>"],[100,1,"<a href=\"NaskahAnalyticsService.php.html#95\">App\\Services\\ModulC\\NaskahAnalyticsService::programs<\/a>"],[100,6,"<a href=\"NaskahAnalyticsService.php.html#113\">App\\Services\\ModulC\\NaskahAnalyticsService::filter<\/a>"],[100,3,"<a href=\"NaskahAnalyticsService.php.html#125\">App\\Services\\ModulC\\NaskahAnalyticsService::inAcademicYear<\/a>"],[100,4,"<a href=\"NaskahAnalyticsService.php.html#138\">App\\Services\\ModulC\\NaskahAnalyticsService::search<\/a>"],[80,7,"<a href=\"NaskahAnalyticsService.php.html#165\">App\\Services\\ModulC\\NaskahAnalyticsService::narrow<\/a>"],[100,1,"<a href=\"NaskahAnalyticsService.php.html#182\">App\\Services\\ModulC\\NaskahAnalyticsService::typeOptions<\/a>"],[100,4,"<a href=\"NaskahAnalyticsService.php.html#188\">App\\Services\\ModulC\\NaskahAnalyticsService::status<\/a>"],[100,6,"<a href=\"NaskahAnalyticsService.php.html#210\">App\\Services\\ModulC\\NaskahAnalyticsService::summarize<\/a>"],[100,2,"<a href=\"NaskahAnalyticsService.php.html#247\">App\\Services\\ModulC\\NaskahAnalyticsService::yearRange<\/a>"],[100,1,"<a href=\"NaskahAnalyticsService.php.html#257\">App\\Services\\ModulC\\NaskahAnalyticsService::startYear<\/a>"],[100,4,"<a href=\"NaskahCommentService.php.html#92\">App\\Services\\ModulC\\NaskahCommentService::user<\/a>"],[100,4,"<a href=\"NaskahCommentService.php.html#108\">App\\Services\\ModulC\\NaskahCommentService::nilaiError<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#117\">App\\Services\\ModulC\\NaskahCommentService::documentExists<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#123\">App\\Services\\ModulC\\NaskahCommentService::documentCommentable<\/a>"],[100,3,"<a href=\"NaskahCommentService.php.html#136\">App\\Services\\ModulC\\NaskahCommentService::list<\/a>"],[100,2,"<a href=\"NaskahCommentService.php.html#158\">App\\Services\\ModulC\\NaskahCommentService::create<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#207\">App\\Services\\ModulC\\NaskahCommentService::update<\/a>"],[100,2,"<a href=\"NaskahCommentService.php.html#220\">App\\Services\\ModulC\\NaskahCommentService::delete<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#239\">App\\Services\\ModulC\\NaskahCommentService::markRead<\/a>"],[95.83333333333334,7,"<a href=\"NaskahCommentService.php.html#260\">App\\Services\\ModulC\\NaskahCommentService::followUp<\/a>"],[85.71428571428571,2,"<a href=\"NaskahCommentService.php.html#294\">App\\Services\\ModulC\\NaskahCommentService::closeAdminNotifications<\/a>"],[100,8,"<a href=\"NaskahCommentService.php.html#313\">App\\Services\\ModulC\\NaskahCommentService::toEntry<\/a>"],[100,8,"<a href=\"NaskahCommentService.php.html#354\">App\\Services\\ModulC\\NaskahCommentService::transition<\/a>"],[100,5,"<a href=\"NaskahCommentService.php.html#401\">App\\Services\\ModulC\\NaskahCommentService::notify<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#423\">App\\Services\\ModulC\\NaskahCommentService::notificationsHaveCommentId<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#428\">App\\Services\\ModulC\\NaskahCommentService::notificationsHaveNaskahId<\/a>"],[100,1,"<a href=\"NaskahCommentService.php.html#436\">App\\Services\\ModulC\\NaskahCommentService::adminIds<\/a>"],[100,2,"<a href=\"NaskahCommentService.php.html#447\">App\\Services\\ModulC\\NaskahCommentService::document<\/a>"],[100,2,"<a href=\"NaskahCommentService.php.html#458\">App\\Services\\ModulC\\NaskahCommentService::authors<\/a>"],[100,1,"<a href=\"NaskahModulB.php.html#26\">App\\Services\\ModulC\\NaskahModulB::terbit<\/a>"],[100,1,"<a href=\"NaskahModulB.php.html#32\">App\\Services\\ModulC\\NaskahModulB::skala<\/a>"],[100,1,"<a href=\"NaskahModulB.php.html#39\">App\\Services\\ModulC\\NaskahModulB::kategori<\/a>"],[100,1,"<a href=\"NaskahModulB.php.html#45\">App\\Services\\ModulC\\NaskahModulB::namaNormal<\/a>"],[100,1,"<a href=\"NaskahModulB.php.html#51\">App\\Services\\ModulC\\NaskahModulB::tridharma<\/a>"],[88.88888888888889,3,"<a href=\"NaskahModulB.php.html#65\">App\\Services\\ModulC\\NaskahModulB::turunan<\/a>"],[100,1,"<a href=\"ProdiScope.php.html#46\">App\\Services\\ModulC\\ProdiScope::allowedProgramIds<\/a>"],[100,1,"<a href=\"ProdiScope.php.html#52\">App\\Services\\ModulC\\ProdiScope::message<\/a>"],[100,3,"<a href=\"ProdiScope.php.html#61\">App\\Services\\ModulC\\ProdiScope::allowsNaskah<\/a>"],[100,3,"<a href=\"ProdiScope.php.html#77\">App\\Services\\ModulC\\ProdiScope::narrow<\/a>"],[100,3,"<a href=\"ProdiScope.php.html#91\">App\\Services\\ModulC\\ProdiScope::resolve<\/a>"],[95,12,"<a href=\"ProdiScope.php.html#106\">App\\Services\\ModulC\\ProdiScope::lookup<\/a>"]], 'Method Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getComplexityData(data, label) {
+    var values = [];
+    $.each(data, function(key) {
+      var value = Math.round(data[key][0]*100) / 100;
+      values.push({
+        x: value,
+        y: data[key][1],
+        class: data[key][2],
+        size: 0.05,
+        shape: 'diamond'
+      });
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+});
+  </script>
+ </body>
+</html>
