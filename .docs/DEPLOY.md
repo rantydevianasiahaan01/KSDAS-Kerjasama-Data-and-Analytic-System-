@@ -43,7 +43,11 @@ Bila PostgreSQL berjalan langsung di host (bukan sebagai container), container m
 - `pg_hba.conf`: tambahkan baris `host  itdel_kerjasama  ksdas  10.11.0.0/16  scram-sha-256`.
 - Restart PostgreSQL (`sudo systemctl restart postgresql`).
 
+<<<<<<< HEAD
 Bila PostgreSQL berupa container di jaringan `itdel-app-network`, isi `DB_HOST` dengan nama container-nya.
+=======
+Bila PostgreSQL berupa container di jaringan `sdi_network`, isi `DB_HOST` dengan nama container-nya (mis. `itdel-aka-postgres`).
+>>>>>>> 46c33bb7f5956b935d7acd72dd943f1000b2dbc0
 
 ### 3. Buat `.env`
 
@@ -68,8 +72,13 @@ Ganti semua nilai `<...>`; penjelasan tiap variabel ada di dalam berkas. Jangan 
 ### 4. Buat jaringan Docker
 
 ```bash
+<<<<<<< HEAD
 docker network inspect itdel-app-network >/dev/null 2>&1 || \
   docker network create --subnet 10.11.0.0/16 --gateway 10.11.0.1 itdel-app-network
+=======
+docker network inspect sdi_network >/dev/null 2>&1 || \
+  docker network create --subnet 10.11.0.0/16 --gateway 10.11.0.1 sdi_network
+>>>>>>> 46c33bb7f5956b935d7acd72dd943f1000b2dbc0
 ```
 
 ### 5. Pasang HTTPS di reverse proxy
@@ -201,7 +210,11 @@ Halaman kosong atau error "Vite manifest not found" berarti langkah 2 terlewat: 
 
 | Gejala | Penyebab paling mungkin | Yang dilakukan |
 |---|---|---|
+<<<<<<< HEAD
 | `network itdel-app-network ... not found` | jaringan belum dibuat | Persiapan langkah 4 |
+=======
+| `network sdi_network ... not found` | jaringan belum dibuat | Persiapan langkah 4 |
+>>>>>>> 46c33bb7f5956b935d7acd72dd943f1000b2dbc0
 | `app` terus restart | database tidak terjangkau atau migrasi gagal | `docker compose logs --tail=100 app`; periksa `DB_*`, `listen_addresses`, `pg_hba.conf` |
 | Halaman tampil tanpa CSS/JS | `ASSET_URL`/`APP_URL` masih alamat lokal | perbaiki `.env`, lalu `docker compose up -d` |
 | Tombol "Masuk dengan akun SDI" tidak ada | `OIDC_*` kosong | isi `.env`, lalu `docker compose up -d` |
