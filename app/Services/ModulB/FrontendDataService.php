@@ -277,7 +277,7 @@ class FrontendDataService
         };
 
         return Naskah::query()
-            ->with('induk:id,kode_dokumen')
+            ->with(['induk:id,kode_dokumen', 'mitra:id,nama'])
             ->whereIn('jenis', $targetJenis)
             ->orderByDesc('id')
             ->get()
@@ -291,6 +291,8 @@ class FrontendDataService
                     'dbId' => (int) $n->id,
                     'type' => strtolower($n->jenis),
                     'title' => $n->judul ?? '(Tanpa judul)',
+                    // Dipakai form untuk menyaring naskah induk/turunan per mitra (BUG-044).
+                    'partnerName' => $n->mitra?->nama,
                     'period' => $period,
                     'isDraft' => $n->status === 'Draft',
                     'parentId' => $n->induk?->kode_dokumen,
@@ -399,7 +401,8 @@ class FrontendDataService
                 ? Storage::disk('local')->size($row->berkas_pdf_path)
                 : 0;
             $pdf = [
-                'name' => basename($row->berkas_pdf_path),
+                // Nama yang sama dengan berkas unduhan; nama acak di penyimpanan tidak ditampilkan (BUG-037).
+                'name' => $row->kode_dokumen.'.pdf',
                 'sizeBytes' => $sizeBytes,
                 'uploadedAt' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
                 'downloadUrl' => url("/api/modul-b/naskah/{$row->id}/unduh-pdf"),
@@ -437,7 +440,7 @@ class FrontendDataService
                 // Perubahan data naskah dicatat terpisah di Riwayat ("Data diedit: …", naskah_riwayat).
                 'changes' => [],
                 'pdf' => $add->berkas_pdf_path ? [
-                    'name' => basename($add->berkas_pdf_path),
+                    'name' => "adendum-{$add->id}.pdf",
                     'sizeBytes' => Storage::disk('local')->exists($add->berkas_pdf_path) ? Storage::disk('local')->size($add->berkas_pdf_path) : 0,
                     'uploadedAt' => $at,
                     'downloadUrl' => url("/api/modul-b/adendum/{$add->id}/unduh-pdf"),

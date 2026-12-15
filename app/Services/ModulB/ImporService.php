@@ -13,6 +13,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 class ImporService
@@ -33,7 +35,7 @@ class ImporService
     public function pratinjau(UploadedFile $file, string $jenis, int $penggunaId): ImporBatch
     {
         $spreadsheet = IOFactory::load($file->getRealPath());
-        $sheet = $spreadsheet->getActiveSheet();
+        $sheet = $this->sheetData($spreadsheet, $jenis);
         $rows = $sheet->toArray(null, true, false, false);
 
         if (count($rows) < 2) {
@@ -42,6 +44,7 @@ class ImporService
 
         $headerRow = array_shift($rows);
         $headers = array_map(fn ($h) => $this->normalizeHeader((string) $h), $headerRow);
+        $this->tolakTemplateBerinduk($headers, $rows, $jenis);
 
         $fakultasByKode = Fakultas::all()->keyBy(fn (Fakultas $f) => strtoupper($f->kode));
         $prodiByKode = Prodi::all()->keyBy(fn (Prodi $p) => strtoupper($p->kode));
@@ -219,6 +222,56 @@ class ImporService
 
             return $batch->load('baris');
         });
+    }
+
+    /**
+     * Sheet yang dibaca. Template resmi memakai nama sheet "Data MoU" / "Data PKS" / "Data IA", jadi template jenis lain
+     * langsung ditolak (BUG-034). Berkas tanpa nama sheet itu (mis. CSV) memakai sheet aktif seperti biasa.
+     */
+    protected function sheetData(Spreadsheet $spreadsheet, string $jenis): Worksheet
+    {
+        $jenisLain = null;
+        foreach ($spreadsheet->getAllSheets() as $sheet) {
+            if (preg_match('/^data (mou|pks|ia)$/i', trim($sheet->getTitle()), $cocok) !== 1) {
+                continue;
+            }
+            if (strcasecmp($cocok[1], $jenis) === 0) {
+                return $sheet;
+            }
+            $jenisLain = ['mou' => 'MoU', 'pks' => 'PKS', 'ia' => 'IA'][strtolower($cocok[1])];
+        }
+
+        if ($jenisLain !== null) {
+            throw new UnprocessableEntityHttpException(
+                "File ini adalah template {$jenisLain}, bukan {$jenis}. Gunakan template {$jenis}, atau impor file ini dari menu {$jenisLain}."
+            );
+        }
+
+        return $spreadsheet->getActiveSheet();
+    }
+
+    /**
+     * Template CSV lama berkolom sama untuk semua jenis. Bila semua baris di impor MoU punya naskah induk, isinya
+     * pasti PKS/IA (MoU tidak punya induk), jadi seluruh file ditolak (BUG-034). Bila hanya sebagian, tetap anomali per baris.
+     */
+    protected function tolakTemplateBerinduk(array $headers, array $rows, string $jenis): void
+    {
+        $kolomInduk = array_keys(array_intersect($headers, ['induk_id', 'induk_nomor', 'nomor_induk', 'induk']));
+        $terisi = fn ($nilai): bool => $nilai !== null && trim((string) $nilai) !== '' && ! $this->isNaValue($nilai);
+        $barisData = array_filter($rows, fn (array $row) => array_filter($row, $terisi) !== []);
+        if ($jenis !== 'MoU' || $kolomInduk === [] || $barisData === []) {
+            return;
+        }
+
+        foreach ($barisData as $row) {
+            if (array_filter($kolomInduk, fn (int $kolom) => $terisi($row[$kolom] ?? null)) === []) {
+                return;
+            }
+        }
+
+        throw new UnprocessableEntityHttpException(
+            'Semua baris di file ini punya naskah induk, jadi ini data PKS atau IA, bukan MoU. Impor file ini dari menu PKS atau IA.'
+        );
     }
 
     public function eksekusi(ImporBatch $batch, string $modeImpor, int $penggunaId): ImporBatch

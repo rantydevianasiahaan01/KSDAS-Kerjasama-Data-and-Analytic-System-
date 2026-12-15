@@ -52,6 +52,16 @@ function initialForm(item, detail) {
 }
 
 /**
+ * Relasi yang dipilih hanya berlaku selama mitranya sama (BUG-044): setelah Nama Mitra diganti, induk/turunan milik
+ * mitra lain tidak ikut tampil maupun tersimpan. Tautan lama dari Draft dipertahankan selama nama mitranya tidak diubah.
+ */
+function withPartnerRelations(form, item, candidates) {
+    if (item && form.partnerName === (item.partner.name ?? '')) return form;
+    const keep = (ids) => ids.filter((id) => candidates.some((candidate) => candidate.id === id && matchesPartner(candidate, form.partnerName)));
+    return { ...form, parentIds: keep(form.parentIds), pksIds: keep(form.pksIds), iaIds: keep(form.iaIds) };
+}
+
+/**
  * Kelengkapan SIMULASI: 12 kolom template impor + berkas PDF.
  * Rumus resmi belum diketahui (K-11: requirement menyebut "kolom inti terisi ÷ 10" dan ambang 40%).
  */
@@ -124,7 +134,8 @@ function formatStamp(value) {
 export default function NaskahForm({ type, item, detail, draftInfo, allItems, options, relationCandidates, listHref, useApi = false }) {
     const meta = TYPE_META[type];
     const isDraft = Boolean(item);
-    const [form, setForm] = useState(() => initialForm(item, detail));
+    const [rawForm, setForm] = useState(() => initialForm(item, detail));
+    const form = useMemo(() => withPartnerRelations(rawForm, item, relationCandidates), [rawForm, item, relationCandidates]);
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
     // `dirty`: form sudah diubah sejak dibuka, jadi keluar lewat Batal/Kembali perlu konfirmasi (BUG-040).

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../../icons/Icon';
 import { useToast } from '../../ui/Toast';
+import Pagination from '../../ui/Pagination';
 import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
@@ -8,7 +9,7 @@ import SaveToast from '../shared/SaveToast';
 import NaskahActionModal from '../shared/NaskahActionModal';
 import DeleteDraftDialog from '../shared/DeleteDraftDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
-import { clearFlash, deleteItem, loadItems, peekFlash } from '../lib/naskah-store';
+import { clearFlash, deleteItem, loadItems, loadListState, peekFlash, saveListState } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
 import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
 import { buildListExportUrl, downloadExcel } from '../../../lib/modul-c/exportExcel';
@@ -105,6 +106,9 @@ function ToolbarButton({ primary, children, onClick, disabled = false }) {
     );
 }
 
+/** Jumlah baris per halaman (sama dengan Riwayat admin). */
+const PAGE_SIZE = 10;
+
 /**
  * Daftar naskah Admin (Figma 2001:6/2001:44 dan state-nya). Saat ini dipakai untuk MoU;
  * dirancang agar PKS/IA cukup memakai `type` lain (TASK § 7 Langkah 3.6–3.7).
@@ -120,9 +124,11 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
     useEffect(() => clearFlash(), []);
     const highlightIds = flash ? (flash.ids ?? (flash.kind !== 'deleted' ? [flash.id] : [])) : [];
     const highlightDraft = flash?.kind === 'draft' || flash?.kind === 'downgraded';
-    const [query, setQuery] = useState('');
-    const [tab, setTab] = useState('semua');
-    const [filters, setFilters] = useState(EMPTY_FILTERS);
+    // Filter dipulihkan saat kembali dari Detail (BUG-039), kecuali ada naskah yang baru disimpan: naskah itu harus terlihat.
+    const [restored] = useState(() => (highlightIds.length ? null : loadListState(type, detailBase)));
+    const [query, setQuery] = useState(restored?.query ?? '');
+    const [tab, setTab] = useState(restored?.tab ?? 'semua');
+    const [filters, setFilters] = useState({ ...EMPTY_FILTERS, ...restored?.filters });
     const [filterOpen, setFilterOpen] = useState(false);
     const [activeRow, setActiveRow] = useState(null);
     const [actionModal, setActionModal] = useState(null);
@@ -162,6 +168,18 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
             }),
         [items, query, tab, filters, filterCount, asOf],
     );
+
+    // Paginasi (BUG-018). `pageState.key` berubah saat pencarian/tab/filter berubah, jadi daftar kembali ke halaman 1.
+    // Saat baru kembali dari form, buka halaman yang memuat naskah yang baru disimpan.
+    const listKey = JSON.stringify([query, tab, filters]);
+    const [pageState, setPageState] = useState(() => {
+        const index = rows.findIndex((item) => highlightIds.includes(item.id));
+        return { key: listKey, page: index < 0 ? (restored?.page ?? 1) : Math.floor(index / PAGE_SIZE) + 1 };
+    });
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const page = pageState.key === listKey ? Math.min(pageState.page, pageCount) : 1;
+    useEffect(() => saveListState(type, { query, tab, filters, page }), [type, query, tab, filters, page]);
+    const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
 
@@ -292,7 +310,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                         Daftar {meta.code}
                     </h2>
                     <p className="text-[11px] text-fg-subtle" aria-live="polite">
-                        Menampilkan {filterCount ? `${rows.length} dari ${items.length}` : rows.length} {meta.code}
+                        Total {filterCount ? `${rows.length} dari ${items.length}` : rows.length} {meta.code}
                     </p>
                 </div>
 
@@ -314,7 +332,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                     </thead>
                     <tbody>
                         {rows.length ? (
-                            rows.map((item) => {
+                            pageRows.map((item) => {
                                 const status = statusOf(item, asOf);
                                 const derivatives = derivativeLabel(item);
                                 const left = daysLeft(item, asOf);
@@ -401,6 +419,11 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
                         )}
                     </tbody>
                 </table>
+                {rows.length > PAGE_SIZE ? (
+                    <div className="-mx-5 border-t border-divider">
+                        <Pagination page={page} pageSize={PAGE_SIZE} total={rows.length} onPageChange={(next) => setPageState({ key: listKey, page: next })} noun={meta.code} />
+                    </div>
+                ) : null}
             </section>
 
             <SaveToast

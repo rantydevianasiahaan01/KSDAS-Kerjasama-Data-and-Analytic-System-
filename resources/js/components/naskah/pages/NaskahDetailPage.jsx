@@ -7,6 +7,7 @@ import NaskahIcon from '../shared/NaskahIcon';
 import NaskahRelationTree, { RelationLegend } from '../shared/NaskahRelationTree';
 import { buildRelationTree, collectRelationNodes } from '../lib/naskah-relation';
 import SaveToast from '../shared/SaveToast';
+import PdfPreviewDialog from '../shared/PdfPreviewDialog';
 import RenewalBadge, { renewalId, visibleRenewal } from '../shared/RenewalBadge';
 import { canAddendum } from '../lib/naskah-adendum';
 import { clearFlash, peekFlash } from '../lib/naskah-store';
@@ -73,7 +74,7 @@ function Field({ label, value, hint, children }) {
 }
 
 /** Baris berkas PDF di kartu Berkas (Figma 594:44925: "Naskah asli · 8 Des 2021", "Adendum ke-1 · 8 Des 2026"). */
-function PdfRow({ pdf, caption, onNotYet }) {
+function PdfRow({ pdf, caption, onPreview, onNotYet }) {
     return (
         <div className="flex items-center gap-2.5 rounded-control-sm border border-border px-2.5 py-2">
             <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-surface">PDF</span>
@@ -83,7 +84,7 @@ function PdfRow({ pdf, caption, onNotYet }) {
                 </span>
                 <span className="block text-[10.5px] text-fg-subtle">{caption}</span>
             </span>
-            <button type="button" aria-label={`Pratinjau ${pdf.name}`} title="Pratinjau PDF" onClick={() => onNotYet('Pratinjau PDF')} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
+            <button type="button" aria-label={`Pratinjau ${pdf.name}`} title="Pratinjau PDF" onClick={() => (pdf.downloadUrl ? onPreview(pdf) : onNotYet('Pratinjau PDF'))} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
                 <Icon name="eye" size={11} />
             </button>
             <button type="button" aria-label={`Unduh ${pdf.name}`} title="Unduh PDF" onClick={() => (pdf.downloadUrl ? window.open(pdf.downloadUrl, '_blank') : onNotYet('Unduh PDF'))} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
@@ -166,6 +167,7 @@ function AddendumHistory({ addenda, onNotYet }) {
 export default function NaskahDetailPage({ type, item, detail, items = [], asOf, options, listHref, parents = [], parentHref = null, relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
+    const [previewPdf, setPreviewPdf] = useState(null);
     // Toast "Adendum ke-N disimpan" / "Perubahan disimpan" setelah kembali dari form adendum atau edit (Figma 594:44925, 594:46734).
     const [flash, setFlash] = useState(() => {
         const value = peekFlash();
@@ -357,12 +359,12 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                     <Card title="Berkas">
                         {detail?.pdf || addenda.length ? (
                             <div className="mt-3 flex flex-col gap-3">
-                                {detail?.pdf ? <PdfRow pdf={detail.pdf} caption={addenda.length ? `Naskah asli · ${formatShortDate(detail.pdf.uploadedAt ?? item.startDate)}` : `${formatSize(detail.pdf.sizeBytes)} · diunggah ${formatShortDate(detail.pdf.uploadedAt)}`} onNotYet={notYet} /> : null}
+                                {detail?.pdf ? <PdfRow pdf={detail.pdf} caption={addenda.length ? `Naskah asli · ${formatShortDate(detail.pdf.uploadedAt ?? item.startDate)}` : `${formatSize(detail.pdf.sizeBytes)} · diunggah ${formatShortDate(detail.pdf.uploadedAt)}`} onPreview={setPreviewPdf} onNotYet={notYet} /> : null}
                                 {[...addenda]
                                     .reverse()
                                     .filter((entry) => entry.pdf)
                                     .map((entry) => (
-                                        <PdfRow key={entry.number} pdf={entry.pdf} caption={`Adendum ke-${entry.number} · ${formatShortDate(entry.date)}`} onNotYet={notYet} />
+                                        <PdfRow key={entry.number} pdf={entry.pdf} caption={`Adendum ke-${entry.number} · ${formatShortDate(entry.date)}`} onPreview={setPreviewPdf} onNotYet={notYet} />
                                     ))}
                             </div>
                         ) : (
@@ -411,6 +413,8 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                     </Card>
                 </aside>
             </div>
+
+            {previewPdf ? <PdfPreviewDialog pdf={previewPdf} title={`${item.id} · ${item.title || meta.code}`} onClose={() => setPreviewPdf(null)} /> : null}
 
             <SaveToast flash={flash} code={meta.code} placement="bottom" />
         </div>
