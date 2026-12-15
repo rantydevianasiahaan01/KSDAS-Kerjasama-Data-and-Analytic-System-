@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app\Http\Api</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../_css/bootstrap.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../../_css/nv.d3.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../../_css/style.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../index.html">D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">Http</a></li>
+         <li class="breadcrumb-item"><a href="index.html">Api</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="DriveApi.php.html#8">App\Http\Api\DriveApi</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="KurikulumApi.php.html#7">App\Http\Api\KurikulumApi</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#7">App\Http\Api\UserApi</a></td><td class="text-right">0%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="UserApi.php.html#7">App\Http\Api\UserApi</a></td><td class="text-right">3660</td></tr>
+       <tr><td><a href="DriveApi.php.html#8">App\Http\Api\DriveApi</a></td><td class="text-right">2550</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="DriveApi.php.html#10"><abbr title="App\Http\Api\DriveApi::getUrl">getUrl</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#16"><abbr title="App\Http\Api\DriveApi::sendRequest">sendRequest</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#27"><abbr title="App\Http\Api\DriveApi::sendRequestWithFile">sendRequestWithFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#40"><abbr title="App\Http\Api\DriveApi::uploadDirect">uploadDirect</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#54"><abbr title="App\Http\Api\DriveApi::initChunkUpload">initChunkUpload</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#73"><abbr title="App\Http\Api\DriveApi::uploadChunk">uploadChunk</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#96"><abbr title="App\Http\Api\DriveApi::completeChunkUpload">completeChunkUpload</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#106"><abbr title="App\Http\Api\DriveApi::abortChunkUpload">abortChunkUpload</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#119"><abbr title="App\Http\Api\DriveApi::addUserToWhitelist">addUserToWhitelist</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#130"><abbr title="App\Http\Api\DriveApi::modifyWhitelistQuota">modifyWhitelistQuota</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#140"><abbr title="App\Http\Api\DriveApi::revokeWhitelistUser">revokeWhitelistUser</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#149"><abbr title="App\Http\Api\DriveApi::backupToken">backupToken</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#163"><abbr title="App\Http\Api\DriveApi::addMetadata">addMetadata</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#175"><abbr title="App\Http\Api\DriveApi::getFile">getFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#181"><abbr title="App\Http\Api\DriveApi::getFilesByTag">getFilesByTag</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#187"><abbr title="App\Http\Api\DriveApi::indexFileForRag">indexFileForRag</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#193"><abbr title="App\Http\Api\DriveApi::semanticSearch">semanticSearch</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#219"><abbr title="App\Http\Api\DriveApi::deleteFile">deleteFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#234"><abbr title="App\Http\Api\DriveApi::getFileBinary">getFileBinary</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DriveApi.php.html#288"><abbr title="App\Http\Api\DriveApi::findLocalDriveFilePath">findLocalDriveFilePath</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="KurikulumApi.php.html#9"><abbr title="App\Http\Api\KurikulumApi::getUrl">getUrl</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="KurikulumApi.php.html#15"><abbr title="App\Http\Api\KurikulumApi::sendRequest">sendRequest</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="KurikulumApi.php.html#24"><abbr title="App\Http\Api\KurikulumApi::sendRequestWithFile">sendRequestWithFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="KurikulumApi.php.html#33"><abbr title="App\Http\Api\KurikulumApi::getInformasiUmumProdi">getInformasiUmumProdi</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="KurikulumApi.php.html#44"><abbr title="App\Http\Api\KurikulumApi::getInformasiUmumFakultas">getInformasiUmumFakultas</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#9"><abbr title="App\Http\Api\UserApi::getUrl">getUrl</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#15"><abbr title="App\Http\Api\UserApi::sendRequest">sendRequest</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#24"><abbr title="App\Http\Api\UserApi::sendRequestWithFile">sendRequestWithFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#32"><abbr title="App\Http\Api\UserApi::postRegister">postRegister</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#43"><abbr title="App\Http\Api\UserApi::postLogin">postLogin</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#57"><abbr title="App\Http\Api\UserApi::getLoginInfo">getLoginInfo</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#65"><abbr title="App\Http\Api\UserApi::getLoginInfoAll">getLoginInfoAll</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#73"><abbr title="App\Http\Api\UserApi::postLogout">postLogout</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#81"><abbr title="App\Http\Api\UserApi::postLogoutAll">postLogoutAll</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#89"><abbr title="App\Http\Api\UserApi::postLogoutByTokenId">postLogoutByTokenId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#97"><abbr title="App\Http\Api\UserApi::postForgetPasswordInfo">postForgetPasswordInfo</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#107"><abbr title="App\Http\Api\UserApi::postForgetPasswordSendEmail">postForgetPasswordSendEmail</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#117"><abbr title="App\Http\Api\UserApi::postForgetPasswordReset">postForgetPasswordReset</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#129"><abbr title="App\Http\Api\UserApi::postTotpSetup">postTotpSetup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#137"><abbr title="App\Http\Api\UserApi::postTotpVerify">postTotpVerify</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#150"><abbr title="App\Http\Api\UserApi::getRoles">getRoles</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#181"><abbr title="App\Http\Api\UserApi::getRolesByGroup">getRolesByGroup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#212"><abbr title="App\Http\Api\UserApi::getRolesUsers">getRolesUsers</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#265"><abbr title="App\Http\Api\UserApi::getRolesUsersByGroup">getRolesUsersByGroup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#318"><abbr title="App\Http\Api\UserApi::postRole">postRole</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#336"><abbr title="App\Http\Api\UserApi::postRoleUser">postRoleUser</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#354"><abbr title="App\Http\Api\UserApi::postRoleUserByName">postRoleUserByName</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#373"><abbr title="App\Http\Api\UserApi::deleteRole">deleteRole</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#388"><abbr title="App\Http\Api\UserApi::deleteRoleUser">deleteRoleUser</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#403"><abbr title="App\Http\Api\UserApi::deleteRoleUserGroup">deleteRoleUserGroup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#421"><abbr title="App\Http\Api\UserApi::getUsers">getUsers</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#433"><abbr title="App\Http\Api\UserApi::getUsersOnline">getUsersOnline</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#441"><abbr title="App\Http\Api\UserApi::getUsersBirthday">getUsersBirthday</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#449"><abbr title="App\Http\Api\UserApi::getMe">getMe</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#457"><abbr title="App\Http\Api\UserApi::putMePhoto">putMePhoto</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#465"><abbr title="App\Http\Api\UserApi::postReqUsersByIds">postReqUsersByIds</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#480"><abbr title="App\Http\Api\UserApi::postReqUsersByUsernames">postReqUsersByUsernames</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#494"><abbr title="App\Http\Api\UserApi::postReqUsersByNIM">postReqUsersByNIM</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#508"><abbr title="App\Http\Api\UserApi::putMePassword">putMePassword</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#519"><abbr title="App\Http\Api\UserApi::deleteMe">deleteMe</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#530"><abbr title="App\Http\Api\UserApi::getUsersNameByIds">getUsersNameByIds</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#538"><abbr title="App\Http\Api\UserApi::getUserById">getUserById</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#546"><abbr title="App\Http\Api\UserApi::getUserByUsername">getUserByUsername</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#554"><abbr title="App\Http\Api\UserApi::deleteUserTotp">deleteUserTotp</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#564"><abbr title="App\Http\Api\UserApi::getUserByIdentifier">getUserByIdentifier</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#575"><abbr title="App\Http\Api\UserApi::postLoginQRCodeSetup">postLoginQRCodeSetup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#587"><abbr title="App\Http\Api\UserApi::getLoginQRCodeById">getLoginQRCodeById</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#598"><abbr title="App\Http\Api\UserApi::postLoginRedirect">postLoginRedirect</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#617"><abbr title="App\Http\Api\UserApi::postLoginRedirectVerify">postLoginRedirectVerify</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#641"><abbr title="App\Http\Api\UserApi::getWebsites">getWebsites</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#669"><abbr title="App\Http\Api\UserApi::postWebsite">postWebsite</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#689"><abbr title="App\Http\Api\UserApi::updateWebsite">updateWebsite</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#709"><abbr title="App\Http\Api\UserApi::deleteWebsite">deleteWebsite</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#726"><abbr title="App\Http\Api\UserApi::getUsersMahasiswa">getUsersMahasiswa</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#749"><abbr title="App\Http\Api\UserApi::getDeviceSign">getDeviceSign</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#823"><abbr title="App\Http\Api\UserApi::postDeviceSign">postDeviceSign</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#842"><abbr title="App\Http\Api\UserApi::deleteDeviceSign">deleteDeviceSign</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#858"><abbr title="App\Http\Api\UserApi::getMeAndSaudara">getMeAndSaudara</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#866"><abbr title="App\Http\Api\UserApi::getSaudara">getSaudara</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#874"><abbr title="App\Http\Api\UserApi::postSaudara">postSaudara</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="UserApi.php.html#891"><abbr title="App\Http\Api\UserApi::deleteSaudara">deleteSaudara</abbr></a></td><td class="text-right">0%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="DriveApi.php.html#234"><abbr title="App\Http\Api\DriveApi::getFileBinary">getFileBinary</abbr></a></td><td class="text-right">156</td></tr>
+       <tr><td><a href="DriveApi.php.html#288"><abbr title="App\Http\Api\DriveApi::findLocalDriveFilePath">findLocalDriveFilePath</abbr></a></td><td class="text-right">90</td></tr>
+       <tr><td><a href="DriveApi.php.html#193"><abbr title="App\Http\Api\DriveApi::semanticSearch">semanticSearch</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="DriveApi.php.html#40"><abbr title="App\Http\Api\DriveApi::uploadDirect">uploadDirect</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="DriveApi.php.html#54"><abbr title="App\Http\Api\DriveApi::initChunkUpload">initChunkUpload</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="DriveApi.php.html#73"><abbr title="App\Http\Api\DriveApi::uploadChunk">uploadChunk</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="UserApi.php.html#465"><abbr title="App\Http\Api\UserApi::postReqUsersByIds">postReqUsersByIds</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="UserApi.php.html#480"><abbr title="App\Http\Api\UserApi::postReqUsersByUsernames">postReqUsersByUsernames</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="UserApi.php.html#494"><abbr title="App\Http\Api\UserApi::postReqUsersByNIM">postReqUsersByNIM</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="UserApi.php.html#726"><abbr title="App\Http\Api\UserApi::getUsersMahasiswa">getUsersMahasiswa</abbr></a></td><td class="text-right">6</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 11.0.12</a> using <a href="https://www.php.net/" target="_top">PHP 8.4.27</a> and <a href="https://phpunit.de/">PHPUnit 11.5.57</a> at Tue Dec 15 14:48:50 WIB 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../../_js/jquery.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../../_js/d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../../_js/nv.d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script type="text/javascript">
+$(document).ready(function() {
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#classCoverageDistribution svg')
+      .datum(getCoverageDistributionData([3,0,0,0,0,0,0,0,0,0,0,0], "Class Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#methodCoverageDistribution svg')
+      .datum(getCoverageDistributionData([81,0,0,0,0,0,0,0,0,0,0,0], "Method Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getCoverageDistributionData(data, label) {
+    var labels = [
+      '0%',
+      '0-10%',
+      '10-20%',
+      '20-30%',
+      '30-40%',
+      '40-50%',
+      '50-60%',
+      '60-70%',
+      '70-80%',
+      '80-90%',
+      '90-100%',
+      '100%'
+    ];
+    var values = [];
+    $.each(labels, function(key) {
+      values.push({x: labels[key], y: data[key]});
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Cyclomatic Complexity');
+
+    d3.select('#classComplexity svg')
+      .datum(getComplexityData([[0,50,"<a href=\"DriveApi.php.html#8\">App\\Http\\Api\\DriveApi<\/a>"],[0,5,"<a href=\"KurikulumApi.php.html#7\">App\\Http\\Api\\KurikulumApi<\/a>"],[0,60,"<a href=\"UserApi.php.html#7\">App\\Http\\Api\\UserApi<\/a>"]], 'Class Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Method Complexity');
+
+    d3.select('#methodComplexity svg')
+      .datum(getComplexityData([[0,1,"<a href=\"DriveApi.php.html#10\">App\\Http\\Api\\DriveApi::getUrl<\/a>"],[0,1,"<a href=\"DriveApi.php.html#16\">App\\Http\\Api\\DriveApi::sendRequest<\/a>"],[0,1,"<a href=\"DriveApi.php.html#27\">App\\Http\\Api\\DriveApi::sendRequestWithFile<\/a>"],[0,3,"<a href=\"DriveApi.php.html#40\">App\\Http\\Api\\DriveApi::uploadDirect<\/a>"],[0,3,"<a href=\"DriveApi.php.html#54\">App\\Http\\Api\\DriveApi::initChunkUpload<\/a>"],[0,2,"<a href=\"DriveApi.php.html#73\">App\\Http\\Api\\DriveApi::uploadChunk<\/a>"],[0,1,"<a href=\"DriveApi.php.html#96\">App\\Http\\Api\\DriveApi::completeChunkUpload<\/a>"],[0,1,"<a href=\"DriveApi.php.html#106\">App\\Http\\Api\\DriveApi::abortChunkUpload<\/a>"],[0,1,"<a href=\"DriveApi.php.html#119\">App\\Http\\Api\\DriveApi::addUserToWhitelist<\/a>"],[0,1,"<a href=\"DriveApi.php.html#130\">App\\Http\\Api\\DriveApi::modifyWhitelistQuota<\/a>"],[0,1,"<a href=\"DriveApi.php.html#140\">App\\Http\\Api\\DriveApi::revokeWhitelistUser<\/a>"],[0,1,"<a href=\"DriveApi.php.html#149\">App\\Http\\Api\\DriveApi::backupToken<\/a>"],[0,1,"<a href=\"DriveApi.php.html#163\">App\\Http\\Api\\DriveApi::addMetadata<\/a>"],[0,1,"<a href=\"DriveApi.php.html#175\">App\\Http\\Api\\DriveApi::getFile<\/a>"],[0,1,"<a href=\"DriveApi.php.html#181\">App\\Http\\Api\\DriveApi::getFilesByTag<\/a>"],[0,1,"<a href=\"DriveApi.php.html#187\">App\\Http\\Api\\DriveApi::indexFileForRag<\/a>"],[0,7,"<a href=\"DriveApi.php.html#193\">App\\Http\\Api\\DriveApi::semanticSearch<\/a>"],[0,1,"<a href=\"DriveApi.php.html#219\">App\\Http\\Api\\DriveApi::deleteFile<\/a>"],[0,12,"<a href=\"DriveApi.php.html#234\">App\\Http\\Api\\DriveApi::getFileBinary<\/a>"],[0,9,"<a href=\"DriveApi.php.html#288\">App\\Http\\Api\\DriveApi::findLocalDriveFilePath<\/a>"],[0,1,"<a href=\"KurikulumApi.php.html#9\">App\\Http\\Api\\KurikulumApi::getUrl<\/a>"],[0,1,"<a href=\"KurikulumApi.php.html#15\">App\\Http\\Api\\KurikulumApi::sendRequest<\/a>"],[0,1,"<a href=\"KurikulumApi.php.html#24\">App\\Http\\Api\\KurikulumApi::sendRequestWithFile<\/a>"],[0,1,"<a href=\"KurikulumApi.php.html#33\">App\\Http\\Api\\KurikulumApi::getInformasiUmumProdi<\/a>"],[0,1,"<a href=\"KurikulumApi.php.html#44\">App\\Http\\Api\\KurikulumApi::getInformasiUmumFakultas<\/a>"],[0,1,"<a href=\"UserApi.php.html#9\">App\\Http\\Api\\UserApi::getUrl<\/a>"],[0,1,"<a href=\"UserApi.php.html#15\">App\\Http\\Api\\UserApi::sendRequest<\/a>"],[0,1,"<a href=\"UserApi.php.html#24\">App\\Http\\Api\\UserApi::sendRequestWithFile<\/a>"],[0,1,"<a href=\"UserApi.php.html#32\">App\\Http\\Api\\UserApi::postRegister<\/a>"],[0,1,"<a href=\"UserApi.php.html#43\">App\\Http\\Api\\UserApi::postLogin<\/a>"],[0,1,"<a href=\"UserApi.php.html#57\">App\\Http\\Api\\UserApi::getLoginInfo<\/a>"],[0,1,"<a href=\"UserApi.php.html#65\">App\\Http\\Api\\UserApi::getLoginInfoAll<\/a>"],[0,1,"<a href=\"UserApi.php.html#73\">App\\Http\\Api\\UserApi::postLogout<\/a>"],[0,1,"<a href=\"UserApi.php.html#81\">App\\Http\\Api\\UserApi::postLogoutAll<\/a>"],[0,1,"<a href=\"UserApi.php.html#89\">App\\Http\\Api\\UserApi::postLogoutByTokenId<\/a>"],[0,1,"<a href=\"UserApi.php.html#97\">App\\Http\\Api\\UserApi::postForgetPasswordInfo<\/a>"],[0,1,"<a href=\"UserApi.php.html#107\">App\\Http\\Api\\UserApi::postForgetPasswordSendEmail<\/a>"],[0,1,"<a href=\"UserApi.php.html#117\">App\\Http\\Api\\UserApi::postForgetPasswordReset<\/a>"],[0,1,"<a href=\"UserApi.php.html#129\">App\\Http\\Api\\UserApi::postTotpSetup<\/a>"],[0,1,"<a href=\"UserApi.php.html#137\">App\\Http\\Api\\UserApi::postTotpVerify<\/a>"],[0,1,"<a href=\"UserApi.php.html#150\">App\\Http\\Api\\UserApi::getRoles<\/a>"],[0,1,"<a href=\"UserApi.php.html#181\">App\\Http\\Api\\UserApi::getRolesByGroup<\/a>"],[0,1,"<a href=\"UserApi.php.html#212\">App\\Http\\Api\\UserApi::getRolesUsers<\/a>"],[0,1,"<a href=\"UserApi.php.html#265\">App\\Http\\Api\\UserApi::getRolesUsersByGroup<\/a>"],[0,1,"<a href=\"UserApi.php.html#318\">App\\Http\\Api\\UserApi::postRole<\/a>"],[0,1,"<a href=\"UserApi.php.html#336\">App\\Http\\Api\\UserApi::postRoleUser<\/a>"],[0,1,"<a href=\"UserApi.php.html#354\">App\\Http\\Api\\UserApi::postRoleUserByName<\/a>"],[0,1,"<a href=\"UserApi.php.html#373\">App\\Http\\Api\\UserApi::deleteRole<\/a>"],[0,1,"<a href=\"UserApi.php.html#388\">App\\Http\\Api\\UserApi::deleteRoleUser<\/a>"],[0,1,"<a href=\"UserApi.php.html#403\">App\\Http\\Api\\UserApi::deleteRoleUserGroup<\/a>"],[0,1,"<a href=\"UserApi.php.html#421\">App\\Http\\Api\\UserApi::getUsers<\/a>"],[0,1,"<a href=\"UserApi.php.html#433\">App\\Http\\Api\\UserApi::getUsersOnline<\/a>"],[0,1,"<a href=\"UserApi.php.html#441\">App\\Http\\Api\\UserApi::getUsersBirthday<\/a>"],[0,1,"<a href=\"UserApi.php.html#449\">App\\Http\\Api\\UserApi::getMe<\/a>"],[0,1,"<a href=\"UserApi.php.html#457\">App\\Http\\Api\\UserApi::putMePhoto<\/a>"],[0,2,"<a href=\"UserApi.php.html#465\">App\\Http\\Api\\UserApi::postReqUsersByIds<\/a>"],[0,2,"<a href=\"UserApi.php.html#480\">App\\Http\\Api\\UserApi::postReqUsersByUsernames<\/a>"],[0,2,"<a href=\"UserApi.php.html#494\">App\\Http\\Api\\UserApi::postReqUsersByNIM<\/a>"],[0,1,"<a href=\"UserApi.php.html#508\">App\\Http\\Api\\UserApi::putMePassword<\/a>"],[0,1,"<a href=\"UserApi.php.html#519\">App\\Http\\Api\\UserApi::deleteMe<\/a>"],[0,1,"<a href=\"UserApi.php.html#530\">App\\Http\\Api\\UserApi::getUsersNameByIds<\/a>"],[0,1,"<a href=\"UserApi.php.html#538\">App\\Http\\Api\\UserApi::getUserById<\/a>"],[0,1,"<a href=\"UserApi.php.html#546\">App\\Http\\Api\\UserApi::getUserByUsername<\/a>"],[0,1,"<a href=\"UserApi.php.html#554\">App\\Http\\Api\\UserApi::deleteUserTotp<\/a>"],[0,1,"<a href=\"UserApi.php.html#564\">App\\Http\\Api\\UserApi::getUserByIdentifier<\/a>"],[0,1,"<a href=\"UserApi.php.html#575\">App\\Http\\Api\\UserApi::postLoginQRCodeSetup<\/a>"],[0,1,"<a href=\"UserApi.php.html#587\">App\\Http\\Api\\UserApi::getLoginQRCodeById<\/a>"],[0,1,"<a href=\"UserApi.php.html#598\">App\\Http\\Api\\UserApi::postLoginRedirect<\/a>"],[0,1,"<a href=\"UserApi.php.html#617\">App\\Http\\Api\\UserApi::postLoginRedirectVerify<\/a>"],[0,1,"<a href=\"UserApi.php.html#641\">App\\Http\\Api\\UserApi::getWebsites<\/a>"],[0,1,"<a href=\"UserApi.php.html#669\">App\\Http\\Api\\UserApi::postWebsite<\/a>"],[0,1,"<a href=\"UserApi.php.html#689\">App\\Http\\Api\\UserApi::updateWebsite<\/a>"],[0,1,"<a href=\"UserApi.php.html#709\">App\\Http\\Api\\UserApi::deleteWebsite<\/a>"],[0,2,"<a href=\"UserApi.php.html#726\">App\\Http\\Api\\UserApi::getUsersMahasiswa<\/a>"],[0,1,"<a href=\"UserApi.php.html#749\">App\\Http\\Api\\UserApi::getDeviceSign<\/a>"],[0,1,"<a href=\"UserApi.php.html#823\">App\\Http\\Api\\UserApi::postDeviceSign<\/a>"],[0,1,"<a href=\"UserApi.php.html#842\">App\\Http\\Api\\UserApi::deleteDeviceSign<\/a>"],[0,1,"<a href=\"UserApi.php.html#858\">App\\Http\\Api\\UserApi::getMeAndSaudara<\/a>"],[0,1,"<a href=\"UserApi.php.html#866\">App\\Http\\Api\\UserApi::getSaudara<\/a>"],[0,1,"<a href=\"UserApi.php.html#874\">App\\Http\\Api\\UserApi::postSaudara<\/a>"],[0,1,"<a href=\"UserApi.php.html#891\">App\\Http\\Api\\UserApi::deleteSaudara<\/a>"]], 'Method Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getComplexityData(data, label) {
+    var values = [];
+    $.each(data, function(key) {
+      var value = Math.round(data[key][0]*100) / 100;
+      values.push({
+        x: value,
+        y: data[key][1],
+        class: data[key][2],
+        size: 0.05,
+        shape: 'diamond'
+      });
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+});
+  </script>
+ </body>
+</html>

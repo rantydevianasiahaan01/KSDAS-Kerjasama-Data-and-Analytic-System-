@@ -1,0 +1,203 @@
+Academic Year Service (Tests\Feature\ModulC\AcademicYearService)
+ [x] Migrasi mengisi tahun resmi sampai tahun berjalan
+ [x] Tahun berjalan berganti tepat 1 agustus tanpa melihat flag
+ [x] Sebelum tahun baru dibuat dipakai tahun terakhir yang sudah dimulai
+ [x] Melengkapi tahun aman diulang dan tidak mengubah data yang ada
+ [x] Perintah dan tombol hitung membuat tahun baru setelah 1 agustus
+
+Ami Analysis (Tests\Feature\ModulC\AmiAnalysis)
+ [x] Data awal admin berisi rumus bar chart dan tren
+ [x] Muat entitas dan tahun lain
+ [x] Drawer bukti menampilkan naskah yang dihitung
+ [x] Drawer bukti memuat bukti kegiatan dari ia turunan
+ [x] Capaian untuk admin pejabat dekan kaprodi
+ [x] Capaian ditolak untuk peran dosen
+ [x] Penolakan akun di luar tabel users tetap tercatat
+ [x] Carryover baru terbawa dan kedaluwarsa
+ [x] Batas peran pada entitas dan bukti
+ [x] Tahun tidak valid ditolak
+
+Ami Calculation (Tests\Feature\ModulC\AmiCalculation)
+ [x] Angka mentah institusi dan per prodi
+ [x] Nilai dan status tersimpan dengan sumber kalkulasi
+ [x] Naskah tanpa tridharma tidak dihitung tetapi tetap tindak lanjut
+ [x] Ind4 memakai is magang bukan flag lama
+ [x] Migrasi mengosongkan hasil lama yang penyebutnya nol
+ [x] Mou unik dihitung sekali dan naskah tercatat sebagai bukti
+ [x] Carry over dan retensi otomatis
+ [x] Hitung ulang menimpa hasil lama termasuk impor
+ [x] Endpoint hitung khusus admin
+ [x] Perintah terjadwal ami hitung
+
+Analysis Page (Tests\Feature\ModulC\AnalysisPage)
+ [x] Daftar naskah tidak dikirim di halaman
+ [x] Admin menerima semua prodi aktif dan naskah
+ [x] Kaprodi hanya menerima prodi dan naskah prodinya
+ [x] Kaprodi tanpa prodi tidak menerima data
+ [x] Peta sebaran mitra sama dengan beranda dan ikut batas prodi
+ [x] Parameter sebagai diabaikan identitas dari login dan terkunci
+
+Analysis Report (Tests\Feature\ModulC\AnalysisReport)
+ [x] Semua data admin sesuai kontrak
+ [x] Setiap filter dan gabungannya
+ [x] Batas prodi per peran
+ [x] Tabel rincian per halaman
+ [x] Tabel rincian dibatasi prodi dan divalidasi
+ [x] Filter tidak valid ditolak
+ [x] Angka sama dengan summarize dan ekspor excel
+ [x] Pilihan jenis dikirim di props
+
+Benefit Evidence (Tests\Feature\ModulC\BenefitEvidence)
+ [x] Admin menyimpan entri beserta link
+ [x] Link kosong tidak membuat bukti
+ [x] Isian tidak valid ditolak dan tidak disimpan
+ [x] Pengguna non admin tidak bisa mengubah data
+ [x] Peran tidak bisa diganti dari browser
+ [x] Pdf laporan disimpan untuk naskah ia dan bisa diunduh
+ [x] Bukti dan pdf ditolak untuk naskah selain ia
+ [x] Entri lama di naskah non ia hanya bisa dibaca atau dihapus
+ [x] Naskah induk menyertakan bukti ia turunannya
+ [x] File selain pdf dan file terlalu besar ditolak
+ [x] Admin mengubah entri dan menghapus link
+ [x] Mengganti pdf menghapus file lama
+ [x] Remove report menghapus pdf tanpa pengganti
+ [x] Admin menghapus entri beserta bukti dan file
+ [x] Entri yang tidak ada dilaporkan tidak ditemukan
+ [x] Halaman mengirim data dari database ke react
+
+Beranda Drill Down (Tests\Feature\ModulC\BerandaDrillDown)
+ [x] Batas prodi per peran
+ [x] Tautan lihat detail beranda membuka analisis
+ [x] Pengguna tanpa prodi atau fakultas tidak menerima hasil
+ [x] Lihat detail membuka analisis dengan prodi terpilih sesuai peran
+ [x] Ekspor mengikuti batas peran baru
+
+Dikti Report (Tests\Feature\ModulC\DiktiReport)
+ [x] Format lkps per bidang tridharma
+ [x] Isian kosong ditandai data belum lengkap
+ [x] Unduh excel mengarsipkan dan mencatat log
+ [x] Laporan lengkap dan parameter wajib
+ [x] Unduh pdf dan progres penyusunan
+ [x] Laporan dikti hanya admin dan kaprodi
+ [x] Pratinjau dan batas peran
+
+Excel Export Import (Tests\Feature\ModulC\ExcelExportImport)
+ [x] Ekspor naskah tanpa filter berisi ringkasan dan daftar
+ [x] Ekspor naskah mengikuti filter aktif
+ [x] Ekspor naskah mengikuti filter tahun akademik dan status
+ [x] Ekspor naskah mengikuti pencarian daftar
+ [x] Ekspor daftar panjang lewat post
+ [x] Ekspor naskah mengikuti naskah yang tampil di daftar
+ [x] Teks berawalan sama dengan tidak menjadi rumus
+ [x] Kaprodi hanya mendapat data prodinya
+ [x] Parameter tidak valid ditolak
+ [x] Unduhan modul c wajib login
+ [x] Tanpa identitas admin ekspor ami ditolak
+ [x] Hitungan ami dari angka mentah
+ [x] Tren nol persen belum tercapai
+ [x] Ekspor tanpa hasil berisi keterangan tidak ada data
+ [x] Periksa menampilkan pratinjau tanpa menyimpan
+ [x] Log ekspor menyimpan identitas login di luar tabel users
+ [x] Impor dan hitung mencatat admin pelaku
+ [x] Simpan ditolak bila ada error
+ [x] Simpan lalu impor ulang menimpa data lama
+ [x] Ekspor ami bisa diimpor ulang tanpa perubahan
+ [x] Template berisi kolom impor dan daftar kode
+ [x] Hanya admin dan file xlsx yang diterima
+
+Modul CAccess (Tests\Feature\ModulC\ModulCAccess)
+ [x] User tidak bisa mengubah bukti kegiatan
+ [x] User tidak bisa mengimpor atau menghitung ami
+ [x] Halaman analisis ami hanya baca
+ [x] User tetap bisa membaca dan mengunduh
+
+Modul CContoh Seeder (Tests\Feature\ModulC\ModulCContohSeeder)
+ [x] Data contoh tidak membuat prodi ganda
+
+Naskah Analytics Service (Tests\Feature\ModulC\NaskahAnalyticsService)
+ [x] Status mengikuti batas hari kalender
+ [x] Ringkasan sama dengan frontend
+ [x] Tanpa data
+
+Naskah Comment (Tests\Feature\ModulC\NaskahComment)
+ [x] User non admin bisa berkomentar
+ [x] Admin tidak bisa berkomentar
+ [x] Tanpa pengguna atau naskah tidak ada ditolak
+ [x] Isi komentar divalidasi
+ [x] Pemilik mengubah komentar selama menunggu
+ [x] Pemilik menghapus komentar selama menunggu
+ [x] User lain tidak bisa mengubah atau menghapus
+ [x] Jenis dan bagian naskah disimpan dan bisa diubah
+ [x] Nilai seharusnya opsional disimpan dan bisa diubah
+ [x] Jenis dan bagian di luar daftar ditolak
+ [x] Komentar hanya untuk naskah mou pks ia
+ [x] Komentar baru memberi notifikasi ke semua admin
+ [x] Komentar baru tidak memberi notifikasi ke admin nonaktif
+ [x] Admin menandai dibaca pelapor dapat notifikasi dan komentar terkunci
+ [x] Lonceng admin selalu memuat komentar yang belum ditindaklanjuti
+ [x] Admin menindaklanjuti lalu komentar terkunci dan pelapor dapat notifikasi
+ [x] Ditindaklanjuti menandai terbaca notifikasi komentar itu di semua admin
+ [x] Komentar dihapus pemilik menutup notifikasi admin
+ [x] Langsung ditindaklanjuti mengisi waktu dibaca
+ [x] Admin yang login tercatat sebagai pembaca dan penindak
+ [x] Perubahan ditolak bila admin menindaklanjuti lebih dulu
+ [x] Tindak lanjut tanpa pelapor tidak membuat notifikasi
+ [x] Admin tidak bisa menghapus dan user tidak bisa menindaklanjuti
+ [x] Komentar naskah lain tidak bisa disentuh
+ [x] Identitas peran dan naskah tidak bisa diganti dari browser
+ [x] Data awal untuk react sesuai pengguna yang melihat
+
+Naskah Comment Follow Up Endpoint (Tests\Feature\ModulC\NaskahCommentFollowUpEndpoint)
+ [x] Admin menindaklanjuti dari lonceng
+ [x] Menekan ulang tetap berhasil tanpa notifikasi ganda
+ [x] Bukan admin ditolak 403 dan sebagai diabaikan
+ [x] Admin yang dinonaktifkan ditolak
+ [x] Belum login dialihkan ke login dan komentar tidak berubah
+ [x] Komentar tidak ada 404
+ [x] Hanya menerima patch
+ [x] Memakai pengguna login modul a
+ [x] Master admin modul a tanpa akun users tetap bisa
+
+Naskah Comment Section (Tests\Feature\ModulC\NaskahCommentSection)
+ [x] Props hanya naskah jenis halaman dan identitas dari login
+ [x] Tanpa jenis halaman memuat mou pks ia saja
+ [x] Kirim muat ubah hapus oleh pemilik
+ [x] Nilai seharusnya opsional dan tampil di notifikasi admin
+ [x] Komentar orang lain tidak terlihat dan ditolak 403
+ [x] Isian dan naskah divalidasi
+ [x] Komentar terkunci setelah ditindaklanjuti
+ [x] Identitas tidak bisa diganti dari browser
+ [x] Akun login demo bisa berkomentar setelah seeder contoh
+ [x] Route halaman komentar admin sudah dihapus
+ [x] Halaman modul b membaca pengguna login
+ [x] Tamu tidak bisa membuka halaman modul b sehingga tidak bisa berkomentar
+
+Prodi Scope (Tests\Feature\ModulC\ProdiScope)
+ [x] Admin dan wr tidak dibatasi
+ [x] Akun tidak dikenal tidak menerima data
+ [x] Akun dinonaktifkan tidak menerima data apa pun perannya
+ [x] Login tanpa id bukan admin
+ [x] Halaman user menampilkan pesan untuk akun tidak dikenal with data set #0
+ [x] Halaman user menampilkan pesan untuk akun tidak dikenal with data set #1
+ [x] Halaman user menampilkan pesan untuk akun tidak dikenal with data set #2
+
+Qa Sprint4Integration (Tests\Feature\ModulC\QaSprint4Integration)
+ [x] It01 validasi pdf berdasarkan isi file bukan ekstensi
+ [x] It02 unduh laporan tidak sah menghasilkan 404
+ [x] It03 unduhan berisi file asli dengan header pdf
+ [x] It04 hapus naskah ikut menghapus bukti manfaat
+ [x] It05 ekspor tanpa hasil berisi header dan keterangan tidak ada data
+ [x] It06 impor gagal di tengah dibatalkan seluruhnya
+ [x] It07 kaprodi tanpa prodi ditolak saat ekspor
+ [x] It08 batas panjang komentar saat kirim dan ubah
+ [x] Bug04 tren nol persen belum tercapai
+
+Qa Sprint5Integration (Tests\Feature\ModulC\QaSprint5Integration)
+ [x] It5 01 lihat detail beranda sampai analisis per peran
+ [x] It5 02 hitung manual enam indikator dan batas tanggal ts
+ [x] It5 03 carry over multi tahun tanpa batas dan kedaluwarsa
+ [x] It5 04 tren tahun tanpa data null bukan nol
+ [x] It5 05 matriks hak bukti kegiatan admin dan user
+ [x] It5 06 rbac capaian mengikuti peran di database
+ [x] It5 07 laporan dikti tanpa batas isian kosong dan log per unduhan
+

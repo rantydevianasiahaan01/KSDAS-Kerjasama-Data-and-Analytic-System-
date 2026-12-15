@@ -348,10 +348,17 @@ function AnalysisContent({
                             </>
                         }
                     />
-                    <AnalyticSummaryCharts summary={summary} totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`} showPartnerCharts />
-                    {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri) + "Mitra Kerja Sama Teratas" (kanan). */}
-                    <div className="grid grid-cols-2 items-start gap-4 max-md:grid-cols-1">
-                        <ProgramContributionPanel items={result.contribution} />
+                    {/* `key` = waktu Generate, agar "Tampilkan semua" di grafik kembali ringkas setiap hasil baru. */}
+                    <AnalyticSummaryCharts
+                        key={`grafik-${applied.generatedAt.getTime()}`}
+                        summary={summary}
+                        totalCaption={applied.filter.type === ALL ? 'Semua jenis' : `Jenis ${applied.filter.type}`}
+                        showPartnerCharts
+                    />
+                    {/* Baris desain 106:6785: "Kontribusi per Program Studi" (kiri) + "Mitra Kerja Sama Teratas" (kanan).
+                        ASUMSI: perapian tata letak (untuk Cahaya): kedua kartu dibuat sama tinggi (desain: rata atas). */}
+                    <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+                        <ProgramContributionPanel key={`kontribusi-${applied.generatedAt.getTime()}`} items={result.contribution} />
                         <TopPartnersPanel partners={result.topPartners.map((partner) => ({ ...partner, initials: partnerInitials(partner.name) }))} />
                     </div>
                     {/* `key` = waktu Generate, agar "Tampilkan semua" kembali ringkas setiap hasil baru. */}

@@ -439,6 +439,8 @@ class NaskahCommentService
     {
         return DB::table('users as u')
             ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
+            // Akun admin nonaktif tidak bisa membuka komentar (ProdiScope menolaknya), jadi tidak diberi notifikasi (N35).
+            ->where('u.is_active', true)
             ->where(function ($query) {
                 $query->whereRaw('LOWER(r.name) = ?', [self::ADMIN_ROLE]);
                 if (Schema::hasColumn('users', 'is_master_admin')) {
