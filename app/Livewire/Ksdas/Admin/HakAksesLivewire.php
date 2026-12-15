@@ -48,6 +48,8 @@ class HakAksesLivewire extends ReactPageLivewire
 
         return [
             'accounts' => $accounts,
+            'directory' => [],
+            'directorySearchUrl' => route('admin.hak-akses.sdi-users', [], false),
             'canManageRoles' => (bool) ($auth->is_master_admin ?? false) || (bool) ($auth->is_demo ?? false),
             'isMasterAdmin' => (bool) ($auth->is_master_admin ?? false),
         ];

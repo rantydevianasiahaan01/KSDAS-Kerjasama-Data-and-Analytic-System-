@@ -1,9 +1,8 @@
-import '../../../css/modul-b.css'; // Token tambahan Modul B dipakai halaman naskah.
 import { useEffect, useState } from 'react';
 import { HOME_HREF, LOGOUT_HREF, navigation } from '../../config/navigation';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { setTheme } from '../../lib/theme';
+import { syncPendingTheme } from '../../lib/theme';
 import { ToastProvider } from '../ui/Toast';
 import Header from './Header';
 import Sidebar from './Sidebar';
@@ -23,10 +22,8 @@ export default function AppLayout({ role, user, notifications, title, mainRef, c
     const currentPath = window.location.pathname;
 
     useEffect(() => {
-        if (user?.themePref === 'light' || user?.themePref === 'dark') {
-            setTheme(user.themePref, { persist: false });
-        }
-    }, [user?.themePref]);
+        syncPendingTheme();
+    }, []);
 
     useEffect(() => {
         if (!mobileOpen) return undefined;

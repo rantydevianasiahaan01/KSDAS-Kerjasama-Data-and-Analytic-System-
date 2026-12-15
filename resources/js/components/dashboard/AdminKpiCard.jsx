@@ -3,8 +3,8 @@ import UiIcon from '../icons/UiIcon';
 
 const TONES = {
     info: {
-        badge: 'bg-badge-event-bg text-info',
-        iconBox: 'bg-badge-event-bg text-info',
+        badge: 'bg-badge-event-bg text-badge-event-fg',
+        iconBox: 'bg-badge-event-bg text-badge-event-fg',
     },
     success: {
         badge: 'bg-badge-active-bg text-success',
