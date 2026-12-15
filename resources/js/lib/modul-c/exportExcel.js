@@ -5,6 +5,8 @@ const FALLBACK_NAME = 'analisis-kerjasama.xlsx';
 
 const SESSION_EXPIRED = 'Sesi login berakhir. Muat ulang halaman lalu masuk kembali.';
 
+const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
 /**
  * Alamat ekspor Excel naskah sesuai filter aktif (BE: GET /modul-c/ekspor/naskah, S4-04 + TA/status S4-05).
  * `prodi[]` = UUID prodi terpilih; `tahun_akademik` = id TA; jenis/tahun/status "Semua" & TA kosong tidak dikirim (= tanpa filter).
@@ -22,15 +24,20 @@ export function buildExportUrl(baseUrl, { programIds, type, year, status = ALL, 
 }
 
 /**
- * Alamat ekspor Excel dari daftar MoU/PKS/IA (audit N14). `id=` berisi naskah yang sedang tampil (`item.dbId`),
- * jadi pencarian, tab status, dan semua filter daftar ikut. Ekspor dengan `id=` mengikuti daftar: terbuka untuk
+ * Isi permintaan ekspor Excel dari daftar MoU/PKS/IA (audit N14). `id` berisi naskah yang sedang tampil (`item.dbId`),
+ * jadi pencarian, tab status, dan semua filter daftar ikut. Ekspor dengan `id` mengikuti daftar: terbuka untuk
  * semua pengguna login dan tidak dipersempit ke prodi (keputusan PM 14/12); Draft tidak ikut.
- * Daftar kosong mengirim `id=` kosong, sehingga file juga kosong (bukan semua naskah).
+ * Daftar kosong mengirim `id` kosong, sehingga file juga kosong (bukan semua naskah).
+ * Dikirim lewat POST (BE: POST /modul-c/ekspor/naskah), karena ribuan id di alamat GET ditolak server (audit N26).
  */
-export function buildListExportUrl(items, typeCode, baseUrl = '/modul-c/ekspor/naskah') {
+export function buildListExportBody(items, typeCode) {
     const ids = items.map((item) => item.dbId).filter((id) => Number.isInteger(id) && id > 0);
-    const params = new URLSearchParams({ jenis: typeCode, id: ids.join(',') });
-    return `${baseUrl}?${params.toString().replaceAll('%2C', ',')}`;
+    return { jenis: typeCode, id: ids.join(',') };
+}
+
+/** Unduh Excel naskah yang sedang tampil di daftar MoU/PKS/IA. Mengembalikan nama file; melempar Error bila gagal. */
+export function downloadListExcel(items, typeCode, url = '/modul-c/ekspor/naskah') {
+    return downloadExcel(url, FALLBACK_NAME, buildListExportBody(items, typeCode));
 }
 
 function fileNameFrom(disposition, fallbackName) {
@@ -56,15 +63,30 @@ async function errorMessage(response) {
  * Ambil file .xlsx dari server lalu unduh di browser.
  * Mengembalikan nama file; melempar Error berisi pesan yang siap ditampilkan bila gagal.
  * `fallbackName` dipakai bila server tidak mengirim nama file (dipakai juga untuk template/ekspor AMI).
+ * `body` (objek) = kirim sebagai POST JSON beserta token CSRF; tanpa `body` = GET.
  */
-export async function downloadExcel(url, fallbackName = FALLBACK_NAME) {
+export async function downloadExcel(url, fallbackName = FALLBACK_NAME, body = null) {
+    // Accept JSON agar error Laravel (mis. 422 filter tidak valid) dikirim sebagai { message }.
+    const options = { headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+    if (body) {
+        options.method = 'POST';
+        options.headers = {
+            ...options.headers,
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken(),
+            'X-Requested-With': 'XMLHttpRequest',
+        };
+        options.body = JSON.stringify(body);
+    }
+
     let response;
     try {
-        // Accept JSON agar error Laravel (mis. 422 filter tidak valid) dikirim sebagai { message }.
-        response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        response = await fetch(url, options);
     } catch {
         throw new Error('Tidak dapat terhubung ke server. Coba lagi.');
     }
+    // 419 = token CSRF kedaluwarsa, artinya sesi halaman sudah berakhir.
+    if (response.status === 419) throw new Error(SESSION_EXPIRED);
     if (!response.ok) throw new Error(await errorMessage(response));
     // Rute unduhan wajib login: sesi habis = dialihkan ke halaman login (HTML 200), bukan berkas.
     if (response.redirected || (response.headers.get('Content-Type') ?? '').includes('text/html')) {

@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\CommentModel;
 use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\AmiService;
+use App\Services\ModulC\NaskahCommentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,9 @@ class ModuleADashboardService
      * "menunggu" = Draft, "ditolak" tidak ada di Modul B (selalu 0).
      */
     private const NASKAH_TERBIT = ['Aktif', 'Nonaktif'];
+
+    /** Jumlah notifikasi terbaru di lonceng (di luar komentar yang belum ditindaklanjuti). */
+    private const NOTIFICATION_LIMIT = 20;
 
     private const CANONICAL_DOCUMENT_TYPES = [
         'MoU' => 'Memorandum of Understanding',
@@ -411,11 +416,31 @@ class ModuleADashboardService
             $columns[] = 'naskah_id';
         }
 
-        $rows = DB::table('notifications')
-            ->where('user_id', $userId)
-            ->orderByDesc('created_at')
-            ->limit(20)
-            ->get($columns);
+        // Audit N8: notifikasi "komentar baru" yang komentarnya belum ditindaklanjuti selalu dimuat, berapa pun umurnya,
+        // agar admin tidak kehilangan tombol tindak lanjut; sisanya diisi notifikasi terbaru sampai NOTIFICATION_LIMIT.
+        $pinned = collect();
+        if ($hasCommentId && Schema::hasTable('comments')) {
+            $pinned = DB::table('notifications')
+                ->where('user_id', $userId)
+                ->where('type', NaskahCommentService::NOTIFY_NEW)
+                ->whereIn('comment_id', DB::table('comments')->select('id')->whereIn('status', CommentModel::OPEN_STATUSES))
+                ->get($columns);
+        }
+
+        $latest = collect();
+        $remaining = self::NOTIFICATION_LIMIT - $pinned->count();
+        if ($remaining > 0) {
+            $latest = DB::table('notifications')
+                ->where('user_id', $userId)
+                ->when($pinned->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $pinned->pluck('id')->all()))
+                ->orderByDesc('created_at')
+                ->limit($remaining)
+                ->get($columns);
+        }
+
+        $rows = $pinned->concat($latest)
+            ->sortByDesc('created_at')
+            ->values();
 
         $commentsById = collect();
         if ($hasCommentId && Schema::hasTable('comments')) {

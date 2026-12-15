@@ -43,6 +43,10 @@ class AmiImportLivewire extends RoleScopedLivewire
     #[Locked]
     public string $role = 'admin';
 
+    /** Admin yang membuka halaman (id di tabel users), dicatat sebagai calculated_by saat impor dan hitung (M4). */
+    #[Locked]
+    public ?string $actingUserId = null;
+
     /** File .xlsx yang sudah diunggah sementara oleh Livewire. */
     public $berkas = null;
 
@@ -110,7 +114,7 @@ class AmiImportLivewire extends RoleScopedLivewire
             return ['ok' => false, 'message' => 'Perbaiki baris yang error terlebih dahulu. Tidak ada data yang disimpan.', 'preview' => $preview];
         }
 
-        $service->import($preview, null);
+        $service->import($preview, $this->actingUserId);
         $this->reset('berkas');
 
         return ['ok' => true, 'counts' => $preview['counts']];
@@ -145,7 +149,7 @@ class AmiImportLivewire extends RoleScopedLivewire
             return ['ok' => false, 'message' => 'Tahun akademik tidak ditemukan.'];
         }
 
-        return ['ok' => true, 'result' => $calculator->calculate((int) $academicYearId, null)];
+        return ['ok' => true, 'result' => $calculator->calculate((int) $academicYearId, $this->actingUserId)];
     }
 
     private function isAdmin(): bool

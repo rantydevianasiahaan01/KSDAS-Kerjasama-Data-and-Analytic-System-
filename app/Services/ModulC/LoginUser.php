@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  *   routeRole()   : 'admin' | 'user' untuk ModulCAccess::role()
  *   usersId()     : id login hanya bila tercatat di tabel users (FK export_logs.user_id,
  *                   accreditation_reports.generated_by); selain itu null
+ *   name          : nama/username login, untuk jejak di log bila akun tidak ada di tabel users (M9)
  *
  * Akun SSO dicatat ke tabel users saat login (CrossModuleSyncService, Modul A); yang tetap tidak ada di sana ditolak.
  */
@@ -26,6 +27,7 @@ final class LoginUser
     private function __construct(
         public readonly ?string $id,
         public readonly bool $isAdmin,
+        public readonly ?string $name = null,
     ) {}
 
     public static function from(Request $request): self
@@ -39,7 +41,15 @@ final class LoginUser
         $isAdmin = ! empty($auth->is_master_admin)
             || ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
 
-        return new self($id, $isAdmin);
+        $name = null;
+        foreach (['name', 'username', 'email'] as $field) {
+            if (isset($auth->{$field}) && is_scalar($auth->{$field}) && trim((string) $auth->{$field}) !== '') {
+                $name = trim((string) $auth->{$field});
+                break;
+            }
+        }
+
+        return new self($id, $isAdmin, $name);
     }
 
     /** Id untuk ProdiScope/ModulCAccess: admin tidak dibatasi (null). */

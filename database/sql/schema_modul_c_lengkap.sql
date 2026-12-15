@@ -1,465 +1,701 @@
--- ==========================================================
--- SKEMA DATABASE MODUL C (Kelompok 2) - VERSI LENGKAP
--- Dasbor Analitik, SPMI/AMI & Laporan
+-- ======================================================================
+-- SKEMA DATABASE MODUL C (Kelompok 2) - Dasbor Analitik, SPMI/AMI & Laporan
+-- Versi 15 Desember 2026, sesuai 44 migration di database/migrations
 --
--- Bentuk AKHIR semua tabel yang dipakai Modul C setelah menyesuaikan
--- schema_all_modules.sql (MASTER) + schema_modul_c_v2.sql + kolom komentar S4-03.
--- Pengganti dokumen schema_modul_c.sql versi 1.
+-- Isi file ini diambil dari database yang sudah menjalankan
+--   php artisan migrate   (semua 44 migration, PostgreSQL 17)
+-- lalu disusun ulang per modul dan diberi keterangan. File ini sudah diuji:
+-- dijalankan di schema kosong, hasilnya sama dengan database asli
+-- (kolom, tipe, default, constraint, index, foreign key, dan view).
 --
--- !! FILE INI UNTUK DIBACA / DIBANDINGKAN, BUKAN UNTUK DIJALANKAN !!
---   Database dibuat lewat:  php artisan migrate
---   (migration 2026_12_02_000001 = master, 2026_12_02_000002 = Modul C v2,
---    2026_12_02_000003 = status komentar S4-03, 2026_12_02_000004 = provinsi mitra S4-05,
---    2026_12_04_000001 = target IND-5 > 0%, 2026_12_06_000001 = sumber hasil AMI S5-02,
---    2026_12_08_000001 = tindak lanjut komentar, 2026_12_09_000001 = comment_id notifikasi).
---   Menjalankan file ini di atas master akan dilewati diam-diam karena
---   memakai CREATE TABLE IF NOT EXISTS. Di database KOSONG file ini bisa
---   dijalankan sendiri dan menghasilkan struktur yang sama.
+-- CARA PAKAI
+--   * Database proyek tetap dibuat lewat  php artisan migrate.
+--   * File ini untuk dibaca, dibandingkan, atau membuat database Modul C
+--     sendiri di database KOSONG (PostgreSQL 15 ke atas):
+--       psql -d nama_db -f database/sql/schema_modul_c_lengkap.sql
+--   * Jangan dijalankan di database yang sudah dimigrasi: CREATE TABLE akan gagal.
 --
--- Label pada setiap kolom:
---   [v2]     kolom/aturan tambahan Modul C (belum ada di master)
---   [S4-03]  kolom komentar ketidaksesuaian (migration 2026_12_02_000003)
---   [S4-05]  lokasi mitra untuk peta dasbor (migration 2026_12_02_000004)
---   [S5-02]  asal angka capaian AMI (migration 2026_12_06_000001)
---   [TL]     tindak lanjut komentar: dibaca/ditindaklanjuti admin (migration 2026_12_08_000001
---            dan 2026_12_09_000001)
---   [N3]     nilai indikator boleh kosong (migration 2026_12_13_000001)
---   tanpa label = sama persis dengan master
+-- YANG SENGAJA TIDAK DITULIS (milik Modul B, tidak dibutuhkan Modul C)
+--   * Tabel Modul B lain: pengguna, fakultas, modul_b_prodi, naskah_unit, berkas, dll.
+--   * FK naskah.dibuat_oleh -> pengguna.
+--   * 7 trigger tabel naskah/mitra (validasi hierarki, proteksi hapus, magang = MBKM,
+--     diubah_pada, validasi unit). Aturannya tetap berlaku di database proyek.
 --
--- PEMETAAN VERSI 1 -> VERSI LENGKAP
---   prodi (prodi_id VARCHAR)        -> prodi (id UUID), kode singkat di kolom kode
---   pengguna                        -> users (+ roles)
---   mitra (mitra_id UUID)           -> mitra (mitra_id BIGINT)
---   naskah (naskah_id UUID)         -> naskah (naskah_id BIGINT)
---   naskah.is_tridharma/pendidikan/ -> naskah_tridharma (bisa lebih dari satu)
---     penelitian/pkm
---   naskah.status_aktif             -> dihitung dari tgl_mulai/tgl_berakhir
---   naskah.status_kelengkapan       -> naskah.status_validasi
---   naskah.file_pdf_url             -> berkas (milik Modul B, tidak dimuat di sini)
---   naskah_prodi                    -> naskah_prodi (PK gabungan, tanpa kolom id)
---   kegiatan_hasil                  -> benefits + evidence_files
---   komentar_naskah                 -> comments
---   ami_capaian (1 baris, 6 kolom)  -> ami_indicators + ami_results (1 baris/indikator)
---   ami_capaian.tahun_ts            -> academic_years
---   ami_capaian.status_ami          -> view v_ami_status
---   log_ekspor_laporan              -> export_logs
+-- PERUBAHAN DARI VERSI SEBELUMNYA
+--   * Tabel kegiatan sudah dihapus. Kolom benefits.kegiatan_id dan
+--     evidence_files.kegiatan_id masih ada di database tetapi tidak diisi.
+--   * Tambahan: comments.reply_message, comments.nilai_seharusnya,
+--     notifications.comment_id, notifications.naskah_id, ami_results.sumber,
+--     ami_results.value boleh NULL, ami_indicators.target_operator ('>' untuk IND-5).
 --
--- KEPEMILIKAN TABEL
---   Modul A : faculties, prodi, roles, users, academic_years
---   Modul B : mitra, naskah, naskah_tridharma, naskah_prodi, kegiatan
---   Modul B & C : benefits, evidence_files, comments
---   Modul C : ami_indicators, ami_results, ami_result_documents,
---             document_year_carryovers, export_logs, accreditation_reports
---
--- Butuh PostgreSQL 15+ (UNIQUE NULLS NOT DISTINCT).
--- ==========================================================
+-- ISI FILE
+--   1. Extension            5. Tabel milik Modul C
+--   2. Catatan peran        6. Relasi (foreign key)
+--   3. Tabel acuan Modul A  7. View Modul C
+--   4. Tabel acuan Modul B  8. Data awal (peran dan 6 indikator AMI)
+-- ======================================================================
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+-- ======================================================================
+-- 1. EXTENSION
+-- ======================================================================
+CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- gen_random_uuid()
+CREATE EXTENSION IF NOT EXISTS pg_trgm;    -- index pencarian nama mitra/naskah (gin_trgm_ops)
 
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tridharma_enum') THEN
-        CREATE TYPE tridharma_enum AS ENUM ('pendidikan', 'penelitian', 'pengabdian');
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tipe_kegiatan_enum') THEN
-        CREATE TYPE tipe_kegiatan_enum AS ENUM ('kegiatan', 'kunjungan');
-    END IF;
-END $$;
+-- ======================================================================
+-- 2. CATATAN PERAN (dibaca ProdiScope)
+-- ======================================================================
+--   admin   : WR3, Kabiro Kerja Sama, Staf Biro. Semua prodi, impor/hitung AMI.
+--   wr      : Pejabat (Rektor, WR1, WR2). Semua prodi, hanya melihat.
+--   dekan   : prodi di fakultasnya (users.faculty_id).
+--   kaprodi : prodinya sendiri (users.prodi_id).
+--   dosen   : peran bawaan Modul A; ditolak di halaman Modul C.
+--   Akun nonaktif (users.is_active = false) ditolak di semua data Modul C.
+--   Ekspor daftar naskah (POST /ekspor/naskah) terbuka untuk semua pengguna login;
+--   Analisis, AMI, Laporan Dikti, dan unduhan bukti dibatasi per peran.
+
+-- ======================================================================
+-- 3. TABEL ACUAN MODUL A (dibaca Modul C, dikelola Modul A)
+-- ======================================================================
 
 
--- ==========================================================
--- BAGIAN 1. MASTER DATA & PENGGUNA (milik Modul A)
--- ==========================================================
-
--- 1. FACULTIES
-CREATE TABLE IF NOT EXISTS faculties (
-    id   UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) NOT NULL UNIQUE
+-- roles: Peran pengguna (Modul A).
+CREATE TABLE roles (
+    id integer NOT NULL,
+    name character varying(50) NOT NULL,                                -- admin | wr (Pejabat: Rektor, WR1, WR2) | dekan | kaprodi; 'dosen' = bawaan Modul A untuk akun tanpa jabatan, ditolak Modul C
+    created_at timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
+CREATE SEQUENCE roles_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+ALTER SEQUENCE roles_id_seq OWNED BY roles.id;
+ALTER TABLE ONLY roles ALTER COLUMN id SET DEFAULT nextval('roles_id_seq'::regclass);
+ALTER TABLE ONLY roles
+    ADD CONSTRAINT roles_name_key UNIQUE (name);
+ALTER TABLE ONLY roles
+    ADD CONSTRAINT roles_pkey PRIMARY KEY (id);
 
--- 2. PRODI
-CREATE TABLE IF NOT EXISTS prodi (
-    id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    faculty_id UUID         NULL REFERENCES faculties(id) ON DELETE CASCADE,
-    name       VARCHAR(100) NOT NULL,                       -- contoh: S1 Informatika
-    kode       VARCHAR(20)  NULL UNIQUE,                    -- [v2] contoh: S1-IF, D3-TI
-    jenjang    VARCHAR(10)  NULL,                           -- [v2] D3/D4/S1
-    is_active  BOOLEAN      NOT NULL DEFAULT TRUE,          -- [v2]
-    CONSTRAINT chk_prodi_jenjang CHECK (jenjang IN ('D3','D4','S1'))
+-- faculties: Fakultas (Modul A, dari SDI).
+CREATE TABLE faculties (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(100) NOT NULL,                               -- nama fakultas
+    sdi_faculty_id character varying(64),
+    abbreviation character varying(20) DEFAULT ''::character varying NOT NULL
 );
+ALTER TABLE ONLY faculties
+    ADD CONSTRAINT faculties_name_key UNIQUE (name);
+ALTER TABLE ONLY faculties
+    ADD CONSTRAINT faculties_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY faculties
+    ADD CONSTRAINT faculties_sdi_faculty_id_unique UNIQUE (sdi_faculty_id);
 
--- 3. ROLES
-CREATE TABLE IF NOT EXISTS roles (
-    id   SERIAL      PRIMARY KEY,
-    name VARCHAR(50) NOT NULL UNIQUE                         -- admin/wr/dekan/kaprodi/dosen
+-- prodi: Program studi (Modul A). Sumber prodi di server: ModulBSeeder (10 prodi, 4 fakultas).
+CREATE TABLE prodi (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    faculty_id uuid,                                                    -- fakultas induk (dipakai pembatasan Dekan)
+    name character varying(100) NOT NULL,
+    kode character varying(20),                                         -- kode singkat, mis. S1-IF, S-TRPL (sama dengan ModulBSeeder)
+    jenjang character varying(10),
+    is_active boolean DEFAULT true NOT NULL,                            -- prodi nonaktif tidak ikut AMI
+    source character varying(10) DEFAULT 'API'::character varying NOT NULL,
+    CONSTRAINT chk_prodi_jenjang CHECK (jenjang IN ('D3', 'D4', 'S1'))
 );
+ALTER TABLE ONLY prodi
+    ADD CONSTRAINT prodi_kode_key UNIQUE (kode);
+ALTER TABLE ONLY prodi
+    ADD CONSTRAINT prodi_pkey PRIMARY KEY (id);
 
--- 4. USERS (pengganti "pengguna")
-CREATE TABLE IF NOT EXISTS users (
-    id            UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    email         VARCHAR(100) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    role_id       INT          NULL REFERENCES roles(id),
-    faculty_id    UUID         NULL REFERENCES faculties(id) ON DELETE SET NULL,
-    prodi_id      UUID         NULL REFERENCES prodi(id) ON DELETE SET NULL,
-    is_active     BOOLEAN      DEFAULT FALSE,
-    created_at    TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+-- users: Akun KSDAS (Modul A). Akun SDI dicatat di sini saat login.
+CREATE TABLE users (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    email character varying(100) NOT NULL,
+    password_hash character varying(255) NOT NULL,
+    role_id integer,                                                    -- peran KSDAS, dibaca ProdiScope
+    faculty_id uuid,                                                    -- lingkup Dekan
+    prodi_id uuid,                                                      -- lingkup Kaprodi
+    is_active boolean DEFAULT false,                                    -- akun nonaktif ditolak di semua data Modul C (H7)
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    sso_user_id character varying(64),                                  -- id akun SDI (login OpenID Connect)
+    name character varying(150) DEFAULT ''::character varying NOT NULL,
+    "position" character varying(100) DEFAULT ''::character varying NOT NULL,
+    study_program_id bigint,
+    term_start date,
+    term_end date,
+    status character varying(10) DEFAULT 'Enrolled'::character varying NOT NULL,
+    cis_active boolean DEFAULT true NOT NULL,
+    theme_pref character varying(5) DEFAULT 'light'::character varying NOT NULL,
+    nim character varying(32),
+    username character varying(100),
+    akses text,
+    peran character varying(50) DEFAULT 'pegawai'::character varying NOT NULL,
+    scope character varying(100),
+    cakupan character varying(150),
+    is_master_admin boolean DEFAULT false NOT NULL,                     -- Master Admin: tidak dibatasi prodi
+    updated_at timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_nim_unique UNIQUE (nim);
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_sso_user_id_unique UNIQUE (sso_user_id);
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_username_unique UNIQUE (username);
 
--- 5. ACADEMIC_YEARS (pengganti tahun_ts)
-CREATE TABLE IF NOT EXISTS academic_years (
-    id         SERIAL      PRIMARY KEY,
-    name       VARCHAR(20) NOT NULL UNIQUE,                  -- contoh: 2025/2026
-    start_date DATE        NOT NULL,
-    end_date   DATE        NOT NULL,
-    is_current BOOLEAN     DEFAULT FALSE,   -- tidak dibaca lagi; tahun berjalan dari tanggal (N16)
-    CHECK (end_date > start_date)
+-- notifications: Notifikasi lonceng (Modul A). Modul C menulis notifikasi komentar.
+CREATE TABLE notifications (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid,
+    title character varying(100) NOT NULL,
+    message text NOT NULL,
+    type character varying(50) NOT NULL,                               -- Modul C: KOMENTAR_BARU | KOMENTAR_DIBACA | KOMENTAR_DITINDAKLANJUTI
+    is_read boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    notification_key character varying(191),
+    document_id uuid,
+    comment_id uuid,                                                   -- komentar ketidaksesuaian terkait (tanpa FK; lonceng memuat yang belum ditindaklanjuti, N8)
+    naskah_id bigint                                                   -- naskah terkait, untuk tautan dari lonceng
 );
+ALTER TABLE ONLY notifications
+    ADD CONSTRAINT notifications_notification_key_unique UNIQUE (notification_key);
+ALTER TABLE ONLY notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+CREATE INDEX idx_notifications_naskah_id ON notifications USING btree (naskah_id) WHERE (naskah_id IS NOT NULL);
+CREATE INDEX notifications_comment_id_index ON notifications USING btree (comment_id);
+CREATE INDEX notifications_document_id_index ON notifications USING btree (document_id);
 
--- 6. NOTIFICATIONS (milik Modul A; Modul C menulis notifikasi komentar ketidaksesuaian)
-CREATE TABLE IF NOT EXISTS notifications (
-    id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id    UUID         REFERENCES users(id) ON DELETE CASCADE,
-    title      VARCHAR(100) NOT NULL,
-    message    TEXT         NOT NULL,
-    type       VARCHAR(50)  NOT NULL,       -- Modul C: KOMENTAR_BARU / KOMENTAR_DIBACA / KOMENTAR_DITINDAKLANJUTI
-    is_read    BOOLEAN      DEFAULT FALSE,
-    created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    comment_id UUID         NULL            -- [TL] komentar yang dirujuk (migration 2026_12_09_000001, sama dengan Modul A)
+-- audit_logs: Jejak audit (Modul A). Modul C mencatat penolakan akses dan tindak lanjut komentar.
+CREATE SEQUENCE audit_logs_seq_seq   -- nomor urut log (tidak OWNED BY, sama dengan migration 2026_12_08_000001)
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+CREATE TABLE audit_logs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid,
+    action character varying(255) NOT NULL,                             -- Modul C: ACCESS_DENIED, COMMENT_CREATE, COMMENT_FOLLOW_UP, ...
+    entity_name character varying(100),
+    entity_id character varying(100),
+    ip_address character varying(45),
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    seq bigint DEFAULT nextval('audit_logs_seq_seq'::regclass),
+    entity_affected character varying(100) DEFAULT ''::character varying NOT NULL,  -- Modul C: ami_results, accreditation_reports, benefits, evidence_files, comments
+    old_value json,
+    new_value json,                                                     -- detail, mis. {action, status: 403, login_id} untuk penolakan (H5, N11)
+    integrity_hash character varying(64) DEFAULT ''::character varying NOT NULL
 );
-CREATE INDEX IF NOT EXISTS notifications_comment_id_index ON notifications(comment_id);   -- [TL]
+ALTER TABLE ONLY audit_logs
+    ADD CONSTRAINT audit_logs_pkey PRIMARY KEY (id);
 
-
--- ==========================================================
--- BAGIAN 2. MITRA & NASKAH (milik Modul B)
--- ==========================================================
-
--- 6a. PROVINSI (referensi lokasi mitra untuk peta pin dasbor)   [S4-05]
---     38 provinsi (kode Kemendagri) + koordinat perkiraan ibu kota.
---     Isinya ditambahkan migration 2026_12_02_000004.
-CREATE TABLE IF NOT EXISTS provinsi (
-    kode      VARCHAR(2)   PRIMARY KEY,
-    nama      VARCHAR(100) NOT NULL UNIQUE,
-    ibu_kota  VARCHAR(100) NOT NULL,
-    latitude  NUMERIC(9,6) NOT NULL,
-    longitude NUMERIC(9,6) NOT NULL
+-- provinsi: Provinsi dan negara untuk peta (Modul A).
+CREATE TABLE provinsi (
+    kode character varying(10) NOT NULL,
+    nama character varying(100) NOT NULL,
+    ibu_kota character varying(100) NOT NULL,
+    latitude numeric(9,6) NOT NULL,                                     -- titik pin peta bila mitra tanpa koordinat
+    longitude numeric(9,6) NOT NULL,
+    lingkup character varying(20) DEFAULT 'nasional'::character varying NOT NULL,  -- nasional | internasional (peta dibedakan)
+    CONSTRAINT chk_provinsi_lingkup CHECK (lingkup IN ('nasional', 'internasional'))
 );
+ALTER TABLE ONLY provinsi
+    ADD CONSTRAINT provinsi_nama_key UNIQUE (nama);
+ALTER TABLE ONLY provinsi
+    ADD CONSTRAINT provinsi_pkey PRIMARY KEY (kode);
 
--- 6. MITRA
-CREATE TABLE IF NOT EXISTS mitra (
-    mitra_id         BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nama             VARCHAR(255) NOT NULL,
-    alamat           TEXT         NULL,
-    bidang           VARCHAR(100) NULL,
-    negara           VARCHAR(100) NULL,                      -- mitra luar negeri: pin per negara
-    aktif            BOOLEAN      DEFAULT TRUE,
-    skala_wilayah    VARCHAR(20)  NULL,                      -- [v2] Indikator 1-3
-    kategori_mitra   VARCHAR(30)  NULL,                      -- [v2] "bidang" pada grafik dasbor
-    nama_normalisasi VARCHAR(255) NULL,                      -- [v2] anti-duplikat Indikator 4
-    provinsi_kode    VARCHAR(2)   NULL REFERENCES provinsi(kode) ON DELETE SET NULL,   -- [S4-05] pin per provinsi
-    CONSTRAINT chk_mitra_skala CHECK (skala_wilayah IN ('INTERNASIONAL','NASIONAL','LOKAL')),
-    CONSTRAINT chk_mitra_kategori CHECK (kategori_mitra IN
-        ('PENDIDIKAN','INDUSTRI','PEMERINTAH','ORGANISASI','LEMBAGA','YAYASAN','UMKM'))
+-- ======================================================================
+-- 4. TABEL ACUAN MODUL B (dibaca Modul C, dikelola Modul B)
+-- ======================================================================
+
+
+-- mitra: Mitra kerja sama (Modul B).
+CREATE TABLE mitra (
+    id bigint NOT NULL,
+    nama character varying(255) NOT NULL,
+    asal_mitra character varying(20),                                   -- skala mitra untuk IND-1..IND-3: Internasional | Nasional | Lokal/Wilayah
+    bidang_mitra character varying(20),
+    dibuat_pada timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    diubah_pada timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    provinsi_kode character varying(10),
+    alamat text,
+    negara character varying(100),
+    aktif boolean DEFAULT true NOT NULL,                                -- hanya mitra aktif tampil di peta
+    latitude numeric(10,7),                                             -- koordinat pin peta Analisis
+    longitude numeric(10,7),
+    CONSTRAINT chk_mitra_asal CHECK (((asal_mitra IS NULL) OR asal_mitra IN ('Internasional', 'Nasional', 'Lokal/Wilayah', 'Lokal'))),
+    CONSTRAINT chk_mitra_bidang CHECK (((bidang_mitra IS NULL) OR bidang_mitra IN ('Pendidikan', 'Industri', 'Pemerintah', 'Lembaga', 'Organisasi', 'Yayasan', 'UMKM', 'Lainnya')))
 );
-CREATE INDEX IF NOT EXISTS idx_mitra_skala_wilayah    ON mitra(skala_wilayah);       -- [v2]
-CREATE INDEX IF NOT EXISTS idx_mitra_nama_normalisasi ON mitra(nama_normalisasi);    -- [v2]
-CREATE INDEX IF NOT EXISTS idx_mitra_provinsi         ON mitra(provinsi_kode);       -- [S4-05]
+CREATE SEQUENCE mitra_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+ALTER SEQUENCE mitra_id_seq OWNED BY mitra.id;
+ALTER TABLE ONLY mitra ALTER COLUMN id SET DEFAULT nextval('mitra_id_seq'::regclass);
+ALTER TABLE ONLY mitra
+    ADD CONSTRAINT mitra_pkey PRIMARY KEY (id);
+CREATE INDEX idx_mitra_nama_trgm ON mitra USING gin (nama public.gin_trgm_ops);
+CREATE INDEX idx_mitra_provinsi ON mitra USING btree (provinsi_kode);
+CREATE UNIQUE INDEX uq_mitra_nama_norm ON mitra USING btree (lower(btrim((nama)::text)));
 
--- 7. NASKAH
-CREATE TABLE IF NOT EXISTS naskah (
-    naskah_id                   BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    jenis                       VARCHAR(50)  NOT NULL,       -- LoI/MoU/MoA/PKS/CA/IA
-    nomor                       VARCHAR(150) NULL,
-    judul                       TEXT         NOT NULL,
-    mitra_id                    BIGINT       NULL REFERENCES mitra(mitra_id) ON DELETE RESTRICT,
-    tgl_mulai                   DATE         NOT NULL,
-    tgl_berakhir                DATE         NULL,
-    keterangan                  VARCHAR(255) NULL,
-    is_naskah_induk             BOOLEAN      DEFAULT FALSE,
-    status_validasi             VARCHAR(50)  DEFAULT 'menunggu',
-    dibuat_oleh                 UUID         NULL REFERENCES users(id) ON DELETE SET NULL,
-    waktu_dibuat                TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    diubah_oleh                 UUID         NULL REFERENCES users(id) ON DELETE SET NULL,
-    waktu_diubah                TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    parent_id                   BIGINT       NULL REFERENCES naskah(naskah_id) ON DELETE SET NULL,  -- [v2] Indikator 6
-    is_pembelajaran_luar_kampus BOOLEAN      NOT NULL DEFAULT FALSE,  -- [v2] Indikator 4 (MBKM)
-    is_tanpa_batas_waktu        BOOLEAN      NOT NULL DEFAULT FALSE,  -- [v2] beda dari tgl_berakhir kosong
-    CONSTRAINT chk_naskah_jenis  CHECK (jenis IN ('LoI','MoU','MoA','PKS','CA','IA')),       -- [v2]
-    CONSTRAINT chk_naskah_parent CHECK (parent_id IS NULL OR parent_id <> naskah_id)         -- [v2]
+-- naskah: Naskah MoU/PKS/IA (Modul B). Sumber utama Analisis, AMI, dan Laporan Dikti.
+CREATE TABLE naskah (
+    id bigint NOT NULL,
+    kode_dokumen character varying(16) GENERATED ALWAYS AS (('DOC-'::text || lpad((id)::text, GREATEST(2, length((id)::text)), '0'::text))) STORED NOT NULL,
+    jenis character varying(3) NOT NULL,                                -- MoU | PKS | IA
+    induk_id bigint,                                                    -- PKS/IA -> naskah induk; MoU dengan turunan dihitung IND-6
+    perpanjangan_dari_id bigint,
+    mitra_id bigint,
+    nomor_dokumen character varying(150),
+    judul text,
+    tgl_mulai date,
+    tgl_berakhir date,
+    tingkat character varying(10),
+    is_magang boolean DEFAULT false NOT NULL,                           -- dihitung sebagai MBKM untuk IND-4
+    penandatangan_itdel character varying(150),
+    penandatangan_mitra character varying(150),
+    berkas_pdf_path character varying(255),
+    berkas_lampiran_path character varying(500),
+    status character varying(10) DEFAULT 'Draft'::character varying NOT NULL,  -- Draft tidak dihitung di Analisis, AMI, maupun ekspor
+    label_draf character varying(15),
+    alasan_tetap_simpan text,
+    dibuat_oleh bigint NOT NULL,                                        -- FK ke pengguna (Modul B) tidak ditulis di file ini
+    dibuat_pada timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    diubah_pada timestamp(0) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    is_pembelajaran_luar_kampus boolean DEFAULT false NOT NULL,
+    is_tanpa_batas_waktu boolean DEFAULT false NOT NULL,                -- naskah tanpa tanggal berakhir tetap aktif
+    CONSTRAINT chk_naskah_ia_terbit_wajib_induk CHECK ((((jenis)::text <> 'IA'::text) OR ((status)::text = 'Draft'::text) OR (induk_id IS NOT NULL))),
+    CONSTRAINT chk_naskah_jenis CHECK (jenis IN ('MoU', 'PKS', 'IA')),
+    CONSTRAINT chk_naskah_label_draf CHECK (((label_draf IS NULL) OR label_draf IN ('Perlu PDF', 'Belum lengkap'))),
+    CONSTRAINT chk_naskah_label_hanya_draft CHECK ((((status)::text = 'Draft'::text) OR (label_draf IS NULL))),
+    CONSTRAINT chk_naskah_mou_tanpa_induk CHECK ((((jenis)::text <> 'MoU'::text) OR (induk_id IS NULL))),
+    CONSTRAINT chk_naskah_status CHECK (status IN ('Draft', 'Aktif', 'Nonaktif')),
+    CONSTRAINT chk_naskah_tanggal CHECK (((tgl_berakhir IS NULL) OR (tgl_mulai IS NULL) OR (tgl_berakhir >= tgl_mulai))),
+    CONSTRAINT chk_naskah_terbit_wajib CHECK ((((status)::text = 'Draft'::text) OR ((mitra_id IS NOT NULL) AND (nomor_dokumen IS NOT NULL) AND (judul IS NOT NULL) AND (tgl_mulai IS NOT NULL) AND (tingkat IS NOT NULL) AND (berkas_pdf_path IS NOT NULL)))),
+    CONSTRAINT chk_naskah_tingkat CHECK (((tingkat IS NULL) OR tingkat IN ('Institusi', 'Unit')))
 );
-CREATE INDEX IF NOT EXISTS idx_naskah_parent_id    ON naskah(parent_id);      -- [v2] Indikator 6
-CREATE INDEX IF NOT EXISTS idx_naskah_mitra_id     ON naskah(mitra_id);       -- [v2]
-CREATE INDEX IF NOT EXISTS idx_naskah_tgl_mulai    ON naskah(tgl_mulai);      -- [v2] hitung TS & tren
-CREATE INDEX IF NOT EXISTS idx_naskah_tgl_berakhir ON naskah(tgl_berakhir);   -- [v2] carry-over
+CREATE SEQUENCE naskah_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+ALTER SEQUENCE naskah_id_seq OWNED BY naskah.id;
+ALTER TABLE ONLY naskah ALTER COLUMN id SET DEFAULT nextval('naskah_id_seq'::regclass);
+ALTER TABLE ONLY naskah
+    ADD CONSTRAINT naskah_kode_dokumen_key UNIQUE (kode_dokumen);
+ALTER TABLE ONLY naskah
+    ADD CONSTRAINT naskah_pkey PRIMARY KEY (id);
+CREATE INDEX idx_naskah_duplikat_judul ON naskah USING btree (jenis, mitra_id, lower(judul), tgl_mulai);
+CREATE INDEX idx_naskah_duplikat_nomor ON naskah USING btree (jenis, lower((nomor_dokumen)::text));
+CREATE INDEX idx_naskah_induk_id ON naskah USING btree (induk_id);
+CREATE INDEX idx_naskah_jenis_status ON naskah USING btree (jenis, status);
+CREATE INDEX idx_naskah_judul_trgm ON naskah USING gin (judul public.gin_trgm_ops);
+CREATE INDEX idx_naskah_mitra_id ON naskah USING btree (mitra_id);
+CREATE INDEX idx_naskah_nomor_trgm ON naskah USING gin (nomor_dokumen public.gin_trgm_ops);
+CREATE INDEX idx_naskah_tgl_berakhir ON naskah USING btree (tgl_berakhir);
+CREATE INDEX idx_naskah_tgl_berakhir_aktif ON naskah USING btree (tgl_berakhir) WHERE ((status)::text = 'Aktif'::text);
+CREATE INDEX idx_naskah_tgl_mulai ON naskah USING btree (tgl_mulai);
+CREATE UNIQUE INDEX uq_naskah_perpanjangan_dari_id ON naskah USING btree (perpanjangan_dari_id) WHERE (perpanjangan_dari_id IS NOT NULL);
 
--- 8. NASKAH_TRIDHARMA
-CREATE TABLE IF NOT EXISTS naskah_tridharma (
-    naskah_id BIGINT         NOT NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    tridharma tridharma_enum NOT NULL,
-    PRIMARY KEY (naskah_id, tridharma)               -- [v2] master: PK naskah_id saja (1 tridharma/naskah)
+-- naskah_prodi: Prodi pelaksana naskah (Modul B, diisi trigger dari naskah_unit).
+CREATE TABLE naskah_prodi (
+    naskah_id bigint NOT NULL,
+    prodi_id uuid NOT NULL,                                             -- prodi pelaksana; dasar pembatasan Kaprodi/Dekan (ProdiScope)
+    peran_prodi character varying(50) DEFAULT 'PELAKSANA_UTAMA'::character varying NOT NULL,
+    jumlah_partisipan integer,
+    CONSTRAINT chk_naskah_prodi_partisipan CHECK (((jumlah_partisipan IS NULL) OR (jumlah_partisipan >= 0)))
 );
+ALTER TABLE ONLY naskah_prodi
+    ADD CONSTRAINT naskah_prodi_pkey PRIMARY KEY (naskah_id, prodi_id);
+CREATE INDEX idx_naskah_prodi_prodi ON naskah_prodi USING btree (prodi_id);
 
--- 9. NASKAH_PRODI (many-to-many, US-2.12)
-CREATE TABLE IF NOT EXISTS naskah_prodi (
-    naskah_id         BIGINT      NOT NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    prodi_id          UUID        NOT NULL REFERENCES prodi(id) ON DELETE CASCADE,
-    peran_prodi       VARCHAR(50) NOT NULL DEFAULT 'PELAKSANA_UTAMA',   -- [v2]
-    jumlah_partisipan INT         NULL,                                 -- [v2]
-    PRIMARY KEY (naskah_id, prodi_id),
-    CONSTRAINT chk_naskah_prodi_partisipan CHECK (jumlah_partisipan IS NULL OR jumlah_partisipan >= 0)
+-- naskah_tridharma: Kategori Tri Dharma naskah (Modul B).
+CREATE TABLE naskah_tridharma (
+    naskah_id bigint NOT NULL,
+    tridharma character varying(12) NOT NULL,                           -- naskah tanpa Tri Dharma tidak dihitung di AMI dan Laporan Dikti (keputusan PM 14/12)
+    CONSTRAINT chk_naskah_tridharma CHECK (tridharma IN ('Pendidikan', 'Penelitian', 'PKM'))
 );
-CREATE INDEX IF NOT EXISTS idx_naskah_prodi_prodi ON naskah_prodi(prodi_id);   -- [v2]
+ALTER TABLE ONLY naskah_tridharma
+    ADD CONSTRAINT naskah_tridharma_pkey PRIMARY KEY (naskah_id, tridharma);
 
--- 10. KEGIATAN (dirujuk benefits & evidence_files)
-CREATE TABLE IF NOT EXISTS kegiatan (
-    id            BIGINT             GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    naskah_id     BIGINT             NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    prodi_id      UUID               NULL REFERENCES prodi(id) ON DELETE SET NULL,
-    tipe          tipe_kegiatan_enum DEFAULT 'kegiatan',
-    judul         VARCHAR(200)       NOT NULL,
-    uraian        TEXT               NULL,
-    tanggal       DATE               NOT NULL,
-    pinak_terkait TEXT               NULL,
-    aktif         BOOLEAN            DEFAULT TRUE,
-    dibuat_oleh   UUID               NULL REFERENCES users(id) ON DELETE SET NULL,
-    waktu_dibuat  TIMESTAMP          DEFAULT CURRENT_TIMESTAMP
+-- ======================================================================
+-- 5. TABEL MILIK MODUL C
+-- ======================================================================
+
+
+-- academic_years: Tahun akademik. Dibuat otomatis sampai TA berjalan (N16).
+CREATE TABLE academic_years (
+    id integer NOT NULL,
+    name character varying(20) NOT NULL,                             -- format 2025/2026
+    start_date date NOT NULL,                                        -- TA dimulai 1 Agustus
+    end_date date NOT NULL,                                          -- TA berakhir 31 Juli
+    is_current boolean DEFAULT false,                                -- tidak dipakai; TA berjalan dihitung dari tanggal hari ini
+    CONSTRAINT academic_years_check CHECK ((end_date > start_date))
 );
+CREATE SEQUENCE academic_years_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+ALTER SEQUENCE academic_years_id_seq OWNED BY academic_years.id;
+ALTER TABLE ONLY academic_years ALTER COLUMN id SET DEFAULT nextval('academic_years_id_seq'::regclass);
+ALTER TABLE ONLY academic_years
+    ADD CONSTRAINT academic_years_name_key UNIQUE (name);
+ALTER TABLE ONLY academic_years
+    ADD CONSTRAINT academic_years_pkey PRIMARY KEY (id);
 
-
--- ==========================================================
--- BAGIAN 3. MANFAAT, BUKTI & KOMENTAR (Modul B & C)
--- ==========================================================
-
--- 11. BENEFITS (pengganti kegiatan_hasil, US-2.15)
---     Satu entri panel "Manfaat & bukti pendukung" = satu baris.
-CREATE TABLE IF NOT EXISTS benefits (
-    id               UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-    naskah_id        BIGINT        NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    prodi_id         UUID          NULL REFERENCES prodi(id) ON DELETE SET NULL,
-    kegiatan_id      BIGINT        NULL REFERENCES kegiatan(id) ON DELETE SET NULL,
-    benefit_type     VARCHAR(50)   NOT NULL,                 -- v1: jenis_manfaat
-    description      TEXT          NOT NULL,                 -- v1: deskripsi_manfaat
-    quantity         NUMERIC(12,2) NULL,
-    unit             VARCHAR(30)   NULL,
-    academic_year_id INT           NULL REFERENCES academic_years(id) ON DELETE SET NULL,
-    created_by       UUID          NULL REFERENCES users(id) ON DELETE SET NULL,   -- v1: diinput_oleh
-    created_at       TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
-    tanggal_manfaat  DATE          NULL,                     -- [v2] v1: tanggal_kegiatan (wajib via aplikasi)
-    updated_by       UUID          NULL REFERENCES users(id) ON DELETE SET NULL,   -- [v2]
-    updated_at       TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,                      -- [v2]
-    CONSTRAINT chk_benefits_type CHECK (benefit_type IN
-        ('MAGANG','FASILITAS','KUNJUNGAN','KULIAH_TAMU','RISET','BEASISWA','LAINNYA'))   -- [v2]
+-- ami_indicators: 6 indikator SPMI/AMI beserta target (data awal di bagian 6).
+CREATE TABLE ami_indicators (
+    id integer NOT NULL,
+    code character varying(20) NOT NULL,                                -- IND-1 .. IND-6
+    name character varying(200) NOT NULL,
+    description text,
+    formula_note text,
+    unit character varying(30) DEFAULT 'jumlah'::character varying,     -- jumlah | persen
+    sort_order integer DEFAULT 0,
+    target_value numeric(12,2),                                         -- NULL = belum ada target, dianggap belum tercapai
+    target_operator character varying(2) DEFAULT '>='::character varying NOT NULL,  -- IND-5 memakai '>' (tren harus naik), lainnya '>='
+    CONSTRAINT chk_ami_target_operator CHECK (target_operator IN ('>=', '<=', '>', '<'))
 );
-CREATE INDEX IF NOT EXISTS idx_benefits_naskah   ON benefits(naskah_id);     -- [v2]
-CREATE INDEX IF NOT EXISTS idx_benefits_kegiatan ON benefits(kegiatan_id);   -- [v2]
+CREATE SEQUENCE ami_indicators_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+ALTER SEQUENCE ami_indicators_id_seq OWNED BY ami_indicators.id;
+ALTER TABLE ONLY ami_indicators ALTER COLUMN id SET DEFAULT nextval('ami_indicators_id_seq'::regclass);
+ALTER TABLE ONLY ami_indicators
+    ADD CONSTRAINT ami_indicators_code_key UNIQUE (code);
+ALTER TABLE ONLY ami_indicators
+    ADD CONSTRAINT ami_indicators_pkey PRIMARY KEY (id);
 
--- 12. EVIDENCE_FILES (pengganti kegiatan_hasil.bukti_dukung_url)
---     Link bukti   : is_tautan = TRUE,  file_url = alamat http(s)
---     PDF diunggah : is_tautan = FALSE, file_url = path di storage
-CREATE TABLE IF NOT EXISTS evidence_files (
-    id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    kegiatan_id BIGINT       NULL REFERENCES kegiatan(id) ON DELETE CASCADE,
-    benefit_id  UUID         NULL REFERENCES benefits(id) ON DELETE CASCADE,
-    file_name   VARCHAR(255) NOT NULL,
-    file_url    TEXT         NOT NULL,
-    mime_type   VARCHAR(100) NULL,
-    uploaded_by UUID         NULL REFERENCES users(id) ON DELETE SET NULL,
-    created_at  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
-    jenis_bukti VARCHAR(30)  NOT NULL DEFAULT 'BUKTI_PENDUKUNG',  -- [v2]
-    is_tautan   BOOLEAN      NOT NULL DEFAULT FALSE,              -- [v2]
-    ukuran      BIGINT       NULL,                                -- [v2] byte
-    CHECK (kegiatan_id IS NOT NULL OR benefit_id IS NOT NULL),
-    CONSTRAINT chk_evidence_jenis CHECK (jenis_bukti IN ('BUKTI_PENDUKUNG','LAPORAN_TINDAK_LANJUT')),  -- [v2]
-    CONSTRAINT chk_evidence_ukuran CHECK (ukuran IS NULL OR ukuran >= 0)                              -- [v2]
+-- ami_results: Hasil 6 indikator per prodi atau institusi per TA. Impor ulang/hitung ulang menimpa data lama.
+CREATE TABLE ami_results (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    prodi_id uuid,                                                      -- NULL bila lingkup_data = INSTITUSI
+    academic_year_id integer NOT NULL,
+    indicator_id integer NOT NULL,
+    value numeric(12,2),                                                -- NULL = tanpa pembanding, tampil "–" (N3)
+    numerator numeric(12,2),                                            -- pembilang untuk indikator persentase
+    denominator numeric(12,2),
+    calculated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    calculated_by uuid,                                                 -- admin yang mengimpor/menghitung; NULL bila dari jadwal harian (M4)
+    lingkup_data character varying(20) DEFAULT 'PRODI'::character varying NOT NULL,  -- PRODI | INSTITUSI
+    is_tercapai boolean DEFAULT false NOT NULL,
+    sumber character varying(20) DEFAULT 'IMPOR'::character varying NOT NULL,  -- IMPOR (Excel) | KALKULASI (ami:hitung)
+    CONSTRAINT chk_ami_lingkup CHECK (lingkup_data IN ('PRODI', 'INSTITUSI')),
+    CONSTRAINT chk_ami_lingkup_prodi CHECK (((((lingkup_data)::text = 'INSTITUSI'::text) AND (prodi_id IS NULL)) OR (((lingkup_data)::text = 'PRODI'::text) AND (prodi_id IS NOT NULL)))),
+    CONSTRAINT chk_ami_sumber CHECK (sumber IN ('IMPOR', 'KALKULASI'))
 );
-CREATE INDEX IF NOT EXISTS idx_evidence_benefit  ON evidence_files(benefit_id);    -- [v2]
-CREATE INDEX IF NOT EXISTS idx_evidence_kegiatan ON evidence_files(kegiatan_id);   -- [v2]
+ALTER TABLE ONLY ami_results
+    ADD CONSTRAINT ami_results_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY ami_results
+    ADD CONSTRAINT uq_ami_results_lingkup UNIQUE NULLS NOT DISTINCT (lingkup_data, prodi_id, academic_year_id, indicator_id);
+CREATE INDEX idx_ami_results_prodi_tahun ON ami_results USING btree (prodi_id, academic_year_id);
 
--- 13. COMMENTS (pengganti komentar_naskah, US-5.4 / S4-03)
---     Komentar ketidaksesuaian di Detail Naskah.
---     Hanya naskah MoU/PKS/IA. Semua peran selain admin boleh berkomentar
---     (notifikasi ke admin); pemilik boleh ubah/hapus selama belum DITINDAKLANJUTI.
---     Admin tidak menghapus; tombolnya "Tandai dibaca" dan "Ditindaklanjuti"
---     (keduanya memberi notifikasi ke pelapor).
-CREATE TABLE IF NOT EXISTS comments (
-    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id     UUID        NULL REFERENCES users(id) ON DELETE CASCADE,
-    naskah_id   BIGINT      NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    content     TEXT        NOT NULL,
-    created_at  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,              -- [S4-03]
-    status      VARCHAR(20) NOT NULL DEFAULT 'MENUNGGU',            -- [S4-03][TL] MENUNGGU/DIBACA/DITINDAKLANJUTI
-    dibaca_oleh UUID        NULL REFERENCES users(id) ON DELETE SET NULL,   -- [S4-03]
-    dibaca_pada TIMESTAMP   NULL,                                   -- [S4-03]
-    jenis_ketidaksesuaian VARCHAR(60) NULL,                         -- [TL]
-    bagian_naskah         VARCHAR(60) NULL,                         -- [TL]
-    ditindaklanjuti_oleh  UUID NULL REFERENCES users(id) ON DELETE SET NULL,   -- [TL]
-    ditindaklanjuti_pada  TIMESTAMP NULL,                           -- [TL]
-    nilai_seharusnya      VARCHAR(500) NULL,                        -- [H9] menurut pelapor, opsional
-    CONSTRAINT chk_comments_status CHECK (status IN ('MENUNGGU','DIBACA','DITINDAKLANJUTI'))   -- [TL]
+-- ami_result_documents: Naskah yang menjadi dasar satu hasil AMI.
+CREATE TABLE ami_result_documents (
+    result_id uuid NOT NULL,   -- naskah yang dihitung untuk satu hasil (drill-down "Lihat bukti")
+    naskah_id bigint NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_comments_naskah ON comments(naskah_id, created_at);   -- [S4-03]
+ALTER TABLE ONLY ami_result_documents
+    ADD CONSTRAINT ami_result_documents_pkey PRIMARY KEY (result_id, naskah_id);
 
-
--- ==========================================================
--- BAGIAN 4. SPMI / AMI & LAPORAN (milik Modul C)
--- ==========================================================
-
--- 14. AMI_INDICATORS (6 indikator AMI beserta targetnya)
-CREATE TABLE IF NOT EXISTS ami_indicators (
-    id              SERIAL        PRIMARY KEY,
-    code            VARCHAR(20)   NOT NULL UNIQUE,
-    name            VARCHAR(200)  NOT NULL,
-    description     TEXT          NULL,
-    formula_note    TEXT          NULL,
-    unit            VARCHAR(30)   DEFAULT 'jumlah',
-    sort_order      INT           DEFAULT 0,
-    target_value    NUMERIC(12,2) NULL,                      -- [v2]
-    target_operator VARCHAR(2)    NOT NULL DEFAULT '>=',     -- [v2]
-    CONSTRAINT chk_ami_target_operator CHECK (target_operator IN ('>=','<=','>','<'))   -- [SRS 3.2.16] > dan < untuk IND-5
+-- document_year_carryovers: Naskah multi-tahun yang terbawa ke TA berikutnya.
+CREATE TABLE document_year_carryovers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    naskah_id bigint NOT NULL,
+    prodi_id uuid NOT NULL,
+    academic_year_id integer NOT NULL,                                -- TA tujuan: naskah multi-tahun yang masih aktif ikut dihitung
+    source_year_id integer,                                           -- TA asal naskah
+    is_auto boolean DEFAULT true,                                     -- dibuat otomatis oleh kalkulasi AMI
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE ONLY document_year_carryovers
+    ADD CONSTRAINT document_year_carryovers_naskah_id_prodi_id_academic_year_i_key UNIQUE (naskah_id, prodi_id, academic_year_id);
+ALTER TABLE ONLY document_year_carryovers
+    ADD CONSTRAINT document_year_carryovers_pkey PRIMARY KEY (id);
 
-INSERT INTO ami_indicators (code, name, description, formula_note, unit, target_value, target_operator, sort_order) VALUES
-    ('IND-1', 'Kerja sama internasional',
-        'Jumlah kerja sama dengan mitra berskala internasional pada TS.',
-        'COUNT naskah, mitra.skala_wilayah = INTERNASIONAL', 'jumlah', 2, '>=', 1),
-    ('IND-2', 'Kerja sama nasional',
-        'Jumlah kerja sama dengan mitra berskala nasional pada TS.',
-        'COUNT naskah, mitra.skala_wilayah = NASIONAL', 'jumlah', 6, '>=', 2),
-    ('IND-3', 'Kerja sama wilayah/lokal',
-        'Jumlah kerja sama dengan mitra berskala lokal pada TS.',
-        'COUNT naskah, mitra.skala_wilayah = LOKAL', 'jumlah', 2, '>=', 3),
-    ('IND-4', 'Persentase mitra MBKM',
-        'Persentase mitra yang terlibat pembelajaran di luar kampus.',
-        'mitra unik (nama_normalisasi) dengan naskah.is_pembelajaran_luar_kampus / seluruh mitra unik x 100', 'persen', 17, '>=', 4),
-    ('IND-5', 'Tren kerja sama aktif',
-        'Pertumbuhan jumlah kerja sama aktif dibanding TS sebelumnya.',
-        '(jumlah TS - jumlah TS-1) / jumlah TS-1 x 100', 'persen', 0, '>', 5),   -- [SRS 3.2.16] target > 0%
-    ('IND-6', 'Persentase MoU ditindaklanjuti',
-        'Persentase MoU yang memiliki turunan PKS/IA.',
-        'MoU yang menjadi naskah.parent_id dari PKS/IA / seluruh MoU x 100', 'persen', 45, '>=', 6)
-ON CONFLICT (code) DO NOTHING;
-
--- 15. AMI_RESULTS (pengganti ami_capaian; 1 baris per indikator per prodi/institusi per TS)
-CREATE TABLE IF NOT EXISTS ami_results (
-    id               UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-    prodi_id         UUID          NULL REFERENCES prodi(id) ON DELETE CASCADE,   -- [v2] NULL = institusi
-    academic_year_id INT           NOT NULL REFERENCES academic_years(id) ON DELETE RESTRICT,
-    indicator_id     INT           NOT NULL REFERENCES ami_indicators(id) ON DELETE RESTRICT,
-    value            NUMERIC(12,2) NULL,                     -- [N3] NULL = penyebut 0, tampil "–"
-    numerator        NUMERIC(12,2) NULL,                     -- pembilang (Indikator 4-6)
-    denominator      NUMERIC(12,2) NULL,                     -- penyebut  (Indikator 4-6)
-    calculated_at    TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,
-    calculated_by    UUID          NULL REFERENCES users(id) ON DELETE SET NULL,
-    lingkup_data     VARCHAR(20)   NOT NULL DEFAULT 'PRODI', -- [v2] PRODI/INSTITUSI
-    is_tercapai      BOOLEAN       NOT NULL DEFAULT FALSE,   -- [v2]
-    sumber           VARCHAR(20)   NOT NULL DEFAULT 'IMPOR', -- [S5-02] IMPOR (Excel) / KALKULASI (otomatis)
-    CONSTRAINT chk_ami_lingkup CHECK (lingkup_data IN ('PRODI','INSTITUSI')),
-    CONSTRAINT chk_ami_sumber CHECK (sumber IN ('IMPOR','KALKULASI')),   -- [S5-02]
-    CONSTRAINT chk_ami_lingkup_prodi CHECK (
-        (lingkup_data = 'INSTITUSI' AND prodi_id IS NULL) OR
-        (lingkup_data = 'PRODI'     AND prodi_id IS NOT NULL)),
-    CONSTRAINT uq_ami_results_lingkup
-        UNIQUE NULLS NOT DISTINCT (lingkup_data, prodi_id, academic_year_id, indicator_id)  -- [v2]
+-- benefits: Bukti manfaat nyata naskah IA (US-2.15).
+CREATE TABLE benefits (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    naskah_id bigint,                                                   -- naskah IA (manfaat nyata, US-2.15)
+    prodi_id uuid,
+    kegiatan_id bigint,                                                 -- SISA: tabel kegiatan sudah dihapus (N9 ditunda PM); tidak diisi
+    benefit_type character varying(50) NOT NULL,                        -- MAGANG | FASILITAS | KUNJUNGAN | KULIAH_TAMU | RISET | BEASISWA | LAINNYA
+    description text NOT NULL,
+    quantity numeric(12,2),
+    unit character varying(30),
+    academic_year_id integer,
+    created_by uuid,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    tanggal_manfaat date,                                               -- menentukan TA manfaat
+    updated_by uuid,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_benefits_type CHECK (benefit_type IN ('MAGANG', 'FASILITAS', 'KUNJUNGAN', 'KULIAH_TAMU', 'RISET', 'BEASISWA', 'LAINNYA'))
 );
-CREATE INDEX IF NOT EXISTS idx_ami_results_prodi_tahun ON ami_results(prodi_id, academic_year_id);   -- [v2]
+ALTER TABLE ONLY benefits
+    ADD CONSTRAINT benefits_pkey PRIMARY KEY (id);
+CREATE INDEX idx_benefits_kegiatan ON benefits USING btree (kegiatan_id);
+CREATE INDEX idx_benefits_naskah ON benefits USING btree (naskah_id);
 
--- 16. AMI_RESULT_DOCUMENTS (naskah yang dihitung pada sebuah hasil AMI)
-CREATE TABLE IF NOT EXISTS ami_result_documents (
-    result_id UUID   NOT NULL REFERENCES ami_results(id) ON DELETE CASCADE,
-    naskah_id BIGINT NOT NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    PRIMARY KEY (result_id, naskah_id)
+-- evidence_files: Berkas bukti dan laporan tindak lanjut sebuah manfaat.
+CREATE TABLE evidence_files (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    kegiatan_id bigint,                                                 -- SISA: tidak diisi (lihat benefits.kegiatan_id)
+    benefit_id uuid,                                                    -- manfaat pemilik berkas
+    file_name character varying(255) NOT NULL,
+    file_url text NOT NULL,                                             -- path di storage lokal, atau URL bila is_tautan
+    mime_type character varying(100),
+    uploaded_by uuid,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    jenis_bukti character varying(30) DEFAULT 'BUKTI_PENDUKUNG'::character varying NOT NULL,  -- BUKTI_PENDUKUNG | LAPORAN_TINDAK_LANJUT (unduhan dibatasi per peran, N22)
+    is_tautan boolean DEFAULT false NOT NULL,
+    ukuran bigint,                                                      -- byte
+    CONSTRAINT chk_evidence_jenis CHECK (jenis_bukti IN ('BUKTI_PENDUKUNG', 'LAPORAN_TINDAK_LANJUT')),
+    CONSTRAINT chk_evidence_ukuran CHECK (((ukuran IS NULL) OR (ukuran >= 0))),
+    CONSTRAINT evidence_files_check CHECK (((kegiatan_id IS NOT NULL) OR (benefit_id IS NOT NULL)))
 );
+ALTER TABLE ONLY evidence_files
+    ADD CONSTRAINT evidence_files_pkey PRIMARY KEY (id);
+CREATE INDEX idx_evidence_benefit ON evidence_files USING btree (benefit_id);
+CREATE INDEX idx_evidence_kegiatan ON evidence_files USING btree (kegiatan_id);
 
--- 17. DOCUMENT_YEAR_CARRYOVERS (naskah yang terbawa ke TS berikutnya)
-CREATE TABLE IF NOT EXISTS document_year_carryovers (
-    id               UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
-    naskah_id        BIGINT    NOT NULL REFERENCES naskah(naskah_id) ON DELETE CASCADE,
-    prodi_id         UUID      NOT NULL REFERENCES prodi(id) ON DELETE CASCADE,
-    academic_year_id INT       NOT NULL REFERENCES academic_years(id) ON DELETE RESTRICT,
-    source_year_id   INT       NULL REFERENCES academic_years(id) ON DELETE SET NULL,
-    is_auto          BOOLEAN   DEFAULT TRUE,
-    created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (naskah_id, prodi_id, academic_year_id)
+-- comments: Komentar ketidaksesuaian naskah (US-5.4).
+CREATE TABLE comments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid,                                                       -- pelapor (pemilik komentar)
+    naskah_id bigint,                                                   -- naskah yang dikomentari
+    content text NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    status character varying(20) DEFAULT 'MENUNGGU'::character varying NOT NULL,  -- MENUNGGU -> DIBACA -> DITINDAKLANJUTI; ubah/hapus pemilik hanya saat MENUNGGU (M7)
+    dibaca_oleh uuid,
+    dibaca_pada timestamp without time zone,
+    jenis_ketidaksesuaian character varying(60),                        -- pilihan di form komentar
+    bagian_naskah character varying(60),                                -- bagian naskah yang salah
+    ditindaklanjuti_oleh uuid,
+    ditindaklanjuti_pada timestamp without time zone,
+    reply_message text,                                                 -- balasan admin saat menindaklanjuti (juga dari halaman Modul A, M6)
+    nilai_seharusnya character varying(500),                            -- opsional, maks. 500 karakter (H9)
+    CONSTRAINT chk_comments_status CHECK (status IN ('MENUNGGU', 'DIBACA', 'DITINDAKLANJUTI'))
 );
+ALTER TABLE ONLY comments
+    ADD CONSTRAINT comments_pkey PRIMARY KEY (id);
+CREATE INDEX idx_comments_naskah ON comments USING btree (naskah_id, created_at);
 
--- 18. EXPORT_LOGS (pengganti log_ekspor_laporan, US-2.13 & US-2.14)
-CREATE TABLE IF NOT EXISTS export_logs (
-    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id     UUID        NULL REFERENCES users(id) ON DELETE SET NULL,
-    export_type VARCHAR(50) NOT NULL,
-    filters     JSONB       DEFAULT '{}'::jsonb,             -- v1: filter_json
-    row_count   INT         DEFAULT 0,                       -- v1: jumlah_baris
-    created_at  TIMESTAMP   DEFAULT CURRENT_TIMESTAMP,       -- v1: waktu_ekspor
-    CONSTRAINT chk_export_type CHECK (export_type IN ('EXCEL_NASKAH','EXCEL_AMI','LAPORAN_DIKTI'))   -- [v2]
+-- export_logs: Log setiap ekspor Excel dan Laporan Dikti.
+CREATE TABLE export_logs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid,                                                       -- NULL bila akun tidak ada di tabel users (master admin, akun demo)
+    export_type character varying(50) NOT NULL,
+    filters jsonb DEFAULT '{}'::jsonb,                                  -- filter ekspor; filters.login = {id, name} bila user_id NULL (M9); filters.documentIds = id dari daftar (N14)
+    row_count integer DEFAULT 0,                                        -- jumlah baris di file
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_export_type CHECK (export_type IN ('EXCEL_NASKAH', 'EXCEL_AMI', 'LAPORAN_DIKTI'))
 );
-CREATE INDEX IF NOT EXISTS idx_export_logs_user ON export_logs(user_id);   -- [v2]
+ALTER TABLE ONLY export_logs
+    ADD CONSTRAINT export_logs_pkey PRIMARY KEY (id);
+CREATE INDEX idx_export_logs_user ON export_logs USING btree (user_id);
 
--- 19. ACCREDITATION_REPORTS (laporan akreditasi per prodi per TS)
-CREATE TABLE IF NOT EXISTS accreditation_reports (
-    id               UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
-    prodi_id         UUID      NOT NULL REFERENCES prodi(id) ON DELETE CASCADE,
-    academic_year_id INT       NOT NULL REFERENCES academic_years(id) ON DELETE RESTRICT,
-    report_data      JSONB     NOT NULL DEFAULT '{}'::jsonb,
-    missing_fields   JSONB     DEFAULT '[]'::jsonb,
-    is_complete      BOOLEAN   DEFAULT FALSE,
-    file_url         TEXT      NULL,
-    generated_by     UUID      NULL REFERENCES users(id) ON DELETE SET NULL,
-    generated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+-- accreditation_reports: Arsip Laporan Dikti per prodi dan TA (S5-05).
+CREATE TABLE accreditation_reports (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    prodi_id uuid NOT NULL,
+    academic_year_id integer NOT NULL,
+    report_data jsonb DEFAULT '{}'::jsonb NOT NULL,                     -- isi Laporan Dikti (tabel 1.a-1.c)
+    missing_fields jsonb DEFAULT '[]'::jsonb,                           -- isian kosong, ditandai kuning di Excel
+    is_complete boolean DEFAULT false,
+    file_url text,                                                      -- tidak dipakai; berkas dibuat ulang saat diunduh
+    generated_by uuid,                                                  -- admin/kaprodi pembuat laporan
+    generated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE ONLY accreditation_reports
+    ADD CONSTRAINT accreditation_reports_pkey PRIMARY KEY (id);
+
+-- ======================================================================
+-- 6. RELASI (FOREIGN KEY)
+-- ======================================================================
+
+-- Ditulis setelah semua tabel dibuat. naskah_dibuat_oleh_fkey (naskah.dibuat_oleh -> pengguna, Modul B) sengaja tidak ditulis.
+
+-- prodi
+ALTER TABLE ONLY prodi
+    ADD CONSTRAINT prodi_faculty_id_fkey FOREIGN KEY (faculty_id) REFERENCES faculties(id) ON DELETE CASCADE;
+
+-- users
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_faculty_id_fkey FOREIGN KEY (faculty_id) REFERENCES faculties(id) ON DELETE SET NULL;
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_prodi_id_fkey FOREIGN KEY (prodi_id) REFERENCES prodi(id) ON DELETE SET NULL;
+ALTER TABLE ONLY users
+    ADD CONSTRAINT users_role_id_fkey FOREIGN KEY (role_id) REFERENCES roles(id);
+
+-- notifications
+ALTER TABLE ONLY notifications
+    ADD CONSTRAINT notifications_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+ALTER TABLE ONLY notifications
+    ADD CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+-- audit_logs
+ALTER TABLE ONLY audit_logs
+    ADD CONSTRAINT audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
+-- mitra
+ALTER TABLE ONLY mitra
+    ADD CONSTRAINT mitra_provinsi_kode_fkey FOREIGN KEY (provinsi_kode) REFERENCES provinsi(kode) ON DELETE SET NULL;
+
+-- naskah
+ALTER TABLE ONLY naskah
+    ADD CONSTRAINT naskah_induk_id_fkey FOREIGN KEY (induk_id) REFERENCES naskah(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY naskah
+    ADD CONSTRAINT naskah_mitra_id_fkey FOREIGN KEY (mitra_id) REFERENCES mitra(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY naskah
+    ADD CONSTRAINT naskah_perpanjangan_dari_id_fkey FOREIGN KEY (perpanjangan_dari_id) REFERENCES naskah(id) ON DELETE RESTRICT;
+
+-- naskah_prodi
+ALTER TABLE ONLY naskah_prodi
+    ADD CONSTRAINT naskah_prodi_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+ALTER TABLE ONLY naskah_prodi
+    ADD CONSTRAINT naskah_prodi_prodi_id_fkey FOREIGN KEY (prodi_id) REFERENCES prodi(id) ON DELETE CASCADE;
+
+-- naskah_tridharma
+ALTER TABLE ONLY naskah_tridharma
+    ADD CONSTRAINT naskah_tridharma_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+
+-- ami_results
+ALTER TABLE ONLY ami_results
+    ADD CONSTRAINT ami_results_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY ami_results
+    ADD CONSTRAINT ami_results_calculated_by_fkey FOREIGN KEY (calculated_by) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY ami_results
+    ADD CONSTRAINT ami_results_indicator_id_fkey FOREIGN KEY (indicator_id) REFERENCES ami_indicators(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY ami_results
+    ADD CONSTRAINT ami_results_prodi_id_fkey FOREIGN KEY (prodi_id) REFERENCES prodi(id) ON DELETE CASCADE;
+
+-- ami_result_documents
+ALTER TABLE ONLY ami_result_documents
+    ADD CONSTRAINT ami_result_documents_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+ALTER TABLE ONLY ami_result_documents
+    ADD CONSTRAINT ami_result_documents_result_id_fkey FOREIGN KEY (result_id) REFERENCES ami_results(id) ON DELETE CASCADE;
+
+-- document_year_carryovers
+ALTER TABLE ONLY document_year_carryovers
+    ADD CONSTRAINT document_year_carryovers_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY document_year_carryovers
+    ADD CONSTRAINT document_year_carryovers_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+ALTER TABLE ONLY document_year_carryovers
+    ADD CONSTRAINT document_year_carryovers_prodi_id_fkey FOREIGN KEY (prodi_id) REFERENCES prodi(id) ON DELETE CASCADE;
+ALTER TABLE ONLY document_year_carryovers
+    ADD CONSTRAINT document_year_carryovers_source_year_id_fkey FOREIGN KEY (source_year_id) REFERENCES academic_years(id) ON DELETE SET NULL;
+
+-- benefits
+ALTER TABLE ONLY benefits
+    ADD CONSTRAINT benefits_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON DELETE SET NULL;
+ALTER TABLE ONLY benefits
+    ADD CONSTRAINT benefits_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY benefits
+    ADD CONSTRAINT benefits_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+ALTER TABLE ONLY benefits
+    ADD CONSTRAINT benefits_prodi_id_fkey FOREIGN KEY (prodi_id) REFERENCES prodi(id) ON DELETE SET NULL;
+ALTER TABLE ONLY benefits
+    ADD CONSTRAINT benefits_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL;
+
+-- evidence_files
+ALTER TABLE ONLY evidence_files
+    ADD CONSTRAINT evidence_files_benefit_id_fkey FOREIGN KEY (benefit_id) REFERENCES benefits(id) ON DELETE CASCADE;
+ALTER TABLE ONLY evidence_files
+    ADD CONSTRAINT evidence_files_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL;
+
+-- comments
+ALTER TABLE ONLY comments
+    ADD CONSTRAINT comments_dibaca_oleh_fkey FOREIGN KEY (dibaca_oleh) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY comments
+    ADD CONSTRAINT comments_ditindaklanjuti_oleh_fkey FOREIGN KEY (ditindaklanjuti_oleh) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY comments
+    ADD CONSTRAINT comments_naskah_id_fkey FOREIGN KEY (naskah_id) REFERENCES naskah(id) ON DELETE CASCADE;
+ALTER TABLE ONLY comments
+    ADD CONSTRAINT comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+
+-- export_logs
+ALTER TABLE ONLY export_logs
+    ADD CONSTRAINT export_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
+-- accreditation_reports
+ALTER TABLE ONLY accreditation_reports
+    ADD CONSTRAINT accreditation_reports_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES academic_years(id) ON DELETE RESTRICT;
+ALTER TABLE ONLY accreditation_reports
+    ADD CONSTRAINT accreditation_reports_generated_by_fkey FOREIGN KEY (generated_by) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE ONLY accreditation_reports
+    ADD CONSTRAINT accreditation_reports_prodi_id_fkey FOREIGN KEY (prodi_id) REFERENCES prodi(id) ON DELETE CASCADE;
+
+-- ======================================================================
+-- 7. VIEW MODUL C
+-- ======================================================================
 
 
--- ==========================================================
--- BAGIAN 5. VIEW DASBOR MODUL C
--- ==========================================================
+-- v_ami_status: Status AMI: TERCAPAI bila keenam indikator ada dan tercapai.
+CREATE VIEW v_ami_status AS
+ SELECT lingkup_data,
+    prodi_id,
+    academic_year_id,
+    count(*) AS jumlah_indikator,
+    count(*) FILTER (WHERE is_tercapai) AS jumlah_tercapai,
+        CASE
+            WHEN ((count(*) = ( SELECT count(*) AS count
+               FROM ami_indicators)) AND bool_and(is_tercapai)) THEN 'TERCAPAI'::text
+            ELSE 'BELUM_TERCAPAI'::text
+        END AS status_ami,
+    max(calculated_at) AS waktu_kalkulasi
+   FROM ami_results r
+  GROUP BY lingkup_data, prodi_id, academic_year_id;
 
--- 20. Ringkasan dokumen per prodi
-CREATE OR REPLACE VIEW v_prodi_document_summary AS
-SELECT
-    p.id   AS prodi_id,
-    p.name AS prodi_name,
-    f.id   AS faculty_id,
-    f.name AS faculty_name,
-    COUNT(np.naskah_id) AS total_documents,
-    COUNT(np.naskah_id) FILTER (WHERE n.status_validasi = 'valid') AS active_documents
-FROM prodi p
-JOIN faculties f ON f.id = p.faculty_id
-LEFT JOIN naskah_prodi np ON np.prodi_id = p.id
-LEFT JOIN naskah n ON n.naskah_id = np.naskah_id
-GROUP BY p.id, p.name, f.id, f.name;
-
--- 21. Tren AMI per indikator (termasuk baris INSTITUSI)   [v2]
-CREATE OR REPLACE VIEW v_ami_trend AS
-SELECT
-    r.lingkup_data,
+-- v_ami_trend: Tren nilai indikator per TA untuk grafik.
+CREATE VIEW v_ami_trend AS
+ SELECT r.lingkup_data,
     r.prodi_id,
-    COALESCE(p.name, 'Institusi') AS prodi_name,
-    i.code                        AS indicator_code,
-    i.name                        AS indicator_name,
-    ay.name                       AS academic_year,
+    COALESCE(p.name, 'Institusi'::character varying) AS prodi_name,
+    i.code AS indicator_code,
+    i.name AS indicator_name,
+    ay.name AS academic_year,
     r.value,
     i.target_operator,
     i.target_value,
     r.is_tercapai
-FROM ami_results r
-LEFT JOIN prodi p      ON p.id  = r.prodi_id
-JOIN ami_indicators i  ON i.id  = r.indicator_id
-JOIN academic_years ay ON ay.id = r.academic_year_id
-ORDER BY r.lingkup_data, r.prodi_id, i.sort_order, ay.start_date;
+   FROM (((ami_results r
+     LEFT JOIN prodi p ON ((p.id = r.prodi_id)))
+     JOIN ami_indicators i ON ((i.id = r.indicator_id)))
+     JOIN academic_years ay ON ((ay.id = r.academic_year_id)))
+  ORDER BY r.lingkup_data, r.prodi_id, i.sort_order, ay.start_date;
 
--- 22. Status AMI per prodi/institusi per TS (pengganti ami_capaian.status_ami)   [v2]
---     TERCAPAI bila keenam indikator tercapai.
-CREATE OR REPLACE VIEW v_ami_status AS
-SELECT
-    r.lingkup_data,
-    r.prodi_id,
-    r.academic_year_id,
-    COUNT(*)                              AS jumlah_indikator,
-    COUNT(*) FILTER (WHERE r.is_tercapai) AS jumlah_tercapai,
-    CASE
-        WHEN COUNT(*) = (SELECT COUNT(*) FROM ami_indicators) AND BOOL_AND(r.is_tercapai)
-        THEN 'TERCAPAI' ELSE 'BELUM_TERCAPAI'
-    END                                   AS status_ami,
-    MAX(r.calculated_at)                  AS waktu_kalkulasi
-FROM ami_results r
-GROUP BY r.lingkup_data, r.prodi_id, r.academic_year_id;
+-- ======================================================================
+-- 8. DATA AWAL
+-- ======================================================================
+-- Peran (Modul A, RoleSeeder)
+INSERT INTO roles (id, name) VALUES
+    (1, 'admin'), (2, 'wr'), (3, 'dekan'), (4, 'kaprodi'), (5, 'dosen');
+SELECT setval('roles_id_seq', 5, true);
+
+-- 6 indikator AMI dan targetnya (Modul C)
+INSERT INTO ami_indicators (id, code, name, description, formula_note, unit, sort_order, target_value, target_operator) VALUES
+    (1, 'IND-1', 'Kerja sama internasional', 'Jumlah kerja sama dengan mitra berskala internasional pada TS.', 'COUNT naskah, mitra.asal_mitra = Internasional', 'jumlah', 1, 2.00, '>='),
+    (2, 'IND-2', 'Kerja sama nasional', 'Jumlah kerja sama dengan mitra berskala nasional pada TS.', 'COUNT naskah, mitra.asal_mitra = Nasional', 'jumlah', 2, 6.00, '>='),
+    (3, 'IND-3', 'Kerja sama wilayah/lokal', 'Jumlah kerja sama dengan mitra berskala lokal pada TS.', 'COUNT naskah, mitra.asal_mitra = Lokal/Wilayah', 'jumlah', 3, 2.00, '>='),
+    (4, 'IND-4', 'Persentase mitra MBKM', 'Persentase mitra yang terlibat pembelajaran di luar kampus.', 'mitra unik (nama dinormalisasi) dengan naskah.is_magang (magang = MBKM) / seluruh mitra unik x 100', 'persen', 4, 17.00, '>='),
+    (5, 'IND-5', 'Tren kerja sama aktif', 'Pertumbuhan jumlah kerja sama aktif dibanding TS sebelumnya.', '(jumlah TS - jumlah TS-1) / jumlah TS-1 x 100', 'persen', 5, 0.00, '>'),
+    (6, 'IND-6', 'Persentase MoU ditindaklanjuti', 'Persentase MoU yang memiliki turunan PKS/IA.', 'MoU yang menjadi naskah.induk_id dari PKS/IA / seluruh MoU x 100', 'persen', 6, 45.00, '>=');
+SELECT setval('ami_indicators_id_seq', 6, true);
+
+-- Tahun akademik tidak perlu diisi: AcademicYearService::ensureUntilCurrent
+-- membuatnya otomatis (1 Agustus - 31 Juli) sampai TA berjalan.

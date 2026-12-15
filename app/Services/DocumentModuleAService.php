@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Helper\ToolsHelper;
+use App\Models\CommentModel;
 use App\Models\HakAksesModel;
 use App\Services\ModulC\NaskahCommentService;
 use Illuminate\Support\Facades\DB;
@@ -261,62 +262,20 @@ class DocumentModuleAService
         return ['id' => $commentId];
     }
 
-    public function followUpComment(string $commentId, string $decision, ?string $replyMessage, object $auth, ?string $ip): void
+    /**
+     * Tindak lanjut komentar dari halaman naskah Modul A. Memakai jalur yang sama dengan Modul C
+     * (NaskahCommentService::followUp, audit M6): status hanya berubah dari MENUNGGU/DIBACA, sekali saja
+     * walau dua admin menekan bersamaan; notifikasi pelapor dan audit log dibuat di sana.
+     * Mengembalikan false bila komentar sudah ditindaklanjuti.
+     */
+    public function followUpComment(string $commentId, string $decision, ?string $replyMessage, object $auth, ?string $ip): bool
     {
-        $comment = DB::table('comments')->where('id', $commentId)->first();
+        $comment = Str::isUuid($commentId) ? CommentModel::find($commentId) : null;
         abort_unless($comment, 404, 'Komentar tidak ditemukan.');
 
-        $doc = DB::table('naskah')->where('id', $comment->naskah_id)->first();
         $adminUserId = $this->resolveValidUserId($auth->id ?? null, $auth);
-        $oldStatus = $comment->status;
-        $now = now();
 
-        $updates = [
-            'status' => 'DITINDAKLANJUTI',
-            'ditindaklanjuti_oleh' => $adminUserId,
-            'ditindaklanjuti_pada' => $now,
-            'updated_at' => $now,
-        ];
-        if (empty($comment->dibaca_pada)) {
-            $updates['dibaca_oleh'] = $adminUserId;
-            $updates['dibaca_pada'] = $now;
-        }
-        if (Schema::hasColumn('comments', 'reply_message')) {
-            $updates['reply_message'] = $replyMessage !== null && trim($replyMessage) !== '' ? trim($replyMessage) : null;
-        }
-
-        DB::table('comments')->where('id', $commentId)->update($updates);
-        app(NaskahCommentService::class)->closeAdminNotifications($commentId);
-
-        if (Schema::hasTable('notifications') && $comment->user_id) {
-            $docTitle = $doc ? ($doc->judul ?: ($doc->kode_dokumen ?: "Naskah #{$doc->id}")) : 'dokumen';
-            $bagianSuffix = ! empty($comment->bagian_naskah) ? " (Bagian: {$comment->bagian_naskah})" : '';
-            $replyText = ($replyMessage !== null && trim($replyMessage) !== '') ? ' — ' . trim($replyMessage) : '';
-            $notif = [
-                'id' => (string) Str::uuid(),
-                'user_id' => $comment->user_id,
-                'comment_id' => $commentId,
-                'type' => NaskahCommentService::NOTIFY_FOLLOWED_UP,
-                'title' => "Tindak lanjut komentar ({$decision})",
-                'message' => "Admin menetapkan {$decision} pada komentar Anda di \"{$docTitle}\"{$bagianSuffix}{$replyText}",
-                'is_read' => false,
-                'created_at' => $now,
-            ];
-            if (Schema::hasColumn('notifications', 'naskah_id') && $comment->naskah_id) {
-                $notif['naskah_id'] = (int) $comment->naskah_id;
-            }
-            DB::table('notifications')->insert($notif);
-        }
-
-        $this->audit->record(
-            $adminUserId,
-            'COMMENT_DECISION',
-            'comments',
-            $commentId,
-            ['status' => $oldStatus],
-            ['status' => 'DITINDAKLANJUTI', 'decision' => $decision, 'reply' => $replyMessage],
-            $ip,
-        );
+        return app(NaskahCommentService::class)->followUp($comment, $adminUserId, $replyMessage, $decision) !== null;
     }
 
     /** Naskah tingkat fakultas: unit fakultas tanpa prodi. */

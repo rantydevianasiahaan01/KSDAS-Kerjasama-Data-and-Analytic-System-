@@ -29,16 +29,16 @@ class ModulCContohSeeder extends Seeder
         ['email' => 'dekan.contoh@example.com', 'role' => 'dekan'],
     ];
 
-    /** Prodi contoh: kode => [nama, jenjang, fakultas]. */
+    /** Prodi contoh: kode => [nama, jenjang, fakultas]. Kode sama dengan ModulBSeeder agar prodi tidak tercatat dua kali (M2). */
     private const PRODI = [
         'S1-IF' => ['S1 Informatika', 'S1', 'FITE'],
         'S1-SI' => ['S1 Sistem Informasi', 'S1', 'FITE'],
         'S1-TE' => ['S1 Teknik Elektro', 'S1', 'FITE'],
         'S1-MR' => ['S1 Manajemen Rekayasa', 'S1', 'FTI'],
         'S1-TM' => ['S1 Teknik Metalurgi', 'S1', 'FTI'],
-        'S1-BP' => ['S1 Teknik Bioproses', 'S1', 'FB'],
+        'S1-TB' => ['S1 Teknik Bioproses', 'S1', 'FB'],
         'S1-BT' => ['S1 Bioteknologi', 'S1', 'FB'],
-        'D4-TRPL' => ['D4 Teknologi Rekayasa Perangkat Lunak', 'D4', 'FV'],
+        'S-TRPL' => ['Sarjana Terapan Teknologi Rekayasa Perangkat Lunak', 'D4', 'FV'],
         'D3-TI' => ['D3 Teknologi Informasi', 'D3', 'FV'],
         'D3-TK' => ['D3 Teknologi Komputer', 'D3', 'FV'],
     ];
