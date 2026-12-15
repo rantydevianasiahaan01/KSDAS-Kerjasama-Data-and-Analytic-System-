@@ -25,7 +25,7 @@
                 wire:click.prevent="gotoPage(1)"
                 wire:loading.attr="disabled"
             >
-                <i class="ti ti-chevrons-left"></i>
+                <x-ti-icon name="chevrons-left" />
             </button>
         </li>
 
@@ -37,7 +37,7 @@
                 wire:click.prevent="previousPage"
                 wire:loading.attr="disabled"
             >
-                <i class="ti ti-chevron-left"></i>
+                <x-ti-icon name="chevron-left" />
             </button>
         </li>
 
@@ -73,7 +73,7 @@
                 wire:click.prevent="nextPage"
                 wire:loading.attr="disabled"
             >
-                <i class="ti ti-chevron-right"></i>
+                <x-ti-icon name="chevron-right" />
             </button>
         </li>
 
@@ -85,7 +85,7 @@
                 wire:click.prevent="gotoPage({{ $paginator->lastPage() }})"
                 wire:loading.attr="disabled"
             >
-                <i class="ti ti-chevrons-right"></i>
+                <x-ti-icon name="chevrons-right" />
             </button>
         </li>
     </ul>

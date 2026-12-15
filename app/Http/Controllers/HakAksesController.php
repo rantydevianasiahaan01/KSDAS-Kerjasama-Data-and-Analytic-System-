@@ -1,0 +1,252 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HakAksesModel;
+use App\Services\AuditLogService;
+use App\Services\CrossModuleSyncService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class HakAksesController extends Controller
+{
+    public function store(Request $request): JsonResponse
+    {
+        $this->authorizeMasterAdmin($request);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|string|max:150',
+            'peran' => 'required|string|in:admin,pejabat,dekan,kaprodi,pegawai',
+            'scope' => 'nullable|string|max:100',
+            'akses' => 'required|string|in:admin,user',
+            'jabatan' => 'required|string|max:150',
+            'cakupan' => 'required|string|max:150',
+            'term_start' => 'nullable|date',
+            'term_end' => 'nullable|date|after_or_equal:term_start',
+            'faculty_id' => 'nullable',
+            'prodi_id' => 'nullable|uuid',
+            'study_program_id' => 'nullable|integer',
+            'cis_active' => 'nullable|boolean',
+        ]);
+
+        $aksesString = $validated['akses'] === 'admin' ? 'Kerjasama.Admin' : '';
+        $identifier = trim($validated['email']);
+
+        $existing = HakAksesModel::query()
+            ->whereRaw('LOWER(email) = ?', [strtolower($identifier)])
+            ->orWhereRaw('LOWER(username) = ?', [strtolower($identifier)])
+            ->orWhereRaw('LOWER(nim) = ?', [strtolower($identifier)])
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'message' => 'Pengguna sudah terdaftar pada daftar hak akses.',
+            ], 422);
+        }
+
+        $userId = Str::uuid()->toString();
+        $record = HakAksesModel::create([
+            'id' => $userId,
+            'nim' => null,
+            'username' => $identifier,
+            'name' => trim($validated['name']),
+            'email' => $identifier,
+            'akses' => $aksesString,
+            'peran' => $validated['peran'],
+            'scope' => $validated['scope'] ?? null,
+            'position' => trim($validated['jabatan']),
+            'cakupan' => trim($validated['cakupan']),
+            'is_active' => true,
+            'status' => 'Enrolled',
+            'is_master_admin' => false,
+        ]);
+
+        $this->syncPdmUser($record, $validated);
+
+        $auth = $request->attributes->get('auth');
+        app(AuditLogService::class)->record(
+            $auth->id ?? null,
+            'ENROLL',
+            'users',
+            $userId,
+            null,
+            [
+                'name' => $record->name,
+                'email' => $record->email,
+                'role' => $validated['akses'] === 'admin' ? 'Admin' : 'View Only',
+                'term_start' => $validated['term_start'] ?? now()->toDateString(),
+                'term_end' => $validated['term_end'] ?? null,
+            ],
+            $request->ip(),
+        );
+
+        return response()->json(['account' => $this->enrichAccount($record)], 201);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $this->authorizeMasterAdmin($request);
+
+        $record = HakAksesModel::findOrFail($id);
+
+        if ($record->is_master_admin) {
+            return response()->json([
+                'message' => 'Role akun Master Admin tidak dapat diubah.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|string|max:150',
+            'peran' => 'required|string|in:admin,pejabat,dekan,kaprodi,pegawai',
+            'scope' => 'nullable|string|max:100',
+            'akses' => 'required|string|in:admin,user',
+            'jabatan' => 'required|string|max:150',
+            'cakupan' => 'required|string|max:150',
+            'term_start' => 'nullable|date',
+            'term_end' => 'nullable|date|after_or_equal:term_start',
+            'faculty_id' => 'nullable',
+            'prodi_id' => 'nullable|uuid',
+            'study_program_id' => 'nullable|integer',
+            'cis_active' => 'nullable|boolean',
+        ]);
+
+        $oldSnapshot = $record->toFrontendArray();
+
+        $record->update([
+            'name' => trim($validated['name']),
+            'email' => trim($validated['email']),
+            'akses' => $validated['akses'] === 'admin' ? 'Kerjasama.Admin' : '',
+            'peran' => $validated['peran'],
+            'scope' => $validated['scope'] ?? null,
+            'position' => trim($validated['jabatan']),
+            'cakupan' => trim($validated['cakupan']),
+        ]);
+
+        $fresh = $record->fresh();
+        $this->syncPdmUser($fresh, $validated);
+
+        $auth = $request->attributes->get('auth');
+        app(AuditLogService::class)->record(
+            $auth->id ?? null,
+            'ROLE_UPDATE',
+            'users',
+            (string) $fresh->id,
+            $oldSnapshot,
+            $this->enrichAccount($fresh),
+            $request->ip(),
+        );
+
+        return response()->json(['account' => $this->enrichAccount($fresh)]);
+    }
+
+    public function toggleStatus(Request $request, string $id): JsonResponse
+    {
+        $this->authorizeMasterAdmin($request);
+
+        $record = HakAksesModel::findOrFail($id);
+
+        if ($record->is_master_admin) {
+            return response()->json([
+                'message' => 'Status akun Master Admin tidak dapat dinonaktifkan.',
+            ], 422);
+        }
+
+        $wasActive = (bool) ($record->is_active ?? true);
+        $nextActive = ! $wasActive;
+        $record->update([
+            'is_active' => $nextActive,
+            'status' => $nextActive ? 'Enrolled' : 'Unenrolled',
+        ]);
+
+        $fresh = $record->fresh();
+        $this->syncPdmUser($fresh, []);
+
+        $auth = $request->attributes->get('auth');
+        app(AuditLogService::class)->record(
+            $auth->id ?? null,
+            $nextActive ? 'ENROLL' : 'UNENROLL',
+            'users',
+            (string) $fresh->id,
+            ['status' => $wasActive ? 'Enrolled' : 'Unenrolled'],
+            ['status' => $nextActive ? 'Enrolled' : 'Unenrolled'],
+            $request->ip(),
+        );
+
+        return response()->json(['account' => $this->enrichAccount($fresh)]);
+    }
+
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $this->authorizeMasterAdmin($request);
+
+        $record = HakAksesModel::findOrFail($id);
+
+        if ($record->is_master_admin) {
+            return response()->json([
+                'message' => 'Akun Master Admin tidak dapat dihapus.',
+            ], 422);
+        }
+
+        $auth = $request->attributes->get('auth');
+        $targetId = (string) $record->id;
+        $oldSnapshot = $record->toFrontendArray();
+
+        $record->delete();
+
+        app(AuditLogService::class)->record(
+            $auth->id ?? null,
+            'UNENROLL',
+            'users',
+            $targetId,
+            $oldSnapshot,
+            null,
+            $request->ip(),
+        );
+
+        return response()->json(['deleted' => true]);
+    }
+
+    private function authorizeMasterAdmin(Request $request): void
+    {
+        $auth = $request->attributes->get('auth');
+        $allowed = (bool) ($auth->is_master_admin ?? false) || (bool) ($auth->is_demo ?? false);
+
+        abort_unless($allowed, 403, 'Hanya Master Admin yang dapat mengubah hak akses.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function syncPdmUser(HakAksesModel $record, array $validated): void
+    {
+        app(CrossModuleSyncService::class)->syncHakAkses($record, $validated);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function enrichAccount(HakAksesModel $record): array
+    {
+        $arr = $record->toFrontendArray();
+        if (Schema::hasTable('users') && Schema::hasColumn('users', 'term_start')) {
+            $user = DB::table('users')
+                ->where('id', $record->id)
+                ->first(['term_start', 'term_end', 'status', 'cis_active', 'faculty_id', 'study_program_id']);
+            if ($user) {
+                $arr['termStart'] = $user->term_start;
+                $arr['termEnd'] = $user->term_end;
+                $arr['enrollStatus'] = $user->status;
+                $arr['cisActive'] = (bool) $user->cis_active;
+                $arr['facultyId'] = $user->faculty_id;
+                $arr['studyProgramId'] = $user->study_program_id;
+            }
+        }
+
+        return $arr;
+    }
+}
