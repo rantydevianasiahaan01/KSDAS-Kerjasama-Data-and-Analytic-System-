@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ModulB;
 
+use App\Http\Middleware\RoleMiddleware;
 use App\Models\HakAksesModel;
 use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
@@ -242,7 +243,11 @@ class AksesModulBTest extends ModulBTestCase
                 $this->get("/documents/{$naskah->id}/download/excel")->assertOk();
             }
         }
-        $this->get('/modul-c/ekspor/naskah?jenis=PKS')->assertOk();
+        // Ekspor dari daftar (id= naskah yang tampil) terbuka untuk semua pengguna login (keputusan PM 14/12, audit N14);
+        // ekspor halaman Analisis (tanpa id=) dibatasi prodi, jadi pegawai tanpa prodi ditolak.
+        $tampil = implode(',', array_column($this->props('/pks')['items'], 'dbId'));
+        $this->get("/modul-c/ekspor/naskah?jenis=PKS&id={$tampil}")->assertOk();
+        $this->get('/modul-c/ekspor/naskah?jenis=PKS')->assertStatus($peran === 'pegawai' ? 403 : 200);
     }
 
     public function test_kaprodi_nonaktif_kehilangan_hak_unduh(): void
@@ -252,5 +257,31 @@ class AksesModulBTest extends ModulBTestCase
         $this->loginSdi('uji');
 
         $this->get("/api/modul-b/naskah/{$pks->id}/unduh-pdf")->assertForbidden();
+    }
+
+    /**
+     * Temuan SQA 15/12 (BUG baru, Minor): penolakan role:admin di API Modul B memakai format respons Modul B
+     * {success, message, data, meta}, sama dengan 401 dan galat lain, bukan {ok, status, message}.
+     */
+    public function test_format_403_api_modul_b_sama_dengan_respons_lain(): void
+    {
+        $this->loginSdi('dosen.uji');
+
+        $routes = collect(app('router')->getRoutes()->getRoutes())->filter(
+            fn ($r) => str_starts_with($r->uri(), 'api/modul-b') && in_array('role:admin', $r->gatherMiddleware(), true)
+        );
+        $this->assertGreaterThanOrEqual(20, $routes->count());
+        foreach ($routes as $route) {
+            $url = '/'.preg_replace('/\{\w+\}/', '1', $route->uri());
+            foreach ([$this->json($route->methods()[0], $url), $this->call($route->methods()[0], $url)] as $res) {
+                $res->assertForbidden()
+                    ->assertExactJson([
+                        'success' => false,
+                        'message' => RoleMiddleware::MESSAGE,
+                        'data' => null,
+                        'meta' => [],
+                    ]);
+            }
+        }
     }
 }

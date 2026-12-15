@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\ModulC\AmiService;
 use App\Services\ModuleADashboardService;
 use App\Services\ModuleADirectorySyncService;
 use App\Services\ExpiringAgreementNotificationService;
@@ -377,6 +378,54 @@ class ModuleABackendIntegrationTest extends TestCase
         $this->assertSame(0.0, $props['spmi']['amiAchievement']);
         $this->assertSame(1, count($props['partnerMap']['markers']));
         $this->assertSame([], $props['partnerRegions']);
+    }
+
+    /** Menyimpan hasil AMI: tanpa $override keenam indikator tercapai. */
+    private function simpanAmi(?string $prodiId, int $yearId, array $override = []): void
+    {
+        $ami = app(AmiService::class);
+        $raw = ['kerjasama_internasional' => 2, 'kerjasama_nasional' => 6, 'kerjasama_lokal' => 2, 'mitra_mbkm' => 5, 'total_mitra' => 10,
+            'kerjasama_ts' => 12, 'kerjasama_ts_lalu' => 10, 'mou_ditindaklanjuti' => 5, 'total_mou' => 10, ...$override];
+        $ami->store($prodiId, $yearId, $ami->calculate($raw), AmiService::SOURCE_IMPORT, null);
+    }
+
+    private function spmi(): array
+    {
+        return app(ModuleADashboardService::class)->props('non-uuid-master-admin', 'Master Admin', 'admin', true)['spmi'];
+    }
+
+    /** Temuan C2: kartu SPMI hanya menghitung indikator institusi yang memenuhi target pada TS berjalan. */
+    public function test_spmi_card_counts_only_achieved_institution_indicators_of_current_year(): void
+    {
+        DB::table('faculties')->insert(['id' => self::FACULTY_ID, 'name' => 'FITE']);
+        DB::table('prodi')->insert(['id' => self::PRODI_ID, 'faculty_id' => self::FACULTY_ID, 'name' => 'Informatika']);
+        $this->kosongkanTahunAkademik();
+        $start = now()->subMonths(3);
+        $previous = DB::table('academic_years')->insertGetId(['name' => 'TS-1', 'start_date' => $start->copy()->subYear()->toDateString(), 'end_date' => $start->copy()->subDay()->toDateString()]);
+        $current = DB::table('academic_years')->insertGetId(['name' => 'TS', 'start_date' => $start->toDateString(), 'end_date' => $start->copy()->addYear()->subDay()->toDateString()]);
+
+        // Prodi dan tahun lalu 6/6 tercapai, tetapi bukan capaian institusi TS berjalan.
+        $this->simpanAmi(self::PRODI_ID, $current);
+        $this->simpanAmi(null, $previous);
+        $spmi = $this->spmi();
+        $this->assertSame([0.0, 0, 0, 'Belum ada data'], [$spmi['amiAchievement'], $spmi['standardsMet'], $spmi['openFindings'], $spmi['findingSeverity']]);
+
+        // Institusi: semua nilai > 0, tetapi hanya IND-1 dan IND-5 yang memenuhi target.
+        $this->simpanAmi(null, $current, ['kerjasama_nasional' => 5, 'kerjasama_lokal' => 1, 'mitra_mbkm' => 1, 'mou_ditindaklanjuti' => 1]);
+        $expected = [33.3, 2, 6, 4, 'Perlu Tindak Lanjut'];
+        $actual = function (): array {
+            $spmi = $this->spmi();
+
+            return [$spmi['amiAchievement'], $spmi['standardsMet'], $spmi['standardsTotal'], $spmi['openFindings'], $spmi['findingSeverity']];
+        };
+        $this->assertSame($expected, $actual());
+
+        // Flag is_current yang lupa dipindah tidak berpengaruh: tahun berjalan ditentukan dari tanggal (N16).
+        DB::table('academic_years')->where('id', $previous)->update(['is_current' => true]);
+        $this->assertSame($expected, $actual());
+
+        $this->simpanAmi(null, $current);
+        $this->assertSame([100.0, 6, 6, 0, 'Terpenuhi'], $actual());
     }
 
     public function test_dashboard_returns_zero_metrics_when_database_is_empty(): void

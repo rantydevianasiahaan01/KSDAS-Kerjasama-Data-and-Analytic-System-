@@ -43,6 +43,7 @@ class Naskah extends Model
         'is_magang',
         'is_tanpa_batas_waktu',
         'is_pembelajaran_luar_kampus',
+        'keterangan_tanggal_asli',
         'penandatangan_itdel',
         'penandatangan_mitra',
         'berkas_pdf_path',

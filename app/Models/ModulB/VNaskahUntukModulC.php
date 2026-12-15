@@ -26,5 +26,9 @@ class VNaskahUntukModulC extends Model
         'diubah_pada' => 'datetime',
         'units' => 'array',
         'tridharma' => 'array',
+        // Audit B11: kolom kontrak tambahan.
+        'is_pembelajaran_luar_kampus' => 'boolean',
+        'is_tanpa_batas_waktu' => 'boolean',
+        'prodi_uuid' => 'array',
     ];
 }

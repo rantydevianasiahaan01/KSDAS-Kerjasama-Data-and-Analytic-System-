@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Services\ModulC\AcademicYearService;
+use App\Services\ModulC\AmiService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -726,6 +728,10 @@ class ModuleADashboardService
     }
 
     /**
+     * Capaian AMI institusi pada tahun akademik berjalan (temuan C2): indikator yang memenuhi target
+     * (is_tercapai) dibagi semua indikator. Nilai > 0 belum tentu tercapai, dan hasil per prodi tidak digabung.
+     * Tahun berjalan ditentukan sama seperti halaman SPMI & AMI Modul C.
+     *
      * @return array{
      *     amiAchievement: float,
      *     standardsMet: int,
@@ -743,7 +749,7 @@ class ModuleADashboardService
         $hasAcademicYears = Schema::hasTable('academic_years');
 
         $currentYear = $hasAcademicYears
-            ? DB::table('academic_years')->where('is_current', true)->first()
+            ? DB::table('academic_years')->where('id', app(AcademicYearService::class)->currentId())->first()
             : null;
 
         if (! $hasIndicators || ! $hasResults) {
@@ -760,15 +766,12 @@ class ModuleADashboardService
 
         $standardsTotal = (int) DB::table('ami_indicators')->count();
 
-        $resultsQuery = DB::table('ami_results');
-        if ($currentYear) {
-            $resultsQuery->where('academic_year_id', $currentYear->id);
-        }
+        $resultsQuery = DB::table('ami_results')
+            ->where('lingkup_data', AmiService::INSTITUSI)
+            ->where('academic_year_id', $currentYear?->id);
 
         $hasResultsRows = (clone $resultsQuery)->exists();
-        $standardsMet = $hasResultsRows
-            ? (int) (clone $resultsQuery)->where('value', '>', 0)->distinct('indicator_id')->count('indicator_id')
-            : 0;
+        $standardsMet = (clone $resultsQuery)->where('is_tercapai', true)->count();
 
         $amiAchievement = ($hasResultsRows && $standardsTotal > 0)
             ? round(($standardsMet / $standardsTotal) * 100, 1)

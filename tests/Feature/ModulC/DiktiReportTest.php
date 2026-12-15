@@ -40,6 +40,8 @@ class DiktiReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-06-15');   // di dalam 2025/2026
+        $this->kosongkanTahunAkademik();
         // Unduhan laporan wajib login; bawaan tes = admin (tidak tercatat di tabel users).
         $this->loginAdminUji();
 
@@ -48,7 +50,7 @@ class DiktiReportTest extends TestCase
         $this->if = $this->prodi('S1-IF', 'S1 Informatika', $faculty);
         $this->si = $this->prodi('S1-SI', 'S1 Sistem Informasi', $faculty);
         DB::table('academic_years')->insert(['name' => '2023/2024', 'start_date' => '2023-08-01', 'end_date' => '2024-07-31']);
-        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31', 'is_current' => true]);
+        $this->ts = DB::table('academic_years')->insertGetId(['name' => '2025/2026', 'start_date' => '2025-08-01', 'end_date' => '2026-07-31']);
 
         $a = $this->mitraUji('PT A', 'Nasional');
         $b = $this->mitraUji('Univ B', 'Internasional');
@@ -79,12 +81,10 @@ class DiktiReportTest extends TestCase
         ?int $parent = null, ?string $number = null, string $status = 'Aktif'): int
     {
         $id = $this->naskahUji(['jenis' => $jenis, 'judul' => $judul, 'mitra_id' => $mitra, 'tgl_mulai' => $mulai,
-            'tgl_berakhir' => $berakhir, 'induk_id' => $parent, 'status' => $status, ...($number !== null ? ['nomor_dokumen' => $number] : [])]);
+            'tgl_berakhir' => $berakhir, 'induk_id' => $parent, 'status' => $status, 'tridharma' => $tridharma,
+            ...($number !== null ? ['nomor_dokumen' => $number] : [])]);
         foreach ($prodi as $prodiId) {
             DB::table('naskah_prodi')->insert(['naskah_id' => $id, 'prodi_id' => $prodiId]);
-        }
-        foreach ($tridharma as $bidang) {
-            DB::table('naskah_tridharma')->insert(['naskah_id' => $id, 'tridharma' => $bidang]);
         }
 
         return $id;
@@ -226,7 +226,7 @@ class DiktiReportTest extends TestCase
         $faculty = DB::table('prodi')->where('id', $this->if)->value('faculty_id');
         $user = function (string $role, ?string $prodi = null, ?string $facultyId = null) {
             $id = (string) Str::uuid();
-            DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x',
+            DB::table('users')->insert(['id' => $id, 'email' => "{$role}-{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
                 'role_id' => DB::table('roles')->where('name', $role)->value('id'), 'prodi_id' => $prodi, 'faculty_id' => $facultyId]);
 
             return $id;
@@ -248,6 +248,13 @@ class DiktiReportTest extends TestCase
         $this->assertSame($forbidden, $modal(null)->call('pratinjau', $this->if, $this->ts)->effects['returns'][0]);
         $this->assertTrue($modal(null, 'admin')->call('pratinjau', $this->if, $this->ts)->effects['returns'][0]['ok']);
         $this->assertSame(0, DB::table('export_logs')->count());
+        // 3 peran x (pratinjau, Excel, PDF) + 1 tanpa identitas (H5).
+        $this->assertSame(10, DB::table('audit_logs')->where('action', 'ACCESS_DENIED')->where('entity_affected', 'accreditation_reports')->count());
+
+        // Peran diperiksa sebelum validasi: tanpa parameter pun tetap 403 (bukan 422) dan tercatat.
+        $this->loginUserUji();
+        $this->get('/modul-c/laporan-dikti')->assertForbidden();
+        $this->assertSame(11, DB::table('audit_logs')->where('action', 'ACCESS_DENIED')->where('entity_affected', 'accreditation_reports')->count());
     }
 
     public function test_pratinjau_dan_batas_peran(): void

@@ -237,11 +237,15 @@ export default function ProdiFilterBar({
 
 /**
  * Keadaan kosong sebelum Generate pertama (Figma KSDAS 106:3416): "Belum ada data ditampilkan" + chip "Menunggu Generate".
- * Dipasang halaman di bawah ProdiFilterBar sampai pengguna menekan Generate.
+ * Dipasang halaman di bawah ProdiFilterBar sampai hasil Generate pertama tersedia.
+ * `loading` (bawaan false): hasil sedang diminta ke server → chip "Memuat data…" (ASUMSI: keadaan ini tidak ada di desain).
  */
-export function WaitingForGenerate() {
+export function WaitingForGenerate({ loading = false }) {
     return (
-        <section className="flex min-h-[443px] flex-col items-center justify-center gap-3 rounded-item border border-border-soft bg-surface px-10 pt-[60px] pb-16 text-center font-inter">
+        <section
+            aria-busy={loading || undefined}
+            className="flex min-h-[443px] flex-col items-center justify-center gap-3 rounded-item border border-border-soft bg-surface px-10 pt-[60px] pb-16 text-center font-inter"
+        >
             <span aria-hidden="true" className="relative size-[72px] shrink-0 rounded-full bg-surface-selected">
                 <span className="absolute top-[19px] left-[19px]">
                     <AssetIcon icon={ICONS.emptyChart} />
@@ -251,7 +255,7 @@ export function WaitingForGenerate() {
             <p className="w-[420px] max-w-full text-[13px] leading-[19px] text-fg-subtle">Centang program studi di atas, lalu tekan Generate untuk melihat ringkasan dan grafik analitik.</p>
             <span className="inline-flex items-center gap-[7px] rounded-[20px] bg-surface-selected py-[7px] pr-[15px] pl-3.5 text-[12px] leading-normal font-semibold text-fg">
                 <AssetIcon icon={ICONS.sparkleSmall} />
-                Menunggu Generate
+                {loading ? 'Memuat data…' : 'Menunggu Generate'}
             </span>
         </section>
     );

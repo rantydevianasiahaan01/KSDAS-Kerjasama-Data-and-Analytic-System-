@@ -21,6 +21,18 @@ export function buildExportUrl(baseUrl, { programIds, type, year, status = ALL, 
     return query ? `${baseUrl}?${query}` : baseUrl;
 }
 
+/**
+ * Alamat ekspor Excel dari daftar MoU/PKS/IA (audit N14). `id=` berisi naskah yang sedang tampil (`item.dbId`),
+ * jadi pencarian, tab status, dan semua filter daftar ikut. Ekspor dengan `id=` mengikuti daftar: terbuka untuk
+ * semua pengguna login dan tidak dipersempit ke prodi (keputusan PM 14/12); Draft tidak ikut.
+ * Daftar kosong mengirim `id=` kosong, sehingga file juga kosong (bukan semua naskah).
+ */
+export function buildListExportUrl(items, typeCode, baseUrl = '/modul-c/ekspor/naskah') {
+    const ids = items.map((item) => item.dbId).filter((id) => Number.isInteger(id) && id > 0);
+    const params = new URLSearchParams({ jenis: typeCode, id: ids.join(',') });
+    return `${baseUrl}?${params.toString().replaceAll('%2C', ',')}`;
+}
+
 function fileNameFrom(disposition, fallbackName) {
     if (!disposition) return fallbackName;
     const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);

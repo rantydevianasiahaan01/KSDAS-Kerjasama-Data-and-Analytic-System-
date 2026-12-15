@@ -139,10 +139,18 @@ class ModulCPageController extends Controller
         return null;
     }
 
-    /** Halaman admin tidak dibatasi prodi (null); halaman user memakai id pengguna login. */
+    /**
+     * Halaman admin tidak dibatasi prodi (null); halaman user memakai id pengguna login. Admin yang membuka halaman user
+     * tetapi tidak tercatat di tabel users (mis. akun demo) tetap tidak dibatasi (scopeUserId = null).
+     */
     private function scopeUserId(Request $request): ?string
     {
-        return (string) $request->route('role') === 'admin' ? null : LoginUser::from($request)->id;
+        if ((string) $request->route('role') === 'admin') {
+            return null;
+        }
+        $login = LoginUser::from($request);
+
+        return $login->usersId() ?? $login->scopeUserId();
     }
 
     /**

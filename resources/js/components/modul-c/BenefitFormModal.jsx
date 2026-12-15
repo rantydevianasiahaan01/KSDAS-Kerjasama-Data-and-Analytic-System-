@@ -10,8 +10,8 @@ import infoSmallIcon from './icons/info-small.svg';
 const ALERT_ICON = { src: alertSmallIcon, box: 16, width: 16, height: 16 };
 const INFO_ICON = { src: infoSmallIcon, box: 14, width: 14, height: 14 };
 
-/** Kotak isian bergaya sama dengan ui/SelectField (34 px, radius 8) agar seragam di dalam modal. */
-const inputClass =
+/** Kotak isian bergaya sama dengan ui/SelectField (34 px, radius 8) agar seragam di dalam modal. Juga dipakai ActivityFormModal. */
+export const inputClass =
     'h-[34px] w-full rounded-control-sm border border-border-input bg-surface px-3 text-[13px] text-fg-ink placeholder:text-fg-subtle focus:border-link focus:outline-none focus:ring-2 focus:ring-link/30';
 
 function FieldError({ id, message }) {
@@ -22,7 +22,8 @@ function FieldError({ id, message }) {
     ) : null;
 }
 
-function Field({ label, error, ...props }) {
+/** Isian berlabel di dalam modal; juga dipakai ActivityFormModal. */
+export function Field({ label, error, ...props }) {
     const id = useId();
 
     return (

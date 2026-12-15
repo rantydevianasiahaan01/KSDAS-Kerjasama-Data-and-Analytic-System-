@@ -666,4 +666,90 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
 
         $this->assertStringNotContainsString('rahasia', $detail->getContent().$daftar->getContent().$adendum->getContent());
     }
+
+    /**
+     * Audit BUG-014 (TC-NAS-14, TC-NAS-25, US-2.1 no. 8): PDF naskah/adendum/perpanjangan maksimal 25 MB.
+     * Tepat 25 MB diterima, 25 MB + 1 KB ditolak.
+     */
+    public function test_batas_pdf_25_mb_audit_bug014(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Batas PDF']);
+        $pdf = fn (int $kb) => UploadedFile::fake()->create("naskah-{$kb}.pdf", $kb, 'application/pdf');
+
+        // Catat naskah
+        $this->post('/api/modul-b/naskah', [
+            'jenis' => 'MoU', 'mitra_id' => $mitra->id, 'judul' => 'PDF tepat 25 MB', 'status' => 'Draft',
+            'berkas_pdf' => $pdf(25600),
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+        $this->post('/api/modul-b/naskah', [
+            'jenis' => 'MoU', 'mitra_id' => $mitra->id, 'judul' => 'PDF 25 MB + 1 KB', 'status' => 'Draft',
+            'berkas_pdf' => $pdf(25601),
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('berkas_pdf');
+
+        // Edit naskah
+        $draftId = $this->postJson('/api/modul-b/naskah', [
+            'jenis' => 'MoU', 'mitra_id' => $mitra->id, 'judul' => 'Draft untuk edit PDF', 'status' => 'Draft',
+        ])->assertStatus(201)->json('data.id');
+        $this->post("/api/modul-b/naskah/{$draftId}", [
+            '_method' => 'PUT', 'berkas_pdf' => $pdf(25600),
+        ], ['Accept' => 'application/json'])->assertStatus(200);
+        $this->post("/api/modul-b/naskah/{$draftId}", [
+            '_method' => 'PUT', 'berkas_pdf' => $pdf(25601),
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('berkas_pdf');
+
+        // Adendum (hanya untuk naskah Aktif)
+        $aktif = Naskah::create([
+            'jenis' => 'MoU', 'mitra_id' => $mitra->id, 'nomor_dokumen' => 'BATAS/001', 'judul' => 'Naskah aktif',
+            'tgl_mulai' => now()->toDateString(), 'tgl_berakhir' => now()->addYear()->toDateString(),
+            'tingkat' => 'Institusi', 'berkas_pdf_path' => 'modul-b/naskah/pdf/aktif.pdf', 'status' => 'Aktif',
+            'dibuat_oleh' => Pengguna::firstOrFail()->id,
+        ]);
+        $this->post("/api/modul-b/naskah/{$aktif->id}/adendum", [
+            'tanggal' => now()->toDateString(), 'berkas_pdf' => $pdf(25600),
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+        $this->post("/api/modul-b/naskah/{$aktif->id}/adendum", [
+            'tanggal' => now()->toDateString(), 'berkas_pdf' => $pdf(25601),
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('berkas_pdf');
+
+        // Perpanjang: ukuran 25 MB + 1 KB ditolak validasi berkas
+        $this->post("/api/modul-b/naskah/{$aktif->id}/perpanjang", [
+            'berkas_pdf' => $pdf(25601),
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('berkas_pdf');
+        $tepat = $this->post("/api/modul-b/naskah/{$aktif->id}/perpanjang", [
+            'berkas_pdf' => $pdf(25600),
+        ], ['Accept' => 'application/json']);
+        $this->assertArrayNotHasKey('berkas_pdf', $tepat->json('errors') ?? []);
+    }
+
+    /**
+     * Audit BUG-027 (TC-UAK-04): hapus Draft yang masih punya turunan ditolak dengan pesan ramah,
+     * bukan pesan galat database mentah. Setelah turunannya dihapus, induknya bisa dihapus.
+     */
+    public function test_hapus_draft_yang_punya_turunan_pesan_ramah_audit_bug027(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Hapus Induk']);
+        $penggunaId = Pengguna::firstOrFail()->id;
+        $mou = Naskah::create([
+            'jenis' => 'MoU', 'mitra_id' => $mitra->id, 'judul' => 'MoU Draft induk',
+            'status' => 'Draft', 'dibuat_oleh' => $penggunaId,
+        ]);
+        $pks = Naskah::create([
+            'jenis' => 'PKS', 'mitra_id' => $mitra->id, 'induk_id' => $mou->id, 'judul' => 'PKS Draft turunan',
+            'status' => 'Draft', 'dibuat_oleh' => $penggunaId,
+        ]);
+
+        $res = $this->deleteJson("/api/modul-b/naskah/{$mou->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertStringContainsString('punya turunan', $res->json('message'));
+        $this->assertStringContainsString($pks->fresh()->kode_dokumen, $res->json('message'));
+        $this->assertStringNotContainsString('foreign key', $res->getContent());
+        $this->assertStringNotContainsString('violates', $res->getContent());
+        $this->assertDatabaseHas('naskah', ['id' => $mou->id]);
+
+        // Hapus turunan dulu, lalu induknya bisa dihapus.
+        $this->deleteJson("/api/modul-b/naskah/{$pks->id}")->assertStatus(200);
+        $this->deleteJson("/api/modul-b/naskah/{$mou->id}")->assertStatus(200);
+        $this->assertDatabaseMissing('naskah', ['id' => $mou->id]);
+    }
 }

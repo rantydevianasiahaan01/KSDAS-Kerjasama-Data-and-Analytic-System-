@@ -13,8 +13,8 @@ import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah
 
 const TYPE_TONE = {
     mou: { card: 'bg-org-1 text-org-on', chip: 'bg-white/15', swatch: 'bg-org-1' },
-    pks: { card: 'bg-org-3 text-org-on', chip: 'bg-white/20', swatch: 'bg-org-3' },
-    ia: { card: 'bg-org-4 text-org-4-fg', chip: 'bg-org-chip', swatch: 'bg-org-4 ring-1 ring-border' },
+    pks: { card: 'bg-org-3 text-org-on', chip: 'bg-white/20 dark:bg-white/10', swatch: 'bg-org-3' },
+    ia: { card: 'bg-org-4 text-org-4-fg dark:border dark:border-border-strong', chip: 'bg-org-chip', swatch: 'bg-org-4 ring-1 ring-border' },
 };
 
 const LINE = 'bg-org-line/35';

@@ -62,7 +62,7 @@ class AmiAnalysisService
 
     /**
      * Nilai 6 indikator satu entitas pada satu TS (bar chart & MoU unik).
-     * Indikator tanpa data: value/numerator/denominator null.
+     * Indikator tanpa data: value/numerator/denominator null. Penyebut 0: hanya value yang null.
      *
      * @return array<string, mixed>
      */
@@ -81,7 +81,7 @@ class AmiAnalysisService
                 'unit' => $formula['unit'],
                 'targetOperator' => $formula['targetOperator'],
                 'targetValue' => $formula['targetValue'],
-                'value' => $row !== null ? (float) $row->value : null,
+                'value' => $row?->value !== null ? (float) $row->value : null,
                 'numerator' => $row !== null && $row->numerator !== null ? (int) $row->numerator : null,
                 'denominator' => $row !== null && $row->denominator !== null ? (int) $row->denominator : null,
                 'tercapai' => $row !== null && (bool) $row->is_tercapai,
@@ -109,7 +109,8 @@ class AmiAnalysisService
     }
 
     /**
-     * Tren antar tahun: semua tahun akademik, nilai null bila tahun itu tanpa data (tampil "-").
+     * Tren antar tahun: semua tahun akademik, nilai null bila tahun itu tanpa data atau
+     * persentasenya tidak bisa dihitung karena penyebut 0 (tampil "–").
      *
      * @return list<array{academicYear: array{id: int, name: string}, values: array<string, ?float>, achieved: ?int}>
      */
@@ -122,7 +123,8 @@ class AmiAnalysisService
             $byCode = $rows->get($year['id'], collect())->keyBy('code');
             $values = [];
             foreach ($codes as $code) {
-                $values[$code] = $byCode->has($code) ? (float) $byCode[$code]->value : null;
+                $value = $byCode->get($code)?->value;
+                $values[$code] = $value !== null ? (float) $value : null;
             }
 
             return [
@@ -155,7 +157,7 @@ class AmiAnalysisService
             ->where('d.result_id', $result->id)
             ->orderBy('n.tgl_mulai')->orderBy('n.id')
             ->get(['n.id as naskah_id', 'n.jenis', 'n.nomor_dokumen as nomor', 'n.judul', 'n.tgl_mulai', 'n.tgl_berakhir', 'n.is_tanpa_batas_waktu',
-                'n.status as status_validasi', 'n.is_pembelajaran_luar_kampus', 'n.induk_id as parent_id', 'm.nama',
+                'n.status as status_validasi', 'n.is_magang', 'n.induk_id as parent_id', 'm.nama',
                 DB::raw(NaskahModulB::skala().' as skala_wilayah')])
             ->map(fn ($row) => [
                 'id' => (int) $row->naskah_id,
@@ -168,7 +170,7 @@ class AmiAnalysisService
                 'endDate' => $row->tgl_berakhir !== null ? substr((string) $row->tgl_berakhir, 0, 10) : null,
                 'unlimited' => (bool) $row->is_tanpa_batas_waktu,
                 'validation' => $row->status_validasi,
-                'mbkm' => (bool) $row->is_pembelajaran_luar_kampus,
+                'mbkm' => (bool) $row->is_magang,   // sama dengan sumber IND-4 di AmiCalculationService
                 'programNames' => $prodi->get($row->naskah_id, collect())->pluck('name')->all(),
             ])
             ->all();
@@ -178,7 +180,7 @@ class AmiAnalysisService
 
     /**
      * Tab "Naskah Carry-over" (US-3.1): status tiap naskah entitas pada satu TS.
-     * Aturan sama dengan AmiCalculationService (naskah Draft tidak dihitung):
+     * Aturan sama dengan AmiCalculationService (naskah Draft dan naskah tanpa Tri Dharma tidak dihitung):
      *   BARU         aktif di TS dan dimulai di dalam TS
      *   TERBAWA      aktif di TS tetapi dimulai sebelum TS (carry-over otomatis)
      *   KEDALUWARSA  aktif di TS-1 tetapi sudah berakhir sebelum TS dimulai
@@ -210,6 +212,7 @@ class AmiAnalysisService
             ->when($entity !== self::INSTITUSI, fn ($query) => $query->whereExists(fn ($exists) => $exists->from('naskah_prodi as np')
                 ->whereColumn('np.naskah_id', 'n.id')->where('np.prodi_id', $entity)))
             ->whereRaw(NaskahModulB::terbit())
+            ->whereExists(fn ($exists) => $exists->from('naskah_tridharma as t')->whereColumn('t.naskah_id', 'n.id'))   // H1
             ->where('n.tgl_mulai', '<=', $year->end_date)
             ->where(fn ($query) => $query->where('n.is_tanpa_batas_waktu', true)->orWhereNull('n.tgl_berakhir')->orWhere('n.tgl_berakhir', '>=', $prevStart))
             ->orderBy('n.tgl_mulai')->orderBy('n.id')
