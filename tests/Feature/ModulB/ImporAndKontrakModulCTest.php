@@ -237,4 +237,64 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
             'file' => UploadedFile::fake()->create('besar.xlsx', 10241, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
         ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('file');
     }
+
+    /**
+     * Audit BUG-005 (TC-IMP-15, TC-IMP-17): pratinjau impor mendeteksi duplikat antarbaris dalam satu file
+     * baik berdasarkan nomor dokumen yang sama maupun kombinasi mitra + judul + tgl_mulai yang sama.
+     */
+    public function test_pratinjau_impor_mendeteksi_duplikat_dalam_satu_file_audit_bug005(): void
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            ['mitra', 'asal_mitra', 'bidang_mitra', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat', 'tridharma', 'is_magang'],
+            // Baris 2: baris pertama (acuan) -> Valid
+            ['PT Nusantara Digital', 'Nasional', 'Industri', '001/ITDEL/MOU/2026', 'Kerja Sama Transformasi Digital', '2026-02-15', '2029-02-15', 'Institusi', 'Pendidikan', 'ya'],
+            // Baris 3 (TC-IMP-15): nomor dokumen sama dengan baris 2 (beda huruf besar/kecil) -> Anomali dugaan duplikat
+            ['PT Mitra Berbeda', 'Nasional', 'Industri', '001/itdel/mou/2026', 'Judul Berbeda', '2026-05-01', '2029-05-01', 'Institusi', 'Pendidikan', 'tidak'],
+            // Baris 4 (TC-IMP-17): nomor dokumen beda, tetapi mitra + judul + tgl_mulai sama dengan baris 2 (termasuk spasi ganda & format tanggal d/m/Y) -> Anomali dugaan duplikat
+            ['  pt   nusantara  digital ', 'Nasional', 'Industri', '002/ITDEL/MOU/2026', 'kerja  sama   transformasi digital', '15/02/2026', '2029-02-15', 'Institusi', 'Pendidikan', 'ya'],
+            // Baris 5: baris unik lainnya -> Valid
+            ['PT Mitra Unik Lain', 'Nasional', 'Pendidikan', '003/ITDEL/MOU/2026', 'Kerja Sama Riset Kampus', '2026-04-10', '2029-04-10', 'Institusi', 'Penelitian', 'tidak'],
+        ]);
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'impor_bug005_') . '.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
+
+        $upload = new UploadedFile(
+            $tmpPath,
+            'impor_bug005.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+
+        $previewRes = $this->post('/api/modul-b/impor/pratinjau', [
+            'jenis' => 'MoU',
+            'file' => $upload,
+        ], ['Accept' => 'application/json']);
+
+        @unlink($tmpPath);
+
+        $previewRes->assertStatus(201)
+            ->assertJsonPath('data.jumlah_baris', 4)
+            ->assertJsonPath('data.jumlah_valid', 2)
+            ->assertJsonPath('data.jumlah_anomali', 2)
+            ->assertJsonPath('data.baris.0.nomor_baris_excel', 2)
+            ->assertJsonPath('data.baris.0.hasil', 'Valid')
+            ->assertJsonPath('data.baris.1.nomor_baris_excel', 3)
+            ->assertJsonPath('data.baris.1.hasil', 'Anomali')
+            ->assertJsonPath('data.baris.2.nomor_baris_excel', 4)
+            ->assertJsonPath('data.baris.2.hasil', 'Anomali')
+            ->assertJsonPath('data.baris.3.nomor_baris_excel', 5)
+            ->assertJsonPath('data.baris.3.hasil', 'Valid');
+
+        $alasanBaris3 = implode(' ', $previewRes->json('data.baris.1.alasan') ?? []);
+        $alasanBaris4 = implode(' ', $previewRes->json('data.baris.2.alasan') ?? []);
+
+        $this->assertStringContainsString('dugaan duplikat', mb_strtolower($alasanBaris3));
+        $this->assertStringContainsString('baris 2', mb_strtolower($alasanBaris3));
+        $this->assertStringContainsString('dugaan duplikat', mb_strtolower($alasanBaris4));
+        $this->assertStringContainsString('baris 2', mb_strtolower($alasanBaris4));
+    }
 }

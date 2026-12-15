@@ -49,6 +49,8 @@ class ImporService
         $parsedBaris = [];
         $jumlahValid = 0;
         $jumlahAnomali = 0;
+        $seenNomorDokumen = [];
+        $seenKombinasi = [];
 
         foreach ($rows as $idx => $rawRow) {
             $excelRowNum = $idx + 2;
@@ -177,6 +179,32 @@ class ImporService
                 $firstDup = $duplikatList->first();
                 $duplikatId = $firstDup['id'];
                 $alasan[] = "Terdeteksi duplikat dengan naskah {$firstDup['kode_dokumen']}.";
+            }
+
+            // Audit BUG-005 (TC-IMP-15, TC-IMP-17): deteksi dugaan duplikat antarbaris dalam satu file yang sama
+            if ($mapped['nomor_dokumen'] !== null) {
+                $nomorKey = mb_strtolower((string) $this->collapseSpaces($mapped['nomor_dokumen']));
+                if (isset($seenNomorDokumen[$nomorKey])) {
+                    $alasan[] = "Terdeteksi dugaan duplikat dalam file: nomor dokumen sama dengan baris {$seenNomorDokumen[$nomorKey]}.";
+                } else {
+                    $seenNomorDokumen[$nomorKey] = $excelRowNum;
+                }
+            }
+
+            if (
+                $mapped['mitra_nama'] !== null
+                && $mapped['judul'] !== null
+                && $mapped['tgl_mulai'] !== null
+                && $mapped['tgl_mulai'] >= self::MIN_REASONABLE_DATE
+            ) {
+                $kombinasiKey = mb_strtolower($mapped['mitra_nama'])
+                    . '|' . mb_strtolower($mapped['judul'])
+                    . '|' . $mapped['tgl_mulai'];
+                if (isset($seenKombinasi[$kombinasiKey])) {
+                    $alasan[] = "Terdeteksi dugaan duplikat dalam file: kombinasi mitra, judul, dan tanggal mulai sama dengan baris {$seenKombinasi[$kombinasiKey]}.";
+                } else {
+                    $seenKombinasi[$kombinasiKey] = $excelRowNum;
+                }
             }
 
             $hasil = empty($alasan) ? ImporBaris::HASIL_VALID : ImporBaris::HASIL_ANOMALI;
@@ -313,6 +341,11 @@ class ImporService
                     fn ($t) => in_array($t, Naskah::TRIDHARMA_OPTIONS, true)
                 ));
 
+                $adaDugaanDuplikat = $baris->duplikat_naskah_id !== null
+                    || collect($baris->alasan ?? [])->contains(
+                        fn ($pesan) => str_contains(mb_strtolower((string) $pesan), 'duplikat')
+                    );
+
                 // Impor Excel/CSV disimpan sebagai Draft (Perlu PDF / Belum lengkap otomatis)
                 $naskah = $this->naskahService->create([
                     'jenis' => $batch->jenis,
@@ -331,7 +364,7 @@ class ImporService
                     'penandatangan_itdel' => $mapped['penandatangan_itdel'],
                     'penandatangan_mitra' => $mapped['penandatangan_mitra'],
                     'status' => 'Draft',
-                    'alasan_tetap_simpan' => $baris->duplikat_naskah_id
+                    'alasan_tetap_simpan' => $adaDugaanDuplikat
                         ? "Diimpor dari batch #{$batch->id} (mode: {$modeImpor})"
                         : null,
                     'units' => $units,
