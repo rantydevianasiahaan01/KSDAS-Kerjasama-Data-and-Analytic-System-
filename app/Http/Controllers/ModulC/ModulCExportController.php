@@ -245,13 +245,21 @@ class ModulCExportController extends Controller
     }
 
     /**
+     * user_id hanya bisa diisi akun yang ada di tabel users (FK). Master admin dan akun demo tidak ada di sana,
+     * jadi identitas loginnya disimpan di filters.login agar ekspor tetap bisa ditelusuri (audit M9).
+     *
      * @param  array<string, mixed>  $filters
      */
     private function log(LoginUser $actor, string $type, array $filters, int $rowCount): void
     {
+        $userId = $actor->usersId();
+        if ($userId === null) {
+            $filters['login'] = ['id' => $actor->id, 'name' => $actor->name];
+        }
+
         DB::table('export_logs')->insert([
             'id' => (string) Str::uuid(),
-            'user_id' => $actor->usersId(),
+            'user_id' => $userId,
             'export_type' => $type,
             'filters' => json_encode($filters),
             'row_count' => $rowCount,
