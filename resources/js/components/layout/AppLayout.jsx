@@ -58,6 +58,7 @@ export default function AppLayout({ role, user, notifications, title, mainRef, c
                 <Sidebar groups={groups} currentPath={currentPath} collapsed={collapsed} mobileOpen={mobileOpen} desktop={desktop} onCloseMobile={() => setDrawerOpen(false)} logoutHref={LOGOUT_HREF} />
                 <div className="min-w-0 flex-1 px-4 sm:px-6 xl:px-8">
                     <Header
+                        role={role}
                         user={user}
                         notifications={notifications}
                         homeHref={HOME_HREF[role] ?? HOME_HREF.user}

@@ -286,9 +286,11 @@ class DocumentModuleAService
         }
 
         DB::table('comments')->where('id', $commentId)->update($updates);
+        app(NaskahCommentService::class)->closeAdminNotifications($commentId);
 
         if (Schema::hasTable('notifications') && $comment->user_id) {
             $docTitle = $doc ? ($doc->judul ?: ($doc->kode_dokumen ?: "Naskah #{$doc->id}")) : 'dokumen';
+            $bagianSuffix = ! empty($comment->bagian_naskah) ? " (Bagian: {$comment->bagian_naskah})" : '';
             $replyText = ($replyMessage !== null && trim($replyMessage) !== '') ? ' — ' . trim($replyMessage) : '';
             $notif = [
                 'id' => (string) Str::uuid(),
@@ -296,7 +298,7 @@ class DocumentModuleAService
                 'comment_id' => $commentId,
                 'type' => NaskahCommentService::NOTIFY_FOLLOWED_UP,
                 'title' => "Tindak lanjut komentar ({$decision})",
-                'message' => "Admin menetapkan {$decision} pada komentar Anda di \"{$docTitle}\"{$replyText}",
+                'message' => "Admin menetapkan {$decision} pada komentar Anda di \"{$docTitle}\"{$bagianSuffix}{$replyText}",
                 'is_read' => false,
                 'created_at' => $now,
             ];

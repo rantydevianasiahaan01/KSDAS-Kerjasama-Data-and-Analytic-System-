@@ -111,3 +111,110 @@
     --modul-b-latest-fg: #1e6b3a;
     --modul-b-file-ok-bg: #f7fbf8;
 }
+
+:root.dark {
+    /* Chip status tidak aktif, pill turunan, chip filter */
+    --modul-b-chip-bg: #26364c;
+    --modul-b-chip-border: #3b4b61;
+    --modul-b-chip-fg: #e4ecf7;
+
+    /* Badge Nonaktif dan Draft */
+    --modul-b-nonaktif-bg: #2b3445;
+    --modul-b-nonaktif-fg: #cbd5e1;
+    --modul-b-draft-bg: #3b301b;
+    --modul-b-draft-fg: #f5c469;
+
+    /* Teks dan aksi nonaktif (disabled) */
+    --modul-b-disabled-fg: #64748b;
+
+    /* Sorot baris setelah simpan dan simpan sebagai draf */
+    --modul-b-row-new-bg: #163128;
+    --modul-b-row-new-bar: #4bd281;
+    --modul-b-row-draft-bg: #332a19;
+    --modul-b-row-draft-bar: #f5c469;
+
+    /* Baris tabel yang menu aksinya sedang terbuka (opasitas putih rendah agar tetap terbaca) */
+    --modul-b-row-active: rgb(255 255 255 / 0.06);
+
+    /* Baris anomali di preview impor */
+    --modul-b-anomaly-bg: #3a232c;
+
+    /* Overlay dan shadow modal */
+    --modul-b-overlay-modal: rgb(5 10 20 / 0.72);
+    --modul-b-shadow-modal: 0 24px 60px rgb(0 0 0 / 0.55);
+
+    /* Banner akses Akreditator */
+    --modul-b-banner-bg: #1e3250;
+    --modul-b-banner-border: #385580;
+    --modul-b-banner-fg: #dbeafe;
+
+    /* Panel pratinjau PDF di drawer Lihat */
+    --modul-b-preview-bg: #141e2d;
+
+    /* Panel Komentar Ketidaksesuaian */
+    --modul-b-panel-bg: #1b2738;
+    --modul-b-panel-border: #344458;
+    --modul-b-panel-input-border: #3b4b61;
+    --modul-b-panel-button-border: #475a75;
+    --modul-b-panel-fg: #e4ecf7;
+    --modul-b-shadow-panel-komentar: 0 8px 24px rgb(0 0 0 / 0.45);
+
+    /* Callout peringatan kuning */
+    --modul-b-callout-bg: #352c20;
+    --modul-b-callout-border: #8a6510;
+    --modul-b-callout-fg: #fcd34d;
+
+    /* Overlay tipis saat panel filter terbuka */
+    --modul-b-overlay-filter: rgb(0 0 0 / 0.25);
+
+    /* Shadow menu aksi dan panel filter */
+    --modul-b-shadow-menu: 0 8px 24px rgb(0 0 0 / 0.45);
+    --modul-b-shadow-panel: 0 14px 34px rgb(0 0 0 / 0.5);
+
+    /* Komponen "Menu Aksi" 300px */
+    --modul-b-menu-border: #3b4b61;
+    --modul-b-menu-desc: #94a3b8;
+    /* Header profil */
+    --modul-b-header-name: #e4ecf7;
+    --modul-b-header-sub: #a6b5ca;
+    --modul-b-avatar: #315d96;
+    --modul-b-menu-danger: #ff878e;
+    --modul-b-menu-disabled: #64748b;
+    --modul-b-shadow-menu-lg: 0 12px 24px rgb(0 0 0 / 0.45);
+
+    /* Menu aksi 200px daftar Admin */
+    --modul-b-menu-sm-border: #3b4b61;
+    --modul-b-menu-sm-divider: #344458;
+    --modul-b-menu-sm-hover: rgb(255 255 255 / 0.08);
+    --modul-b-menu-sm-fg: #e4ecf7;
+    --modul-b-menu-sm-danger: #ff878e;
+    --modul-b-shadow-menu-sm: 0 12px 24px rgb(0 0 0 / 0.45);
+
+    /* Menu aksi User MoU/PKS 230px */
+    --modul-b-menu-md-border: #3b4b61;
+    --modul-b-menu-md-hover: rgb(255 255 255 / 0.08);
+    --modul-b-menu-md-desc: #94a3b8;
+    --modul-b-menu-md-divider: #344458;
+
+    /* Menu aksi User IA 270px */
+    --modul-b-shadow-menu-user: 0 12px 26px rgb(0 0 0 / 0.45);
+
+    /* Adendum */
+    --modul-b-addendum-banner-bg: #1e3250;
+    --modul-b-addendum-banner-border: #385580;
+    --modul-b-locked-bg: #162030;
+    --modul-b-locked-border: #344458;
+    --modul-b-locked-fg: #94a3b8;
+    --modul-b-changed-bg: #332a19;
+    --modul-b-changed-border: #b4861e;
+    --modul-b-changed-note: #f5c469;
+    --modul-b-old-value: #94a3b8;
+    --modul-b-new-value: #52ca90;
+    --modul-b-history-bg: #1c2c44;
+    --modul-b-history-border: #3b5888;
+    --modul-b-addendum-pill-bg: #263a5c;
+    --modul-b-addendum-pill-fg: #bfdbfe;
+    --modul-b-latest-bg: #163d31;
+    --modul-b-latest-fg: #7ddeae;
+    --modul-b-file-ok-bg: #163128;
+}
