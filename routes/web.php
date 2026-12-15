@@ -82,6 +82,8 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         // (admin, kaprodi; US-2.14) diperiksa ModulCAccess, yang juga mencatat penolakan di audit_logs (H5).
         Route::prefix('modul-c')->name('modul-c.')->group(function () {
             Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
+            // Tombol Ekspor di daftar MoU/PKS/IA: id naskah di body, karena daftar panjang melebihi batas alamat GET (N26).
+            Route::post('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah.daftar');
             Route::get('/ekspor/ami', [ModulCExportController::class, 'ami'])->name('ekspor.ami');
             Route::get('/ami/template', [ModulCExportController::class, 'amiTemplate'])->name('ami.template');
             Route::get('/laporan-dikti', [ModulCExportController::class, 'laporanDikti'])->name('laporan.dikti');

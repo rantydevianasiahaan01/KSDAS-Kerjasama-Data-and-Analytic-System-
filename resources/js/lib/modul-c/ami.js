@@ -38,6 +38,17 @@ export function spmiPageUrl(location) {
     return `${location.pathname.replace(/\/+$/, '').replace(/\/analisis$/, '')}/spmi-ami`;
 }
 
+/** Halaman SPMI & AMI admin; tujuan tautan kembali dari halaman impor. */
+export const AMI_ADMIN_PAGE_URL = '/admin/spmi-ami';
+
+/**
+ * Alamat halaman Impor & Ekspor Data AMI (audit N20, keputusan PM 14/12): hanya admin (route admin + redirectIfNotAdmin;
+ * impor & hitung di AmiImportLivewire juga khusus admin). Peran lain → null (tombol tidak tampil).
+ */
+export function amiImportPageUrl(role) {
+    return role === 'admin' ? `${AMI_ADMIN_PAGE_URL}/impor` : null;
+}
+
 const numberFormat = (fractionDigits, signed = false) =>
     new Intl.NumberFormat('id-ID', { maximumFractionDigits: fractionDigits, signDisplay: signed ? 'exceptZero' : 'auto' });
 

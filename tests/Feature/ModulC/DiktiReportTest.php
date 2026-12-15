@@ -192,7 +192,11 @@ class DiktiReportTest extends TestCase
 
         $log = DB::table('export_logs')->sole();
         $this->assertSame(['LAPORAN_DIKTI', 4], [$log->export_type, $log->row_count]);   // 2 pendidikan + 1 penelitian + 1 belum dikategorikan
-        $this->assertEquals(['prodiId' => $this->if, 'academicYearId' => $this->ts, 'format' => 'xlsx', 'isComplete' => false, 'missing' => 5, 'reportId' => $archive->id], json_decode($log->filters, true));
+        $filters = json_decode($log->filters, true);
+        // Admin uji tidak ada di tabel users, jadi identitas loginnya ikut di filters (M9).
+        $this->assertArrayHasKey('login', $filters);
+        unset($filters['login']);
+        $this->assertEquals(['prodiId' => $this->if, 'academicYearId' => $this->ts, 'format' => 'xlsx', 'isComplete' => false, 'missing' => 5, 'reportId' => $archive->id], $filters);
     }
 
     public function test_laporan_lengkap_dan_parameter_wajib(): void

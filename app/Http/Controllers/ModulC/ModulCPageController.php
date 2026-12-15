@@ -85,7 +85,11 @@ class ModulCPageController extends Controller
 
         $title = 'SPMI & AMI';
 
-        return $this->reactPage($title, AmiImportLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+        return $this->reactPage($title, AmiImportLivewire::getComponentName(), [
+            'role' => $request->route('role'),
+            'title' => $title,
+            'actingUserId' => LoginUser::from($request)->usersId(),
+        ]);
     }
 
     /**
