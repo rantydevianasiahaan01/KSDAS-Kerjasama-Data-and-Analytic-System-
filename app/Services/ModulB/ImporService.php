@@ -104,6 +104,9 @@ class ImporService
                 $catatan[] = "tgl_berakhir '{$mapped['tgl_berakhir_raw']}' ditafsirkan sebagai tanpa batas waktu.";
             } elseif ($mapped['tgl_berakhir_raw'] !== null && $mapped['tgl_berakhir'] === null) {
                 $alasan[] = "Format tgl_berakhir tidak valid ('{$mapped['tgl_berakhir_raw']}'); teks disimpan di keterangan tanggal asli, isi tanggal manual.";
+            } elseif ($mapped['tgl_berakhir_raw'] === null) {
+                // Temuan SQA 15/12: kosong/"NA" dulu dinilai Valid, padahal setelah diimpor pasti "Belum lengkap" (audit #7).
+                $alasan[] = "Tanggal berakhir wajib diisi (kosong/NA). Bila naskah berlaku tanpa batas, tulis 'Tanpa batas waktu'.";
             } elseif ($mapped['tgl_berakhir'] !== null && $mapped['tgl_berakhir'] < self::MIN_REASONABLE_DATE) {
                 $alasan[] = "Tanggal berakhir tidak wajar ({$mapped['tgl_berakhir']}).";
             }
@@ -124,7 +127,10 @@ class ImporService
                 $alasan[] = "bidang_mitra tidak valid: {$mapped['bidang_mitra']}.";
             }
 
-            if ($mapped['tingkat'] !== null && ! in_array($mapped['tingkat'], Naskah::TINGKAT_OPTIONS, true)) {
+            if ($mapped['tingkat'] === null) {
+                // Tingkat termasuk syarat lengkap (NaskahService::kolomKurang), jadi kosong = Anomali agar konsisten dengan hasil impor.
+                $alasan[] = 'Tingkat wajib diisi (Institusi atau Unit).';
+            } elseif (! in_array($mapped['tingkat'], Naskah::TINGKAT_OPTIONS, true)) {
                 $alasan[] = "tingkat tidak valid: {$mapped['tingkat']}.";
             }
 
@@ -423,6 +429,12 @@ class ImporService
                     'units' => $units,
                     'tridharma' => $tridharma,
                 ], $penggunaId);
+
+                // Audit BUG-046 (TC-UIM-07): baris Anomali yang ikut "Impor semua" perlu ditinjau admin, jadi selalu
+                // "Belum lengkap" walau kolom yang tersisa hanya PDF (mis. "MoU tidak boleh memiliki induk": induknya dibuang).
+                if ($baris->hasil === ImporBaris::HASIL_ANOMALI && $naskah->status === 'Draft' && $naskah->label_draf !== 'Belum lengkap') {
+                    Naskah::whereKey($naskah->id)->update(['label_draf' => 'Belum lengkap']);
+                }
 
                 $baris->naskah_id = $naskah->id;
                 $baris->save();
