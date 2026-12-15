@@ -3,10 +3,38 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Env;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
+    /**
+     * Nama database uji per worktree (audit N36): isi DB_TEST_DATABASE di shell atau di .env worktree itu,
+     * mis. itdel_kerjasama_docker_testing, agar dua sesi tes di laptop yang sama tidak saling menghapus tabel.
+     * Kosong = tetap memakai DB_DATABASE dari phpunit.xml (itdel_kerjasama_testing).
+     *
+     * Dipasang di sini, sebelum tes paralel Laravel menambahkan akhiran _test_<n>. Nama akhirnya tetap
+     * diperiksa ensureTestDatabase(), jadi database pengembangan tidak bisa dipilih lewat variabel ini.
+     */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+
+        $database = self::worktreeDatabase(Env::get('DB_TEST_DATABASE'));
+        if ($database !== null) {
+            $app['config']->set('database.connections.'.$app['config']->get('database.default').'.database', $database);
+            $app['db']->purge();
+        }
+
+        return $app;
+    }
+
+    /** Nilai DB_TEST_DATABASE yang dipakai, atau null bila tidak diisi. */
+    public static function worktreeDatabase(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
     /**
      * Mencegah tes menghapus database pengembangan bila konfigurasi ter-cache atau salah.
      *

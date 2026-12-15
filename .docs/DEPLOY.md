@@ -136,7 +136,7 @@ Tanpa `client_max_body_size`, nginx menolak unggahan di atas 1 MB dengan galat 4
    docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan migrate --force
    ```
 
-   Lalu isi peran, provinsi, fakultas, prodi, dan Master Admin:
+   Lalu isi Master Admin (sekaligus peran, provinsi, fakultas, dan prodi):
 
    ```bash
    docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan db:seed --force
@@ -145,6 +145,12 @@ Tanpa `client_max_body_size`, nginx menolak unggahan di atas 1 MB dengan galat 4
    > `MasterAdminSeeder` membuat akun Master Admin dari daftar NIM di berkas itu, tanpa kata sandi lokal; pemiliknya masuk lewat SDI. Periksa daftarnya sebelum menjalankan perintah ini: di server, hanya orang yang memang berhak yang boleh menjadi Master Admin.
    > Pastikan `APP_ENV=production` **sebelum** perintah ini. Dengan nilai lain, 5 mitra dan 3 pengguna contoh ikut terisi.
    > Jangan menjalankan `ModulCContohSeeder` di server; isinya data fiktif.
+
+   > Data dasar juga diisi **otomatis setiap container `app` mulai** (N40): `docker/entrypoint.sh` menjalankan
+   > `DataDasarSeeder` setelah `migrate`, hanya bila `APP_ENV=production`. Peran, provinsi, 4 fakultas, dan 10 prodi
+   > selalu dilengkapi; Master Admin hanya dibuat bila belum ada satu pun, dan panduan SOP hanya bila tabelnya kosong,
+   > supaya admin yang dinonaktifkan atau panduan yang dihapus tidak kembali sendiri. Jadi di server baru langkah 6 ini
+   > tidak wajib: cukup jalankan container `app` lalu cek log `Seeding data dasar...`.
 
    **Sumber prodi di server adalah seeder ini** (4 fakultas, 10 prodi). Jangan menjalankan `php artisan ksdas:sync-sdi`:
    id prodi dari SDI berbeda dengan id dari seeder sehingga setiap prodi menjadi dobel, dan perintah itu tidak mengisi kode prodi
