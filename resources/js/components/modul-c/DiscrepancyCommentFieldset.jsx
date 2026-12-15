@@ -323,7 +323,8 @@ function CommentForm({ documentSelect, options, maxLength, maxNilaiLength, disab
                     disabled={disabled || sending}
                 />
             </div>
-            <div className="flex items-start gap-4">
+            {/* Di HP (< 640 px) tombol turun ke bawah kotak Komentar agar kotak tidak terjepit; desktop tetap sejajar. */}
+            <div className="flex items-start gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-2">
                 <CommentTextarea
                     label="Komentar"
                     value={text}
@@ -336,7 +337,7 @@ function CommentForm({ documentSelect, options, maxLength, maxNilaiLength, disab
                     disabled={disabled || sending}
                     footer={disabled ? <span className="text-[11.5px] leading-4 text-fg-subtle">{disabledReason}</span> : null}
                 />
-                <div className="mt-[54px] flex shrink-0 gap-2">
+                <div className="mt-[54px] flex shrink-0 gap-2 max-sm:mt-0 max-sm:justify-end">
                     <Button variant="ghost" onClick={reset} disabled={sending || disabled || !dirty}>
                         Batal
                     </Button>
@@ -385,9 +386,10 @@ function DeleteDialog({ onConfirm, onClose, boundsRef }) {
 }
 
 /**
- * Satu komentar milik user: status, waktu, jenis/bagian, isi, nilai seharusnya. Ubah/hapus mengikuti `canEdit`/`canDelete`
- * dari BE (BE 08/12: masih boleh saat status Dibaca). ASUMSI: mode ubah ikut menampilkan Jenis, Bagian, dan Nilai
- * seharusnya (tidak ada di desain). Status 409 (admin sudah menindaklanjuti) menutup mode ubah; daftar dimuat ulang induk.
+ * Satu komentar milik user: status, waktu, jenis/bagian, isi, nilai seharusnya, tanggapan admin. Ubah/hapus mengikuti
+ * `canEdit`/`canDelete` dari BE (keputusan PM, audit M7: hanya saat Menunggu Konfirmasi; terkunci setelah dibaca admin).
+ * ASUMSI: mode ubah ikut menampilkan Jenis, Bagian, dan Nilai seharusnya (tidak ada di desain). Status 409 (admin sudah
+ * membaca/menindaklanjuti) menutup mode ubah; daftar dimuat ulang induk.
  */
 function OwnComment({ comment, options, statusLabels, maxLength, maxNilaiLength, highlighted = false, onUpdate, onAskDelete }) {
     const itemRef = useRef(null);
@@ -494,6 +496,8 @@ function OwnComment({ comment, options, statusLabels, maxLength, maxNilaiLength,
                     <ReportChips comment={comment} options={options} />
                     <p className="text-[12.5px] leading-[18px] break-words whitespace-pre-line text-fg">{comment.content}</p>
                     <NilaiNote value={comment.nilaiSeharusnya} />
+                    {/* Balasan admin saat menindaklanjuti (kolom reply_message, NaskahCommentService::followUp). ASUMSI: kotak ini
+                        tidak ada di desain UI-C10; tidak tampil bila admin tidak menulis balasan. */}
                     {comment.replyMessage ? (
                         <div className="rounded-control-sm border border-border-soft bg-surface-muted px-3 py-2 text-[12px] leading-5 text-fg">
                             <span className="font-semibold text-fg-ink">Tanggapan Admin: </span>
@@ -536,11 +540,13 @@ function OwnComment({ comment, options, statusLabels, maxLength, maxNilaiLength,
  *     Kosong/tidak dikenal → teks umum "Naskah" (mis. halaman pratinjau yang memuat semua jenis).
  * - documents: { id, type, title, partner }[] = []   pilihan naskah (BE: hanya MoU/PKS/IA)
  * - documentId: number|null = null                   naskah yang sedang dibuka
+ * - highlightCommentId: string|null = null   komentar yang dibuka dari lonceng notifikasi (?komentar=): digulir ke tengah
+ *     layar dan diberi bingkai hijau
  * - onSelectDocument(id)                              dipanggil saat naskah lain dipilih
  * - commentable: boolean = true    false = naskah terpilih tidak bisa dikomentari (bukan MoU/PKS/IA) → form disembunyikan
- * - comments: { id, author: { id, email, role }|null, content, jenis, bagian, nilaiSeharusnya, status: 'MENUNGGU'|'DIBACA'|
- *     'DITINDAKLANJUTI', statusLabel, createdAt, isEdited, readAt, followedUpAt, canEdit, canDelete }[] = []
- *     (bentuk NaskahCommentService::toEntry)
+ * - comments: { id, author: { id, email, role }|null, content, jenis, bagian, nilaiSeharusnya, replyMessage, status:
+ *     'MENUNGGU'|'DIBACA'|'DITINDAKLANJUTI', statusLabel, createdAt, isEdited, readAt, followedUpAt, canEdit, canDelete }[] = []
+ *     (bentuk NaskahCommentService::toEntry; replyMessage = tanggapan admin, null bila tidak ada)
  * - loading: boolean = false       true = komentar naskah terpilih sedang dimuat
  * - notice: string = ''            diisi = panel belum bisa dipakai (mis. database belum siap); teks ini tampil, form disembunyikan
  * - jenisOptions / bagianOptions: (string | { value, label })[] = []   pilihan dropdown dari BE; kosong = field disembunyikan
@@ -551,7 +557,7 @@ function OwnComment({ comment, options, statusLabels, maxLength, maxNilaiLength,
  * - maxNilaiLength: number = 500   batas "Nilai seharusnya" (H9, opsional; BE NaskahCommentService::MAX_NILAI_LENGTH)
  * - onSubmit(content, { jenis, bagian, nilaiSeharusnya }) / onUpdate(id, content, { jenis, bagian, nilaiSeharusnya }) /
  *   onDelete(id) → Promise<{ ok: boolean, comment?, message?, status?, errors?: { content?, jenis?, bagian?, nilaiSeharusnya? } }>
- *     status 409 = komentar sudah ditindaklanjuti admin: pesan tampil sebagai toast, mode ubah / dialog hapus ditutup, dan
+ *     status 409 = komentar sudah dibaca/ditindaklanjuti admin: pesan tampil sebagai toast, mode ubah / dialog hapus ditutup, dan
  *     pemanggil sebaiknya memuat ulang `comments` (NaskahCommentSection sudah melakukannya). 403 = bukan pemilik: hanya pesan.
  *
  * Contoh (tanpa NaskahCommentSection): <DiscrepancyCommentFieldset documentType="PKS" documents={docs} documentId={12}
@@ -680,7 +686,7 @@ export default function DiscrepancyCommentFieldset({
                     onClose={() => setDeleting(null)}
                     onConfirm={async () => {
                         const result = await onDelete(deleting.id);
-                        // 409: komentar sudah ditindaklanjuti admin, tidak bisa dihapus lagi → dialog ditutup (pesan tampil di toast).
+                        // 409: komentar sudah dibaca/ditindaklanjuti admin, tidak bisa dihapus lagi → dialog ditutup (pesan tampil di toast).
                         const done = notify(result, 'Komentar dihapus.') || isConflict(result);
                         if (done) setDeleting(null);
                         return done;
