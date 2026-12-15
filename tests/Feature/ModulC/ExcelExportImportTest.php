@@ -366,6 +366,27 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame(0, DB::table('ami_results')->count());
     }
 
+    /** Audit M4: impor dan hitung AMI mencatat admin yang menjalankannya di calculated_by. */
+    public function test_impor_dan_hitung_mencatat_admin_pelaku(): void
+    {
+        $admin = $this->user('admin');
+        $this->loginUji($admin, ['Admin']);
+        $this->get(route('admin.spmi-ami.impor'))->assertOk()->assertSee($admin, false);
+
+        Livewire::test(AmiImportLivewire::class, ['role' => 'admin', 'title' => 'Impor AMI', 'actingUserId' => $admin])
+            ->set('berkas', $this->amiFile([['S1-IF', '2025/2026', 3, 6, 2, 4, 20, 12, 10, 5, 10]]))
+            ->call('simpan')
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+        $this->assertSame([$admin], DB::table('ami_results')->distinct()->pluck('calculated_by')->all());
+
+        DB::table('ami_results')->delete();
+        Livewire::test(AmiImportLivewire::class, ['role' => 'admin', 'title' => 'Impor AMI', 'actingUserId' => $admin])
+            ->call('hitung', $this->tahun)
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+        $this->assertGreaterThan(0, DB::table('ami_results')->count());
+        $this->assertSame([$admin], DB::table('ami_results')->distinct()->pluck('calculated_by')->all());
+    }
+
     public function test_simpan_ditolak_bila_ada_error(): void
     {
         $this->importer()

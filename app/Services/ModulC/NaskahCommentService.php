@@ -252,21 +252,30 @@ class NaskahCommentService
      * "Ditindaklanjuti": MENUNGGU/DIBACA -> DITINDAKLANJUTI, pelapor diberi tahu.
      * Bila belum ditandai dibaca, waktu dibaca ikut diisi. Mengembalikan null
      * bila komentar sudah ditindaklanjuti.
+     *
+     * Satu-satunya jalur tindak lanjut, juga untuk halaman naskah Modul A (PATCH /admin/comments/{id}/decision, audit M6):
+     * $reply = balasan admin (kolom reply_message), $decision = keputusan Modul A (ACCEPT/REJECT). Keduanya ikut
+     * di notifikasi pelapor dan audit log.
      */
-    public function followUp(CommentModel $comment, ?string $adminId): ?CommentModel
+    public function followUp(CommentModel $comment, ?string $adminId, ?string $reply = null, ?string $decision = null): ?CommentModel
     {
         $now = now();
+        $reply = $reply !== null && trim($reply) !== '' ? trim($reply) : null;
+        $changes = [
+            'status' => CommentModel::STATUS_DITINDAKLANJUTI,
+            'ditindaklanjuti_oleh' => $adminId,
+            'ditindaklanjuti_pada' => $now,
+        ];
+        if ($reply !== null && Schema::hasColumn('comments', 'reply_message')) {
+            $changes['reply_message'] = $reply;
+        }
 
         return $this->transition(
             $comment,
             CommentModel::OPEN_STATUSES,
-            [
-                'status' => CommentModel::STATUS_DITINDAKLANJUTI,
-                'ditindaklanjuti_oleh' => $adminId,
-                'ditindaklanjuti_pada' => $now,
-            ],
+            $changes,
             'Komentar Anda sudah ditindaklanjuti',
-            'sudah ditindaklanjuti admin',
+            'sudah ditindaklanjuti admin'.($decision !== null ? " ({$decision})" : '').($reply !== null ? ': '.Str::limit($reply, 150) : ''),
             self::NOTIFY_FOLLOWED_UP,
             function () use ($comment, $adminId, $now) {
                 CommentModel::whereKey($comment->id)
@@ -274,6 +283,7 @@ class NaskahCommentService
                     ->update(['dibaca_oleh' => $adminId, 'dibaca_pada' => $now]);
                 $this->closeAdminNotifications($comment->id);
             },
+            array_filter(['decision' => $decision, 'reply' => $reply], fn ($value) => $value !== null),
         );
     }
 
@@ -337,9 +347,12 @@ class NaskahCommentService
      * @param  array<string, mixed>  $changes
      * @param  (callable(): mixed)|null  $after  dijalankan bila status berhasil diubah
      */
-    private function transition(CommentModel $comment, array $from, array $changes, string $title, string $phrase, string $type, ?callable $after = null): ?CommentModel
+    /**
+     * @param  array<string, string>  $audit  data tambahan untuk audit log tindak lanjut
+     */
+    private function transition(CommentModel $comment, array $from, array $changes, string $title, string $phrase, string $type, ?callable $after = null, array $audit = []): ?CommentModel
     {
-        $done = DB::transaction(function () use ($comment, $from, $changes, $title, $phrase, $type, $after) {
+        $done = DB::transaction(function () use ($comment, $from, $changes, $title, $phrase, $type, $after, $audit) {
             $count = CommentModel::whereKey($comment->id)->whereIn('status', $from)->update($changes);
             if ($count === 1 && $after !== null) {
                 $after();
@@ -367,6 +380,7 @@ class NaskahCommentService
                         'naskah_id' => $comment->naskah_id,
                         'document' => $this->document($comment->naskah_id),
                         'status' => CommentModel::STATUS_DITINDAKLANJUTI,
+                        ...$audit,
                     ],
                     request()?->ip(),
                 );

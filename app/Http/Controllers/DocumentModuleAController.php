@@ -98,7 +98,13 @@ class DocumentModuleAController extends Controller
             'reply' => 'nullable|string|max:2000',
         ]);
 
-        $service->followUpComment($commentId, $validated['status'], $validated['reply'] ?? null, $auth, $request->ip());
+        if (! $service->followUpComment($commentId, $validated['status'], $validated['reply'] ?? null, $auth, $request->ip())) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Komentar ini sudah ditindaklanjuti.',
+                'documents' => $service->listDocuments(null, $auth),
+            ], 409);
+        }
 
         return response()->json([
             'status' => 'success',
