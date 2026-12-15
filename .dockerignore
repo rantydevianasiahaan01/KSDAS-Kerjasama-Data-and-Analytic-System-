@@ -18,6 +18,8 @@ public/tmp
 public/storage
 tests
 *.fig
+/coverage/
+/lighthouse/reports/
 
 # Misc
 *.log
