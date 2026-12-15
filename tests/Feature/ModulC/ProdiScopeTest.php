@@ -85,8 +85,12 @@ class ProdiScopeTest extends TestCase
                 $this->assertSame(ProdiScope::INACTIVE_MESSAGE, $props['message'], "{$role} {$url}");
             }
             $this->get('/modul-c/ekspor/naskah')->assertForbidden();
+            // Ekspor dari daftar MoU/PKS/IA (id=, tidak lewat ProdiScope) juga ditolak, GET maupun POST (audit N27).
+            $this->get('/modul-c/ekspor/naskah?id=1')->assertForbidden();
+            $this->post('/modul-c/ekspor/naskah', ['id' => '1'])->assertForbidden();
             $this->get('/modul-c/ekspor/ami')->assertForbidden();
         }
+        $this->assertSame(0, DB::table('export_logs')->count(), 'ekspor yang ditolak tidak dicatat sebagai ekspor');
     }
 
     public function test_login_tanpa_id_bukan_admin(): void

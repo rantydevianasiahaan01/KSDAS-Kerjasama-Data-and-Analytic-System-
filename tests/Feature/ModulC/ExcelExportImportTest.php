@@ -197,6 +197,27 @@ class ExcelExportImportTest extends TestCase
     }
 
     /** N14: daftar MoU/PKS/IA mengirim ID naskah yang tampil, sehingga semua filter layar ikut. */
+    /** Audit N26: daftar ribuan naskah dikirim lewat POST; GET dengan alamat sepanjang itu ditolak 422. */
+    public function test_ekspor_daftar_panjang_lewat_post(): void
+    {
+        $id = fn (string $judul) => DB::table('naskah')->where('judul', $judul)->value('id');
+        // 3.000 id (±23.000 karakter): jauh di atas batas GET, setara daftar 3.000 naskah.
+        $ids = implode(',', [$id('PKS informatika'), $id('MoU bersama'), ...range(1_000_000, 1_002_997)]);
+        $this->assertGreaterThan(20000, strlen($ids));
+
+        $this->get('/modul-c/ekspor/naskah?jenis=PKS&id='.$ids)->assertStatus(422);
+
+        $workbook = $this->workbook($this->post('/modul-c/ekspor/naskah', ['jenis' => 'PKS', 'id' => $ids]));
+        $this->assertSame(['PKS informatika'], array_column(array_slice($this->rows($workbook, 'Daftar Naskah'), 1), 3));
+        $this->assertCount(3000, json_decode(DB::table('export_logs')->sole()->filters, true)['documentIds']);
+
+        // Body kosong = daftar kosong, bukan semua naskah; format id tetap diperiksa.
+        $empty = array_column(array_slice($this->rows($this->workbook($this->post('/modul-c/ekspor/naskah', ['id' => ''])), 'Daftar Naskah'), 1), 0);
+        $this->assertSame(['Tidak ada data'], $empty);
+        $this->post('/modul-c/ekspor/naskah', ['id' => '1;2'])->assertStatus(422);
+        $this->post('/modul-c/ekspor/naskah', ['id' => str_repeat('1,', 50001).'1'])->assertStatus(422);
+    }
+
     public function test_ekspor_naskah_mengikuti_naskah_yang_tampil_di_daftar(): void
     {
         $export = fn (string $query) => $this->workbook($this->get('/modul-c/ekspor/naskah?'.$query));

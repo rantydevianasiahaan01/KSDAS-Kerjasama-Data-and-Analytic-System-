@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Unduh Excel Modul C (S4-04).
  *
  *   GET /modul-c/ekspor/naskah?prodi[]=<uuid>&jenis=PKS&tahun=2025&tahun_akademik=<id>&status=active&cari=<teks>&id=12,15
+ *   POST /modul-c/ekspor/naskah   body { jenis, id: "12,15,..." }   (tombol Ekspor di daftar MoU/PKS/IA, N26)
  *   GET /modul-c/ekspor/ami?tahun_akademik=<id>&prodi=<uuid>
  *   GET /modul-c/ami/template
  *   GET /modul-c/laporan-dikti?prodi=<uuid>&tahun_akademik=<id>   (S5-05)
@@ -46,6 +47,10 @@ class ModulCExportController extends Controller
     /** Pencarian tanpa `id=` tetap dibatasi hak akses prodi. */
     private const SCOPED_NOTE = 'Naskah Draft dan naskah di luar hak akses Anda tidak disertakan.';
 
+    /**
+     * GET dari halaman Analisis (filter di alamat). Tombol Ekspor di daftar MoU/PKS/IA memakai POST dengan `id` di body (audit N26):
+     * daftar ribuan naskah membuat alamat GET melebihi batas reverse proxy (nginx bawaan ±8 KB, galat 414).
+     */
     public function naskah(Request $request, NaskahAnalyticsService $analytics, ModulCExcelBuilder $builder): StreamedResponse
     {
         $input = $this->validated($request, [
@@ -59,13 +64,14 @@ class ModulCExportController extends Controller
             // Kotak pencarian daftar MoU/PKS/IA (N14).
             'cari' => ['nullable', 'string', 'max:100'],
             // Naskah yang sedang tampil di daftar MoU/PKS/IA (items[].dbId, dipisah koma), agar semua filter daftar ikut (N14).
-            'id' => ['nullable', 'string', 'max:6000', 'regex:/^\d{1,9}(,\d{1,9})*$/'],
+            // GET: maks. 6.000 karakter (±1.200 naskah) agar alamat tetap di bawah batas proxy; POST: maks. 100.000 (±10.000 naskah).
+            'id' => ['nullable', 'string', 'max:'.($request->isMethod('GET') ? 6000 : 100000), 'regex:/^\d{1,9}(,\d{1,9})*$/'],
         ]);
         $actor = LoginUser::from($request);
         abort_if($actor->isDeactivated(), 403, ProdiScope::INACTIVE_MESSAGE);
 
         // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
-        $ids = $request->query->has('id') ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
+        $ids = array_key_exists('id', $this->input($request)) ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
         // Dari daftar MoU/PKS/IA (`id=`): tidak dipersempit ProdiScope. Dari Analisis: dibatasi prodi; peran tanpa prodi ditolak (403).
         $requested = array_values(array_unique($input['prodi'] ?? []));
 
@@ -85,7 +91,8 @@ class ModulCExportController extends Controller
         $narrowed = $analytics->narrow($documents, $period !== null ? (int) $period->id : null, $status, $now);
         $narrowed = $analytics->search($narrowed, $search);
         if ($ids !== null) {
-            $narrowed = array_values(array_filter($narrowed, fn (array $document) => in_array($document['id'], $ids, true)));
+            $shown = array_flip($ids);
+            $narrowed = array_values(array_filter($narrowed, fn (array $document) => isset($shown[$document['id']])));
         }
         $selected = $analytics->filter($narrowed, $filter);
         $summary = $analytics->summarize($narrowed, $filter, $now, $documents);
@@ -223,7 +230,7 @@ class ModulCExportController extends Controller
      */
     private function validated(Request $request, array $rules, array $messages = []): array
     {
-        $validator = Validator::make($request->query(), $rules, $messages);
+        $validator = Validator::make($this->input($request), $rules, $messages);
         abort_if($validator->fails(), 422, $validator->errors()->first());
 
         return $validator->validated();
@@ -242,6 +249,16 @@ class ModulCExportController extends Controller
         abort_if($allowed === [], 403, (string) $scope->message($actor->scopeUserId()));
 
         return $allowed;
+    }
+
+    /**
+     * GET: hanya query string. POST (ekspor daftar, N26): query string + body JSON/form.
+     *
+     * @return array<string, mixed>
+     */
+    private function input(Request $request): array
+    {
+        return $request->isMethod('GET') ? $request->query() : $request->input();
     }
 
     /**
