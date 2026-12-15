@@ -58,8 +58,9 @@ case $(val APP_KEY) in
     *) warn "APP_KEY sebaiknya berbentuk base64:... (buat dengan: echo \"base64:\$(openssl rand -base64 32)\")" ;;
 esac
 
+# DB_HOST di-override menjadi "postgres" oleh docker-compose.yml untuk service app & scheduler.
 case $(val DB_HOST) in
-    127.0.0.1|localhost) fail "DB_HOST=127.0.0.1/localhost menunjuk ke container itu sendiri; pakai host.docker.internal" ;;
+    127.0.0.1|localhost) warn "DB_HOST=127.0.0.1/localhost di .env (akan di-override ke 'postgres' di Docker Compose)" ;;
 esac
 
 for key in API_USERS_URL API_KURIKULUM_URL DRIVE_API_URL; do
@@ -107,23 +108,12 @@ if [ "$(tr -cd '\r' < "$ENV_FILE" | wc -c)" -gt 0 ]; then
     warn "$ENV_FILE memakai akhir baris Windows (CRLF); simpan ulang sebagai LF"
 fi
 
-# Frontend dibangun di host, bukan di image.
-if [ -f public/build/manifest.json ]; then
-    ok "frontend sudah dibangun (public/build/manifest.json)"
-else
-    fail "public/build/manifest.json tidak ada; jalankan: npm ci && npm run build"
-fi
-
+# Frontend dibangun di dalam image Docker (npm ci && npm run build).
 if command -v docker >/dev/null 2>&1; then
     if docker compose version >/dev/null 2>&1; then
         ok "docker compose tersedia"
     else
         fail "perintah 'docker compose' (v2) tidak tersedia"
-    fi
-    if docker network inspect itdel-app-network >/dev/null 2>&1; then
-        ok "jaringan itdel-app-network ada"
-    else
-        fail "jaringan itdel-app-network belum ada (lihat Persiapan di .docs/DEPLOY.md)"
     fi
 else
     warn "docker tidak ditemukan; pemeriksaan docker dilewati"
