@@ -13,12 +13,20 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 class ImporService
 {
     /** Batas bawah tahun wajar dokumen kerja sama (menolak tanggal placeholder Excel 1900-01-01 / BUG-004). */
     private const MIN_REASONABLE_DATE = '1970-01-01';
+
+    /**
+     * Audit B7: teks di kolom tgl_berakhir yang berarti naskah berlaku tanpa batas waktu
+     * (dibandingkan setelah huruf kecil dan spasi dirapikan).
+     */
+    private const TEKS_TANPA_BATAS = ['masih berlaku', 'tidak terbatas', 'tanpa batas', 'tanpa batas waktu'];
 
     public function __construct(
         protected NaskahService $naskahService,
@@ -27,7 +35,7 @@ class ImporService
     public function pratinjau(UploadedFile $file, string $jenis, int $penggunaId): ImporBatch
     {
         $spreadsheet = IOFactory::load($file->getRealPath());
-        $sheet = $spreadsheet->getActiveSheet();
+        $sheet = $this->sheetData($spreadsheet, $jenis);
         $rows = $sheet->toArray(null, true, false, false);
 
         if (count($rows) < 2) {
@@ -36,6 +44,7 @@ class ImporService
 
         $headerRow = array_shift($rows);
         $headers = array_map(fn ($h) => $this->normalizeHeader((string) $h), $headerRow);
+        $this->tolakTemplateBerinduk($headers, $rows, $jenis);
 
         $fakultasByKode = Fakultas::all()->keyBy(fn (Fakultas $f) => strtoupper($f->kode));
         $prodiByKode = Prodi::all()->keyBy(fn (Prodi $p) => strtoupper($p->kode));
@@ -43,6 +52,8 @@ class ImporService
         $parsedBaris = [];
         $jumlahValid = 0;
         $jumlahAnomali = 0;
+        $seenNomorDokumen = [];
+        $seenKombinasi = [];
 
         foreach ($rows as $idx => $rawRow) {
             $excelRowNum = $idx + 2;
@@ -66,6 +77,8 @@ class ImporService
 
             $mapped = $this->mapRow($assoc);
             $alasan = [];
+            // Audit B7: catatan untuk baris yang tetap Valid (mis. "Masih Berlaku" ditafsirkan tanpa batas waktu).
+            $catatan = [];
             $duplikatId = null;
 
             if ($mapped['mitra_nama'] === null) {
@@ -80,14 +93,20 @@ class ImporService
                 $alasan[] = 'Judul naskah wajib diisi.';
             }
             if ($mapped['tgl_mulai_raw'] !== null && $mapped['tgl_mulai'] === null) {
-                $alasan[] = 'Format tgl_mulai tidak valid.';
+                // Audit B7: teks bukan tanggal (mis. "TA 2526-1 & 2") tidak ditafsirkan; teksnya disimpan di naskah.
+                $alasan[] = "Format tgl_mulai tidak valid ('{$mapped['tgl_mulai_raw']}'); teks disimpan di keterangan tanggal asli, isi tanggal manual.";
             } elseif ($mapped['tgl_mulai'] === null) {
                 $alasan[] = 'Tanggal mulai wajib diisi.';
             } elseif ($mapped['tgl_mulai'] < self::MIN_REASONABLE_DATE) {
                 $alasan[] = "Tanggal mulai tidak wajar ({$mapped['tgl_mulai']}).";
             }
-            if ($mapped['tgl_berakhir_raw'] !== null && $mapped['tgl_berakhir'] === null) {
-                $alasan[] = 'Format tgl_berakhir tidak valid.';
+            if ($mapped['is_tanpa_batas_waktu']) {
+                $catatan[] = "tgl_berakhir '{$mapped['tgl_berakhir_raw']}' ditafsirkan sebagai tanpa batas waktu.";
+            } elseif ($mapped['tgl_berakhir_raw'] !== null && $mapped['tgl_berakhir'] === null) {
+                $alasan[] = "Format tgl_berakhir tidak valid ('{$mapped['tgl_berakhir_raw']}'); teks disimpan di keterangan tanggal asli, isi tanggal manual.";
+            } elseif ($mapped['tgl_berakhir_raw'] === null) {
+                // Temuan SQA 15/12: kosong/"NA" dulu dinilai Valid, padahal setelah diimpor pasti "Belum lengkap" (audit #7).
+                $alasan[] = "Tanggal berakhir wajib diisi (kosong/NA). Bila naskah berlaku tanpa batas, tulis 'Tanpa batas waktu'.";
             } elseif ($mapped['tgl_berakhir'] !== null && $mapped['tgl_berakhir'] < self::MIN_REASONABLE_DATE) {
                 $alasan[] = "Tanggal berakhir tidak wajar ({$mapped['tgl_berakhir']}).";
             }
@@ -108,7 +127,10 @@ class ImporService
                 $alasan[] = "bidang_mitra tidak valid: {$mapped['bidang_mitra']}.";
             }
 
-            if ($mapped['tingkat'] !== null && ! in_array($mapped['tingkat'], Naskah::TINGKAT_OPTIONS, true)) {
+            if ($mapped['tingkat'] === null) {
+                // Tingkat termasuk syarat lengkap (NaskahService::kolomKurang), jadi kosong = Anomali agar konsisten dengan hasil impor.
+                $alasan[] = 'Tingkat wajib diisi (Institusi atau Unit).';
+            } elseif (! in_array($mapped['tingkat'], Naskah::TINGKAT_OPTIONS, true)) {
                 $alasan[] = "tingkat tidak valid: {$mapped['tingkat']}.";
             }
 
@@ -168,6 +190,32 @@ class ImporService
                 $alasan[] = "Terdeteksi duplikat dengan naskah {$firstDup['kode_dokumen']}.";
             }
 
+            // Audit BUG-005 (TC-IMP-15, TC-IMP-17): deteksi dugaan duplikat antarbaris dalam satu file yang sama
+            if ($mapped['nomor_dokumen'] !== null) {
+                $nomorKey = mb_strtolower((string) $this->collapseSpaces($mapped['nomor_dokumen']));
+                if (isset($seenNomorDokumen[$nomorKey])) {
+                    $alasan[] = "Terdeteksi dugaan duplikat dalam file: nomor dokumen sama dengan baris {$seenNomorDokumen[$nomorKey]}.";
+                } else {
+                    $seenNomorDokumen[$nomorKey] = $excelRowNum;
+                }
+            }
+
+            if (
+                $mapped['mitra_nama'] !== null
+                && $mapped['judul'] !== null
+                && $mapped['tgl_mulai'] !== null
+                && $mapped['tgl_mulai'] >= self::MIN_REASONABLE_DATE
+            ) {
+                $kombinasiKey = mb_strtolower($mapped['mitra_nama'])
+                    . '|' . mb_strtolower($mapped['judul'])
+                    . '|' . $mapped['tgl_mulai'];
+                if (isset($seenKombinasi[$kombinasiKey])) {
+                    $alasan[] = "Terdeteksi dugaan duplikat dalam file: kombinasi mitra, judul, dan tanggal mulai sama dengan baris {$seenKombinasi[$kombinasiKey]}.";
+                } else {
+                    $seenKombinasi[$kombinasiKey] = $excelRowNum;
+                }
+            }
+
             $hasil = empty($alasan) ? ImporBaris::HASIL_VALID : ImporBaris::HASIL_ANOMALI;
             if ($hasil === ImporBaris::HASIL_VALID) {
                 $jumlahValid++;
@@ -179,7 +227,7 @@ class ImporService
                 'nomor_baris_excel' => $excelRowNum,
                 'data_asli' => $assoc,
                 'hasil' => $hasil,
-                'alasan' => empty($alasan) ? null : $alasan,
+                'alasan' => empty($alasan) ? (empty($catatan) ? null : $catatan) : array_merge($alasan, $catatan),
                 'duplikat_naskah_id' => $duplikatId,
                 'naskah_id' => null,
             ];
@@ -208,6 +256,56 @@ class ImporService
 
             return $batch->load('baris');
         });
+    }
+
+    /**
+     * Sheet yang dibaca. Template resmi memakai nama sheet "Data MoU" / "Data PKS" / "Data IA", jadi template jenis lain
+     * langsung ditolak (BUG-034). Berkas tanpa nama sheet itu (mis. CSV) memakai sheet aktif seperti biasa.
+     */
+    protected function sheetData(Spreadsheet $spreadsheet, string $jenis): Worksheet
+    {
+        $jenisLain = null;
+        foreach ($spreadsheet->getAllSheets() as $sheet) {
+            if (preg_match('/^data (mou|pks|ia)$/i', trim($sheet->getTitle()), $cocok) !== 1) {
+                continue;
+            }
+            if (strcasecmp($cocok[1], $jenis) === 0) {
+                return $sheet;
+            }
+            $jenisLain = ['mou' => 'MoU', 'pks' => 'PKS', 'ia' => 'IA'][strtolower($cocok[1])];
+        }
+
+        if ($jenisLain !== null) {
+            throw new UnprocessableEntityHttpException(
+                "File ini adalah template {$jenisLain}, bukan {$jenis}. Gunakan template {$jenis}, atau impor file ini dari menu {$jenisLain}."
+            );
+        }
+
+        return $spreadsheet->getActiveSheet();
+    }
+
+    /**
+     * Template CSV lama berkolom sama untuk semua jenis. Bila semua baris di impor MoU punya naskah induk, isinya
+     * pasti PKS/IA (MoU tidak punya induk), jadi seluruh file ditolak (BUG-034). Bila hanya sebagian, tetap anomali per baris.
+     */
+    protected function tolakTemplateBerinduk(array $headers, array $rows, string $jenis): void
+    {
+        $kolomInduk = array_keys(array_intersect($headers, ['induk_id', 'induk_nomor', 'nomor_induk', 'induk']));
+        $terisi = fn ($nilai): bool => $nilai !== null && trim((string) $nilai) !== '' && ! $this->isNaValue($nilai);
+        $barisData = array_filter($rows, fn (array $row) => array_filter($row, $terisi) !== []);
+        if ($jenis !== 'MoU' || $kolomInduk === [] || $barisData === []) {
+            return;
+        }
+
+        foreach ($barisData as $row) {
+            if (array_filter($kolomInduk, fn (int $kolom) => $terisi($row[$kolom] ?? null)) === []) {
+                return;
+            }
+        }
+
+        throw new UnprocessableEntityHttpException(
+            'Semua baris di file ini punya naskah induk, jadi ini data PKS atau IA, bukan MoU. Impor file ini dari menu PKS atau IA.'
+        );
     }
 
     public function eksekusi(ImporBatch $batch, string $modeImpor, int $penggunaId): ImporBatch
@@ -302,6 +400,11 @@ class ImporService
                     fn ($t) => in_array($t, Naskah::TRIDHARMA_OPTIONS, true)
                 ));
 
+                $adaDugaanDuplikat = $baris->duplikat_naskah_id !== null
+                    || collect($baris->alasan ?? [])->contains(
+                        fn ($pesan) => str_contains(mb_strtolower((string) $pesan), 'duplikat')
+                    );
+
                 // Impor Excel/CSV disimpan sebagai Draft (Perlu PDF / Belum lengkap otomatis)
                 $naskah = $this->naskahService->create([
                     'jenis' => $batch->jenis,
@@ -314,15 +417,24 @@ class ImporService
                     'tingkat' => $tingkat,
                     'is_magang' => $mapped['is_magang'],
                     'is_pembelajaran_luar_kampus' => $mapped['is_pembelajaran_luar_kampus'] ?? false,
+                    // Audit B7: "Masih Berlaku" = tanpa batas waktu; teks tanggal asli ikut disimpan.
+                    'is_tanpa_batas_waktu' => $tglBerakhir === null && ($mapped['is_tanpa_batas_waktu'] ?? false),
+                    'keterangan_tanggal_asli' => $mapped['keterangan_tanggal_asli'] ?? null,
                     'penandatangan_itdel' => $mapped['penandatangan_itdel'],
                     'penandatangan_mitra' => $mapped['penandatangan_mitra'],
                     'status' => 'Draft',
-                    'alasan_tetap_simpan' => $baris->duplikat_naskah_id
+                    'alasan_tetap_simpan' => $adaDugaanDuplikat
                         ? "Diimpor dari batch #{$batch->id} (mode: {$modeImpor})"
                         : null,
                     'units' => $units,
                     'tridharma' => $tridharma,
                 ], $penggunaId);
+
+                // Audit BUG-046 (TC-UIM-07): baris Anomali yang ikut "Impor semua" perlu ditinjau admin, jadi selalu
+                // "Belum lengkap" walau kolom yang tersisa hanya PDF (mis. "MoU tidak boleh memiliki induk": induknya dibuang).
+                if ($baris->hasil === ImporBaris::HASIL_ANOMALI && $naskah->status === 'Draft' && $naskah->label_draf !== 'Belum lengkap') {
+                    Naskah::whereKey($naskah->id)->update(['label_draf' => 'Belum lengkap']);
+                }
 
                 $baris->naskah_id = $naskah->id;
                 $baris->save();
@@ -428,6 +540,20 @@ class ImporService
         $mbkmRaw = $pick(['is_pembelajaran_luar_kampus', 'pembelajaran_luar_kampus', 'mbkm']);
         $isMbkm = $mbkmRaw !== null && in_array(mb_strtolower($mbkmRaw), ['1', 'true', 'ya', 'yes', 'y'], true);
 
+        // Audit B7: tanggal berupa teks tidak ditebak; teks aslinya disimpan. "Masih Berlaku" dkk. = tanpa batas waktu.
+        $tglMulai = $this->parseDate($tglMulaiRaw);
+        $tglBerakhir = $this->parseDate($tglBerakhirRaw);
+        $isTanpaBatas = $tglBerakhir === null && $this->isTeksTanpaBatas($tglBerakhirRaw);
+
+        $keterangan = [];
+        if ($tglMulaiRaw !== null && $tglMulai === null) {
+            $keterangan[] = 'Mulai: '.$this->collapseSpaces((string) $tglMulaiRaw);
+        }
+        if ($tglBerakhirRaw !== null && $tglBerakhir === null) {
+            $keterangan[] = 'Berakhir: '.$this->collapseSpaces((string) $tglBerakhirRaw);
+        }
+        $keteranganTanggalAsli = $keterangan === [] ? null : mb_substr(implode('; ', $keterangan), 0, 255);
+
         $nomorRaw = $pick(['nomor_dokumen', 'nomor', 'no_dokumen']);
         $isPlaceholderNomor = $nomorRaw !== null && preg_match('/^[_-]+$/', $nomorRaw) === 1;
 
@@ -439,9 +565,11 @@ class ImporService
             'nomor_dokumen_placeholder' => $isPlaceholderNomor ? $nomorRaw : null,
             'judul' => $this->collapseSpaces($pick(['judul', 'judul_kerjasama', 'judul_naskah'])),
             'tgl_mulai_raw' => $tglMulaiRaw,
-            'tgl_mulai' => $this->parseDate($tglMulaiRaw),
+            'tgl_mulai' => $tglMulai,
             'tgl_berakhir_raw' => $tglBerakhirRaw,
-            'tgl_berakhir' => $this->parseDate($tglBerakhirRaw),
+            'tgl_berakhir' => $tglBerakhir,
+            'is_tanpa_batas_waktu' => $isTanpaBatas,
+            'keterangan_tanggal_asli' => $keteranganTanggalAsli,
             'tingkat' => $pick(['tingkat']),
             'fakultas_codes' => $splitList($pick(['fakultas', 'kode_fakultas'])),
             'prodi_codes' => $splitList($pick(['prodi', 'kode_prodi'])),
@@ -452,6 +580,17 @@ class ImporService
             'penandatangan_itdel' => $this->collapseSpaces($pick(['penandatangan_itdel'])),
             'penandatangan_mitra' => $this->collapseSpaces($pick(['penandatangan_mitra'])),
         ];
+    }
+
+    protected function isTeksTanpaBatas(mixed $raw): bool
+    {
+        if (! is_string($raw)) {
+            return false;
+        }
+
+        $teks = mb_strtolower((string) $this->collapseSpaces($raw));
+
+        return in_array(rtrim($teks, '.'), self::TEKS_TANPA_BATAS, true);
     }
 
     protected function parseDate(mixed $value): ?string

@@ -16,7 +16,7 @@ function ItemIcon({ name, size = 14, box }) {
         );
     }
     if (!name) return <span style={{ width: size }} />;
-    if (name.startsWith('/')) return <img src={name} alt="" width={size} height={size} className="shrink-0 object-contain" />;
+    if (name.startsWith('/')) return <img src={name} alt="" width={size} height={size} className="shrink-0 object-contain dark:brightness-0 dark:invert" />;
     if (name.startsWith('n:')) return <NaskahIcon name={name.slice(2)} size={size} />;
     if (name.startsWith('m:')) return <MenuIcon name={name.slice(2)} size={size} />;
     return <Icon name={name} size={size - 1} />;
@@ -106,8 +106,9 @@ const SIZES = {
  * `minor`: item sekunder menu `sm` IA (12.5px reguler). `iconSize`: ukuran ikon khusus item (kotak ikon tetap).
  * `disabledHint`: tooltip gelap di kiri item nonaktif saat disorot (Figma 2001:13080 "Hanya bisa diunduh oleh Fakultas FB…").
  * `size`: 'sm', 'md' (default) atau 'lg' (lihat SIZES). Pada 'lg', `icon` adalah nama MenuIcon (grid 18px).
+ * `triggerClassName`: kelas pengganti tombol ⋮, mis. tombol 36px di halaman Detail; null = tombol 26px baris tabel.
  */
-export default function NaskahActionsMenu({ label, actions, onOpenChange, size = 'md' }) {
+export default function NaskahActionsMenu({ label, actions, onOpenChange, size = 'md', triggerClassName = null }) {
     const [open, setOpen] = useState(false);
     const style = SIZES[size] ?? SIZES.md;
     const large = size === 'lg';
@@ -133,7 +134,7 @@ export default function NaskahActionsMenu({ label, actions, onOpenChange, size =
                 type="button"
                 aria-label={label}
                 title={label}
-                className={`inline-flex size-[26px] items-center justify-center rounded-[6px] border text-menu-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-link ${open ? 'border-(--modul-b-chip-border) bg-surface' : 'border-transparent'}`}
+                className={triggerClassName ?? `inline-flex size-[26px] items-center justify-center rounded-[6px] border text-menu-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-link ${open ? 'border-(--modul-b-chip-border) bg-surface' : 'border-transparent'}`}
                 {...getReferenceProps()}
             >
                 <Icon name="kebab" size={14} />
@@ -191,7 +192,7 @@ export default function NaskahActionsMenu({ label, actions, onOpenChange, size =
                                     {action.disabled && action.disabledHint ? (
                                         <span
                                             role="tooltip"
-                                            className="pointer-events-none absolute top-1/2 right-full mr-2 hidden w-[210px] -translate-y-1/2 rounded-[6px] bg-fg px-2.5 py-2 text-[10.5px] leading-[14px] text-on-primary shadow-(--modul-b-shadow-menu) group-hover:block"
+                                            className="pointer-events-none absolute top-1/2 right-full mr-2 hidden w-[210px] -translate-y-1/2 rounded-[6px] bg-fg px-2.5 py-2 text-[10.5px] leading-[14px] text-surface shadow-(--modul-b-shadow-menu) group-hover:block"
                                         >
                                             {action.disabledHint}
                                         </span>

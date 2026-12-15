@@ -108,7 +108,7 @@ export default function NaskahDuplicateDialog({ code, duplicates, detailBase, sa
                                 aria-invalid={Boolean(reasonError)}
                                 aria-describedby={hintId}
                                 placeholder="Mis. naskah berbeda walau nomornya sama: ini perjanjian untuk prodi lain."
-                                className={`mt-1.5 w-full resize-y rounded-[6px] border bg-surface px-3 py-2 text-[12.5px] text-menu-fg focus:ring-2 focus:ring-link/25 focus:outline-none ${reasonError ? 'border-danger' : 'border-border focus:border-link'}`}
+                                className={`mt-1.5 w-full resize-y rounded-[6px] border bg-surface px-3 py-2 text-[12.5px] text-menu-fg focus:ring-2 focus:ring-link/25 focus:outline-none dark:placeholder:text-fg-subtle ${reasonError ? 'border-danger' : 'border-border focus:border-link'}`}
                             />
                             <p id={hintId} className={`mt-1 flex justify-between text-[11px] ${reasonError ? 'text-danger' : 'text-fg-subtle'}`}>
                                 <span>{reasonError || 'Wajib diisi untuk menyimpan naskah yang mirip. Alasan tercatat di Riwayat.'}</span>

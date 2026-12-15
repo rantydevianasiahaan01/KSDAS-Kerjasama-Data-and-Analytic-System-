@@ -9,6 +9,7 @@ use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
 use App\Services\CrossModuleSyncService;
 use App\Services\DocumentModuleAService;
+use Database\Seeders\ProvinceSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -58,10 +59,9 @@ class FrontendDataService
         $records = $this->loadNaskahByJenis($jenis);
         $resolvedId = $this->resolveKodeDokumen($records, $naskahId);
 
-        $details = [];
-        foreach ($records as $row) {
-            $details[$row->kode_dokumen] = $this->mapDetail($row);
-        }
+        // Audit B12: halaman Detail/Edit/Adendum hanya memakai details[id], jadi detail lengkap
+        // (adendum, riwayat, pembuat, tridharma) hanya dimuat untuk naskah yang dibuka.
+        $details = $this->detailSatu($records, $resolvedId);
 
         return [
             'type' => $jenisSlug,
@@ -80,17 +80,18 @@ class FrontendDataService
     {
         $jenis = $this->normalizeJenis($jenisSlug);
         $records = $this->loadNaskahByJenis($jenis);
+        $resolvedId = $naskahId !== '' ? $this->resolveKodeDokumen($records, $naskahId) : null;
 
-        $details = [];
+        // Audit B12: form hanya memakai details[id] & draftInfo[id] untuk draf yang dilanjutkan;
+        // form Catat baru tidak butuh detail sama sekali.
+        $details = $resolvedId !== null ? $this->detailSatu($records, $resolvedId) : [];
         $draftInfo = [];
-        foreach ($records as $row) {
-            $details[$row->kode_dokumen] = $this->mapDetail($row);
-            if ($row->status === 'Draft') {
-                $draftInfo[$row->kode_dokumen] = [
-                    'by' => $row->pembuat?->nama ?? 'Admin',
-                    'at' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
-                ];
-            }
+        $row = $resolvedId !== null ? $records->firstWhere('kode_dokumen', $resolvedId) : null;
+        if ($row && $row->status === 'Draft') {
+            $draftInfo[$row->kode_dokumen] = [
+                'by' => $row->pembuat?->nama ?? 'Admin',
+                'at' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
+            ];
         }
 
         $props = [
@@ -103,8 +104,8 @@ class FrontendDataService
             'useApi' => true,
         ];
 
-        if ($naskahId !== '') {
-            $props['id'] = $this->resolveKodeDokumen($records, $naskahId);
+        if ($resolvedId !== null) {
+            $props['id'] = $resolvedId;
         }
 
         return $props;
@@ -160,7 +161,8 @@ class FrontendDataService
     {
         $documents = app(DocumentModuleAService::class);
         $jenis = $this->normalizeJenis($jenisSlug);
-        $records = $this->loadNaskahByJenis($jenis)
+        // Daftar user memakai details[] untuk naskah mana pun yang diklik, jadi tetap dimuat lengkap.
+        $records = $this->loadNaskahByJenis($jenis, lengkap: true)
             ->filter(fn (VNaskah $row) => $row->status !== 'Draft')
             ->values();
 
@@ -197,23 +199,35 @@ class FrontendDataService
         return self::JENIS_MAP[strtolower($slug)] ?? 'MoU';
     }
 
-    protected function loadNaskahByJenis(string $jenis)
+    /** Relasi yang dipakai mapItem() (baris daftar). */
+    private const RELASI_ITEM = ['mitra:id,alamat', 'units.fakultas', 'units.prodi', 'induk', 'anak'];
+
+    /** Relasi tambahan yang hanya dipakai mapDetail() dan info draf. */
+    private const RELASI_DETAIL = ['tridharma', 'adendum.pembuat', 'pembuat', 'riwayat.pembuat'];
+
+    /**
+     * Audit B12: bawaan hanya relasi untuk daftar; $lengkap = true bila detail semua naskah memang dikirim.
+     */
+    protected function loadNaskahByJenis(string $jenis, bool $lengkap = false)
     {
         return VNaskah::query()
-            ->with([
-                'mitra:id,alamat',
-                'units.fakultas',
-                'units.prodi',
-                'tridharma',
-                'induk',
-                'anak',
-                'adendum.pembuat',
-                'pembuat',
-                'riwayat.pembuat',
-            ])
+            ->with($lengkap ? [...self::RELASI_ITEM, ...self::RELASI_DETAIL] : self::RELASI_ITEM)
             ->where('jenis', $jenis)
             ->orderByDesc('id')
             ->get();
+    }
+
+    /** Detail lengkap satu naskah (kunci kode_dokumen), atau [] bila tidak ditemukan. */
+    protected function detailSatu($records, string $kodeDokumen): array
+    {
+        $row = $records->firstWhere('kode_dokumen', $kodeDokumen);
+        if (! $row) {
+            return [];
+        }
+
+        $row->loadMissing(self::RELASI_DETAIL);
+
+        return [$row->kode_dokumen => $this->mapDetail($row)];
     }
 
     protected function loadParentItems(): array
@@ -263,7 +277,7 @@ class FrontendDataService
         };
 
         return Naskah::query()
-            ->with('induk:id,kode_dokumen')
+            ->with(['induk:id,kode_dokumen', 'mitra:id,nama'])
             ->whereIn('jenis', $targetJenis)
             ->orderByDesc('id')
             ->get()
@@ -277,6 +291,8 @@ class FrontendDataService
                     'dbId' => (int) $n->id,
                     'type' => strtolower($n->jenis),
                     'title' => $n->judul ?? '(Tanpa judul)',
+                    // Dipakai form untuk menyaring naskah induk/turunan per mitra (BUG-044).
+                    'partnerName' => $n->mitra?->nama,
                     'period' => $period,
                     'isDraft' => $n->status === 'Draft',
                     'parentId' => $n->induk?->kode_dokumen,
@@ -385,7 +401,8 @@ class FrontendDataService
                 ? Storage::disk('local')->size($row->berkas_pdf_path)
                 : 0;
             $pdf = [
-                'name' => basename($row->berkas_pdf_path),
+                // Nama yang sama dengan berkas unduhan; nama acak di penyimpanan tidak ditampilkan (BUG-037).
+                'name' => $row->kode_dokumen.'.pdf',
                 'sizeBytes' => $sizeBytes,
                 'uploadedAt' => ($row->diubah_pada ?? $row->dibuat_pada)?->toIso8601String(),
                 'downloadUrl' => url("/api/modul-b/naskah/{$row->id}/unduh-pdf"),
@@ -423,7 +440,7 @@ class FrontendDataService
                 // Perubahan data naskah dicatat terpisah di Riwayat ("Data diedit: …", naskah_riwayat).
                 'changes' => [],
                 'pdf' => $add->berkas_pdf_path ? [
-                    'name' => basename($add->berkas_pdf_path),
+                    'name' => "adendum-{$add->id}.pdf",
                     'sizeBytes' => Storage::disk('local')->exists($add->berkas_pdf_path) ? Storage::disk('local')->size($add->berkas_pdf_path) : 0,
                     'uploadedAt' => $at,
                     'downloadUrl' => url("/api/modul-b/adendum/{$add->id}/unduh-pdf"),
@@ -498,8 +515,9 @@ class FrontendDataService
             Mitra::BIDANG_OPTIONS
         );
 
-        // "Lokal/Wilayah" tidak lagi bisa dipilih (permintaan tim). Data lama berasal Lokal tetap terbaca (ORIGIN_TO_FE).
+        // Alamat mitra mengikuti asal: Lokal = Sumatera Utara saja, Nasional = provinsi, Internasional = negara.
         $asalMitra = [
+            ['id' => 'lokal', 'label' => 'Lokal', 'dbValue' => 'Lokal/Wilayah'],
             ['id' => 'nasional', 'label' => 'Nasional', 'dbValue' => 'Nasional'],
             ['id' => 'internasional', 'label' => 'Internasional', 'dbValue' => 'Internasional'],
         ];
@@ -527,15 +545,25 @@ class FrontendDataService
 
         $hasLingkup = Schema::hasColumn('provinsi', 'lingkup');
 
-        return DB::table('provinsi')
+        $rows = DB::table('provinsi')
             ->orderBy('nama')
             ->get($hasLingkup ? ['kode', 'nama', 'lingkup'] : ['kode', 'nama'])
             ->map(fn ($row) => [
                 'kode' => (string) $row->kode,
                 'nama' => $row->nama,
                 'lingkup' => $hasLingkup ? strtolower((string) $row->lingkup) : 'nasional',
-            ])
-            ->values()
-            ->all();
+            ]);
+
+        // Basis data yang belum menjalankan migration `lingkup` + ProvinceSeeder Modul A belum punya baris negara.
+        // Agar Asal mitra Internasional tetap punya pilihan, daftar negara dibaca (hanya baca) dari ProvinceSeeder.
+        if (! $rows->contains('lingkup', 'internasional') && class_exists(ProvinceSeeder::class) && defined(ProvinceSeeder::class.'::WILAYAH_INTERNASIONAL')) {
+            $negara = collect(ProvinceSeeder::WILAYAH_INTERNASIONAL)
+                ->map(fn (array $data, $kode) => ['kode' => (string) $kode, 'nama' => $data[0], 'lingkup' => 'internasional'])
+                ->reject(fn (array $row) => $rows->contains('nama', $row['nama']))
+                ->sortBy('nama');
+            $rows = $rows->concat($negara);
+        }
+
+        return $rows->values()->all();
     }
 }
