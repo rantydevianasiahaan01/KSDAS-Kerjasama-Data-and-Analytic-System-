@@ -17,7 +17,7 @@ class PratinjauImporRequest extends FormRequest
     {
         return [
             'jenis' => ['required', 'string', Rule::in(Naskah::JENIS_OPTIONS)],
-            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:10240'], // Audit BUG-011: maks. 10 MB (US-2.12 no. 3)
+            'file' => ['required', 'file', 'mimes:xlsx', 'max:10240'], // Audit BUG-042 & BUG-011: hanya .xlsx, maks. 10 MB (US-2.12 no. 3)
         ];
     }
 }

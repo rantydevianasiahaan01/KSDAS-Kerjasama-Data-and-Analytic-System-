@@ -89,14 +89,28 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
         // Mitra baru dari baris valid ikut terbuat
         $this->assertDatabaseHas('mitra', ['nama' => 'PT Mitra Baru Valid']);
 
-        // 4. Uji pembatalan batch baru (CSV)
-        $csvContent = "mitra,nomor_dokumen,judul,tgl_mulai,tingkat\nPT Batal,MOU-BATAL-1,Judul Batal,2026-03-01,Institusi\n";
-        $csvFile = UploadedFile::fake()->createWithContent('batal.csv', $csvContent);
+        // 4. Uji pembatalan batch baru (.xlsx)
+        $batalSheet = new Spreadsheet();
+        $batalSheet->getActiveSheet()->fromArray([
+            ['mitra', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat'],
+            ['PT Batal', 'MOU-BATAL-1', 'Judul Batal', '2026-03-01', '2028-03-01', 'Institusi'],
+        ]);
+        $batalTmp = tempnam(sys_get_temp_dir(), 'impor_batal_') . '.xlsx';
+        (new Xlsx($batalSheet))->save($batalTmp);
+        $batalFile = new UploadedFile(
+            $batalTmp,
+            'batal.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
 
-        $batch2Id = $this->post('/api/modul-b/impor/pratinjau', [
+        $batch2Res = $this->post('/api/modul-b/impor/pratinjau', [
             'jenis' => 'MoU',
-            'file' => $csvFile,
-        ])->assertStatus(201)->json('data.id');
+            'file' => $batalFile,
+        ]);
+        @unlink($batalTmp);
+        $batch2Id = $batch2Res->assertStatus(201)->json('data.id');
 
         $this->postJson("/api/modul-b/impor/{$batch2Id}/batal")
             ->assertStatus(200)
@@ -353,5 +367,39 @@ class ImporAndKontrakModulCTest extends ModulBTestCase
         $this->assertSame('Belum lengkap', $label('KONS/004'));
         $this->assertSame('Belum lengkap', $label('KONS/005'));
         $this->assertNull(Naskah::where('nomor_dokumen', 'KONS/005')->firstOrFail()->induk_id);
+    }
+
+    /**
+     * Audit BUG-042 (TC-UIM-11): impor hanya menerima berkas .xlsx; berkas .csv, .xls, dan .txt ditolak 422.
+     */
+    public function test_berkas_impor_selain_xlsx_seperti_csv_dan_xls_ditolak_audit_bug042(): void
+    {
+        $csvFile = UploadedFile::fake()->createWithContent(
+            'impor.csv',
+            "mitra,nomor_dokumen,judul,tgl_mulai,tgl_berakhir,tingkat\nPT CSV,MOU-CSV-1,Judul CSV,2026-01-10,2028-01-10,Institusi\n"
+        );
+        $this->post('/api/modul-b/impor/pratinjau', [
+            'jenis' => 'MoU',
+            'file' => $csvFile,
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors('file');
+
+        $xlsFile = UploadedFile::fake()->create('impor.xls', 16, 'application/vnd.ms-excel');
+        $this->post('/api/modul-b/impor/pratinjau', [
+            'jenis' => 'MoU',
+            'file' => $xlsFile,
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
+
+        $txtFile = UploadedFile::fake()->createWithContent('impor.txt', 'data teks');
+        $this->post('/api/modul-b/impor/pratinjau', [
+            'jenis' => 'MoU',
+            'file' => $txtFile,
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
     }
 }

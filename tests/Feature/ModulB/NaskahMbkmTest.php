@@ -6,6 +6,8 @@ use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
 use Illuminate\Http\UploadedFile;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * Audit integrasi Modul C #11: kolom AMI is_pembelajaran_luar_kampus (IND-4, mitra MBKM) diisi Modul B.
@@ -98,14 +100,31 @@ class NaskahMbkmTest extends ModulBTestCase
 
     public function test_impor_membaca_kolom_mbkm(): void
     {
-        $csv = "mitra,nomor_dokumen,judul,tgl_mulai,tingkat,MBKM\n"
-            ."PT MBKM Ya,IMP-MBKM-1,Judul MBKM Ya,2026-03-01,Institusi,ya\n"
-            ."PT MBKM Tidak,IMP-MBKM-2,Judul MBKM Tidak,2026-03-01,Institusi,tidak\n";
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['mitra', 'nomor_dokumen', 'judul', 'tgl_mulai', 'tgl_berakhir', 'tingkat', 'MBKM'],
+            ['PT MBKM Ya', 'IMP-MBKM-1', 'Judul MBKM Ya', '2026-03-01', '2028-03-01', 'Institusi', 'ya'],
+            ['PT MBKM Tidak', 'IMP-MBKM-2', 'Judul MBKM Tidak', '2026-03-01', '2028-03-01', 'Institusi', 'tidak'],
+        ]);
+        $tmpPath = tempnam(sys_get_temp_dir(), 'impor_mbkm_') . '.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
 
-        $batchId = $this->post('/api/modul-b/impor/pratinjau', [
-            'jenis' => 'MoU',
-            'file' => UploadedFile::fake()->createWithContent('mbkm.csv', $csv),
-        ], ['Accept' => 'application/json'])->assertStatus(201)->json('data.id');
+        try {
+            $upload = new UploadedFile(
+                $tmpPath,
+                'mbkm.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            );
+
+            $batchId = $this->post('/api/modul-b/impor/pratinjau', [
+                'jenis' => 'MoU',
+                'file' => $upload,
+            ], ['Accept' => 'application/json'])->assertStatus(201)->json('data.id');
+        } finally {
+            @unlink($tmpPath);
+        }
 
         $this->postJson("/api/modul-b/impor/{$batchId}/eksekusi", ['mode_impor' => 'Semua'])
             ->assertOk()

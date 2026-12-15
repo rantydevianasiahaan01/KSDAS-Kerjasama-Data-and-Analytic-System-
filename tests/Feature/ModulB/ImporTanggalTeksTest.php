@@ -7,6 +7,9 @@ use App\Models\ModulB\Mitra;
 use App\Models\ModulB\Naskah;
 use App\Models\ModulB\VNaskah;
 use Illuminate\Http\UploadedFile;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * Audit B7 (sisa): tanggal berupa teks di Excel lama.
@@ -15,12 +18,36 @@ use Illuminate\Http\UploadedFile;
  */
 class ImporTanggalTeksTest extends ModulBTestCase
 {
-    private function pratinjau(string $csv): int
+    private function pratinjau(string $csvRows): int
     {
-        return $this->post('/api/modul-b/impor/pratinjau', [
-            'jenis' => 'MoU',
-            'file' => UploadedFile::fake()->createWithContent('tanggal.csv', $csv),
-        ], ['Accept' => 'application/json'])->assertStatus(201)->json('data.id');
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $lines = array_values(array_filter(explode("\n", trim($csvRows)), fn (string $line) => $line !== ''));
+        foreach ($lines as $rowIdx => $line) {
+            foreach (str_getcsv($line) as $colIdx => $cellVal) {
+                $sheet->setCellValueExplicit([$colIdx + 1, $rowIdx + 1], $cellVal, DataType::TYPE_STRING);
+            }
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'impor_tgl_') . '.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpPath);
+
+        try {
+            $upload = new UploadedFile(
+                $tmpPath,
+                'tanggal.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            );
+
+            return $this->post('/api/modul-b/impor/pratinjau', [
+                'jenis' => 'MoU',
+                'file' => $upload,
+            ], ['Accept' => 'application/json'])->assertStatus(201)->json('data.id');
+        } finally {
+            @unlink($tmpPath);
+        }
     }
 
     private function eksekusi(int $batchId, string $mode = 'Semua'): void
