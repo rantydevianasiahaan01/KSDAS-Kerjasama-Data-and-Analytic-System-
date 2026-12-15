@@ -1,5 +1,5 @@
 services:
-  postgres:
+  itdel-aka-postgres:
     image: postgres:17
     container_name: itdel-aka-postgres
     restart: unless-stopped
@@ -25,7 +25,7 @@ services:
     container_name: itdel-aka-app
     restart: unless-stopped
     depends_on:
-      postgres:
+      itdel-aka-postgres:
         condition: service_healthy
     env_file:
       - path: .env
