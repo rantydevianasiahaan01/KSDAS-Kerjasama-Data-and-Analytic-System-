@@ -5,6 +5,7 @@ import Pagination from '../../ui/Pagination';
 import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import { benefitActions } from '../list/benefit-actions';
 import SaveToast from '../shared/SaveToast';
 import NaskahActionModal from '../shared/NaskahActionModal';
 import DeleteDraftDialog from '../shared/DeleteDraftDialog';
@@ -33,13 +34,7 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
  */
 function actionsFor(status, handlers, type) {
     if (type !== 'ia') return adminActionsFor(status, handlers);
-    const open = (action) => () => handlers.onBenefit(action);
-    return [
-        ...adminActionsFor(status, handlers),
-        { key: 'benefit', label: 'Catat manfaat nyata', icon: 'm:graduationCap', feature: true, dividerBefore: true, sectionBefore: 'Manfaat nyata & bukti asesor', onSelect: open('manfaat') },
-        { key: 'evidence', label: 'Unggah bukti dukung', icon: 'm:upload', feature: true, onSelect: open('bukti') },
-        { key: 'trace', label: 'Telusur bukti asesor', icon: 'm:route', feature: true, onSelect: open('telusur') },
-    ];
+    return [...adminActionsFor(status, handlers), ...benefitActions(handlers.onBenefit)];
 }
 
 function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew, renewal, onOpenRenewal }) {
