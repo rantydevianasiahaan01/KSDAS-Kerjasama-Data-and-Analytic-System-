@@ -16,7 +16,7 @@ export const TYPE_META = {
  */
 export const STATUS_META = {
     aktif: { label: 'Aktif', filterLabel: 'Aktif', tone: 'bg-badge-active-bg text-badge-active-fg' },
-    'akan-berakhir': { label: 'Akan berakhir', filterLabel: `Akan berakhir ≤ ${EXPIRING_DAYS} hari`, tone: 'bg-warning-soft text-warning' },
+    'akan-berakhir': { label: 'Akan berakhir', filterLabel: `Akan berakhir ≤ ${EXPIRING_DAYS} hari`, tone: 'bg-warning-soft text-(--modul-b-warning-fg)' },
     nonaktif: { label: 'Nonaktif', filterLabel: 'Nonaktif', tone: 'bg-(--modul-b-nonaktif-bg) text-(--modul-b-nonaktif-fg)' },
     draft: { label: 'Draft', filterLabel: 'Draft', tone: 'bg-(--modul-b-draft-bg) text-(--modul-b-draft-fg)' },
 };

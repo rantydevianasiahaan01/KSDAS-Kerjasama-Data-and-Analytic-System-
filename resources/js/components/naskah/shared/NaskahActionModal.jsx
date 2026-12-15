@@ -61,11 +61,11 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
     };
 
     const inputClass =
-        'h-[34px] w-full rounded-[6px] border border-border bg-surface px-3 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none';
+        'h-[34px] w-full rounded-[6px] border border-border bg-surface px-3 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none dark:placeholder:text-fg-subtle';
 
     return (
         <FloatingPortal>
-            <FloatingOverlay lockScroll className="z-50 grid place-items-center bg-fg/40 p-4">
+            <FloatingOverlay lockScroll className="z-50 grid place-items-center bg-fg/40 p-4 dark:bg-(--modul-b-overlay-modal)">
                 <FloatingFocusManager context={context}>
                     <div ref={setFloating} {...getFloatingProps()} className="w-full max-w-[520px] rounded-control border border-border bg-surface p-5 font-inter shadow-lg">
                         <h2 className="text-[16px] font-bold text-fg">
@@ -103,7 +103,7 @@ export default function NaskahActionModal({ mode, item, code, onClose, onSuccess
                                             value={keterangan}
                                             onChange={(e) => setKeterangan(e.target.value)}
                                             placeholder="Ringkasan perubahan isi atau masa berlaku dokumen..."
-                                            className="w-full rounded-[6px] border border-border bg-surface p-2.5 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none"
+                                            className="w-full rounded-[6px] border border-border bg-surface p-2.5 text-[12.5px] text-menu-fg focus:border-link focus:ring-2 focus:ring-link/25 focus:outline-none dark:placeholder:text-fg-subtle"
                                         />
                                     </label>
                                 </>

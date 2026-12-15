@@ -77,6 +77,11 @@ async function apiFetch(url, options = {}) {
     }
 }
 
+/** True bila pesan dari server berupa galat database mentah, bukan kalimat untuk pengguna. */
+function isRawDbMessage(message) {
+    return typeof message === 'string' && /SQLSTATE|violates|foreign key|constraint|Integrity constraint|syntax error at|relation ".*" does not exist/i.test(message);
+}
+
 async function parseJsonResponse(res) {
     const json = await res.json().catch(() => null);
 
@@ -89,7 +94,9 @@ async function parseJsonResponse(res) {
     if (!res.ok) {
         const firstFieldErr = json?.errors ? Object.values(json.errors).flat()[0] : null;
         // 401/403: pakai pesan baku FE agar sama di semua halaman (pesan BE "Unauthenticated." dsb. tidak ramah).
-        const message = res.status === 401 || res.status === 403 ? defaultMessage(res.status) : firstFieldErr || json?.message || defaultMessage(res.status);
+        const serverMessage = firstFieldErr || json?.message;
+        // Pesan galat database mentah (SQLSTATE, nama constraint) tidak ditampilkan ke pengguna (BUG-027).
+        const message = res.status === 401 || res.status === 403 || isRawDbMessage(serverMessage) ? defaultMessage(res.status) : serverMessage || defaultMessage(res.status);
         throw new ApiError(message, {
             status: res.status,
             data: json?.data ?? null,
@@ -111,8 +118,13 @@ export const KOLOM_KURANG_LABEL = {
     berkas_pdf: 'Dokumen PDF',
 };
 
+/** Rapikan nama mitra seperti BE: spasi di awal/akhir dibuang, spasi beruntun jadi satu (BUG-048). */
+export function normalizeMitraName(name) {
+    return (name || '').replace(/\s+/g, ' ').trim();
+}
+
 export async function findOrCreateMitra({ name, origin, field, address }) {
-    const trimmed = (name || '').trim();
+    const trimmed = normalizeMitraName(name);
     if (!trimmed) return null;
     const alamat = (address || '').trim();
 
@@ -121,7 +133,7 @@ export async function findOrCreateMitra({ name, origin, field, address }) {
     });
     const searchJson = await parseJsonResponse(searchRes);
     const norm = trimmed.toLowerCase();
-    const existing = (searchJson.data ?? []).find((m) => (m.nama || '').trim().toLowerCase() === norm);
+    const existing = (searchJson.data ?? []).find((m) => normalizeMitraName(m.nama).toLowerCase() === norm);
     if (existing) {
         // Audit F12: mitra lama tidak diubah di sini. Alamat dari form dikirim bersama naskah (alamat_mitra),
         // lalu BE menerapkannya dalam transaksi simpan naskah dan mencatatnya di riwayat.
@@ -280,7 +292,7 @@ export async function updateNaskahToApi(dbId, { form, options }) {
     const fd = new FormData();
     fd.append('_method', 'PUT');
     // Koreksi data mitra yang terhubung (BE mengganti nama/asal/bidang/alamat mitra, atau memindah ke mitra yang sudah ada).
-    fd.append('mitra_nama', form.partnerName.trim());
+    fd.append('mitra_nama', normalizeMitraName(form.partnerName));
     fd.append('asal_mitra', form.origin ? (ORIGIN_TO_API[form.origin] ?? '') : '');
     fd.append('bidang_mitra', form.field ? (BIDANG_TO_API[form.field] ?? '') : '');
     fd.append('alamat_mitra', (form.partnerAddress ?? '').trim());
@@ -308,11 +320,21 @@ export async function updateNaskahToApi(dbId, { form, options }) {
     return json.data;
 }
 
+export const PESAN_HAPUS_ADA_TURUNAN = 'Draft ini tidak bisa dihapus karena masih menjadi induk naskah lain (PKS/IA). Hapus atau lepaskan naskah turunannya dulu.';
+
 export async function deleteNaskahFromApi(dbId) {
     const res = await apiFetch(`/api/modul-b/naskah/${dbId}`, {
         method: 'DELETE',
         headers: { Accept: 'application/json' },
     });
+    // Galat relasi (foreign key) dari database berarti Draft masih punya turunan (BUG-027).
+    if (!res.ok && (res.status === 409 || res.status >= 500)) {
+        const json = await res.clone().json().catch(() => null);
+        const raw = `${json?.message ?? ''} ${json?.exception ?? ''}`;
+        if (res.status === 409 || /23503|foreign key|violates/i.test(raw)) {
+            throw new ApiError(res.status === 409 && json?.message && !isRawDbMessage(json.message) ? json.message : PESAN_HAPUS_ADA_TURUNAN, { status: res.status, data: json?.data ?? null });
+        }
+    }
     return parseJsonResponse(res);
 }
 

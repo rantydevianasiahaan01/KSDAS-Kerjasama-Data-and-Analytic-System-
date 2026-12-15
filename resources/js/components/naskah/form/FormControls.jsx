@@ -135,7 +135,7 @@ export function CheckChip({ checked, changed, onChange, children }) {
             }`}
         >
             <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
-            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-on-primary' : 'border-fg-subtle bg-surface'}`}>
+            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-surface' : 'border-fg-subtle bg-surface'}`}>
                 {checked ? <NaskahIcon name="check" size={10} strokeWidth={3} /> : null}
             </span>
             {children}
@@ -165,7 +165,7 @@ export function Checkbox({ checked, onChange, children }) {
     return (
         <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-bold text-menu-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-link">
             <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
-            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-on-primary' : 'border-fg-subtle bg-surface'}`}>
+            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-surface' : 'border-fg-subtle bg-surface'}`}>
                 {checked ? <NaskahIcon name="check" size={10} strokeWidth={3} /> : null}
             </span>
             {children}

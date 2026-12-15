@@ -16,7 +16,7 @@ function ItemIcon({ name, size = 14, box }) {
         );
     }
     if (!name) return <span style={{ width: size }} />;
-    if (name.startsWith('/')) return <img src={name} alt="" width={size} height={size} className="shrink-0 object-contain" />;
+    if (name.startsWith('/')) return <img src={name} alt="" width={size} height={size} className="shrink-0 object-contain dark:brightness-0 dark:invert" />;
     if (name.startsWith('n:')) return <NaskahIcon name={name.slice(2)} size={size} />;
     if (name.startsWith('m:')) return <MenuIcon name={name.slice(2)} size={size} />;
     return <Icon name={name} size={size - 1} />;
@@ -191,7 +191,7 @@ export default function NaskahActionsMenu({ label, actions, onOpenChange, size =
                                     {action.disabled && action.disabledHint ? (
                                         <span
                                             role="tooltip"
-                                            className="pointer-events-none absolute top-1/2 right-full mr-2 hidden w-[210px] -translate-y-1/2 rounded-[6px] bg-fg px-2.5 py-2 text-[10.5px] leading-[14px] text-on-primary shadow-(--modul-b-shadow-menu) group-hover:block"
+                                            className="pointer-events-none absolute top-1/2 right-full mr-2 hidden w-[210px] -translate-y-1/2 rounded-[6px] bg-fg px-2.5 py-2 text-[10.5px] leading-[14px] text-surface shadow-(--modul-b-shadow-menu) group-hover:block"
                                         >
                                             {action.disabledHint}
                                         </span>

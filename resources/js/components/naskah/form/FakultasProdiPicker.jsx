@@ -22,9 +22,9 @@ function Box({ state }) {
     return (
         <span
             aria-hidden="true"
-            className={`inline-flex size-[14px] shrink-0 items-center justify-center rounded-[3px] border ${state !== 'off' ? 'border-fg bg-fg text-on-primary' : 'border-fg-subtle bg-surface'}`}
+            className={`inline-flex size-[14px] shrink-0 items-center justify-center rounded-[3px] border ${state !== 'off' ? 'border-fg bg-fg text-surface' : 'border-fg-subtle bg-surface'}`}
         >
-            {state === 'on' ? <NaskahIcon name="check" size={10} strokeWidth={3} /> : state === 'some' ? <span className="h-[2px] w-[7px] bg-on-primary" /> : null}
+            {state === 'on' ? <NaskahIcon name="check" size={10} strokeWidth={3} /> : state === 'some' ? <span className="h-[2px] w-[7px] bg-surface" /> : null}
         </span>
     );
 }
