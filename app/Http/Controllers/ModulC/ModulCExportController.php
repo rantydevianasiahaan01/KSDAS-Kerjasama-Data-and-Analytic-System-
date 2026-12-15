@@ -10,6 +10,7 @@ use App\Services\ModulC\ModulCAccess;
 use App\Services\ModulC\ModulCExcelBuilder;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
+use Closure;
 use Dompdf\Dompdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -64,8 +65,14 @@ class ModulCExportController extends Controller
             // Kotak pencarian daftar MoU/PKS/IA (N14).
             'cari' => ['nullable', 'string', 'max:100'],
             // Naskah yang sedang tampil di daftar MoU/PKS/IA (items[].dbId, dipisah koma), agar semua filter daftar ikut (N14).
-            // GET: maks. 6.000 karakter (±1.200 naskah) agar alamat tetap di bawah batas proxy; POST: maks. 100.000 (±10.000 naskah).
-            'id' => ['nullable', 'string', 'max:'.($request->isMethod('GET') ? 6000 : 100000), 'regex:/^\d{1,9}(,\d{1,9})*$/'],
+            // GET: maks. 6.000 karakter (±1.200 naskah ber-id 4 digit) agar alamat tetap di bawah batas proxy.
+            // POST: maks. 100.000 karakter, cukup untuk 10.000 naskah walau id-nya 9 digit.
+            // Format diperiksa tanpa regex: pola berulang kehabisan stack PCRE JIT di sekitar 4.900 id (audit N26).
+            'id' => ['nullable', 'string', 'max:'.($request->isMethod('GET') ? 6000 : 100000), function (string $attribute, mixed $value, Closure $fail) {
+                if (! self::isIdList($value)) {
+                    $fail('Format id naskah tidak valid: angka 1-9 digit dipisah koma.');
+                }
+            }],
         ]);
         $actor = LoginUser::from($request);
         abort_if($actor->isDeactivated(), 403, ProdiScope::INACTIVE_MESSAGE);
@@ -249,6 +256,21 @@ class ModulCExportController extends Controller
         abort_if($allowed === [], 403, (string) $scope->message($actor->scopeUserId()));
 
         return $allowed;
+    }
+
+    /** "12,15,1003": tiap bagian 1-9 digit, dipisah koma, tanpa spasi. */
+    private static function isIdList(mixed $value): bool
+    {
+        if (! is_string($value) || $value === '') {
+            return false;
+        }
+        foreach (explode(',', $value) as $part) {
+            if (strlen($part) > 9 || ! ctype_digit($part)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
