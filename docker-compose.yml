@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 20
     networks:
-      - ksdas_net
+      - sdi_network
 
   app:
     build:
@@ -31,7 +31,7 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
+      DB_HOST: itdel-aka-postgres
       DB_PORT: 5432
     ports:
       - "${APP_PORT:-8000}:8000"
@@ -55,7 +55,7 @@ services:
       retries: 12
       start_period: 90s
     networks:
-      - ksdas_net
+      - sdi_network
 
   # Jadwal harian (routes/console.php): hitung AMI 01:00, pengingat 08:00, status naskah 00:05.
   # Memakai image & volume yang sama dengan app; kode disinkronkan oleh app, jadi menunggu app sehat.
@@ -70,7 +70,7 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
+      DB_HOST: itdel-aka-postgres
       DB_PORT: 5432
     volumes:
       - itdel-aka-app:/app
@@ -86,12 +86,16 @@ services:
     healthcheck:
       disable: true
     networks:
-      - ksdas_net
+      - sdi_network
 
 volumes:
   pg_data:
   itdel-aka-app:
 
 networks:
-  ksdas_net:
-    driver: bridge
+  # Network bersama untuk semua aplikasi SDI. Dibuat sekali di host:
+  #   docker network create --driver bridge --subnet 10.11.0.0/16 --gateway 10.11.0.1 sdi_network
+  # Jangan memakai subnet 172.x.x.x karena bertabrakan dengan jaringan kampus.
+  sdi_network:
+    external: true
+    name: sdi_network
