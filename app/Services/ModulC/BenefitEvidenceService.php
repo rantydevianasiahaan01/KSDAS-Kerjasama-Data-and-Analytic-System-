@@ -219,6 +219,24 @@ class BenefitEvidenceService
         ];
     }
 
+    /**
+     * Path PDF bukti manfaat milik satu naskah yang tersimpan di disk. Dipakai saat naskah dihapus
+     * (Modul B): baris evidence_files hilang lewat cascade, tetapi file di disk harus dihapus sendiri (QA B-06).
+     *
+     * @return list<string>
+     */
+    public function storedFilePathsOf(int $naskahId): array
+    {
+        return EvidenceFileModel::query()
+            ->join('benefits', 'benefits.id', '=', 'evidence_files.benefit_id')
+            ->where('benefits.naskah_id', $naskahId)
+            ->where('evidence_files.is_tautan', false)
+            ->pluck('evidence_files.file_url')
+            ->filter()
+            ->values()
+            ->all();
+    }
+
     public function isReport(EvidenceFileModel $file): bool
     {
         return ! $file->is_tautan && $file->jenis_bukti === EvidenceFileModel::JENIS_LAPORAN_TINDAK_LANJUT;
@@ -294,7 +312,7 @@ class BenefitEvidenceService
     /**
      * @param  list<string>  $paths
      */
-    private function deleteFiles(array $paths): void
+    public function deleteFiles(array $paths): void
     {
         if ($paths !== []) {
             Storage::disk(self::DISK)->delete($paths);
