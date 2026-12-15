@@ -61,4 +61,16 @@ Tes memakai database PostgreSQL terpisah bernama `itdel_kerjasama_testing` (dite
    php artisan test tests/Feature/ModulC     # satu folder
    ```
 
-Jangan menjalankan dua `php artisan test` bersamaan, karena keduanya memakai database yang sama.
+Jangan menjalankan dua `php artisan test` bersamaan dengan database yang sama: keduanya saling menghapus tabel sehingga muncul deadlock, tabel hilang, atau unique violation palsu.
+
+Bila perlu dua sesi tes sekaligus di satu laptop (misalnya folder proyek ini dan salinan `KSDAS-docker`), beri setiap folder database uji sendiri lewat `DB_TEST_DATABASE`:
+
+```bash
+# sekali jalan
+DB_TEST_DATABASE=itdel_kerjasama_docker_testing php artisan test
+
+# atau tulis di .env folder itu
+DB_TEST_DATABASE=itdel_kerjasama_docker_testing
+```
+
+Nama wajib berakhiran `_test` atau `_testing`; selain itu tes langsung berhenti sehingga database pengembangan tetap aman. Bila database itu belum ada, Laravel membuatnya otomatis saat tes pertama berjalan (user PostgreSQL perlu hak `CREATEDB`). Kosongkan `DB_TEST_DATABASE` untuk kembali ke `itdel_kerjasama_testing`.

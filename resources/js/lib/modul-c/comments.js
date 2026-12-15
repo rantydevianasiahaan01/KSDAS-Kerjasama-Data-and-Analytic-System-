@@ -90,7 +90,7 @@ export function validateNilai(value, maxLength = DEFAULT_MAX_NILAI_LENGTH) {
     return null;
 }
 
-/** Status 409 dari BE: komentar sudah ditindaklanjuti admin (keadaan berubah), daftar komentar perlu dimuat ulang (H9). */
+/** Status 409 dari BE: komentar sudah dibaca/ditindaklanjuti admin (keadaan berubah), daftar komentar perlu dimuat ulang (H9). */
 export const isConflict = (result) => result?.ok !== true && result?.status === 409;
 
 /**

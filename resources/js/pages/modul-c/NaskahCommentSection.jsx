@@ -27,7 +27,7 @@ const UNAVAILABLE = 'Komentar ketidaksesuaian belum dapat digunakan.';
  * - initialDocumentId / initialComments / initialCommentable   naskah yang langsung terbuka (opsional, mis. ?naskah=)
  * - onDocumentChange(id)   opsional, dipanggil setelah naskah lain dipilih (mis. menyimpan ?naskah= di URL)
  * Memilih naskah memuat komentar milik pengguna lewat komentarMuat (tanpa memuat ulang halaman). Jawaban status 409
- * (komentar sudah ditindaklanjuti admin saat diubah/dihapus) memuat ulang komentar naskah itu agar status di layar benar (H9).
+ * (komentar sudah dibaca/ditindaklanjuti admin saat diubah/dihapus) memuat ulang komentar naskah itu agar status di layar benar (H9).
  */
 export default function NaskahCommentSection({
     type = null,
