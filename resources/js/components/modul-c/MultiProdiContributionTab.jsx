@@ -10,12 +10,18 @@ const INFO_ICON = { src: infoIcon, box: 15, width: 12.5, height: 12.5, left: 1.2
 /** Info 14 px di panel Kontribusi (106:6789): aset info yang sama, diperkecil 14/15. */
 const INFO_ICON_SMALL = { src: infoIcon, box: 14, width: 11.6667, height: 11.6667, left: 1.1667, top: 1.1667 };
 
+/** Baris "Kontribusi per Program Studi" yang tampil sebelum "Tampilkan semua" (sama dengan batas Naskah Lintas Prodi). */
+const CONTRIBUTION_LIMIT = 5;
+
 /**
  * "Kontribusi per Program Studi" (Figma KSDAS 106:6786, US-2.12): kartu sama dengan grafik UI-C02 (border-soft, radius 12,
  * padding 18/20, jarak 16), judul Bold 15, info 14 px + Regular 12 (#8a8f99 → fg-subtle), batang gaya "per Jenis"
- * (label 180, batang 240×10, angka 26; 24 → 240 px). Data dari lib/modul-c/analytics.js `programContribution`.
+ * (BarList di AnalyticSummaryCharts). Data dari lib/modul-c/analytics.js `programContribution`.
  * ASUMSI: prodi yang tampil = semua prodi yang ikut di naskah hasil filter (contoh desain), menunggu konfirmasi SA;
- * semua baris ditampilkan (paling banyak = jumlah prodi); keadaan kosong tidak didesain (teks singkat).
+ * keadaan kosong tidak didesain (teks singkat).
+ * ASUMSI: perapian tata letak (untuk Cahaya): hanya CONTRIBUTION_LIMIT baris teratas yang tampil, sisanya lewat
+ * "Tampilkan semua (N)" (pola sama dengan Naskah Lintas Prodi), agar tinggi kartu sebanding dengan "Mitra Kerja Sama
+ * Teratas". Tanpa persen: naskah lintas prodi dihitung penuh di tiap prodi, sehingga jumlahnya bisa melebihi total naskah.
  *
  * Props:
  * - items: { id, label, value }[] = []   urut terbesar
@@ -37,7 +43,7 @@ export function ProgramContributionPanel({ items = [] }) {
             {items.length === 0 ? (
                 <p className="text-[12.5px] leading-normal text-fg-subtle">Belum ada naskah pada hasil ini.</p>
             ) : (
-                <BarList label="Kontribusi naskah per program studi" items={items} />
+                <BarList label="Kontribusi naskah per program studi" items={items} limit={CONTRIBUTION_LIMIT} />
             )}
         </section>
     );
