@@ -62,6 +62,7 @@ class ModulCExportController extends Controller
             'id' => ['nullable', 'string', 'max:6000', 'regex:/^\d{1,9}(,\d{1,9})*$/'],
         ]);
         $actor = LoginUser::from($request);
+        abort_if($actor->isDeactivated(), 403, ProdiScope::INACTIVE_MESSAGE);
 
         // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
         $ids = $request->query->has('id') ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
