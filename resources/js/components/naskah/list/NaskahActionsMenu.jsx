@@ -106,8 +106,9 @@ const SIZES = {
  * `minor`: item sekunder menu `sm` IA (12.5px reguler). `iconSize`: ukuran ikon khusus item (kotak ikon tetap).
  * `disabledHint`: tooltip gelap di kiri item nonaktif saat disorot (Figma 2001:13080 "Hanya bisa diunduh oleh Fakultas FB…").
  * `size`: 'sm', 'md' (default) atau 'lg' (lihat SIZES). Pada 'lg', `icon` adalah nama MenuIcon (grid 18px).
+ * `triggerClassName`: kelas pengganti tombol ⋮, mis. tombol 36px di halaman Detail; null = tombol 26px baris tabel.
  */
-export default function NaskahActionsMenu({ label, actions, onOpenChange, size = 'md' }) {
+export default function NaskahActionsMenu({ label, actions, onOpenChange, size = 'md', triggerClassName = null }) {
     const [open, setOpen] = useState(false);
     const style = SIZES[size] ?? SIZES.md;
     const large = size === 'lg';
@@ -133,7 +134,7 @@ export default function NaskahActionsMenu({ label, actions, onOpenChange, size =
                 type="button"
                 aria-label={label}
                 title={label}
-                className={`inline-flex size-[26px] items-center justify-center rounded-[6px] border text-menu-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-link ${open ? 'border-(--modul-b-chip-border) bg-surface' : 'border-transparent'}`}
+                className={triggerClassName ?? `inline-flex size-[26px] items-center justify-center rounded-[6px] border text-menu-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-link ${open ? 'border-(--modul-b-chip-border) bg-surface' : 'border-transparent'}`}
                 {...getReferenceProps()}
             >
                 <Icon name="kebab" size={14} />

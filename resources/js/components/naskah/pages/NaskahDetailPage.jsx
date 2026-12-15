@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../icons/Icon';
+import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import { benefitActions } from '../list/benefit-actions';
 import BackLink from '../shared/BackLink';
 import { useToast } from '../../ui/Toast';
 import { formatDate } from '../../../lib/format';
+import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
 import NaskahIcon from '../shared/NaskahIcon';
 import NaskahRelationTree, { RelationLegend } from '../shared/NaskahRelationTree';
 import { buildRelationTree, collectRelationNodes } from '../lib/naskah-relation';
@@ -15,6 +18,8 @@ import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah
 
 const TRI_DHARMA = { pendidikan: 'Pendidikan', penelitian: 'Penelitian', pengabdian: 'Pengabdian' };
 const DASH = '—';
+/** Tombol ⋮ "Aksi lain" 36px berbingkai, setinggi tombol Edit dan Adendum. */
+const MORE_BUTTON = 'inline-flex size-9 items-center justify-center rounded-[7px] border border-border bg-surface text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link';
 
 /** "5 tahun" dari selisih tanggal mulai dan berakhir (turunan, tidak disimpan). */
 function durationLabel(start, end) {
@@ -197,6 +202,8 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
     const addendumHref = `${listHref}/${encodeURIComponent(item.id)}/adendum`;
     const editHref = `${listHref}/${encodeURIComponent(item.id)}/edit`;
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
+    // Halaman Bukti Manfaat memakai id database naskah; data contoh (tanpa dbId) belum bisa dibuka.
+    const openBenefit = (action) => (item.dbId ? window.location.assign(benefitEvidenceHref('admin', item.dbId, action)) : notYet(`Manfaat nyata ${item.id}`));
     const selectedFakultas = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id));
     const prodiText = selectedFakultas
         .map((fak) => fak.prodi.filter((prodi) => item.scope.prodiIds.includes(prodi.id)).map((prodi) => prodi.label).join(', '))
@@ -268,9 +275,13 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                             </a>
                         </>
                     ) : null}
-                    <button type="button" aria-label="Aksi lain" title="Aksi lain" onClick={() => notYet('Aksi lain')} className="inline-flex size-9 items-center justify-center rounded-[7px] border border-border bg-surface text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                        <Icon name="kebab" size={14} />
-                    </button>
+                    {type === 'ia' ? (
+                        <NaskahActionsMenu label="Aksi lain" actions={benefitActions(openBenefit, { dividerBefore: false })} size="sm" triggerClassName={MORE_BUTTON} />
+                    ) : (
+                        <button type="button" aria-label="Aksi lain" title="Aksi lain" onClick={() => notYet('Aksi lain')} className={MORE_BUTTON}>
+                            <Icon name="kebab" size={14} />
+                        </button>
+                    )}
                 </div>
             </div>
 
