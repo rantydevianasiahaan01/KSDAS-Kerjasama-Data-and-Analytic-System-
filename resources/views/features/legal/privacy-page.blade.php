@@ -1,6 +1,7 @@
 @extends('layouts.legal')
 
 @section('title', 'Kebijakan Privasi')
+@section('description', 'Kebijakan Privasi layanan Kerjasama Data Analytics System (KSDAS) dan SDI Institut Teknologi Del.')
 
 @section('content')
     <div class="mt-3">
@@ -15,7 +16,7 @@
                 atau perjanjian lain yang mengatur penggunaan Anda atas Layanan.</p>
         </div>
         <div class="mt-4">
-            <h3>Data Apa Yang Kami Dapatkan</h3>
+            <h2>Data Apa Yang Kami Dapatkan</h2>
             <hr />
             <p>Kami mengumpulkan data tertentu dari Anda secara langsung, seperti informasi yang Anda masukkan
                 sendiri (username, id pengguna dan kontak whatsapp), informasi melalui API kampus yang
@@ -25,14 +26,14 @@
                 mana dari Layanan kami yang berinteraksi dengan Anda.</p>
         </div>
         <div class="mt-4">
-            <h3>Bagaimana Kami Mendapatkan Data Tentang Anda</h3>
+            <h2>Bagaimana Kami Mendapatkan Data Tentang Anda</h2>
             <hr />
             <p>Kami menggunakan alat seperti API kampus, cookie, suar web, dan layanan analitik untuk
                 mengumpulkan data yang tercantum di atas. Beberapa alat ini menawarkan Anda kemampuan untuk
                 keluar dari pengumpulan data.</p>
         </div>
         <div class="mt-4">
-            <h3>Untuk Apa Kami Menggunakan Data Anda</h3>
+            <h2>Untuk Apa Kami Menggunakan Data Anda</h2>
             <hr />
             <p>Kami menggunakan data Anda untuk melakukan hal-hal seperti menyediakan Layanan kami,
                 berkomunikasi dengan Anda, memecahkan masalah, aman terhadap penipuan dan penyalahgunaan,
@@ -40,7 +41,7 @@
                 kami, dan sebagaimana diharuskan oleh hukum atau diperlukan untuk keamanan dan integritas.</p>
         </div>
         <div class="mt-4">
-            <h3>Dengan siapa kami berbagi data Anda</h3>
+            <h2>Dengan siapa kami berbagi data Anda</h2>
             <hr />
             <p>Kami berbagi data tertentu tentang Anda dengan mahasiswa/i lain dan civitas ITDEL. Kami juga
                 dapat membagikan data Anda sesuai kebutuhan untuk keamanan, kepatuhan hukum, atau sebagai bagian
@@ -48,7 +49,7 @@
                 atau jika kami mendapat persetujuan Anda.</p>
         </div>
         <div class="mt-4">
-            <h3>Keamanan</h3>
+            <h2>Keamanan</h2>
             <hr />
             <p>Kami menggunakan keamanan yang sesuai berdasarkan jenis dan sensitivitas data yang disimpan.
                 Seperti halnya sistem yang mendukung internet, selalu ada risiko akses tidak sah, jadi penting
@@ -56,19 +57,19 @@
                 ke akun Anda.</p>
         </div>
         <div class="mt-4">
-            <h3>Hak Anda</h3>
+            <h2>Hak Anda</h2>
             <hr />
             <p>Anda dapat memperbarui atau menghentikan akun Anda, dan juga dapat menghubungi kami untuk
                 permintaan hak individu tentang data pribadi Anda.</p>
         </div>
         <div class="mt-4">
-            <h3>Pembaruan &amp; Info Kontak</h3>
+            <h2>Pembaruan &amp; Info Kontak</h2>
             <hr />
             <p>Saat kami membuat perubahan penting pada kebijakan ini, kami akan memberi tahu pengguna melalui
                 email atau mekanisme lain yang disyaratkan oleh hukum. Perubahan menjadi efektif pada hari
                 mereka diposting. Silakan hubungi kami melalui nomor berikut jika Anda memiliki pertanyaan,
-                masalah, atau perselisihan:<br /><br />Layanan Pengguna :<!-- --> <a target="_blank"
-                    class="text-primary text-decoration-underline" href="mailto:sdi@del.ac.id">sdi@del.ac.id</a></p>
+                masalah, atau perselisihan:<br /><br />Layanan Pengguna :<!-- --> <a target="_blank" rel="noopener noreferrer"
+                    class="font-semibold text-link underline" href="mailto:sdi@del.ac.id">sdi@del.ac.id</a></p>
         </div>
     </div>
 @endsection

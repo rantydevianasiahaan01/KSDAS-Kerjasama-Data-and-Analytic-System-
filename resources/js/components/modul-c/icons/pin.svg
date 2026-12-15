@@ -1,6 +1,1 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="icon/pin">
-<path id="Vector" d="M7.5 13.125C7.5 13.125 11.875 9.25 11.875 5.9375C11.875 4.77718 11.4141 3.66438 10.5936 2.84391C9.77312 2.02344 8.66032 1.5625 7.5 1.5625C6.33968 1.5625 5.22688 2.02344 4.40641 2.84391C3.58594 3.66438 3.125 4.77718 3.125 5.9375C3.125 9.25 7.5 13.125 7.5 13.125Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#4B5563"/>
-<path id="Vector_2" d="M9.0625 5.9375C9.0625 6.80044 8.36294 7.5 7.5 7.5C6.63706 7.5 5.9375 6.80044 5.9375 5.9375C5.9375 5.07456 6.63706 4.375 7.5 4.375C8.36294 4.375 9.0625 5.07456 9.0625 5.9375Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#4B5563"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" overflow="visible" preserveAspectRatio="none" style="display:block" viewBox="0 0 15 15"><g stroke="#4B5563" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M7.5 13.125s4.375-3.875 4.375-7.187a4.375 4.375 0 1 0-8.75 0c0 3.312 4.375 7.187 4.375 7.187"/><path d="M9.063 5.938a1.563 1.563 0 1 1-3.126 0 1.563 1.563 0 0 1 3.125 0"/></g></svg>

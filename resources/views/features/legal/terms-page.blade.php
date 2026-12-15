@@ -1,6 +1,7 @@
 @extends('layouts.legal')
 
 @section('title', 'Ketentuan Layanan')
+@section('description', 'Ketentuan Layanan penggunaan Kerjasama Data Analytics System (KSDAS) dan platform SDI Institut Teknologi Del.')
 
 @section('content')
     <div class="mt-3">
@@ -13,12 +14,12 @@
             </div>
         </div>
         <div class="mt-4">
-            <h3>Akun</h3>
+            <h2>Akun</h2>
             <hr>
             <p>Anda memerlukan akun untuk sebagian besar kegiatan di platform kami. Simpan kredensial akun Anda di tempat
                 yang aman, karena Anda bertanggung jawab atas semua aktivitas yang Terkait dengan akun Anda. Jika Anda
                 mencurigai ada orang lain yang menggunakan akun Anda, beri tahu kami dengan menghubungi <a target="_blank"
-                    class="text-primary text-decoration-underline" href="mailto:sdi@del.ac.id">Tim Dukungan
+                    class="font-semibold text-link underline" href="mailto:sdi@del.ac.id">Tim Dukungan
                     kami</a>.<br><br>Anda memerlukan akun untuk sebagian besar kegiatan di platform kami, termasuk untuk
                 melihat dan menggunakan fitur kami. Saat menyiapkan dan mengelola akun Anda, Anda harus memberikan informasi
                 yang akurat dan lengkap, termasuk alamat email yang valid. Anda memiliki tanggung jawab penuh untuk akun
@@ -31,14 +32,14 @@
                 atas apa yang terjadi dengan akun Anda dan SDI tidak akan campur tangan dalam perselisihan antara
                 pengguna yang telah berbagi kredensial akun mereka. Anda harus segera memberi tahu kami setelah mengetahui
                 bahwa orang lain mungkin menggunakan akun Anda tanpa izin Anda (atau jika Anda mencurigai adanya pelanggaran
-                keamanan lainnya) dengan menghubungi <a target="_blank" class="text-primary text-decoration-underline"
+                keamanan lainnya) dengan menghubungi <a target="_blank" class="font-semibold text-link underline"
                     href="mailto:sdi@del.ac.id">Tim Dukungan kami</a>. Kami dapat meminta beberapa informasi dari Anda
                 untuk mengonfirmasi bahwa Anda memang pemilik akun tersebut. Anda dapat menghapus akun Anda kapan saja
-                dengan menghubungi <a target="_blank" class="text-primary text-decoration-underline"
+                dengan menghubungi <a target="_blank" class="font-semibold text-link underline"
                     href="mailto:sdi@del.ac.id">Tim Dukungan kami</a>.</p>
         </div>
         <div class="mt-4">
-            <h3>Konten dan Aturan Perilaku</h3>
+            <h2>Konten dan Aturan Perilaku</h2>
             <hr>
             <p>Anda hanya dapat menggunakan layanan SDI untuk tujuan yang sah. Anda bertanggung jawab atas semua konten yang
                 Anda
@@ -67,7 +68,7 @@
                 mengharuskan pihak kami untuk mematuhi hukum dan menghormati hak kekayaan intelektual orang lain.</p>
         </div>
         <div class="mt-4">
-            <h3>Hak SDI atas Konten yang Anda Posting</h3>
+            <h2>Hak SDI atas Konten yang Anda Posting</h2>
             <hr>
             <p>Anda mempertahankan kepemilikan konten yang Anda poskan ke platform kami. Kami diizinkan membagikan konten
                 Anda kepada siapa pun melalui media apa pun, termasuk mempromosikannya melalui iklan di situs web
@@ -91,7 +92,7 @@
                 Anda tanpa kompensasi yang dibayarkan kepada Anda.</p>
         </div>
         <div class="mt-4">
-            <h3>Menggunakan SDI dengan Risiko Anda Sendiri</h3>
+            <h2>Menggunakan SDI dengan Risiko Anda Sendiri</h2>
             <hr>
             <p>Civitas IT-Del dapat menggunakan SDI untuk membuat dan mempublikasikan kiriman dan kami memungkinkan
                 mahasiswa/i untuk berinteraksi dengan pembelajaran. Seperti platform lain di mana orang dapat memposting
@@ -109,7 +110,7 @@
                 privasi mereka.</p>
         </div>
         <div class="mt-4">
-            <h3>Hak SDI</h3>
+            <h2>Hak SDI</h2>
             <hr>
             <p>Kami memiliki platform dan Layanan SDI, termasuk situs web, aplikasi dan layanan saat ini atau di masa
                 depan, dan hal-hal seperti logo, API, kode, dan konten kami yang dibuat oleh tim kami. Anda tidak dapat
@@ -142,7 +143,7 @@
             </ul>
         </div>
         <div class="mt-4">
-            <h3>Memperbarui Ketentuan Ini</h3>
+            <h2>Memperbarui Ketentuan Ini</h2>
             <hr>
             <p>Dari waktu ke waktu, kami dapat memperbarui Ketentuan ini untuk memperjelas praktik kami atau untuk
                 mencerminkan praktik baru atau berbeda (seperti ketika kami menambahkan fitur baru), dan SDI berhak atas
@@ -152,7 +153,7 @@
                 pemberitahuan melalui Layanan kami. Modifikasi akan menjadi efektif pada hari mereka diposting kecuali
                 dinyatakan sebaliknya.<br><br>Jika Anda terus menggunakan Layanan kami setelah perubahan berlaku, berarti
                 Anda menerima perubahan itu. Setiap Ketentuan yang direvisi akan menggantikan semua Ketentuan
-                sebelumnya.<br><br>Layanan Pengguna : <a target="_blank" class="text-primary text-decoration-underline"
+                sebelumnya.<br><br>Layanan Pengguna : <a target="_blank" class="font-semibold text-link underline"
                     href="mailto:sdi@del.ac.id">sdi@del.ac.id</a></p>
         </div>
     </div>

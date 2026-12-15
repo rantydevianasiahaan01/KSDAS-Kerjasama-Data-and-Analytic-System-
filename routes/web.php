@@ -78,7 +78,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
 
         // Modul C (S4-04, S5-05): ekspor Excel, template impor AMI, laporan Dikti. Wajib login;
         // identitas & batas prodi dari pengguna login (ModulCExportController, tanpa ?sebagai=).
-        // Tanpa middleware role: peran capaian AMI (admin, wr, dekan, kaprodi; keputusan PM 14/12) dan laporan Dikti
+        // Tanpa middleware role: peran capaian AMI (admin, wr, dekan, kaprodi  ; keputusan PM 14/12) dan laporan Dikti
         // (admin, kaprodi; US-2.14) diperiksa ModulCAccess, yang juga mencatat penolakan di audit_logs (H5).
         Route::prefix('modul-c')->name('modul-c.')->group(function () {
             Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');

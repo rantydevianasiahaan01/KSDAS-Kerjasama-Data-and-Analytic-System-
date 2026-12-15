@@ -6,8 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="@yield('description', 'KSDAS — Sistem Informasi Manajemen dan Analitik Data Kerjasama')" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
-    <link rel="shortcut icon" type="image/webp" href="/images/ksdas/logo-del-sm.webp" />
+    <link rel="icon" type="image/avif" href="/images/ksdas/logo-del-sm.avif" />
+    <link rel="alternate icon" type="image/webp" href="/images/ksdas/logo-del-sm.webp" />
+    <link rel="shortcut icon" href="/favicon.ico" />
     <title>{{ config('app.name') }} - @yield('title')</title>
+    {!! \App\Support\VitePreload::fontPreloads() !!}
+    @yield('head')
 
     @include('partials.theme', ['accountTheme' => \App\Support\ThemePreference::forUser(request()->attributes->get('auth'))])
 
@@ -19,7 +23,7 @@
 <body>
     @yield('content')
 
-    @livewireScripts
+    {!! str_replace('<script ', '<script defer fetchpriority="low" ', \Livewire\Mechanisms\FrontendAssets\FrontendAssets::scripts()) !!}
 </body>
 
 </html>

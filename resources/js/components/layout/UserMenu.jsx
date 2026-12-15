@@ -27,11 +27,11 @@ export default function UserMenu({ user, logoutHref }) {
             <button
                 ref={setReference}
                 type="button"
-                aria-label={`Menu akun ${user.name}`}
-                className="inline-flex items-center gap-2.5 rounded-control-sm py-1 pl-1 text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
+                className="inline-flex min-h-11 items-center gap-2.5 rounded-control-sm px-1.5 py-1 text-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
                 {...getReferenceProps()}
             >
-                <span className="flex flex-col items-end max-md:hidden">
+                <span className="sr-only">Menu akun: </span>
+                <span className="flex flex-col items-end max-md:sr-only">
                     <span className="text-[13px] leading-4 font-bold">{user.name}</span>
                     <span className="text-[10.5px] leading-3.5 text-fg-subtle">{subtitle}</span>
                 </span>

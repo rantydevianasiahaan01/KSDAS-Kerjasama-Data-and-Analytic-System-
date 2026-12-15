@@ -1,4 +1,3 @@
-import '../../../css/modul-b.css'; // Token tambahan Modul B dipakai halaman naskah.
 import { useEffect, useState } from 'react';
 import { HOME_HREF, LOGOUT_HREF, navigation } from '../../config/navigation';
 import { useLocalStorage } from '../../hooks/useLocalStorage';

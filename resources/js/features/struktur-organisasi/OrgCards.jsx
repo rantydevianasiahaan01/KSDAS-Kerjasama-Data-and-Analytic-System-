@@ -19,7 +19,7 @@ function EditButton({ onEdit, label, light = false }) {
             onClick={onEdit}
             aria-label={`Edit ${label}`}
             className={`shrink-0 rounded-[5px] px-2 py-0.5 text-[10.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-highlight ${
-                light ? 'text-org-4-fg hover:bg-org-chip' : 'bg-white/15 text-org-on hover:bg-white/25'
+                light ? 'text-org-4-fg hover:bg-org-chip' : 'bg-org-1/85 text-org-on hover:bg-org-1'
             }`}
         >
             Edit
@@ -34,7 +34,7 @@ export function RektorCard({ node, period, onEdit, search, compact }) {
                 <EditButton onEdit={onEdit} label="Rektor" />
             </div>
             <p className="px-10 text-[10px] font-semibold tracking-[0.6px] text-org-eyebrow">{node.title}</p>
-            <h3 className="mt-2 text-[15.5px] leading-5 font-bold">{node.name}</h3>
+            <h2 className="mt-2 text-[15.5px] leading-5 font-bold">{node.name}</h2>
             {compact ? null : (
                 <p className="mx-auto mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-[10px] text-org-eyebrow">
                     {node.field} · Periode {period}
@@ -65,7 +65,7 @@ export function WakilCard({ node, onEdit, search, compact }) {
                 </div>
                 <EditButton onEdit={onEdit} label={node.title} />
             </div>
-            <h3 className="mt-2 text-[13.5px] leading-[18px] font-bold">{node.name}</h3>
+            <h2 className="mt-2 text-[13.5px] leading-[18px] font-bold">{node.name}</h2>
             {compact || !node.duties ? null : <p className="mt-2.5 border-t border-white/15 pt-2.5 text-[11px] leading-4 text-org-eyebrow">{node.duties}</p>}
         </article>
     );
@@ -75,12 +75,12 @@ export function UnitCard({ node, onEdit, search, compact }) {
     return (
         <article className={`flex h-full flex-col rounded-tile bg-org-3 px-4 pt-3.5 pb-4 text-org-on transition ${node.emphasis ? 'ring-2 ring-org-1' : ''} ${searchClass(search)}`}>
             <div className="flex items-start justify-between gap-2">
-                <p className="min-w-0 text-[9.5px] font-semibold tracking-[0.4px] text-org-on/85">{node.title}</p>
+                <p className="min-w-0 text-[9.5px] font-semibold tracking-[0.4px] text-org-on">{node.title}</p>
                 <EditButton onEdit={onEdit} label={node.name} />
             </div>
-            <h3 className="mt-1 text-[13.5px] leading-[18px] font-bold">{node.name}</h3>
-            {node.subtitle ? <p className="mt-0.5 text-[11px] text-org-on/85">{node.subtitle}</p> : null}
-            {compact || !node.duties ? null : <p className="mt-2.5 border-t border-white/20 pt-2.5 text-[11px] leading-4 text-org-on/85">{node.duties}</p>}
+            <h2 className="mt-1 text-[13.5px] leading-[18px] font-bold">{node.name}</h2>
+            {node.subtitle ? <p className="mt-0.5 text-[11px] text-org-on">{node.subtitle}</p> : null}
+            {compact || !node.duties ? null : <p className="mt-2.5 border-t border-white/25 pt-2.5 text-[11px] leading-4 text-org-on">{node.duties}</p>}
         </article>
     );
 }
@@ -101,7 +101,7 @@ export function FakultasCard({ node, onEdit, search, compact, programsOpen, onTo
                 <span className="rounded-full bg-org-chip px-2 py-0.5 text-[9px] font-bold tracking-[0.4px]">FAKULTAS</span>
                 <EditButton onEdit={onEdit} label={node.name} light />
             </div>
-            <h3 className="mt-2 min-h-8 text-[12.5px] leading-4 font-bold">{node.name}</h3>
+            <h2 className="mt-2 min-h-8 text-[12.5px] leading-4 font-bold">{node.name}</h2>
             <p className="mt-1.5 text-[10.5px] leading-[14px]">
                 <strong className="block">Dekan:</strong>
                 {node.dean}
