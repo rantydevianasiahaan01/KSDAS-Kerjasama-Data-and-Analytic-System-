@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Livewire\Auth\LoginLivewire;
+use App\Models\HakAksesModel;
+use App\Services\OidcService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -95,8 +97,61 @@ class KsdasAuthFlowTest extends TestCase
             ->assertSee('Admin Kerjasama');
     }
 
+    public function test_first_time_unenrolled_user_can_only_access_struktur_organisasi_readonly(): void
+    {
+        Http::fake([
+            '*/users/me' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'user' => [
+                        'id' => '00000000-0000-0000-0000-000000000002',
+                        'name' => 'Dosen Baru',
+                        'username' => 'dosen.baru',
+                        'email' => 'dosen.baru@del.ac.id',
+                        'roles' => ['Dosen'],
+                        'gender' => 'F',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        // Pertama kali login (belum diberi akses oleh admin) -> diarahkan ke Struktur Organisasi (read-only).
+        $this->withSession(['auth_token' => 'fake-token'])
+            ->get('/app/beranda')
+            ->assertRedirect(route('user.struktur-organisasi'));
+
+        // Tidak boleh mengakses beranda penuh, naskah kerjasama (MoU/PKS/IA), maupun halaman admin.
+        foreach (['/dashboard', '/mou', '/pks', '/ia', '/analisis', '/admin/dashboard'] as $blocked) {
+            $this->withSession(['auth_token' => 'fake-token'])
+                ->get($blocked)
+                ->assertRedirect(route('user.struktur-organisasi'));
+        }
+
+        $this->withSession(['auth_token' => 'fake-token'])
+            ->getJson('/api/modul-b/naskah')
+            ->assertForbidden();
+
+        // Hanya Struktur Organisasi (read-only) yang dapat diakses.
+        $this->withSession(['auth_token' => 'fake-token'])
+            ->get('/struktur-organisasi')
+            ->assertOk()
+            ->assertSee('data-react-page="user/struktur-organisasi"', false)
+            ->assertSee('&quot;limitedAccess&quot;:true', false);
+    }
+
     public function test_authenticated_regular_user_is_routed_to_user_dashboard_and_blocked_from_admin(): void
     {
+        HakAksesModel::create([
+            'id' => '00000000-0000-0000-0000-000000000002',
+            'sso_user_id' => '00000000-0000-0000-0000-000000000002',
+            'name' => 'Dosen Pengusul',
+            'username' => 'dosen.pengusul',
+            'email' => 'dosen.pengusul@del.ac.id',
+            'peran' => 'pegawai',
+            'is_active' => true,
+            'status' => 'Enrolled',
+        ]);
+
         Http::fake([
             '*/users/me' => Http::response([
                 'status' => 'success',
@@ -126,5 +181,52 @@ class KsdasAuthFlowTest extends TestCase
         $response->assertStatus(200)
             ->assertSee('data-react-page="user/dashboard"', false)
             ->assertSee('Dosen Pengusul');
+    }
+
+    public function test_deactivated_user_cannot_login_or_access_application(): void
+    {
+        HakAksesModel::create([
+            'id' => '00000000-0000-0000-0000-000000000099',
+            'sso_user_id' => '00000000-0000-0000-0000-000000000099',
+            'name' => 'Dosen Nonaktif',
+            'username' => 'dosen.nonaktif',
+            'email' => 'dosen.nonaktif@del.ac.id',
+            'peran' => 'pegawai',
+            'is_active' => false,
+            'status' => 'Unenrolled',
+        ]);
+
+        Http::fake([
+            '*/users/me' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'user' => [
+                        'id' => '00000000-0000-0000-0000-000000000099',
+                        'name' => 'Dosen Nonaktif',
+                        'username' => 'dosen.nonaktif',
+                        'roles' => ['Dosen'],
+                        'gender' => 'M',
+                    ],
+                ],
+            ], 200),
+            '*/auth/logout' => Http::response(['status' => 'success'], 200),
+        ]);
+
+        // 1) Diblokir saat OIDC callback login.
+        $mockOidc = $this->mock(OidcService::class);
+        $mockOidc->shouldReceive('complete')->once()->andReturn(['access_token' => 'blocked-token']);
+
+        $this->get('/auth/openid/callback?code=abc&state=xyz')
+            ->assertRedirect(route('auth.login'));
+        $this->assertSame('', session('auth_token', ''));
+
+        // 2) Sesi yang sudah ada ikut diputus pada semua halaman (termasuk Struktur Organisasi).
+        $this->withSession(['auth_token' => 'blocked-token'])
+            ->get('/struktur-organisasi')
+            ->assertRedirect(route('auth.login'));
+
+        $this->withSession(['auth_token' => 'blocked-token'])
+            ->getJson('/api/modul-b/naskah')
+            ->assertForbidden();
     }
 }

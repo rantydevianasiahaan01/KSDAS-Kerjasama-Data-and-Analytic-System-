@@ -33,6 +33,24 @@ class ApiSessionAuthMiddleware
             ], 401);
         }
 
+        if (isset($auth->is_active) && $auth->is_active === false) {
+            return response()->json([
+                'success' => false,
+                'message' => CheckAuthMiddleware::DEACTIVATED_MESSAGE,
+                'data' => null,
+                'meta' => (object) [],
+            ], 403);
+        }
+
+        if (! empty($auth->limited_access)) {
+            return response()->json([
+                'success' => false,
+                'message' => CheckAuthMiddleware::LIMITED_ACCESS_MESSAGE,
+                'data' => null,
+                'meta' => (object) [],
+            ], 403);
+        }
+
         $request->attributes->set('auth', $auth);
 
         return $next($request);

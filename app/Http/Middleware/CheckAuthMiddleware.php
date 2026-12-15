@@ -12,6 +12,10 @@ use Closure;
 
 class CheckAuthMiddleware
 {
+    public const DEACTIVATED_MESSAGE = 'Akun Anda telah dinonaktifkan oleh Admin. Anda tidak dapat masuk ke dalam aplikasi.';
+
+    public const LIMITED_ACCESS_MESSAGE = 'Akun Anda belum memiliki hak akses penuh. Anda hanya dapat mengakses Struktur Organisasi (read-only).';
+
     /**
      * Handle an incoming request.
      *
@@ -21,6 +25,35 @@ class CheckAuthMiddleware
     {
         $auth = $this->resolveSessionAuth();
         if ($auth !== null) {
+            if (isset($auth->is_active) && $auth->is_active === false) {
+                DemoAuthHelper::logout();
+                ToolsHelper::setAuthToken('');
+
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'status' => 'error',
+                        'message' => self::DEACTIVATED_MESSAGE,
+                    ], 403);
+                }
+
+                ToolsHelper::setErrorMessage(self::DEACTIVATED_MESSAGE);
+
+                return redirect()->route('auth.login')->with('error', self::DEACTIVATED_MESSAGE);
+            }
+
+            if (! empty($auth->limited_access) && ! $this->isAllowedForLimitedUser($request)) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'status' => 'error',
+                        'message' => self::LIMITED_ACCESS_MESSAGE,
+                    ], 403);
+                }
+
+                return redirect()->route('user.struktur-organisasi');
+            }
+
             $request->attributes->set('auth', $auth);
 
             return $next($request);
@@ -33,6 +66,17 @@ class CheckAuthMiddleware
         }
 
         return redirect()->route('auth.login');
+    }
+
+    private function isAllowedForLimitedUser(Request $request): bool
+    {
+        return $request->routeIs(
+            'user.struktur-organisasi',
+            'app.beranda',
+            'auth.logout',
+            'module-a.theme',
+            'legal.*',
+        );
     }
 
     /**

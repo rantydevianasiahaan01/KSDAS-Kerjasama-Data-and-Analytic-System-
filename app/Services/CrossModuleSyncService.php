@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Helper\ToolsHelper;
 use App\Models\HakAksesModel;
 use App\Models\ModulB\Pengguna;
 use Illuminate\Support\Facades\DB;
@@ -144,9 +145,9 @@ class CrossModuleSyncService
                 'akses' => $hasSdiAdmin ? 'Kerjasama.Admin' : '',
                 'peran' => $hasSdiAdmin ? 'admin' : 'pegawai',
                 'position' => $hasSdiAdmin ? 'Admin Kerja Sama' : 'Pengguna SDI',
-                'cakupan' => $hasSdiAdmin ? 'Seluruh Institusi' : 'Sesuai unit kerja',
+                'cakupan' => $hasSdiAdmin ? 'Seluruh Institusi' : 'Struktur Organisasi (Read-Only)',
                 'is_active' => true,
-                'status' => 'Enrolled',
+                'status' => $hasSdiAdmin ? 'Enrolled' : 'Limited',
                 'is_master_admin' => false,
             ]);
         } else {
@@ -166,7 +167,7 @@ class CrossModuleSyncService
 
         $record = $record->fresh();
         $syncedUserId = $this->syncHakAkses($record);
-        $isActive = (bool) ($record->is_active ?? true);
+        $isActive = (bool) ($record->is_active ?? true) && strcasecmp((string) ($record->status ?? ''), 'Unenrolled') !== 0;
         $aksesList = $isActive
             ? array_values(array_filter(array_map('trim', explode(',', (string) $record->akses))))
             : [];
@@ -181,12 +182,18 @@ class CrossModuleSyncService
         $auth->is_master_admin = $isActive && (bool) $record->is_master_admin;
         $auth->peran = $record->peran;
         $auth->scope = $record->scope;
+        $auth->is_active = $isActive;
+        $auth->account_status = (string) ($record->status ?? ($isActive ? 'Enrolled' : 'Unenrolled'));
 
         $roles = $isActive && is_array($auth->roles ?? null) ? $auth->roles : [];
         if ($isActive && $auth->is_master_admin && ! in_array('Admin', $roles, true)) {
             $roles[] = 'Admin';
         }
         $auth->roles = $roles;
+        $auth->limited_access = $isActive
+            && ! $auth->is_master_admin
+            && ! ToolsHelper::hasFullMenuAccess($roles, $aksesList)
+            && strcasecmp((string) $record->status, 'Limited') === 0;
 
         return $record;
     }
@@ -253,8 +260,22 @@ class CrossModuleSyncService
             || in_array('Admin', $roles, true)
             || in_array('Super.Admin', $roles, true);
 
-        $exists = DB::table('users')->where('id', $userId)->exists();
-        if (! $exists) {
+        $existingRow = DB::table('users')
+            ->where('id', $userId)
+            ->first(array_values(array_filter([
+                'id',
+                Schema::hasColumn('users', 'is_active') ? 'is_active' : null,
+                Schema::hasColumn('users', 'status') ? 'status' : null,
+            ])));
+
+        if ($existingRow) {
+            $rowActive = (bool) ($existingRow->is_active ?? true)
+                && strcasecmp((string) ($existingRow->status ?? ''), 'Unenrolled') !== 0;
+            $auth->is_active = $rowActive;
+            $auth->limited_access = $rowActive
+                && ! $isAdmin
+                && strcasecmp((string) ($existingRow->status ?? ''), 'Limited') === 0;
+        } else {
             $roleName = $this->inferRoleFromAuth($roles, $isAdmin);
             $roleId = $this->ensureRoleId($roleName);
             $identifier = trim((string) ($auth->username ?? $auth->nim ?? Str::substr($userId, 0, 8)));

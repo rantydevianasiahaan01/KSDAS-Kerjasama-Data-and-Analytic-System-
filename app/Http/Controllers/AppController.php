@@ -15,6 +15,10 @@ class AppController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
+        if (! empty($auth->limited_access)) {
+            return redirect()->route('user.struktur-organisasi');
+        }
+
         return redirect()->route('user.dashboard');
     }
 

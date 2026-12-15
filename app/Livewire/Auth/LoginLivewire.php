@@ -6,6 +6,7 @@ use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Api\UserApi;
+use App\Services\CrossModuleSyncService;
 use App\Services\OidcService;
 use Livewire\Component;
 
@@ -62,6 +63,15 @@ class LoginLivewire extends Component
             return;
         }
 
+        if (isset($response->data->user)) {
+            $record = app(CrossModuleSyncService::class)->syncExternalAuth($response->data->user);
+            if ($record && (! (bool) ($record->is_active ?? true) || strcasecmp((string) ($record->status ?? ''), 'Unenrolled') === 0)) {
+                ToolsHelper::setAuthToken('');
+                $this->globalErrorMessage = 'Akun Anda telah dinonaktifkan oleh Admin. Anda tidak dapat masuk ke dalam aplikasi.';
+                return;
+            }
+        }
+
         return redirect()->route('app.beranda');
     }
 
@@ -88,6 +98,16 @@ class LoginLivewire extends Component
         ]);
 
         if (DemoAuthHelper::attempt($this->username, $this->password)) {
+            $demoUser = DemoAuthHelper::user();
+            if ($demoUser) {
+                app(CrossModuleSyncService::class)->ensureAuthUserSynced($demoUser);
+                if (isset($demoUser->is_active) && $demoUser->is_active === false) {
+                    DemoAuthHelper::logout();
+                    $this->addError('username', 'Akun Anda telah dinonaktifkan oleh Admin. Anda tidak dapat masuk ke dalam aplikasi.');
+                    return;
+                }
+            }
+
             return redirect()->route('app.beranda');
         }
 

@@ -72,6 +72,14 @@ class AuthController extends Controller
             return $this->oidcFail('Data akun dari layanan pengguna SDI tidak dapat dibaca. Silakan coba lagi.');
         }
 
+        $record = app(CrossModuleSyncService::class)->syncExternalAuth($me->data->user);
+        if ($record && (! (bool) ($record->is_active ?? true) || strcasecmp((string) ($record->status ?? ''), 'Unenrolled') === 0)) {
+            UserApi::postLogout($result['access_token']);
+            ToolsHelper::setAuthToken('');
+
+            return $this->oidcFail('Akun Anda telah dinonaktifkan oleh Admin. Anda tidak dapat masuk ke dalam aplikasi.');
+        }
+
         $request->session()->regenerate(); // cegah session fixation
         ToolsHelper::setAuthToken($result['access_token']);
         $this->recordLogin($me->data->user, $request->ip());

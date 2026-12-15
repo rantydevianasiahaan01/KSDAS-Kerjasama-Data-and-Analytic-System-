@@ -44,7 +44,8 @@ export default function AppLayout({ role, user, notifications, title, mainRef, c
     }, [collapsed, desktop]);
 
     const toggleSidebar = () => (desktop ? setCollapsed((value) => !value) : setDrawerOpen(!mobileOpen));
-    const groups = navigation[role] ?? navigation.user;
+    const navKey = user?.limitedAccess ? 'limited' : role;
+    const groups = navigation[navKey] ?? navigation.user;
 
     return (
         <ToastProvider>
@@ -58,7 +59,7 @@ export default function AppLayout({ role, user, notifications, title, mainRef, c
                         role={role}
                         user={user}
                         notifications={notifications}
-                        homeHref={HOME_HREF[role] ?? HOME_HREF.user}
+                        homeHref={HOME_HREF[navKey] ?? HOME_HREF.user}
                         title={title}
                         sidebarOpen={desktop ? !collapsed : mobileOpen}
                         onToggleSidebar={toggleSidebar}

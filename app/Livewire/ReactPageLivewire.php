@@ -45,6 +45,7 @@ abstract class ReactPageLivewire extends Component
                 'username' => $auth->username ?? null,
                 'role' => $isAdmin ? 'admin' : 'user',
                 'isMasterAdmin' => (bool) ($auth->is_master_admin ?? false),
+                'limitedAccess' => (bool) ($auth->limited_access ?? false),
             ];
         }
     }

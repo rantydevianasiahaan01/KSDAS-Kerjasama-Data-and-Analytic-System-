@@ -61,9 +61,15 @@ export const navigation = {
             ],
         },
     ],
+    limited: [
+        {
+            title: 'Informasi & Dokumen',
+            items: [{ label: 'Struktur Organisasi', href: '/struktur-organisasi', icon: strukturIcon }],
+        },
+    ],
 };
 
 export const LOGOUT_HREF = '/auth/logout';
 
 /** Beranda tiap peran, dipakai breadcrumb di header. */
-export const HOME_HREF = { admin: '/admin/dashboard', user: '/dashboard' };
+export const HOME_HREF = { admin: '/admin/dashboard', user: '/dashboard', limited: '/struktur-organisasi' };

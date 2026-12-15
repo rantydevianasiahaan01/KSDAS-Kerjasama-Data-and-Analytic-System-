@@ -119,29 +119,48 @@ class HakAksesController extends Controller
             })
             ->first();
 
-        if ($existing) {
+        if ($existing && strcasecmp((string) ($existing->status ?? ''), 'Limited') !== 0) {
             return response()->json([
                 'message' => 'Pengguna sudah terdaftar pada daftar hak akses.',
             ], 422);
         }
 
-        $userId = Str::uuid()->toString();
-        $record = HakAksesModel::create([
-            'id' => $userId,
-            'sso_user_id' => $ssoUserId,
-            'nim' => $nim,
-            'username' => $username,
-            'name' => trim($validated['name']),
-            'email' => $identifier,
-            'akses' => $aksesString,
-            'peran' => $validated['peran'],
-            'scope' => $validated['scope'] ?? null,
-            'position' => trim($validated['jabatan']),
-            'cakupan' => trim($validated['cakupan']),
-            'is_active' => true,
-            'status' => 'Enrolled',
-            'is_master_admin' => false,
-        ]);
+        if ($existing) {
+            $userId = (string) $existing->id;
+            $existing->update([
+                'sso_user_id' => $ssoUserId ?: $existing->sso_user_id,
+                'nim' => $nim ?: $existing->nim,
+                'username' => $username ?: $existing->username,
+                'name' => trim($validated['name']),
+                'email' => $identifier,
+                'akses' => $aksesString,
+                'peran' => $validated['peran'],
+                'scope' => $validated['scope'] ?? null,
+                'position' => trim($validated['jabatan']),
+                'cakupan' => trim($validated['cakupan']),
+                'is_active' => true,
+                'status' => 'Enrolled',
+            ]);
+            $record = $existing->fresh();
+        } else {
+            $userId = Str::uuid()->toString();
+            $record = HakAksesModel::create([
+                'id' => $userId,
+                'sso_user_id' => $ssoUserId,
+                'nim' => $nim,
+                'username' => $username,
+                'name' => trim($validated['name']),
+                'email' => $identifier,
+                'akses' => $aksesString,
+                'peran' => $validated['peran'],
+                'scope' => $validated['scope'] ?? null,
+                'position' => trim($validated['jabatan']),
+                'cakupan' => trim($validated['cakupan']),
+                'is_active' => true,
+                'status' => 'Enrolled',
+                'is_master_admin' => false,
+            ]);
+        }
 
         $this->syncPdmUser($record, $validated);
 

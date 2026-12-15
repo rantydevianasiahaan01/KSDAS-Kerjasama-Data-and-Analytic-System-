@@ -26,6 +26,9 @@ class HakAksesLivewire extends ReactPageLivewire
         }
 
         $accounts = HakAksesModel::query()
+            ->where(function ($q): void {
+                $q->whereNull('status')->orWhere('status', '<>', 'Limited');
+            })
             ->orderByDesc('is_master_admin')
             ->orderByDesc('updated_at')
             ->get()
