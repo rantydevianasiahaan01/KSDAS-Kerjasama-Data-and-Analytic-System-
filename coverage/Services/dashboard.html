@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app\Services</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../_css/bootstrap.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../_css/nv.d3.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../_css/style.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../index.html">D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app</a></li>
+         <li class="breadcrumb-item"><a href="index.html">Services</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="ExpiringAgreementNotificationService.php.html#9">App\Services\ExpiringAgreementNotificationService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#15">App\Services\GuideService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#18">App\Services\ModulB\ImporService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#18">App\Services\ModulB\NaskahService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#15">App\Services\ModulB\PenggunaContext</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#10">App\Services\ModuleADirectorySyncService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#16">App\Services\OidcService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#8">App\Services\OrgStructureService</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#16">App\Services\CrossModuleSyncService</a></td><td class="text-right">10%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#13">App\Services\DocumentModuleAService</a></td><td class="text-right">15%</td></tr>
+       <tr><td><a href="AuditLogService.php.html#9">App\Services\AuditLogService</a></td><td class="text-right">52%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#20">App\Services\ModulB\FrontendDataService</a></td><td class="text-right">59%</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#15">App\Services\ModuleADashboardService</a></td><td class="text-right">81%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="CrossModuleSyncService.php.html#16">App\Services\CrossModuleSyncService</a></td><td class="text-right">33105</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#18">App\Services\ModulB\NaskahService</a></td><td class="text-right">25760</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#18">App\Services\ModulB\ImporService</a></td><td class="text-right">17030</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#13">App\Services\DocumentModuleAService</a></td><td class="text-right">5139</td></tr>
+       <tr><td><a href="GuideService.php.html#15">App\Services\GuideService</a></td><td class="text-right">3080</td></tr>
+       <tr><td><a href="OidcService.php.html#16">App\Services\OidcService</a></td><td class="text-right">1640</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#8">App\Services\OrgStructureService</a></td><td class="text-right">1122</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#15">App\Services\ModulB\PenggunaContext</a></td><td class="text-right">1056</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#20">App\Services\ModulB\FrontendDataService</a></td><td class="text-right">413</td></tr>
+       <tr><td><a href="AuditLogService.php.html#9">App\Services\AuditLogService</a></td><td class="text-right">264</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#10">App\Services\ModuleADirectorySyncService</a></td><td class="text-right">182</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#15">App\Services\ModuleADashboardService</a></td><td class="text-right">173</td></tr>
+       <tr><td><a href="ExpiringAgreementNotificationService.php.html#9">App\Services\ExpiringAgreementNotificationService</a></td><td class="text-right">72</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="AuditLogService.php.html#119"><abbr title="App\Services\AuditLogService::entries">entries</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#48"><abbr title="App\Services\CrossModuleSyncService::syncHakAkses">syncHakAkses</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#111"><abbr title="App\Services\CrossModuleSyncService::syncExternalAuth">syncExternalAuth</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#198"><abbr title="App\Services\CrossModuleSyncService::findExternalAccount">findExternalAccount</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#230"><abbr title="App\Services\CrossModuleSyncService::takenByOther">takenByOther</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#370"><abbr title="App\Services\CrossModuleSyncService::syncAcademicUnits">syncAcademicUnits</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#455"><abbr title="App\Services\CrossModuleSyncService::resolveCanonicalRoleName">resolveCanonicalRoleName</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#472"><abbr title="App\Services\CrossModuleSyncService::inferRoleFromAuth">inferRoleFromAuth</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#488"><abbr title="App\Services\CrossModuleSyncService::ensureRoleId">ensureRoleId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#506"><abbr title="App\Services\CrossModuleSyncService::resolveAcademicScope">resolveAcademicScope</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#585"><abbr title="App\Services\CrossModuleSyncService::findUnit">findUnit</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#598"><abbr title="App\Services\CrossModuleSyncService::uniqueEmailForUser">uniqueEmailForUser</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#617"><abbr title="App\Services\CrossModuleSyncService::uniqueCode">uniqueCode</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#25"><abbr title="App\Services\DocumentModuleAService::listDocuments">listDocuments</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#117"><abbr title="App\Services\DocumentModuleAService::resolveNaskah">resolveNaskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#200"><abbr title="App\Services\DocumentModuleAService::addComment">addComment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#271"><abbr title="App\Services\DocumentModuleAService::followUpComment">followUpComment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#282"><abbr title="App\Services\DocumentModuleAService::isFacultyDocument">isFacultyDocument</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#298"><abbr title="App\Services\DocumentModuleAService::isProdiDocument">isProdiDocument</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#399"><abbr title="App\Services\DocumentModuleAService::resolveValidUserId">resolveValidUserId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ExpiringAgreementNotificationService.php.html#13"><abbr title="App\Services\ExpiringAgreementNotificationService::createUpcomingAgreementNotifications">createUpcomingAgreementNotifications</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#25"><abbr title="App\Services\GuideService::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#30"><abbr title="App\Services\GuideService::ensureSeeded">ensureSeeded</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#43"><abbr title="App\Services\GuideService::seedDefaults">seedDefaults</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#85"><abbr title="App\Services\GuideService::listGuides">listGuides</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#124"><abbr title="App\Services\GuideService::findAttachment">findAttachment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#136"><abbr title="App\Services\GuideService::createGuide">createGuide</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#164"><abbr title="App\Services\GuideService::updateGuide">updateGuide</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#200"><abbr title="App\Services\GuideService::toggleStatus">toggleStatus</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#224"><abbr title="App\Services\GuideService::deleteGuide">deleteGuide</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#244"><abbr title="App\Services\GuideService::fields">fields</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#254"><abbr title="App\Services\GuideService::guideOrFail">guideOrFail</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#263"><abbr title="App\Services\GuideService::withStoredFile">withStoredFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#279"><abbr title="App\Services\GuideService::insertAttachment">insertAttachment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#291"><abbr title="App\Services\GuideService::deleteFiles">deleteFiles</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#297"><abbr title="App\Services\GuideService::attachmentSize">attachmentSize</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#308"><abbr title="App\Services\GuideService::iso">iso</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#313"><abbr title="App\Services\GuideService::resolveValidUserId">resolveValidUserId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="GuideService.php.html#322"><abbr title="App\Services\GuideService::resolveDefaultCreatorId">resolveDefaultCreatorId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#41"><abbr title="App\Services\ModulB\FrontendDataService::listProps">listProps</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#55"><abbr title="App\Services\ModulB\FrontendDataService::detailProps">detailProps</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#79"><abbr title="App\Services\ModulB\FrontendDataService::formProps">formProps</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#113"><abbr title="App\Services\ModulB\FrontendDataService::importProps">importProps</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#256"><abbr title="App\Services\ModulB\FrontendDataService::loadRelationCandidates">loadRelationCandidates</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#289"><abbr title="App\Services\ModulB\FrontendDataService::resolveKodeDokumen">resolveKodeDokumen</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#23"><abbr title="App\Services\ModulB\ImporService::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#27"><abbr title="App\Services\ModulB\ImporService::pratinjau">pratinjau</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#213"><abbr title="App\Services\ModulB\ImporService::eksekusi">eksekusi</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#340"><abbr title="App\Services\ModulB\ImporService::batal">batal</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#354"><abbr title="App\Services\ModulB\ImporService::normalizeHeader">normalizeHeader</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#362"><abbr title="App\Services\ModulB\ImporService::isNaValue">isNaValue</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#371"><abbr title="App\Services\ModulB\ImporService::collapseSpaces">collapseSpaces</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#382"><abbr title="App\Services\ModulB\ImporService::mapRow">mapRow</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#457"><abbr title="App\Services\ModulB\ImporService::parseDate">parseDate</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#486"><abbr title="App\Services\ModulB\ImporService::resolveInduk">resolveInduk</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#87"><abbr title="App\Services\ModulB\NaskahService::cekDuplikat">cekDuplikat</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#160"><abbr title="App\Services\ModulB\NaskahService::kolomKurang">kolomKurang</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#188"><abbr title="App\Services\ModulB\NaskahService::teksKolomKurang">teksKolomKurang</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#196"><abbr title="App\Services\ModulB\NaskahService::hitungLabelDraf">hitungLabelDraf</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#210"><abbr title="App\Services\ModulB\NaskahService::create">create</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#289"><abbr title="App\Services\ModulB\NaskahService::update">update</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#477"><abbr title="App\Services\ModulB\NaskahService::perpanjang">perpanjang</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#514"><abbr title="App\Services\ModulB\NaskahService::createAdendum">createAdendum</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#543"><abbr title="App\Services\ModulB\NaskahService::tolakTanpaBatasBertentangan">tolakTanpaBatasBertentangan</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#550"><abbr title="App\Services\ModulB\NaskahService::tolakKolomTerkunci">tolakKolomTerkunci</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#586"><abbr title="App\Services\ModulB\NaskahService::terapkanAlamatMitra">terapkanAlamatMitra</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#614"><abbr title="App\Services\ModulB\NaskahService::koreksiMitra">koreksiMitra</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#663"><abbr title="App\Services\ModulB\NaskahService::snapshotKoreksi">snapshotKoreksi</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#691"><abbr title="App\Services\ModulB\NaskahService::teksCakupan">teksCakupan</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#711"><abbr title="App\Services\ModulB\NaskahService::catatRiwayatEdit">catatRiwayatEdit</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#748"><abbr title="App\Services\ModulB\NaskahService::storeFile">storeFile</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#753"><abbr title="App\Services\ModulB\NaskahService::normalizeUnits">normalizeUnits</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#777"><abbr title="App\Services\ModulB\NaskahService::normalizeTridharma">normalizeTridharma</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#785"><abbr title="App\Services\ModulB\NaskahService::syncUnits">syncUnits</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#798"><abbr title="App\Services\ModulB\NaskahService::syncTridharma">syncTridharma</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#26"><abbr title="App\Services\ModulB\PenggunaContext::resolveId">resolveId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#68"><abbr title="App\Services\ModulB\PenggunaContext::resolveUserUuid">resolveUserUuid</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#85"><abbr title="App\Services\ModulB\PenggunaContext::resolveAuth">resolveAuth</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#336"><abbr title="App\Services\ModuleADashboardService::auditEntries">auditEntries</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#15"><abbr title="App\Services\ModuleADirectorySyncService::sync">sync</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#59"><abbr title="App\Services\ModuleADirectorySyncService::responseList">responseList</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#74"><abbr title="App\Services\ModuleADirectorySyncService::requiredString">requiredString</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#84"><abbr title="App\Services\ModuleADirectorySyncService::programFacultyId">programFacultyId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#22"><abbr title="App\Services\OidcService::configured">configured</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#27"><abbr title="App\Services\OidcService::redirectUri">redirectUri</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#33"><abbr title="App\Services\OidcService::begin">begin</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#65"><abbr title="App\Services\OidcService::complete">complete</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#94"><abbr title="App\Services\OidcService::exchange">exchange</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#127"><abbr title="App\Services\OidcService::validateIdToken">validateIdToken</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#142"><abbr title="App\Services\OidcService::endpoints">endpoints</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#168"><abbr title="App\Services\OidcService::jwks">jwks</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#190"><abbr title="App\Services\OidcService::http">http</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#197"><abbr title="App\Services\OidcService::connectionDetail">connectionDetail</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OidcService.php.html#202"><abbr title="App\Services\OidcService::random">random</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#10"><abbr title="App\Services\OrgStructureService::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#14"><abbr title="App\Services\OrgStructureService::ensureSeeded">ensureSeeded</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#122"><abbr title="App\Services\OrgStructureService::getFrontendData">getFrontendData</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#300"><abbr title="App\Services\OrgStructureService::updateUnitAndOfficer">updateUnitAndOfficer</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#354"><abbr title="App\Services\OrgStructureService::addSignatory">addSignatory</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#379"><abbr title="App\Services\OrgStructureService::updateSignatory">updateSignatory</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#459"><abbr title="App\Services\ModuleADashboardService::documentsFor">documentsFor</abbr></a></td><td class="text-right">40%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#242"><abbr title="App\Services\CrossModuleSyncService::ensureAuthUserSynced">ensureAuthUserSynced</abbr></a></td><td class="text-right">42%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#171"><abbr title="App\Services\DocumentModuleAService::canDownload">canDownload</abbr></a></td><td class="text-right">53%</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#316"><abbr title="App\Services\CrossModuleSyncService::upsertPenggunaRow">upsertPenggunaRow</abbr></a></td><td class="text-right">59%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#375"><abbr title="App\Services\ModulB\FrontendDataService::mapDetail">mapDetail</abbr></a></td><td class="text-right">61%</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#324"><abbr title="App\Services\DocumentModuleAService::resolveUserScope">resolveUserScope</abbr></a></td><td class="text-right">65%</td></tr>
+       <tr><td><a href="ModulC/AmiService.php.html#325"><abbr title="App\Services\ModulC\AmiService::meetsTarget">meetsTarget</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#670"><abbr title="App\Services\ModuleADashboardService::spmiSummary">spmiSummary</abbr></a></td><td class="text-right">67%</td></tr>
+       <tr><td><a href="ModulC/AmiCalculationService.php.html#141"><abbr title="App\Services\ModulC\AmiCalculationService::partnerKey">partnerKey</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#131"><abbr title="App\Services\ModulB\FrontendDataService::viewerProps">viewerProps</abbr></a></td><td class="text-right">76%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#301"><abbr title="App\Services\ModulB\FrontendDataService::mapItem">mapItem</abbr></a></td><td class="text-right">76%</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#218"><abbr title="App\Services\ModuleADashboardService::partnerMap">partnerMap</abbr></a></td><td class="text-right">78%</td></tr>
+       <tr><td><a href="ModulC/BenefitEvidenceService.php.html#282"><abbr title="App\Services\ModulC\BenefitEvidenceService::storeReport">storeReport</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="ModulC/NaskahAnalyticsService.php.html#165"><abbr title="App\Services\ModulC\NaskahAnalyticsService::narrow">narrow</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#473"><abbr title="App\Services\ModulB\FrontendDataService::buildOptions">buildOptions</abbr></a></td><td class="text-right">81%</td></tr>
+       <tr><td><a href="ModulC/AmiService.php.html#374"><abbr title="App\Services\ModulC\AmiService::wholeNumber">wholeNumber</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="ModulC/BenefitEvidenceService.php.html#112"><abbr title="App\Services\ModulC\BenefitEvidenceService::create">create</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="ModulC/NaskahCommentService.php.html#294"><abbr title="App\Services\ModulC\NaskahCommentService::closeAdminNotifications">closeAdminNotifications</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#479"><abbr title="App\Services\ModuleADashboardService::countUploadedFiles">countUploadedFiles</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="ModulC/BenefitEvidenceService.php.html#144"><abbr title="App\Services\ModulC\BenefitEvidenceService::update">update</abbr></a></td><td class="text-right">86%</td></tr>
+       <tr><td><a href="ModulC/NaskahModulB.php.html#65"><abbr title="App\Services\ModulC\NaskahModulB::turunan">turunan</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="ModulC/AmiService.php.html#150"><abbr title="App\Services\ModulC\AmiService::inspect">inspect</abbr></a></td><td class="text-right">89%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="ModulB/ImporService.php.html#27"><abbr title="App\Services\ModulB\ImporService::pratinjau">pratinjau</abbr></a></td><td class="text-right">3306</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#289"><abbr title="App\Services\ModulB\NaskahService::update">update</abbr></a></td><td class="text-right">1980</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#111"><abbr title="App\Services\CrossModuleSyncService::syncExternalAuth">syncExternalAuth</abbr></a></td><td class="text-right">1722</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#506"><abbr title="App\Services\CrossModuleSyncService::resolveAcademicScope">resolveAcademicScope</abbr></a></td><td class="text-right">1260</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#48"><abbr title="App\Services\CrossModuleSyncService::syncHakAkses">syncHakAkses</abbr></a></td><td class="text-right">870</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#213"><abbr title="App\Services\ModulB\ImporService::eksekusi">eksekusi</abbr></a></td><td class="text-right">870</td></tr>
+       <tr><td><a href="AuditLogService.php.html#119"><abbr title="App\Services\AuditLogService::entries">entries</abbr></a></td><td class="text-right">756</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#370"><abbr title="App\Services\CrossModuleSyncService::syncAcademicUnits">syncAcademicUnits</abbr></a></td><td class="text-right">756</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#87"><abbr title="App\Services\ModulB\NaskahService::cekDuplikat">cekDuplikat</abbr></a></td><td class="text-right">420</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#26"><abbr title="App\Services\ModulB\PenggunaContext::resolveId">resolveId</abbr></a></td><td class="text-right">420</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#382"><abbr title="App\Services\ModulB\ImporService::mapRow">mapRow</abbr></a></td><td class="text-right">380</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#614"><abbr title="App\Services\ModulB\NaskahService::koreksiMitra">koreksiMitra</abbr></a></td><td class="text-right">342</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#122"><abbr title="App\Services\OrgStructureService::getFrontendData">getFrontendData</abbr></a></td><td class="text-right">272</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#399"><abbr title="App\Services\DocumentModuleAService::resolveValidUserId">resolveValidUserId</abbr></a></td><td class="text-right">240</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#242"><abbr title="App\Services\CrossModuleSyncService::ensureAuthUserSynced">ensureAuthUserSynced</abbr></a></td><td class="text-right">231</td></tr>
+       <tr><td><a href="GuideService.php.html#322"><abbr title="App\Services\GuideService::resolveDefaultCreatorId">resolveDefaultCreatorId</abbr></a></td><td class="text-right">210</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#210"><abbr title="App\Services\ModulB\NaskahService::create">create</abbr></a></td><td class="text-right">182</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#457"><abbr title="App\Services\ModulB\ImporService::parseDate">parseDate</abbr></a></td><td class="text-right">132</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#336"><abbr title="App\Services\ModuleADashboardService::auditEntries">auditEntries</abbr></a></td><td class="text-right">132</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#160"><abbr title="App\Services\ModulB\NaskahService::kolomKurang">kolomKurang</abbr></a></td><td class="text-right">110</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#550"><abbr title="App\Services\ModulB\NaskahService::tolakKolomTerkunci">tolakKolomTerkunci</abbr></a></td><td class="text-right">110</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#14"><abbr title="App\Services\OrgStructureService::ensureSeeded">ensureSeeded</abbr></a></td><td class="text-right">110</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#198"><abbr title="App\Services\CrossModuleSyncService::findExternalAccount">findExternalAccount</abbr></a></td><td class="text-right">90</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#25"><abbr title="App\Services\DocumentModuleAService::listDocuments">listDocuments</abbr></a></td><td class="text-right">90</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#117"><abbr title="App\Services\DocumentModuleAService::resolveNaskah">resolveNaskah</abbr></a></td><td class="text-right">90</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#324"><abbr title="App\Services\DocumentModuleAService::resolveUserScope">resolveUserScope</abbr></a></td><td class="text-right">74</td></tr>
+       <tr><td><a href="ExpiringAgreementNotificationService.php.html#13"><abbr title="App\Services\ExpiringAgreementNotificationService::createUpcomingAgreementNotifications">createUpcomingAgreementNotifications</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#68"><abbr title="App\Services\ModulB\PenggunaContext::resolveUserUuid">resolveUserUuid</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="OidcService.php.html#65"><abbr title="App\Services\OidcService::complete">complete</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="OidcService.php.html#94"><abbr title="App\Services\OidcService::exchange">exchange</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#200"><abbr title="App\Services\DocumentModuleAService::addComment">addComment</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#256"><abbr title="App\Services\ModulB\FrontendDataService::loadRelationCandidates">loadRelationCandidates</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#753"><abbr title="App\Services\ModulB\NaskahService::normalizeUnits">normalizeUnits</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#455"><abbr title="App\Services\CrossModuleSyncService::resolveCanonicalRoleName">resolveCanonicalRoleName</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#316"><abbr title="App\Services\CrossModuleSyncService::upsertPenggunaRow">upsertPenggunaRow</abbr></a></td><td class="text-right">39</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#171"><abbr title="App\Services\DocumentModuleAService::canDownload">canDownload</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#598"><abbr title="App\Services\CrossModuleSyncService::uniqueEmailForUser">uniqueEmailForUser</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="GuideService.php.html#30"><abbr title="App\Services\GuideService::ensureSeeded">ensureSeeded</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="GuideService.php.html#43"><abbr title="App\Services\GuideService::seedDefaults">seedDefaults</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#586"><abbr title="App\Services\ModulB\NaskahService::terapkanAlamatMitra">terapkanAlamatMitra</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#663"><abbr title="App\Services\ModulB\NaskahService::snapshotKoreksi">snapshotKoreksi</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="OidcService.php.html#142"><abbr title="App\Services\OidcService::endpoints">endpoints</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="OidcService.php.html#168"><abbr title="App\Services\OidcService::jwks">jwks</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="ModulC/AmiService.php.html#150"><abbr title="App\Services\ModulC\AmiService::inspect">inspect</abbr></a></td><td class="text-right">28</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#218"><abbr title="App\Services\ModuleADashboardService::partnerMap">partnerMap</abbr></a></td><td class="text-right">25</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#472"><abbr title="App\Services\CrossModuleSyncService::inferRoleFromAuth">inferRoleFromAuth</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="GuideService.php.html#164"><abbr title="App\Services\GuideService::updateGuide">updateGuide</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="GuideService.php.html#297"><abbr title="App\Services\GuideService::attachmentSize">attachmentSize</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#79"><abbr title="App\Services\ModulB\FrontendDataService::formProps">formProps</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#371"><abbr title="App\Services\ModulB\ImporService::collapseSpaces">collapseSpaces</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#196"><abbr title="App\Services\ModulB\NaskahService::hitungLabelDraf">hitungLabelDraf</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#691"><abbr title="App\Services\ModulB\NaskahService::teksCakupan">teksCakupan</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#711"><abbr title="App\Services\ModulB\NaskahService::catatRiwayatEdit">catatRiwayatEdit</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/PenggunaContext.php.html#85"><abbr title="App\Services\ModulB\PenggunaContext::resolveAuth">resolveAuth</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#84"><abbr title="App\Services\ModuleADirectorySyncService::programFacultyId">programFacultyId</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="OidcService.php.html#127"><abbr title="App\Services\OidcService::validateIdToken">validateIdToken</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="OrgStructureService.php.html#300"><abbr title="App\Services\OrgStructureService::updateUnitAndOfficer">updateUnitAndOfficer</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#131"><abbr title="App\Services\ModulB\FrontendDataService::viewerProps">viewerProps</abbr></a></td><td class="text-right">16</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#301"><abbr title="App\Services\ModulB\FrontendDataService::mapItem">mapItem</abbr></a></td><td class="text-right">16</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#375"><abbr title="App\Services\ModulB\FrontendDataService::mapDetail">mapDetail</abbr></a></td><td class="text-right">13</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#670"><abbr title="App\Services\ModuleADashboardService::spmiSummary">spmiSummary</abbr></a></td><td class="text-right">13</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#488"><abbr title="App\Services\CrossModuleSyncService::ensureRoleId">ensureRoleId</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#617"><abbr title="App\Services\CrossModuleSyncService::uniqueCode">uniqueCode</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="GuideService.php.html#200"><abbr title="App\Services\GuideService::toggleStatus">toggleStatus</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="GuideService.php.html#263"><abbr title="App\Services\GuideService::withStoredFile">withStoredFile</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="GuideService.php.html#313"><abbr title="App\Services\GuideService::resolveValidUserId">resolveValidUserId</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#289"><abbr title="App\Services\ModulB\FrontendDataService::resolveKodeDokumen">resolveKodeDokumen</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#362"><abbr title="App\Services\ModulB\ImporService::isNaValue">isNaValue</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#486"><abbr title="App\Services\ModulB\ImporService::resolveInduk">resolveInduk</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#514"><abbr title="App\Services\ModulB\NaskahService::createAdendum">createAdendum</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#543"><abbr title="App\Services\ModulB\NaskahService::tolakTanpaBatasBertentangan">tolakTanpaBatasBertentangan</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#15"><abbr title="App\Services\ModuleADirectorySyncService::sync">sync</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#59"><abbr title="App\Services\ModuleADirectorySyncService::responseList">responseList</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModuleADirectorySyncService.php.html#74"><abbr title="App\Services\ModuleADirectorySyncService::requiredString">requiredString</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="OidcService.php.html#22"><abbr title="App\Services\OidcService::configured">configured</abbr></a></td><td class="text-right">12</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#459"><abbr title="App\Services\ModuleADashboardService::documentsFor">documentsFor</abbr></a></td><td class="text-right">10</td></tr>
+       <tr><td><a href="ModulC/BenefitEvidenceService.php.html#144"><abbr title="App\Services\ModulC\BenefitEvidenceService::update">update</abbr></a></td><td class="text-right">8</td></tr>
+       <tr><td><a href="ModulC/NaskahAnalyticsService.php.html#165"><abbr title="App\Services\ModulC\NaskahAnalyticsService::narrow">narrow</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="ModulC/AmiService.php.html#325"><abbr title="App\Services\ModulC\AmiService::meetsTarget">meetsTarget</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="ModulC/AmiService.php.html#374"><abbr title="App\Services\ModulC\AmiService::wholeNumber">wholeNumber</abbr></a></td><td class="text-right">7</td></tr>
+       <tr><td><a href="CrossModuleSyncService.php.html#585"><abbr title="App\Services\CrossModuleSyncService::findUnit">findUnit</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#271"><abbr title="App\Services\DocumentModuleAService::followUpComment">followUpComment</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="DocumentModuleAService.php.html#298"><abbr title="App\Services\DocumentModuleAService::isProdiDocument">isProdiDocument</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="GuideService.php.html#85"><abbr title="App\Services\GuideService::listGuides">listGuides</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="GuideService.php.html#136"><abbr title="App\Services\GuideService::createGuide">createGuide</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="GuideService.php.html#279"><abbr title="App\Services\GuideService::insertAttachment">insertAttachment</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="GuideService.php.html#308"><abbr title="App\Services\GuideService::iso">iso</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#55"><abbr title="App\Services\ModulB\FrontendDataService::detailProps">detailProps</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/ImporService.php.html#340"><abbr title="App\Services\ModulB\ImporService::batal">batal</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#477"><abbr title="App\Services\ModulB\NaskahService::perpanjang">perpanjang</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#777"><abbr title="App\Services\ModulB\NaskahService::normalizeTridharma">normalizeTridharma</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#785"><abbr title="App\Services\ModulB\NaskahService::syncUnits">syncUnits</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/NaskahService.php.html#798"><abbr title="App\Services\ModulB\NaskahService::syncTridharma">syncTridharma</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="OidcService.php.html#27"><abbr title="App\Services\OidcService::redirectUri">redirectUri</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="OidcService.php.html#197"><abbr title="App\Services\OidcService::connectionDetail">connectionDetail</abbr></a></td><td class="text-right">6</td></tr>
+       <tr><td><a href="ModulB/FrontendDataService.php.html#473"><abbr title="App\Services\ModulB\FrontendDataService::buildOptions">buildOptions</abbr></a></td><td class="text-right">5</td></tr>
+       <tr><td><a href="ModulC/BenefitEvidenceService.php.html#112"><abbr title="App\Services\ModulC\BenefitEvidenceService::create">create</abbr></a></td><td class="text-right">5</td></tr>
+       <tr><td><a href="ModulC/AmiCalculationService.php.html#141"><abbr title="App\Services\ModulC\AmiCalculationService::partnerKey">partnerKey</abbr></a></td><td class="text-right">4</td></tr>
+       <tr><td><a href="ModulC/BenefitEvidenceService.php.html#282"><abbr title="App\Services\ModulC\BenefitEvidenceService::storeReport">storeReport</abbr></a></td><td class="text-right">3</td></tr>
+       <tr><td><a href="ModuleADashboardService.php.html#479"><abbr title="App\Services\ModuleADashboardService::countUploadedFiles">countUploadedFiles</abbr></a></td><td class="text-right">3</td></tr>
+       <tr><td><a href="ModulC/NaskahModulB.php.html#65"><abbr title="App\Services\ModulC\NaskahModulB::turunan">turunan</abbr></a></td><td class="text-right">3</td></tr>
+       <tr><td><a href="ModulC/NaskahCommentService.php.html#294"><abbr title="App\Services\ModulC\NaskahCommentService::closeAdminNotifications">closeAdminNotifications</abbr></a></td><td class="text-right">2</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 11.0.12</a> using <a href="https://www.php.net/" target="_top">PHP 8.4.27</a> and <a href="https://phpunit.de/">PHPUnit 11.5.57</a> at Tue Dec 15 14:48:50 WIB 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../_js/jquery.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../_js/d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../_js/nv.d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script type="text/javascript">
+$(document).ready(function() {
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#classCoverageDistribution svg')
+      .datum(getCoverageDistributionData([8,0,2,0,0,0,2,0,0,1,10,4], "Class Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#methodCoverageDistribution svg')
+      .datum(getCoverageDistributionData([100,0,0,0,0,2,2,4,4,10,12,121], "Method Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getCoverageDistributionData(data, label) {
+    var labels = [
+      '0%',
+      '0-10%',
+      '10-20%',
+      '20-30%',
+      '30-40%',
+      '40-50%',
+      '50-60%',
+      '60-70%',
+      '70-80%',
+      '80-90%',
+      '90-100%',
+      '100%'
+    ];
+    var values = [];
+    $.each(labels, function(key) {
+      values.push({x: labels[key], y: data[key]});
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Cyclomatic Complexity');
+
+    d3.select('#classComplexity svg')
+      .datum(getComplexityData([[52.317880794701985,45,"<a href=\"AuditLogService.php.html#9\">App\\Services\\AuditLogService<\/a>"],[10.72463768115942,215,"<a href=\"CrossModuleSyncService.php.html#16\">App\\Services\\CrossModuleSyncService<\/a>"],[15.827338129496402,92,"<a href=\"DocumentModuleAService.php.html#13\">App\\Services\\DocumentModuleAService<\/a>"],[0,8,"<a href=\"ExpiringAgreementNotificationService.php.html#9\">App\\Services\\ExpiringAgreementNotificationService<\/a>"],[0,55,"<a href=\"GuideService.php.html#15\">App\\Services\\GuideService<\/a>"],[59.6045197740113,72,"<a href=\"ModulB\/FrontendDataService.php.html#20\">App\\Services\\ModulB\\FrontendDataService<\/a>"],[0,130,"<a href=\"ModulB\/ImporService.php.html#18\">App\\Services\\ModulB\\ImporService<\/a>"],[0,160,"<a href=\"ModulB\/NaskahService.php.html#18\">App\\Services\\ModulB\\NaskahService<\/a>"],[0,32,"<a href=\"ModulB\/PenggunaContext.php.html#15\">App\\Services\\ModulB\\PenggunaContext<\/a>"],[100,7,"<a href=\"ModulC\/AcademicYearService.php.html#15\">App\\Services\\ModulC\\AcademicYearService<\/a>"],[98.24561403508771,44,"<a href=\"ModulC\/AmiAnalysisService.php.html#14\">App\\Services\\ModulC\\AmiAnalysisService<\/a>"],[99.17355371900827,32,"<a href=\"ModulC\/AmiCalculationService.php.html#31\">App\\Services\\ModulC\\AmiCalculationService<\/a>"],[93.37016574585635,69,"<a href=\"ModulC\/AmiService.php.html#19\">App\\Services\\ModulC\\AmiService<\/a>"],[98.91304347826086,25,"<a href=\"ModulC\/AnalysisReportService.php.html#15\">App\\Services\\ModulC\\AnalysisReportService<\/a>"],[94.48818897637796,34,"<a href=\"ModulC\/BenefitEvidenceService.php.html#21\">App\\Services\\ModulC\\BenefitEvidenceService<\/a>"],[99.30555555555556,45,"<a href=\"ModulC\/DiktiReportGenerator.php.html#20\">App\\Services\\ModulC\\DiktiReportGenerator<\/a>"],[100,21,"<a href=\"ModulC\/LoginUser.php.html#25\">App\\Services\\ModulC\\LoginUser<\/a>"],[100,15,"<a href=\"ModulC\/ModulCAccess.php.html#30\">App\\Services\\ModulC\\ModulCAccess<\/a>"],[100,45,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#15\">App\\Services\\ModulC\\ModulCExcelBuilder<\/a>"],[98.88888888888889,39,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#20\">App\\Services\\ModulC\\NaskahAnalyticsService<\/a>"],[99.04761904761905,56,"<a href=\"ModulC\/NaskahCommentService.php.html#32\">App\\Services\\ModulC\\NaskahCommentService<\/a>"],[93.33333333333333,8,"<a href=\"ModulC\/NaskahModulB.php.html#17\">App\\Services\\ModulC\\NaskahModulB<\/a>"],[97.05882352941177,23,"<a href=\"ModulC\/ProdiScope.php.html#27\">App\\Services\\ModulC\\ProdiScope<\/a>"],[81.03092783505154,102,"<a href=\"ModuleADashboardService.php.html#15\">App\\Services\\ModuleADashboardService<\/a>"],[0,13,"<a href=\"ModuleADirectorySyncService.php.html#10\">App\\Services\\ModuleADirectorySyncService<\/a>"],[0,40,"<a href=\"OidcService.php.html#16\">App\\Services\\OidcService<\/a>"],[0,33,"<a href=\"OrgStructureService.php.html#8\">App\\Services\\OrgStructureService<\/a>"]], 'Class Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Method Complexity');
+
+    d3.select('#methodComplexity svg')
+      .datum(getComplexityData([[98.46153846153847,17,"<a href=\"AuditLogService.php.html#19\">App\\Services\\AuditLogService::record<\/a>"],[0,27,"<a href=\"AuditLogService.php.html#119\">App\\Services\\AuditLogService::entries<\/a>"],[100,1,"<a href=\"AuditLogService.php.html#213\">App\\Services\\AuditLogService::computeHash<\/a>"],[0,29,"<a href=\"CrossModuleSyncService.php.html#48\">App\\Services\\CrossModuleSyncService::syncHakAkses<\/a>"],[0,41,"<a href=\"CrossModuleSyncService.php.html#111\">App\\Services\\CrossModuleSyncService::syncExternalAuth<\/a>"],[0,9,"<a href=\"CrossModuleSyncService.php.html#198\">App\\Services\\CrossModuleSyncService::findExternalAccount<\/a>"],[0,1,"<a href=\"CrossModuleSyncService.php.html#230\">App\\Services\\CrossModuleSyncService::takenByOther<\/a>"],[42,32,"<a href=\"CrossModuleSyncService.php.html#242\">App\\Services\\CrossModuleSyncService::ensureAuthUserSynced<\/a>"],[59.25925925925925,18,"<a href=\"CrossModuleSyncService.php.html#316\">App\\Services\\CrossModuleSyncService::upsertPenggunaRow<\/a>"],[0,27,"<a href=\"CrossModuleSyncService.php.html#370\">App\\Services\\CrossModuleSyncService::syncAcademicUnits<\/a>"],[0,6,"<a href=\"CrossModuleSyncService.php.html#455\">App\\Services\\CrossModuleSyncService::resolveCanonicalRoleName<\/a>"],[0,4,"<a href=\"CrossModuleSyncService.php.html#472\">App\\Services\\CrossModuleSyncService::inferRoleFromAuth<\/a>"],[0,3,"<a href=\"CrossModuleSyncService.php.html#488\">App\\Services\\CrossModuleSyncService::ensureRoleId<\/a>"],[0,35,"<a href=\"CrossModuleSyncService.php.html#506\">App\\Services\\CrossModuleSyncService::resolveAcademicScope<\/a>"],[0,2,"<a href=\"CrossModuleSyncService.php.html#585\">App\\Services\\CrossModuleSyncService::findUnit<\/a>"],[0,5,"<a href=\"CrossModuleSyncService.php.html#598\">App\\Services\\CrossModuleSyncService::uniqueEmailForUser<\/a>"],[0,3,"<a href=\"CrossModuleSyncService.php.html#617\">App\\Services\\CrossModuleSyncService::uniqueCode<\/a>"],[100,1,"<a href=\"DocumentModuleAService.php.html#18\">App\\Services\\DocumentModuleAService::__construct<\/a>"],[0,9,"<a href=\"DocumentModuleAService.php.html#25\">App\\Services\\DocumentModuleAService::listDocuments<\/a>"],[0,9,"<a href=\"DocumentModuleAService.php.html#117\">App\\Services\\DocumentModuleAService::resolveNaskah<\/a>"],[53.333333333333336,13,"<a href=\"DocumentModuleAService.php.html#171\">App\\Services\\DocumentModuleAService::canDownload<\/a>"],[0,7,"<a href=\"DocumentModuleAService.php.html#200\">App\\Services\\DocumentModuleAService::addComment<\/a>"],[0,2,"<a href=\"DocumentModuleAService.php.html#271\">App\\Services\\DocumentModuleAService::followUpComment<\/a>"],[0,1,"<a href=\"DocumentModuleAService.php.html#282\">App\\Services\\DocumentModuleAService::isFacultyDocument<\/a>"],[0,2,"<a href=\"DocumentModuleAService.php.html#298\">App\\Services\\DocumentModuleAService::isProdiDocument<\/a>"],[100,1,"<a href=\"DocumentModuleAService.php.html#316\">App\\Services\\DocumentModuleAService::userScope<\/a>"],[65.38461538461539,32,"<a href=\"DocumentModuleAService.php.html#324\">App\\Services\\DocumentModuleAService::resolveUserScope<\/a>"],[0,15,"<a href=\"DocumentModuleAService.php.html#399\">App\\Services\\DocumentModuleAService::resolveValidUserId<\/a>"],[0,8,"<a href=\"ExpiringAgreementNotificationService.php.html#13\">App\\Services\\ExpiringAgreementNotificationService::createUpcomingAgreementNotifications<\/a>"],[0,1,"<a href=\"GuideService.php.html#25\">App\\Services\\GuideService::__construct<\/a>"],[0,5,"<a href=\"GuideService.php.html#30\">App\\Services\\GuideService::ensureSeeded<\/a>"],[0,5,"<a href=\"GuideService.php.html#43\">App\\Services\\GuideService::seedDefaults<\/a>"],[0,2,"<a href=\"GuideService.php.html#85\">App\\Services\\GuideService::listGuides<\/a>"],[0,1,"<a href=\"GuideService.php.html#124\">App\\Services\\GuideService::findAttachment<\/a>"],[0,2,"<a href=\"GuideService.php.html#136\">App\\Services\\GuideService::createGuide<\/a>"],[0,4,"<a href=\"GuideService.php.html#164\">App\\Services\\GuideService::updateGuide<\/a>"],[0,3,"<a href=\"GuideService.php.html#200\">App\\Services\\GuideService::toggleStatus<\/a>"],[0,1,"<a href=\"GuideService.php.html#224\">App\\Services\\GuideService::deleteGuide<\/a>"],[0,1,"<a href=\"GuideService.php.html#244\">App\\Services\\GuideService::fields<\/a>"],[0,1,"<a href=\"GuideService.php.html#254\">App\\Services\\GuideService::guideOrFail<\/a>"],[0,3,"<a href=\"GuideService.php.html#263\">App\\Services\\GuideService::withStoredFile<\/a>"],[0,2,"<a href=\"GuideService.php.html#279\">App\\Services\\GuideService::insertAttachment<\/a>"],[0,1,"<a href=\"GuideService.php.html#291\">App\\Services\\GuideService::deleteFiles<\/a>"],[0,4,"<a href=\"GuideService.php.html#297\">App\\Services\\GuideService::attachmentSize<\/a>"],[0,2,"<a href=\"GuideService.php.html#308\">App\\Services\\GuideService::iso<\/a>"],[0,3,"<a href=\"GuideService.php.html#313\">App\\Services\\GuideService::resolveValidUserId<\/a>"],[0,14,"<a href=\"GuideService.php.html#322\">App\\Services\\GuideService::resolveDefaultCreatorId<\/a>"],[0,1,"<a href=\"ModulB\/FrontendDataService.php.html#41\">App\\Services\\ModulB\\FrontendDataService::listProps<\/a>"],[0,2,"<a href=\"ModulB\/FrontendDataService.php.html#55\">App\\Services\\ModulB\\FrontendDataService::detailProps<\/a>"],[0,4,"<a href=\"ModulB\/FrontendDataService.php.html#79\">App\\Services\\ModulB\\FrontendDataService::formProps<\/a>"],[0,1,"<a href=\"ModulB\/FrontendDataService.php.html#113\">App\\Services\\ModulB\\FrontendDataService::importProps<\/a>"],[76.19047619047619,14,"<a href=\"ModulB\/FrontendDataService.php.html#131\">App\\Services\\ModulB\\FrontendDataService::viewerProps<\/a>"],[100,4,"<a href=\"ModulB\/FrontendDataService.php.html#159\">App\\Services\\ModulB\\FrontendDataService::userListProps<\/a>"],[100,1,"<a href=\"ModulB\/FrontendDataService.php.html#195\">App\\Services\\ModulB\\FrontendDataService::normalizeJenis<\/a>"],[100,1,"<a href=\"ModulB\/FrontendDataService.php.html#200\">App\\Services\\ModulB\\FrontendDataService::loadNaskahByJenis<\/a>"],[100,1,"<a href=\"ModulB\/FrontendDataService.php.html#219\">App\\Services\\ModulB\\FrontendDataService::loadParentItems<\/a>"],[100,1,"<a href=\"ModulB\/FrontendDataService.php.html#235\">App\\Services\\ModulB\\FrontendDataService::loadRelationNodes<\/a>"],[0,7,"<a href=\"ModulB\/FrontendDataService.php.html#256\">App\\Services\\ModulB\\FrontendDataService::loadRelationCandidates<\/a>"],[0,3,"<a href=\"ModulB\/FrontendDataService.php.html#289\">App\\Services\\ModulB\\FrontendDataService::resolveKodeDokumen<\/a>"],[76.36363636363637,14,"<a href=\"ModulB\/FrontendDataService.php.html#301\">App\\Services\\ModulB\\FrontendDataService::mapItem<\/a>"],[61.8421052631579,9,"<a href=\"ModulB\/FrontendDataService.php.html#375\">App\\Services\\ModulB\\FrontendDataService::mapDetail<\/a>"],[81.25,5,"<a href=\"ModulB\/FrontendDataService.php.html#473\">App\\Services\\ModulB\\FrontendDataService::buildOptions<\/a>"],[92.3076923076923,4,"<a href=\"ModulB\/FrontendDataService.php.html#522\">App\\Services\\ModulB\\FrontendDataService::loadWilayah<\/a>"],[0,1,"<a href=\"ModulB\/ImporService.php.html#23\">App\\Services\\ModulB\\ImporService::__construct<\/a>"],[0,57,"<a href=\"ModulB\/ImporService.php.html#27\">App\\Services\\ModulB\\ImporService::pratinjau<\/a>"],[0,29,"<a href=\"ModulB\/ImporService.php.html#213\">App\\Services\\ModulB\\ImporService::eksekusi<\/a>"],[0,2,"<a href=\"ModulB\/ImporService.php.html#340\">App\\Services\\ModulB\\ImporService::batal<\/a>"],[0,1,"<a href=\"ModulB\/ImporService.php.html#354\">App\\Services\\ModulB\\ImporService::normalizeHeader<\/a>"],[0,3,"<a href=\"ModulB\/ImporService.php.html#362\">App\\Services\\ModulB\\ImporService::isNaValue<\/a>"],[0,4,"<a href=\"ModulB\/ImporService.php.html#371\">App\\Services\\ModulB\\ImporService::collapseSpaces<\/a>"],[0,19,"<a href=\"ModulB\/ImporService.php.html#382\">App\\Services\\ModulB\\ImporService::mapRow<\/a>"],[0,11,"<a href=\"ModulB\/ImporService.php.html#457\">App\\Services\\ModulB\\ImporService::parseDate<\/a>"],[0,3,"<a href=\"ModulB\/ImporService.php.html#486\">App\\Services\\ModulB\\ImporService::resolveInduk<\/a>"],[0,20,"<a href=\"ModulB\/NaskahService.php.html#87\">App\\Services\\ModulB\\NaskahService::cekDuplikat<\/a>"],[0,10,"<a href=\"ModulB\/NaskahService.php.html#160\">App\\Services\\ModulB\\NaskahService::kolomKurang<\/a>"],[0,1,"<a href=\"ModulB\/NaskahService.php.html#188\">App\\Services\\ModulB\\NaskahService::teksKolomKurang<\/a>"],[0,4,"<a href=\"ModulB\/NaskahService.php.html#196\">App\\Services\\ModulB\\NaskahService::hitungLabelDraf<\/a>"],[0,13,"<a href=\"ModulB\/NaskahService.php.html#210\">App\\Services\\ModulB\\NaskahService::create<\/a>"],[0,44,"<a href=\"ModulB\/NaskahService.php.html#289\">App\\Services\\ModulB\\NaskahService::update<\/a>"],[0,2,"<a href=\"ModulB\/NaskahService.php.html#477\">App\\Services\\ModulB\\NaskahService::perpanjang<\/a>"],[0,3,"<a href=\"ModulB\/NaskahService.php.html#514\">App\\Services\\ModulB\\NaskahService::createAdendum<\/a>"],[0,3,"<a href=\"ModulB\/NaskahService.php.html#543\">App\\Services\\ModulB\\NaskahService::tolakTanpaBatasBertentangan<\/a>"],[0,10,"<a href=\"ModulB\/NaskahService.php.html#550\">App\\Services\\ModulB\\NaskahService::tolakKolomTerkunci<\/a>"],[0,5,"<a href=\"ModulB\/NaskahService.php.html#586\">App\\Services\\ModulB\\NaskahService::terapkanAlamatMitra<\/a>"],[0,18,"<a href=\"ModulB\/NaskahService.php.html#614\">App\\Services\\ModulB\\NaskahService::koreksiMitra<\/a>"],[0,5,"<a href=\"ModulB\/NaskahService.php.html#663\">App\\Services\\ModulB\\NaskahService::snapshotKoreksi<\/a>"],[0,4,"<a href=\"ModulB\/NaskahService.php.html#691\">App\\Services\\ModulB\\NaskahService::teksCakupan<\/a>"],[0,4,"<a href=\"ModulB\/NaskahService.php.html#711\">App\\Services\\ModulB\\NaskahService::catatRiwayatEdit<\/a>"],[0,1,"<a href=\"ModulB\/NaskahService.php.html#748\">App\\Services\\ModulB\\NaskahService::storeFile<\/a>"],[0,7,"<a href=\"ModulB\/NaskahService.php.html#753\">App\\Services\\ModulB\\NaskahService::normalizeUnits<\/a>"],[0,2,"<a href=\"ModulB\/NaskahService.php.html#777\">App\\Services\\ModulB\\NaskahService::normalizeTridharma<\/a>"],[0,2,"<a href=\"ModulB\/NaskahService.php.html#785\">App\\Services\\ModulB\\NaskahService::syncUnits<\/a>"],[0,2,"<a href=\"ModulB\/NaskahService.php.html#798\">App\\Services\\ModulB\\NaskahService::syncTridharma<\/a>"],[0,20,"<a href=\"ModulB\/PenggunaContext.php.html#26\">App\\Services\\ModulB\\PenggunaContext::resolveId<\/a>"],[0,8,"<a href=\"ModulB\/PenggunaContext.php.html#68\">App\\Services\\ModulB\\PenggunaContext::resolveUserUuid<\/a>"],[0,4,"<a href=\"ModulB\/PenggunaContext.php.html#85\">App\\Services\\ModulB\\PenggunaContext::resolveAuth<\/a>"],[100,2,"<a href=\"ModulC\/AcademicYearService.php.html#23\">App\\Services\\ModulC\\AcademicYearService::currentId<\/a>"],[100,5,"<a href=\"ModulC\/AcademicYearService.php.html#34\">App\\Services\\ModulC\\AcademicYearService::ensureUntilCurrent<\/a>"],[100,1,"<a href=\"ModulC\/AmiAnalysisService.php.html#18\">App\\Services\\ModulC\\AmiAnalysisService::__construct<\/a>"],[100,2,"<a href=\"ModulC\/AmiAnalysisService.php.html#25\">App\\Services\\ModulC\\AmiAnalysisService::formulas<\/a>"],[100,2,"<a href=\"ModulC\/AmiAnalysisService.php.html#44\">App\\Services\\ModulC\\AmiAnalysisService::entities<\/a>"],[100,1,"<a href=\"ModulC\/AmiAnalysisService.php.html#57\">App\\Services\\ModulC\\AmiAnalysisService::academicYears<\/a>"],[100,13,"<a href=\"ModulC\/AmiAnalysisService.php.html#69\">App\\Services\\ModulC\\AmiAnalysisService::detail<\/a>"],[100,4,"<a href=\"ModulC\/AmiAnalysisService.php.html#117\">App\\Services\\ModulC\\AmiAnalysisService::trend<\/a>"],[96.55172413793103,3,"<a href=\"ModulC\/AmiAnalysisService.php.html#144\">App\\Services\\ModulC\\AmiAnalysisService::evidence<\/a>"],[96.29629629629629,14,"<a href=\"ModulC\/AmiAnalysisService.php.html#191\">App\\Services\\ModulC\\AmiAnalysisService::carryover<\/a>"],[100,3,"<a href=\"ModulC\/AmiAnalysisService.php.html#267\">App\\Services\\ModulC\\AmiAnalysisService::withActivities<\/a>"],[100,1,"<a href=\"ModulC\/AmiAnalysisService.php.html#297\">App\\Services\\ModulC\\AmiAnalysisService::results<\/a>"],[100,1,"<a href=\"ModulC\/AmiCalculationService.php.html#39\">App\\Services\\ModulC\\AmiCalculationService::__construct<\/a>"],[100,7,"<a href=\"ModulC\/AmiCalculationService.php.html#48\">App\\Services\\ModulC\\AmiCalculationService::calculate<\/a>"],[100,3,"<a href=\"ModulC\/AmiCalculationService.php.html#111\">App\\Services\\ModulC\\AmiCalculationService::documents<\/a>"],[75,4,"<a href=\"ModulC\/AmiCalculationService.php.html#141\">App\\Services\\ModulC\\AmiCalculationService::partnerKey<\/a>"],[100,4,"<a href=\"ModulC\/AmiCalculationService.php.html#151\">App\\Services\\ModulC\\AmiCalculationService::isActive<\/a>"],[100,5,"<a href=\"ModulC\/AmiCalculationService.php.html#162\">App\\Services\\ModulC\\AmiCalculationService::followedMouIds<\/a>"],[100,2,"<a href=\"ModulC\/AmiCalculationService.php.html#180\">App\\Services\\ModulC\\AmiCalculationService::rawNumbers<\/a>"],[100,6,"<a href=\"ModulC\/AmiCalculationService.php.html#217\">App\\Services\\ModulC\\AmiCalculationService::syncCarryovers<\/a>"],[100,1,"<a href=\"ModulC\/AmiService.php.html#58\">App\\Services\\ModulC\\AmiService::inputLabels<\/a>"],[100,1,"<a href=\"ModulC\/AmiService.php.html#66\">App\\Services\\ModulC\\AmiService::indicators<\/a>"],[100,5,"<a href=\"ModulC\/AmiService.php.html#80\">App\\Services\\ModulC\\AmiService::calculate<\/a>"],[100,7,"<a href=\"ModulC\/AmiService.php.html#112\">App\\Services\\ModulC\\AmiService::exportRows<\/a>"],[89.87341772151899,28,"<a href=\"ModulC\/AmiService.php.html#150\">App\\Services\\ModulC\\AmiService::inspect<\/a>"],[100,3,"<a href=\"ModulC\/AmiService.php.html#277\">App\\Services\\ModulC\\AmiService::import<\/a>"],[100,4,"<a href=\"ModulC\/AmiService.php.html#296\">App\\Services\\ModulC\\AmiService::store<\/a>"],[66.66666666666666,6,"<a href=\"ModulC\/AmiService.php.html#325\">App\\Services\\ModulC\\AmiService::meetsTarget<\/a>"],[100,2,"<a href=\"ModulC\/AmiService.php.html#341\">App\\Services\\ModulC\\AmiService::existingQuery<\/a>"],[100,5,"<a href=\"ModulC\/AmiService.php.html#355\">App\\Services\\ModulC\\AmiService::mapHeader<\/a>"],[83.33333333333334,7,"<a href=\"ModulC\/AmiService.php.html#374\">App\\Services\\ModulC\\AmiService::wholeNumber<\/a>"],[100,1,"<a href=\"ModulC\/AnalysisReportService.php.html#25\">App\\Services\\ModulC\\AnalysisReportService::__construct<\/a>"],[100,1,"<a href=\"ModulC\/AnalysisReportService.php.html#33\">App\\Services\\ModulC\\AnalysisReportService::build<\/a>"],[100,1,"<a href=\"ModulC\/AnalysisReportService.php.html#67\">App\\Services\\ModulC\\AnalysisReportService::results<\/a>"],[100,1,"<a href=\"ModulC\/AnalysisReportService.php.html#80\">App\\Services\\ModulC\\AnalysisReportService::page<\/a>"],[100,1,"<a href=\"ModulC\/AnalysisReportService.php.html#100\">App\\Services\\ModulC\\AnalysisReportService::rows<\/a>"],[100,3,"<a href=\"ModulC\/AnalysisReportService.php.html#124\">App\\Services\\ModulC\\AnalysisReportService::countBy<\/a>"],[92.3076923076923,6,"<a href=\"ModulC\/AnalysisReportService.php.html#144\">App\\Services\\ModulC\\AnalysisReportService::topPartners<\/a>"],[100,1,"<a href=\"ModulC\/AnalysisReportService.php.html#171\">App\\Services\\ModulC\\AnalysisReportService::crossProgram<\/a>"],[100,4,"<a href=\"ModulC\/AnalysisReportService.php.html#195\">App\\Services\\ModulC\\AnalysisReportService::contribution<\/a>"],[100,4,"<a href=\"ModulC\/AnalysisReportService.php.html#215\">App\\Services\\ModulC\\AnalysisReportService::mapCounts<\/a>"],[100,2,"<a href=\"ModulC\/AnalysisReportService.php.html#228\">App\\Services\\ModulC\\AnalysisReportService::compareNames<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#51\">App\\Services\\ModulC\\BenefitEvidenceService::documents<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#81\">App\\Services\\ModulC\\BenefitEvidenceService::entries<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#94\">App\\Services\\ModulC\\BenefitEvidenceService::documentType<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#99\">App\\Services\\ModulC\\BenefitEvidenceService::canHaveEvidence<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#104\">App\\Services\\ModulC\\BenefitEvidenceService::canHaveReport<\/a>"],[83.33333333333334,5,"<a href=\"ModulC\/BenefitEvidenceService.php.html#112\">App\\Services\\ModulC\\BenefitEvidenceService::create<\/a>"],[86.36363636363636,8,"<a href=\"ModulC\/BenefitEvidenceService.php.html#144\">App\\Services\\ModulC\\BenefitEvidenceService::update<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#181\">App\\Services\\ModulC\\BenefitEvidenceService::delete<\/a>"],[100,2,"<a href=\"ModulC\/BenefitEvidenceService.php.html#199\">App\\Services\\ModulC\\BenefitEvidenceService::toEntry<\/a>"],[100,2,"<a href=\"ModulC\/BenefitEvidenceService.php.html#222\">App\\Services\\ModulC\\BenefitEvidenceService::isReport<\/a>"],[100,2,"<a href=\"ModulC\/BenefitEvidenceService.php.html#227\">App\\Services\\ModulC\\BenefitEvidenceService::isLink<\/a>"],[100,3,"<a href=\"ModulC\/BenefitEvidenceService.php.html#233\">App\\Services\\ModulC\\BenefitEvidenceService::syncLink<\/a>"],[100,1,"<a href=\"ModulC\/BenefitEvidenceService.php.html#264\">App\\Services\\ModulC\\BenefitEvidenceService::createReport<\/a>"],[80,3,"<a href=\"ModulC\/BenefitEvidenceService.php.html#282\">App\\Services\\ModulC\\BenefitEvidenceService::storeReport<\/a>"],[100,2,"<a href=\"ModulC\/BenefitEvidenceService.php.html#297\">App\\Services\\ModulC\\BenefitEvidenceService::deleteFiles<\/a>"],[100,11,"<a href=\"ModulC\/DiktiReportGenerator.php.html#47\">App\\Services\\ModulC\\DiktiReportGenerator::build<\/a>"],[100,1,"<a href=\"ModulC\/DiktiReportGenerator.php.html#102\">App\\Services\\ModulC\\DiktiReportGenerator::archive<\/a>"],[100,2,"<a href=\"ModulC\/DiktiReportGenerator.php.html#122\">App\\Services\\ModulC\\DiktiReportGenerator::documents<\/a>"],[95,6,"<a href=\"ModulC\/DiktiReportGenerator.php.html#160\">App\\Services\\ModulC\\DiktiReportGenerator::activities<\/a>"],[100,11,"<a href=\"ModulC\/DiktiReportGenerator.php.html#198\">App\\Services\\ModulC\\DiktiReportGenerator::row<\/a>"],[100,4,"<a href=\"ModulC\/DiktiReportGenerator.php.html#245\">App\\Services\\ModulC\\DiktiReportGenerator::progress<\/a>"],[100,6,"<a href=\"ModulC\/DiktiReportGenerator.php.html#259\">App\\Services\\ModulC\\DiktiReportGenerator::duration<\/a>"],[100,3,"<a href=\"ModulC\/DiktiReportGenerator.php.html#281\">App\\Services\\ModulC\\DiktiReportGenerator::byTingkat<\/a>"],[100,1,"<a href=\"ModulC\/DiktiReportGenerator.php.html#293\">App\\Services\\ModulC\\DiktiReportGenerator::yearLabel<\/a>"],[100,1,"<a href=\"ModulC\/LoginUser.php.html#27\">App\\Services\\ModulC\\LoginUser::__construct<\/a>"],[100,10,"<a href=\"ModulC\/LoginUser.php.html#33\">App\\Services\\ModulC\\LoginUser::from<\/a>"],[100,2,"<a href=\"ModulC\/LoginUser.php.html#56\">App\\Services\\ModulC\\LoginUser::scopeUserId<\/a>"],[100,2,"<a href=\"ModulC\/LoginUser.php.html#61\">App\\Services\\ModulC\\LoginUser::routeRole<\/a>"],[100,2,"<a href=\"ModulC\/LoginUser.php.html#67\">App\\Services\\ModulC\\LoginUser::isDeactivated<\/a>"],[100,4,"<a href=\"ModulC\/LoginUser.php.html#75\">App\\Services\\ModulC\\LoginUser::usersId<\/a>"],[100,7,"<a href=\"ModulC\/ModulCAccess.php.html#40\">App\\Services\\ModulC\\ModulCAccess::role<\/a>"],[100,1,"<a href=\"ModulC\/ModulCAccess.php.html#55\">App\\Services\\ModulC\\ModulCAccess::canViewCapaian<\/a>"],[100,1,"<a href=\"ModulC\/ModulCAccess.php.html#60\">App\\Services\\ModulC\\ModulCAccess::canGenerateDikti<\/a>"],[100,6,"<a href=\"ModulC\/ModulCAccess.php.html#72\">App\\Services\\ModulC\\ModulCAccess::recordDenied<\/a>"],[100,7,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#27\">App\\Services\\ModulC\\ModulCExcelBuilder::naskah<\/a>"],[100,9,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#89\">App\\Services\\ModulC\\ModulCExcelBuilder::ami<\/a>"],[100,13,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#129\">App\\Services\\ModulC\\ModulCExcelBuilder::dikti<\/a>"],[100,3,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#205\">App\\Services\\ModulC\\ModulCExcelBuilder::amiTemplate<\/a>"],[100,3,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#242\">App\\Services\\ModulC\\ModulCExcelBuilder::indicatorSheet<\/a>"],[100,1,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#256\">App\\Services\\ModulC\\ModulCExcelBuilder::table<\/a>"],[100,1,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#268\">App\\Services\\ModulC\\ModulCExcelBuilder::noDataRow<\/a>"],[100,6,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#282\">App\\Services\\ModulC\\ModulCExcelBuilder::write<\/a>"],[100,2,"<a href=\"ModulC\/ModulCExcelBuilder.php.html#299\">App\\Services\\ModulC\\ModulCExcelBuilder::autoSize<\/a>"],[100,4,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#52\">App\\Services\\ModulC\\NaskahAnalyticsService::documents<\/a>"],[100,1,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#95\">App\\Services\\ModulC\\NaskahAnalyticsService::programs<\/a>"],[100,6,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#113\">App\\Services\\ModulC\\NaskahAnalyticsService::filter<\/a>"],[100,3,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#125\">App\\Services\\ModulC\\NaskahAnalyticsService::inAcademicYear<\/a>"],[100,4,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#138\">App\\Services\\ModulC\\NaskahAnalyticsService::search<\/a>"],[80,7,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#165\">App\\Services\\ModulC\\NaskahAnalyticsService::narrow<\/a>"],[100,1,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#182\">App\\Services\\ModulC\\NaskahAnalyticsService::typeOptions<\/a>"],[100,4,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#188\">App\\Services\\ModulC\\NaskahAnalyticsService::status<\/a>"],[100,6,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#210\">App\\Services\\ModulC\\NaskahAnalyticsService::summarize<\/a>"],[100,2,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#247\">App\\Services\\ModulC\\NaskahAnalyticsService::yearRange<\/a>"],[100,1,"<a href=\"ModulC\/NaskahAnalyticsService.php.html#257\">App\\Services\\ModulC\\NaskahAnalyticsService::startYear<\/a>"],[100,4,"<a href=\"ModulC\/NaskahCommentService.php.html#92\">App\\Services\\ModulC\\NaskahCommentService::user<\/a>"],[100,4,"<a href=\"ModulC\/NaskahCommentService.php.html#108\">App\\Services\\ModulC\\NaskahCommentService::nilaiError<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#117\">App\\Services\\ModulC\\NaskahCommentService::documentExists<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#123\">App\\Services\\ModulC\\NaskahCommentService::documentCommentable<\/a>"],[100,3,"<a href=\"ModulC\/NaskahCommentService.php.html#136\">App\\Services\\ModulC\\NaskahCommentService::list<\/a>"],[100,2,"<a href=\"ModulC\/NaskahCommentService.php.html#158\">App\\Services\\ModulC\\NaskahCommentService::create<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#207\">App\\Services\\ModulC\\NaskahCommentService::update<\/a>"],[100,2,"<a href=\"ModulC\/NaskahCommentService.php.html#220\">App\\Services\\ModulC\\NaskahCommentService::delete<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#239\">App\\Services\\ModulC\\NaskahCommentService::markRead<\/a>"],[95.83333333333334,7,"<a href=\"ModulC\/NaskahCommentService.php.html#260\">App\\Services\\ModulC\\NaskahCommentService::followUp<\/a>"],[85.71428571428571,2,"<a href=\"ModulC\/NaskahCommentService.php.html#294\">App\\Services\\ModulC\\NaskahCommentService::closeAdminNotifications<\/a>"],[100,8,"<a href=\"ModulC\/NaskahCommentService.php.html#313\">App\\Services\\ModulC\\NaskahCommentService::toEntry<\/a>"],[100,8,"<a href=\"ModulC\/NaskahCommentService.php.html#354\">App\\Services\\ModulC\\NaskahCommentService::transition<\/a>"],[100,5,"<a href=\"ModulC\/NaskahCommentService.php.html#401\">App\\Services\\ModulC\\NaskahCommentService::notify<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#423\">App\\Services\\ModulC\\NaskahCommentService::notificationsHaveCommentId<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#428\">App\\Services\\ModulC\\NaskahCommentService::notificationsHaveNaskahId<\/a>"],[100,1,"<a href=\"ModulC\/NaskahCommentService.php.html#436\">App\\Services\\ModulC\\NaskahCommentService::adminIds<\/a>"],[100,2,"<a href=\"ModulC\/NaskahCommentService.php.html#447\">App\\Services\\ModulC\\NaskahCommentService::document<\/a>"],[100,2,"<a href=\"ModulC\/NaskahCommentService.php.html#458\">App\\Services\\ModulC\\NaskahCommentService::authors<\/a>"],[100,1,"<a href=\"ModulC\/NaskahModulB.php.html#26\">App\\Services\\ModulC\\NaskahModulB::terbit<\/a>"],[100,1,"<a href=\"ModulC\/NaskahModulB.php.html#32\">App\\Services\\ModulC\\NaskahModulB::skala<\/a>"],[100,1,"<a href=\"ModulC\/NaskahModulB.php.html#39\">App\\Services\\ModulC\\NaskahModulB::kategori<\/a>"],[100,1,"<a href=\"ModulC\/NaskahModulB.php.html#45\">App\\Services\\ModulC\\NaskahModulB::namaNormal<\/a>"],[100,1,"<a href=\"ModulC\/NaskahModulB.php.html#51\">App\\Services\\ModulC\\NaskahModulB::tridharma<\/a>"],[88.88888888888889,3,"<a href=\"ModulC\/NaskahModulB.php.html#65\">App\\Services\\ModulC\\NaskahModulB::turunan<\/a>"],[100,1,"<a href=\"ModulC\/ProdiScope.php.html#46\">App\\Services\\ModulC\\ProdiScope::allowedProgramIds<\/a>"],[100,1,"<a href=\"ModulC\/ProdiScope.php.html#52\">App\\Services\\ModulC\\ProdiScope::message<\/a>"],[100,3,"<a href=\"ModulC\/ProdiScope.php.html#61\">App\\Services\\ModulC\\ProdiScope::allowsNaskah<\/a>"],[100,3,"<a href=\"ModulC\/ProdiScope.php.html#77\">App\\Services\\ModulC\\ProdiScope::narrow<\/a>"],[100,3,"<a href=\"ModulC\/ProdiScope.php.html#91\">App\\Services\\ModulC\\ProdiScope::resolve<\/a>"],[95,12,"<a href=\"ModulC\/ProdiScope.php.html#106\">App\\Services\\ModulC\\ProdiScope::lookup<\/a>"],[99.29577464788733,16,"<a href=\"ModuleADashboardService.php.html#51\">App\\Services\\ModuleADashboardService::props<\/a>"],[78.72340425531915,21,"<a href=\"ModuleADashboardService.php.html#218\">App\\Services\\ModuleADashboardService::partnerMap<\/a>"],[0,11,"<a href=\"ModuleADashboardService.php.html#336\">App\\Services\\ModuleADashboardService::auditEntries<\/a>"],[100,1,"<a href=\"ModuleADashboardService.php.html#392\">App\\Services\\ModuleADashboardService::notificationsForUser<\/a>"],[93.02325581395348,12,"<a href=\"ModuleADashboardService.php.html#400\">App\\Services\\ModuleADashboardService::notificationsFor<\/a>"],[40,5,"<a href=\"ModuleADashboardService.php.html#459\">App\\Services\\ModuleADashboardService::documentsFor<\/a>"],[85.71428571428571,3,"<a href=\"ModuleADashboardService.php.html#479\">App\\Services\\ModuleADashboardService::countUploadedFiles<\/a>"],[100,2,"<a href=\"ModuleADashboardService.php.html#492\">App\\Services\\ModuleADashboardService::countActivities<\/a>"],[96.42857142857143,6,"<a href=\"ModuleADashboardService.php.html#502\">App\\Services\\ModuleADashboardService::upcomingReminders<\/a>"],[92.10526315789474,15,"<a href=\"ModuleADashboardService.php.html#550\">App\\Services\\ModuleADashboardService::documentCharts<\/a>"],[67.5,10,"<a href=\"ModuleADashboardService.php.html#670\">App\\Services\\ModuleADashboardService::spmiSummary<\/a>"],[0,3,"<a href=\"ModuleADirectorySyncService.php.html#15\">App\\Services\\ModuleADirectorySyncService::sync<\/a>"],[0,3,"<a href=\"ModuleADirectorySyncService.php.html#59\">App\\Services\\ModuleADirectorySyncService::responseList<\/a>"],[0,3,"<a href=\"ModuleADirectorySyncService.php.html#74\">App\\Services\\ModuleADirectorySyncService::requiredString<\/a>"],[0,4,"<a href=\"ModuleADirectorySyncService.php.html#84\">App\\Services\\ModuleADirectorySyncService::programFacultyId<\/a>"],[0,3,"<a href=\"OidcService.php.html#22\">App\\Services\\OidcService::configured<\/a>"],[0,2,"<a href=\"OidcService.php.html#27\">App\\Services\\OidcService::redirectUri<\/a>"],[0,1,"<a href=\"OidcService.php.html#33\">App\\Services\\OidcService::begin<\/a>"],[0,8,"<a href=\"OidcService.php.html#65\">App\\Services\\OidcService::complete<\/a>"],[0,8,"<a href=\"OidcService.php.html#94\">App\\Services\\OidcService::exchange<\/a>"],[0,4,"<a href=\"OidcService.php.html#127\">App\\Services\\OidcService::validateIdToken<\/a>"],[0,5,"<a href=\"OidcService.php.html#142\">App\\Services\\OidcService::endpoints<\/a>"],[0,5,"<a href=\"OidcService.php.html#168\">App\\Services\\OidcService::jwks<\/a>"],[0,1,"<a href=\"OidcService.php.html#190\">App\\Services\\OidcService::http<\/a>"],[0,2,"<a href=\"OidcService.php.html#197\">App\\Services\\OidcService::connectionDetail<\/a>"],[0,1,"<a href=\"OidcService.php.html#202\">App\\Services\\OidcService::random<\/a>"],[0,1,"<a href=\"OrgStructureService.php.html#10\">App\\Services\\OrgStructureService::__construct<\/a>"],[0,10,"<a href=\"OrgStructureService.php.html#14\">App\\Services\\OrgStructureService::ensureSeeded<\/a>"],[0,16,"<a href=\"OrgStructureService.php.html#122\">App\\Services\\OrgStructureService::getFrontendData<\/a>"],[0,4,"<a href=\"OrgStructureService.php.html#300\">App\\Services\\OrgStructureService::updateUnitAndOfficer<\/a>"],[0,1,"<a href=\"OrgStructureService.php.html#354\">App\\Services\\OrgStructureService::addSignatory<\/a>"],[0,1,"<a href=\"OrgStructureService.php.html#379\">App\\Services\\OrgStructureService::updateSignatory<\/a>"]], 'Method Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getComplexityData(data, label) {
+    var values = [];
+    $.each(data, function(key) {
+      var value = Math.round(data[key][0]*100) / 100;
+      values.push({
+        x: value,
+        y: data[key][1],
+        class: data[key][2],
+        size: 0.05,
+        shape: 'diamond'
+      });
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+});
+  </script>
+ </body>
+</html>

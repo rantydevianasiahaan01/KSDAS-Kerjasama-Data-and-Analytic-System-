@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app\Models</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../_css/bootstrap.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../_css/nv.d3.min.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../_css/style.css?v=11.0.12" rel="stylesheet" type="text/css">
+  <link href="../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../index.html">D:\SEM 5\PROYEK GABUNGAN\KSDAS-Kerjasama-Data-and-Analytic-System-\app</a></li>
+         <li class="breadcrumb-item"><a href="index.html">Models</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="ModulB/Adendum.php.html#8">App\Models\ModulB\Adendum</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Fakultas.php.html#8">App\Models\ModulB\Fakultas</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBaris.php.html#8">App\Models\ModulB\ImporBaris</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBatch.php.html#9">App\Models\ModulB\ImporBatch</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Mitra.php.html#8">App\Models\ModulB\Mitra</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahRiwayat.php.html#11">App\Models\ModulB\NaskahRiwayat</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahTridharma.php.html#8">App\Models\ModulB\NaskahTridharma</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahUnit.php.html#8">App\Models\ModulB\NaskahUnit</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Prodi.php.html#8">App\Models\ModulB\Prodi</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Partnership.php.html#8">App\Models\Partnership</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Province.php.html#8">App\Models\Province</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="HakAksesModel.php.html#12">App\Models\HakAksesModel</a></td><td class="text-right">5%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#9">App\Models\ModulB\Naskah</a></td><td class="text-right">10%</td></tr>
+       <tr><td><a href="ModulB/VNaskah.php.html#12">App\Models\ModulB\VNaskah</a></td><td class="text-right">80%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="HakAksesModel.php.html#12">App\Models\HakAksesModel</a></td><td class="text-right">1147</td></tr>
+       <tr><td><a href="Partnership.php.html#8">App\Models\Partnership</a></td><td class="text-right">20</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="HakAksesModel.php.html#94"><abbr title="App\Models\HakAksesModel::toFrontendArray">toFrontendArray</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Adendum.php.html#29"><abbr title="App\Models\ModulB\Adendum::naskah">naskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Adendum.php.html#34"><abbr title="App\Models\ModulB\Adendum::pembuat">pembuat</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Fakultas.php.html#19"><abbr title="App\Models\ModulB\Fakultas::prodi">prodi</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBaris.php.html#33"><abbr title="App\Models\ModulB\ImporBaris::batch">batch</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBaris.php.html#38"><abbr title="App\Models\ModulB\ImporBaris::duplikatNaskah">duplikatNaskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBaris.php.html#43"><abbr title="App\Models\ModulB\ImporBaris::naskah">naskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBatch.php.html#40"><abbr title="App\Models\ModulB\ImporBatch::pengguna">pengguna</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/ImporBatch.php.html#45"><abbr title="App\Models\ModulB\ImporBatch::baris">baris</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Mitra.php.html#45"><abbr title="App\Models\ModulB\Mitra::naskah">naskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#66"><abbr title="App\Models\ModulB\Naskah::mitra">mitra</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#76"><abbr title="App\Models\ModulB\Naskah::anak">anak</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#81"><abbr title="App\Models\ModulB\Naskah::perpanjanganDari">perpanjanganDari</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#86"><abbr title="App\Models\ModulB\Naskah::perpanjanganBerikutnya">perpanjanganBerikutnya</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#91"><abbr title="App\Models\ModulB\Naskah::units">units</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#96"><abbr title="App\Models\ModulB\Naskah::tridharma">tridharma</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#101"><abbr title="App\Models\ModulB\Naskah::adendum">adendum</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#106"><abbr title="App\Models\ModulB\Naskah::pembuat">pembuat</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Naskah.php.html#111"><abbr title="App\Models\ModulB\Naskah::riwayat">riwayat</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahRiwayat.php.html#31"><abbr title="App\Models\ModulB\NaskahRiwayat::naskah">naskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahRiwayat.php.html#36"><abbr title="App\Models\ModulB\NaskahRiwayat::pembuat">pembuat</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahTridharma.php.html#23"><abbr title="App\Models\ModulB\NaskahTridharma::naskah">naskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahUnit.php.html#20"><abbr title="App\Models\ModulB\NaskahUnit::naskah">naskah</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahUnit.php.html#25"><abbr title="App\Models\ModulB\NaskahUnit::fakultas">fakultas</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/NaskahUnit.php.html#30"><abbr title="App\Models\ModulB\NaskahUnit::prodi">prodi</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/Prodi.php.html#20"><abbr title="App\Models\ModulB\Prodi::fakultas">fakultas</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/VNaskah.php.html#49"><abbr title="App\Models\ModulB\VNaskah::perpanjanganDari">perpanjanganDari</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="ModulB/VNaskah.php.html#54"><abbr title="App\Models\ModulB\VNaskah::perpanjanganBerikutnya">perpanjanganBerikutnya</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Partnership.php.html#24"><abbr title="App\Models\Partnership::province">province</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Partnership.php.html#29"><abbr title="App\Models\Partnership::getExpiryLabelAttribute">getExpiryLabelAttribute</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Province.php.html#21"><abbr title="App\Models\Province::partnerships">partnerships</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="HakAksesModel.php.html#57"><abbr title="App\Models\HakAksesModel::booted">booted</abbr></a></td><td class="text-right">8%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="HakAksesModel.php.html#94"><abbr title="App\Models\HakAksesModel::toFrontendArray">toFrontendArray</abbr></a></td><td class="text-right">306</td></tr>
+       <tr><td><a href="HakAksesModel.php.html#57"><abbr title="App\Models\HakAksesModel::booted">booted</abbr></a></td><td class="text-right">293</td></tr>
+       <tr><td><a href="Partnership.php.html#29"><abbr title="App\Models\Partnership::getExpiryLabelAttribute">getExpiryLabelAttribute</abbr></a></td><td class="text-right">12</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 11.0.12</a> using <a href="https://www.php.net/" target="_top">PHP 8.4.27</a> and <a href="https://phpunit.de/">PHPUnit 11.5.57</a> at Tue Dec 15 14:48:50 WIB 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../_js/jquery.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../_js/d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script src="../_js/nv.d3.min.js?v=11.0.12" type="text/javascript"></script>
+  <script type="text/javascript">
+$(document).ready(function() {
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#classCoverageDistribution svg')
+      .datum(getCoverageDistributionData([11,1,1,0,0,0,0,0,0,1,0,5], "Class Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#methodCoverageDistribution svg')
+      .datum(getCoverageDistributionData([31,1,0,0,0,0,0,0,0,0,0,16], "Method Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getCoverageDistributionData(data, label) {
+    var labels = [
+      '0%',
+      '0-10%',
+      '10-20%',
+      '20-30%',
+      '30-40%',
+      '40-50%',
+      '50-60%',
+      '60-70%',
+      '70-80%',
+      '80-90%',
+      '90-100%',
+      '100%'
+    ];
+    var values = [];
+    $.each(labels, function(key) {
+      values.push({x: labels[key], y: data[key]});
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Cyclomatic Complexity');
+
+    d3.select('#classComplexity svg')
+      .datum(getComplexityData([[100,2,"<a href=\"BenefitModel.php.html#25\">App\\Models\\BenefitModel<\/a>"],[100,5,"<a href=\"CommentModel.php.html#27\">App\\Models\\CommentModel<\/a>"],[100,1,"<a href=\"EvidenceFileModel.php.html#23\">App\\Models\\EvidenceFileModel<\/a>"],[5,36,"<a href=\"HakAksesModel.php.html#12\">App\\Models\\HakAksesModel<\/a>"],[0,2,"<a href=\"ModulB\/Adendum.php.html#8\">App\\Models\\ModulB\\Adendum<\/a>"],[0,1,"<a href=\"ModulB\/Fakultas.php.html#8\">App\\Models\\ModulB\\Fakultas<\/a>"],[0,3,"<a href=\"ModulB\/ImporBaris.php.html#8\">App\\Models\\ModulB\\ImporBaris<\/a>"],[0,2,"<a href=\"ModulB\/ImporBatch.php.html#9\">App\\Models\\ModulB\\ImporBatch<\/a>"],[0,1,"<a href=\"ModulB\/Mitra.php.html#8\">App\\Models\\ModulB\\Mitra<\/a>"],[10,10,"<a href=\"ModulB\/Naskah.php.html#9\">App\\Models\\ModulB\\Naskah<\/a>"],[0,2,"<a href=\"ModulB\/NaskahRiwayat.php.html#11\">App\\Models\\ModulB\\NaskahRiwayat<\/a>"],[0,1,"<a href=\"ModulB\/NaskahTridharma.php.html#8\">App\\Models\\ModulB\\NaskahTridharma<\/a>"],[0,3,"<a href=\"ModulB\/NaskahUnit.php.html#8\">App\\Models\\ModulB\\NaskahUnit<\/a>"],[100,0,"<a href=\"ModulB\/Pengguna.php.html#7\">App\\Models\\ModulB\\Pengguna<\/a>"],[0,1,"<a href=\"ModulB\/Prodi.php.html#8\">App\\Models\\ModulB\\Prodi<\/a>"],[80,10,"<a href=\"ModulB\/VNaskah.php.html#12\">App\\Models\\ModulB\\VNaskah<\/a>"],[100,0,"<a href=\"ModulB\/VNaskahUntukModulC.php.html#10\">App\\Models\\ModulB\\VNaskahUntukModulC<\/a>"],[0,4,"<a href=\"Partnership.php.html#8\">App\\Models\\Partnership<\/a>"],[0,1,"<a href=\"Province.php.html#8\">App\\Models\\Province<\/a>"]], 'Class Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Method Complexity');
+
+    d3.select('#methodComplexity svg')
+      .datum(getComplexityData([[100,1,"<a href=\"BenefitModel.php.html#41\">App\\Models\\BenefitModel::casts<\/a>"],[100,1,"<a href=\"BenefitModel.php.html#52\">App\\Models\\BenefitModel::evidenceFiles<\/a>"],[100,1,"<a href=\"CommentModel.php.html#61\">App\\Models\\CommentModel::casts<\/a>"],[100,1,"<a href=\"CommentModel.php.html#71\">App\\Models\\CommentModel::isLocked<\/a>"],[100,1,"<a href=\"CommentModel.php.html#77\">App\\Models\\CommentModel::isEditable<\/a>"],[100,2,"<a href=\"CommentModel.php.html#83\">App\\Models\\CommentModel::lockedMessage<\/a>"],[100,1,"<a href=\"EvidenceFileModel.php.html#47\">App\\Models\\EvidenceFileModel::casts<\/a>"],[8.695652173913043,19,"<a href=\"HakAksesModel.php.html#57\">App\\Models\\HakAksesModel::booted<\/a>"],[0,17,"<a href=\"HakAksesModel.php.html#94\">App\\Models\\HakAksesModel::toFrontendArray<\/a>"],[0,1,"<a href=\"ModulB\/Adendum.php.html#29\">App\\Models\\ModulB\\Adendum::naskah<\/a>"],[0,1,"<a href=\"ModulB\/Adendum.php.html#34\">App\\Models\\ModulB\\Adendum::pembuat<\/a>"],[0,1,"<a href=\"ModulB\/Fakultas.php.html#19\">App\\Models\\ModulB\\Fakultas::prodi<\/a>"],[0,1,"<a href=\"ModulB\/ImporBaris.php.html#33\">App\\Models\\ModulB\\ImporBaris::batch<\/a>"],[0,1,"<a href=\"ModulB\/ImporBaris.php.html#38\">App\\Models\\ModulB\\ImporBaris::duplikatNaskah<\/a>"],[0,1,"<a href=\"ModulB\/ImporBaris.php.html#43\">App\\Models\\ModulB\\ImporBaris::naskah<\/a>"],[0,1,"<a href=\"ModulB\/ImporBatch.php.html#40\">App\\Models\\ModulB\\ImporBatch::pengguna<\/a>"],[0,1,"<a href=\"ModulB\/ImporBatch.php.html#45\">App\\Models\\ModulB\\ImporBatch::baris<\/a>"],[0,1,"<a href=\"ModulB\/Mitra.php.html#45\">App\\Models\\ModulB\\Mitra::naskah<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#66\">App\\Models\\ModulB\\Naskah::mitra<\/a>"],[100,1,"<a href=\"ModulB\/Naskah.php.html#71\">App\\Models\\ModulB\\Naskah::induk<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#76\">App\\Models\\ModulB\\Naskah::anak<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#81\">App\\Models\\ModulB\\Naskah::perpanjanganDari<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#86\">App\\Models\\ModulB\\Naskah::perpanjanganBerikutnya<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#91\">App\\Models\\ModulB\\Naskah::units<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#96\">App\\Models\\ModulB\\Naskah::tridharma<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#101\">App\\Models\\ModulB\\Naskah::adendum<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#106\">App\\Models\\ModulB\\Naskah::pembuat<\/a>"],[0,1,"<a href=\"ModulB\/Naskah.php.html#111\">App\\Models\\ModulB\\Naskah::riwayat<\/a>"],[0,1,"<a href=\"ModulB\/NaskahRiwayat.php.html#31\">App\\Models\\ModulB\\NaskahRiwayat::naskah<\/a>"],[0,1,"<a href=\"ModulB\/NaskahRiwayat.php.html#36\">App\\Models\\ModulB\\NaskahRiwayat::pembuat<\/a>"],[0,1,"<a href=\"ModulB\/NaskahTridharma.php.html#23\">App\\Models\\ModulB\\NaskahTridharma::naskah<\/a>"],[0,1,"<a href=\"ModulB\/NaskahUnit.php.html#20\">App\\Models\\ModulB\\NaskahUnit::naskah<\/a>"],[0,1,"<a href=\"ModulB\/NaskahUnit.php.html#25\">App\\Models\\ModulB\\NaskahUnit::fakultas<\/a>"],[0,1,"<a href=\"ModulB\/NaskahUnit.php.html#30\">App\\Models\\ModulB\\NaskahUnit::prodi<\/a>"],[0,1,"<a href=\"ModulB\/Prodi.php.html#20\">App\\Models\\ModulB\\Prodi::fakultas<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#34\">App\\Models\\ModulB\\VNaskah::mitra<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#39\">App\\Models\\ModulB\\VNaskah::induk<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#44\">App\\Models\\ModulB\\VNaskah::anak<\/a>"],[0,1,"<a href=\"ModulB\/VNaskah.php.html#49\">App\\Models\\ModulB\\VNaskah::perpanjanganDari<\/a>"],[0,1,"<a href=\"ModulB\/VNaskah.php.html#54\">App\\Models\\ModulB\\VNaskah::perpanjanganBerikutnya<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#59\">App\\Models\\ModulB\\VNaskah::units<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#64\">App\\Models\\ModulB\\VNaskah::tridharma<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#69\">App\\Models\\ModulB\\VNaskah::adendum<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#74\">App\\Models\\ModulB\\VNaskah::pembuat<\/a>"],[100,1,"<a href=\"ModulB\/VNaskah.php.html#79\">App\\Models\\ModulB\\VNaskah::riwayat<\/a>"],[0,1,"<a href=\"Partnership.php.html#24\">App\\Models\\Partnership::province<\/a>"],[0,3,"<a href=\"Partnership.php.html#29\">App\\Models\\Partnership::getExpiryLabelAttribute<\/a>"],[0,1,"<a href=\"Province.php.html#21\">App\\Models\\Province::partnerships<\/a>"]], 'Method Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getComplexityData(data, label) {
+    var values = [];
+    $.each(data, function(key) {
+      var value = Math.round(data[key][0]*100) / 100;
+      values.push({
+        x: value,
+        y: data[key][1],
+        class: data[key][2],
+        size: 0.05,
+        shape: 'diamond'
+      });
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+});
+  </script>
+ </body>
+</html>
