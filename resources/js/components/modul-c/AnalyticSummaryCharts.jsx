@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import AssetIcon from './AssetIcon';
 import ColumnChart from './ColumnChart';
 import cardCheckIcon from './icons/card-check.svg';
@@ -37,13 +38,50 @@ const DRAFT_REASON = 'Status Draft belum tersedia di data (menunggu BE/SA).';
 
 const EMPTY_SUMMARY = { total: 0, active: 0, expiring: 0, expired: 0, partners: 0, byType: [], byYear: [], byCategory: [], byScope: [] };
 
-/** Kartu grafik (Figma 106:6747): border #e6e5e2, radius 12, padding 18/20, jarak 16, judul Inter Bold 15. */
-function ChartPanel({ id, title, children }) {
+/** Urutan skala wilayah mitra di grafik Skop: luas → sempit (sama dengan urutan indikator AMI 1–3). */
+const SCOPE_ORDER = ['internasional', 'nasional', 'lokal'];
+
+/** Baris yang tampil sebelum "Tampilkan semua" di grafik Bidang Mitra (agar tingginya sebanding dengan kartu Skop). */
+const CATEGORY_LIMIT = 4;
+
+/**
+ * Persen dari dasar `total`, dibulatkan ke bilangan bulat. Pembulatan per baris bisa membuat jumlahnya 99% atau 101%.
+ * Hanya dipakai untuk data yang satu naskahnya masuk tepat satu kelompok (jenis, status, bidang, skop).
+ */
+const percentOf = (value, total) => (total > 0 ? Math.round((value / total) * 100) : 0);
+
+const hasId = (item) => item.id !== null && item.id !== undefined;
+
+/**
+ * Urutkan baris grafik. `order`: 'data' = apa adanya; 'desc' = nilai terbesar dulu (stabil); daftar id = urutan tetap
+ * (id lain di belakangnya). Baris tanpa id ("Tanpa kategori"/"Belum diisi") selalu paling bawah.
+ */
+function orderItems(items, order) {
+    if (order === 'data') return items;
+    const known = items.filter(hasId);
+    const rank = (item) => {
+        const index = order.indexOf(item.id);
+        return index === -1 ? order.length : index;
+    };
+    const sorted = order === 'desc' ? [...known].sort((a, b) => b.value - a.value) : [...known].sort((a, b) => rank(a) - rank(b));
+
+    return [...sorted, ...items.filter((item) => !hasId(item))];
+}
+
+/**
+ * Kartu grafik (Figma 106:6747): border #e6e5e2, radius 12, padding 18/20, jarak 16, judul Inter Bold 15.
+ * `meta` (opsional): teks kecil di kanan judul, mis. "Total 16 naskah" sebagai dasar persen.
+ * ASUMSI: perapian tata letak (untuk Cahaya): teks `meta` tidak ada di desain.
+ */
+function ChartPanel({ id, title, meta = null, children }) {
     return (
         <section aria-labelledby={id} className="flex min-w-0 flex-1 flex-col gap-4 rounded-tile border border-border-soft bg-surface px-5 py-[18px]">
-            <h2 id={id} className="text-[15px] leading-normal font-bold text-fg">
-                {title}
-            </h2>
+            <div className="flex items-baseline justify-between gap-3">
+                <h2 id={id} className="text-[15px] leading-normal font-bold text-fg">
+                    {title}
+                </h2>
+                {meta ? <span className="shrink-0 text-[12px] leading-normal font-medium text-fg-subtle">{meta}</span> : null}
+            </div>
             {children}
         </section>
     );
@@ -66,41 +104,109 @@ function SummaryCard({ card, value, caption }) {
 }
 
 /**
- * Daftar batang mendatar, gaya "Jumlah Naskah per Jenis" (Figma 106:6749): label 180 px, batang 240×10 radius 5
- * (latar #ecebe8, isi navy), angka 26 px. Lebar isi = nilai ÷ nilai terbesar. Dipakai juga untuk Bidang & Skop mitra
- * dan "Kontribusi per Program Studi" (MultiProdiContributionTab). Label terpotong tetap terbaca lewat tooltip.
- * `items`: { id, label, value }[]; `id` boleh null (baris "Tanpa kategori"/"Belum diisi").
+ * Kolom angka di kanan baris grafik: jumlah (tebal) + persen (kecil, opsional). Lebar tetap agar angka antarbaris
+ * sejajar; baris bernilai 0 diredupkan (warna fg-subtle, kontras tetap terbaca).
  */
-export function BarList({ label, items }) {
-    const max = Math.max(...items.map((item) => item.value), 1);
-
+function ValueCell({ value, percent = null, empty = false }) {
     return (
-        <ul aria-label={label} className="flex flex-col gap-3.5">
-            {items.map((item) => (
-                <li key={item.id ?? `kosong-${item.label}`} className="flex items-center gap-3">
-                    <span title={item.label} className="w-[180px] min-w-0 shrink truncate text-[12.5px] leading-normal font-medium text-fg-label">
-                        {item.label}
-                    </span>
-                    <div
-                        role="progressbar"
-                        aria-label={item.label}
-                        aria-valuemin={0}
-                        aria-valuemax={max}
-                        aria-valuenow={item.value}
-                        className="h-2.5 w-[240px] min-w-0 shrink overflow-hidden rounded-[5px] bg-progress-track"
-                    >
-                        <div className="h-full rounded-[5px] bg-bar" style={{ width: `${(item.value / max) * 100}%` }} />
-                    </div>
-                    <span className="w-[26px] shrink-0 text-[12.5px] leading-normal font-bold text-fg">{item.value}</span>
-                </li>
-            ))}
-        </ul>
+        <span className="flex shrink-0 items-baseline justify-end gap-1.5 tabular-nums">
+            <span className={`min-w-[26px] text-right text-[12.5px] leading-normal font-bold ${empty ? 'text-fg-subtle' : 'text-fg'}`}>{value}</span>
+            {percent === null ? null : <span className="w-[34px] text-right text-[11.5px] leading-normal font-medium text-fg-subtle">{percent}%</span>}
+        </span>
+    );
+}
+
+/** Tombol "Tampilkan semua (N)" / "Tampilkan lebih sedikit", gaya sama dengan panel Naskah Lintas Prodi. */
+function ExpandButton({ expanded, count, controls, onToggle }) {
+    return (
+        <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={controls}
+            onClick={onToggle}
+            className="self-start rounded-control-sm text-[12px] leading-normal font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+        >
+            {expanded ? 'Tampilkan lebih sedikit' : `Tampilkan semua (${count})`}
+        </button>
     );
 }
 
 /**
- * "Status Naskah" (Figma 106:6767 & 106:6772): batang bertumpuk 16 px radius 8 (lebar bagian = jumlah ÷ total)
- * + legenda titik 9 px, Inter Medium 12.
+ * Daftar batang mendatar, gaya "Jumlah Naskah per Jenis" (Figma 106:6749): latar batang progress-track, isi navy (bar),
+ * label Medium 12,5, angka Bold 12,5. Lebar isi = nilai ÷ nilai terbesar. Dipakai juga untuk Bidang & Skop mitra dan
+ * "Kontribusi per Program Studi" (MultiProdiContributionTab). Label terpotong tetap terbaca lewat tooltip baris.
+ * ASUMSI: perapian tata letak (untuk Cahaya): desain memakai label 180 px + batang 240×10 px berlebar tetap; di sini label
+ * 38% (maks. 180 px) dan batang mengisi sisa kartu (tinggi 12 px, ujung bulat), ditambah persen, urutan, baris 0
+ * diredupkan/diringkas, dan batas baris. Semua parameter baru opsional: pemanggilan lama tampil tanpa persen & tanpa batas.
+ *
+ * Parameter:
+ * - label: string                      nama daftar untuk pembaca layar
+ * - items: { id, label, value }[]      `id` boleh null (baris "Tanpa kategori"/"Belum diisi", selalu paling bawah)
+ * - total: number|null = null          dasar persen; null = tanpa persen (mis. kontribusi prodi yang dihitung berulang)
+ * - order: 'data'|'desc'|string[] = 'data'   lihat orderItems()
+ * - collapseZero: boolean = false      baris bernilai 0 diringkas menjadi satu baris "Belum ada naskah: …"
+ * - limit: number|null = null          baris yang tampil sebelum "Tampilkan semua (N)"
+ */
+export function BarList({ label, items, total = null, order = 'data', collapseZero = false, limit = null }) {
+    const listId = useId();
+    const [expanded, setExpanded] = useState(false);
+    const ordered = orderItems(items, order);
+    const rows = collapseZero ? ordered.filter((item) => item.value > 0) : ordered;
+    const zeros = collapseZero ? ordered.filter((item) => item.value === 0) : [];
+    const visible = limit !== null && !expanded ? rows.slice(0, limit) : rows;
+    // Skala memakai semua baris (termasuk yang tersembunyi) agar panjang batang tidak berubah saat dibuka.
+    const max = Math.max(...rows.map((item) => item.value), 1);
+
+    return (
+        <div className="flex flex-col gap-3">
+            {rows.length > 0 ? (
+                <ul id={listId} aria-label={label} className="flex flex-col gap-3.5">
+                    {visible.map((item) => {
+                        const empty = item.value === 0;
+                        const percent = total === null ? null : percentOf(item.value, total);
+                        const valueText = percent === null ? `${item.value} naskah` : `${item.value} naskah, ${percent}%`;
+
+                        return (
+                            <li key={item.id ?? `kosong-${item.label}`} title={`${item.label}: ${valueText}`} className="flex items-center gap-3">
+                                <span
+                                    className={`w-[38%] max-w-[180px] shrink-0 truncate text-[12.5px] leading-normal font-medium ${empty ? 'text-fg-subtle' : 'text-fg-label'}`}
+                                >
+                                    {item.label}
+                                </span>
+                                <div
+                                    role="progressbar"
+                                    aria-label={item.label}
+                                    aria-valuemin={0}
+                                    aria-valuemax={max}
+                                    aria-valuenow={item.value}
+                                    aria-valuetext={valueText}
+                                    className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-progress-track"
+                                >
+                                    {empty ? null : <div className="h-full min-w-1.5 rounded-full bg-bar" style={{ width: `${(item.value / max) * 100}%` }} />}
+                                </div>
+                                <ValueCell value={item.value} percent={percent} empty={empty} />
+                            </li>
+                        );
+                    })}
+                </ul>
+            ) : null}
+            {limit !== null && rows.length > limit ? (
+                <ExpandButton expanded={expanded} count={rows.length} controls={listId} onToggle={() => setExpanded((value) => !value)} />
+            ) : null}
+            {zeros.length > 0 ? (
+                <p className="text-[12px] leading-normal text-fg-subtle">
+                    <span className="font-semibold">Belum ada naskah:</span> {zeros.map((item) => item.label).join(' · ')}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+/**
+ * "Status Naskah" (Figma 106:6767 & 106:6772): batang bertumpuk 100% (lebar bagian = jumlah ÷ total) + legenda.
+ * ASUMSI: perapian tata letak (untuk Cahaya): desain memakai legenda satu baris "Aktif (n)"; di sini legenda berupa daftar
+ * (titik, label, jumlah, persen) agar tinggi kartu sebanding dengan "Jumlah Naskah per Jenis", batang berujung bulat dengan
+ * celah tipis antarbagian, dan status bernilai 0 diredupkan. Draft tetap tanpa angka (menunggu BE/SA).
  */
 function StatusBar({ summary }) {
     const total = STATUS_ITEMS.reduce((sum, item) => sum + summary[item.key], 0);
@@ -108,23 +214,32 @@ function StatusBar({ summary }) {
 
     return (
         <>
-            <div role="img" aria-label={`Status naskah: ${description}`} className="flex h-4 w-full overflow-hidden rounded-control-sm bg-progress-track">
+            <div role="img" aria-label={`Status naskah: ${description}`} className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-progress-track">
                 {total > 0
                     ? STATUS_ITEMS.filter((item) => summary[item.key] > 0).map((item) => (
-                          <div key={item.key} className={`h-full shrink-0 ${item.fill}`} style={{ width: `${(summary[item.key] / total) * 100}%` }} />
+                          <div key={item.key} className={`h-full ${item.fill}`} style={{ flex: `${summary[item.key]} 1 0%` }} />
                       ))
                     : null}
             </div>
-            <ul aria-label="Keterangan status naskah" className="flex flex-wrap items-center gap-x-[18px] gap-y-2 text-[12px] leading-normal font-medium text-fg-label">
-                {STATUS_ITEMS.map((item) => (
-                    <li key={item.key} className="flex items-center gap-1.5">
-                        <span aria-hidden="true" className={`size-[9px] shrink-0 rounded-full ${item.fill}`} />
-                        {item.label} ({summary[item.key]})
-                    </li>
-                ))}
-                <li title={DRAFT_REASON} className="flex items-center gap-1.5">
+            <ul aria-label="Keterangan status naskah" className="flex flex-col gap-3 text-[12.5px] leading-normal">
+                {STATUS_ITEMS.map((item) => {
+                    const value = summary[item.key];
+                    const empty = value === 0;
+
+                    return (
+                        <li key={item.key} className="flex items-center gap-2">
+                            <span aria-hidden="true" className={`size-[9px] shrink-0 rounded-full ${item.fill} ${empty ? 'opacity-40' : ''}`} />
+                            <span className={`min-w-0 flex-1 truncate font-medium ${empty ? 'text-fg-subtle' : 'text-fg-label'}`}>{item.label}</span>
+                            <ValueCell value={value} percent={percentOf(value, total)} empty={empty} />
+                        </li>
+                    );
+                })}
+                <li title={DRAFT_REASON} className="flex items-center gap-2">
                     <span aria-hidden="true" className="size-[9px] shrink-0 rounded-full bg-connector" />
-                    Draft (menunggu BE)
+                    <span className="min-w-0 flex-1 truncate font-medium text-fg-subtle">Draft (menunggu BE)</span>
+                    <span aria-hidden="true" className="min-w-[26px] pr-10 text-right font-bold text-fg-subtle">
+                        —
+                    </span>
                     <span className="sr-only">{DRAFT_REASON}</span>
                 </li>
             </ul>
@@ -149,6 +264,10 @@ function StatusBar({ summary }) {
  * Contoh: <AnalyticSummaryCharts summary={summarizeDocuments(documents, filter)} totalCaption="Semua jenis" showPartnerCharts />
  */
 export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCaption = 'Semua jenis', showYearChart = false, showPartnerCharts = false }) {
+    // Dasar persen = jumlah naskah hasil filter (satu naskah hanya masuk satu jenis/status/bidang/skop).
+    const total = summary.total ?? 0;
+    const totalMeta = `Total ${total} naskah`;
+
     return (
         <div className="flex flex-col gap-5 font-inter">
             <section aria-label="Ringkasan naskah" className="flex gap-4 max-sm:grid max-sm:grid-cols-2">
@@ -157,25 +276,30 @@ export default function AnalyticSummaryCharts({ summary = EMPTY_SUMMARY, totalCa
                 ))}
             </section>
 
-            <div className="flex items-start gap-4 max-md:flex-col max-md:items-stretch">
-                <ChartPanel id="grafik-jenis" title="Jumlah Naskah per Jenis">
-                    <BarList label="Naskah per jenis" items={summary.byType} />
+            {/* ASUMSI: perapian tata letak (untuk Cahaya): kedua kartu sebaris dibuat sama tinggi (desain: rata atas, tinggi
+                mengikuti isi). Urutan jenis tetap seperti desain (MoU → PKS → IA), tidak diurut nilai. */}
+            <div className="flex gap-4 max-md:flex-col">
+                <ChartPanel id="grafik-jenis" title="Jumlah Naskah per Jenis" meta={totalMeta}>
+                    <BarList label="Naskah per jenis" items={summary.byType} total={total} />
                 </ChartPanel>
-                <ChartPanel id="grafik-status" title="Status Naskah">
+                <ChartPanel id="grafik-status" title="Status Naskah" meta={totalMeta}>
                     <StatusBar summary={summary} />
                 </ChartPanel>
             </div>
 
             {/* ASUMSI: kedua grafik ini TIDAK ADA di desain Figma KSDAS (revisi klien S3: bar chart bidang/skop).
                 Gaya mengikuti "Jumlah Naskah per Jenis"; hitungan per naskah sama dengan BE (byCategory/byScope).
-                Judul "Skop" = istilah revisi klien untuk skala wilayah mitra; perlu dicek UI/UX & SA. */}
+                Judul "Skop" = istilah revisi klien untuk skala wilayah mitra; perlu dicek UI/UX & SA.
+                ASUMSI: perapian tata letak (untuk Cahaya): kartu sebaris sama tinggi; Bidang diurut dari terbesar, bidang
+                tanpa naskah diringkas menjadi satu baris, dan hanya CATEGORY_LIMIT baris teratas tampil sebelum "Tampilkan
+                semua"; Skop diurut menurut skala wilayah (Internasional → Nasional → Lokal). */}
             {showPartnerCharts ? (
-                <div className="flex items-start gap-4 max-md:flex-col max-md:items-stretch">
-                    <ChartPanel id="grafik-bidang" title="Naskah per Bidang Mitra">
-                        <BarList label="Naskah per bidang mitra" items={summary.byCategory ?? []} />
+                <div className="flex gap-4 max-md:flex-col">
+                    <ChartPanel id="grafik-bidang" title="Naskah per Bidang Mitra" meta={totalMeta}>
+                        <BarList label="Naskah per bidang mitra" items={summary.byCategory ?? []} total={total} order="desc" collapseZero limit={CATEGORY_LIMIT} />
                     </ChartPanel>
-                    <ChartPanel id="grafik-skop" title="Naskah per Skop Mitra">
-                        <BarList label="Naskah per skop mitra" items={summary.byScope ?? []} />
+                    <ChartPanel id="grafik-skop" title="Naskah per Skop Mitra" meta={totalMeta}>
+                        <BarList label="Naskah per skop mitra" items={summary.byScope ?? []} total={total} order={SCOPE_ORDER} />
                     </ChartPanel>
                 </div>
             ) : null}
