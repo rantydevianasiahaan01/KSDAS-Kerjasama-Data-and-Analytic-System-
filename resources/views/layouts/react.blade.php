@@ -9,19 +9,7 @@
     <link rel="shortcut icon" type="image/webp" href="/images/ksdas/logo-del-sm.webp" />
     <title>{{ config('app.name') }} - @yield('title')</title>
 
-    {{-- Pasang tema sebelum render agar tidak berkedip (K-2): pilihan tersimpan > preferensi sistem > light --}}
-    <script>
-        (function() {
-            var theme = null;
-            try {
-                theme = localStorage.getItem('ksdas-theme');
-            } catch (e) {}
-            if (theme !== 'light' && theme !== 'dark') {
-                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            }
-            document.documentElement.classList.toggle('dark', theme === 'dark');
-        })();
-    </script>
+    @include('partials.theme', ['accountTheme' => \App\Support\ThemePreference::forUser(request()->attributes->get('auth'))])
 
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])
