@@ -15,6 +15,12 @@ RUN install-php-extensions \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# Node.js 22 untuk build aset Vite
+COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
 RUN useradd --create-home --shell /bin/bash --uid 1000 itdel \
     && mkdir -p /app /opt/itdel-app /data/caddy /config/caddy \
     && chown -R itdel:itdel /app /opt/itdel-app /data /config /home/itdel
@@ -38,6 +44,10 @@ RUN --mount=type=cache,target=/home/itdel/.composer/cache,uid=1000,gid=1000 \
         --no-scripts \
         --no-autoloader
 
+# Install Node dependencies
+COPY --chown=itdel:itdel package.json package-lock.json ./
+RUN npm ci
+
 USER root
 
 # Salin sisa kode aplikasi
@@ -46,9 +56,12 @@ COPY --chown=itdel:itdel . .
 USER itdel
 
 RUN --mount=type=cache,target=/home/itdel/.composer/cache,uid=1000,gid=1000 \
-    composer dump-autoload --optimize \
+    composer dump-autoload --optimize --no-scripts \
+    && npm run build \
+    && rm -rf node_modules \
     && mkdir -p \
-        storage/framework/cache \
+        storage/app/public \
+        storage/framework/cache/data \
         storage/framework/sessions \
         storage/framework/views \
         storage/logs \
@@ -57,7 +70,8 @@ RUN --mount=type=cache,target=/home/itdel/.composer/cache,uid=1000,gid=1000 \
 USER root
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh
 
 USER itdel
 
