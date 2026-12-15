@@ -5,6 +5,7 @@ import Pagination from '../../ui/Pagination';
 import ActiveFilterBar, { describeFilters } from '../list/ActiveFilterBar';
 import FilterPanel from '../list/FilterPanel';
 import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import { adminActionsFor } from '../list/admin-actions';
 import { benefitActions } from '../list/benefit-actions';
 import SaveToast from '../shared/SaveToast';
 import NaskahActionModal from '../shared/NaskahActionModal';
@@ -35,28 +36,6 @@ import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, match
 function actionsFor(status, handlers, type) {
     if (type !== 'ia') return adminActionsFor(status, handlers);
     return [...adminActionsFor(status, handlers), ...benefitActions(handlers.onBenefit)];
-}
-
-function adminActionsFor(status, { onDetail, onDelete, onContinueDraft, onAddendum, onEdit, onRenew, renewal, onOpenRenewal }) {
-    if (status === 'draft') {
-        return [
-            { key: 'draft', label: 'Lanjutkan Draft', icon: 'm:pencilLine', onSelect: onContinueDraft },
-            { key: 'delete', label: 'Hapus', icon: 'm:trashLine', tone: 'danger', dividerBefore: true, onSelect: onDelete },
-        ];
-    }
-    const detail = { key: 'detail', label: 'Lihat Detail', icon: '/images/ksdas/menu-eye.png', iconSize: 17, minor: true, onSelect: onDetail };
-    if (status === 'nonaktif') {
-        if (renewal) {
-            const label = renewal === 'Proses perpanjangan' ? 'Lanjutkan perpanjangan' : 'Lihat perpanjangan';
-            return [detail, { key: 'renewal', label, icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onOpenRenewal }];
-        }
-        return [detail, { key: 'renew', label: 'Perpanjang', icon: '/images/ksdas/menu-perpanjang.png', dividerBefore: true, onSelect: onRenew }];
-    }
-    return [
-        { key: 'addendum', label: 'Adendum', icon: '/images/ksdas/menu-adendum.png', onSelect: onAddendum },
-        { key: 'edit', label: 'Edit', icon: '/images/ksdas/menu-edit.png', iconSize: 20, minor: true, dividerBefore: true, onSelect: onEdit },
-        { ...detail, dividerBefore: true },
-    ];
 }
 
 function derivativeLabel(item) {
