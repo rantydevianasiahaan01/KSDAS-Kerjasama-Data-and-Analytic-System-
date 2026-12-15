@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:17
+    container_name: itdel-aka-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_DATABASE:-itdel_kerjasama}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE:-itdel_kerjasama}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - ksdas_net
+
   app:
     build:
       context: .
@@ -6,10 +24,17 @@ services:
     image: itdel-aka-app
     container_name: itdel-aka-app
     restart: unless-stopped
-    ports:
-      - "${APP_PORT}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
     env_file:
-      - .env
+      - path: .env
+        required: false
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+    ports:
+      - "${APP_PORT:-8000}:8000"
     volumes:
       - itdel-aka-app:/app
     extra_hosts:
@@ -30,7 +55,7 @@ services:
       retries: 12
       start_period: 90s
     networks:
-      - itdel-app-network
+      - ksdas_net
 
   # Jadwal harian (routes/console.php): hitung AMI 01:00, pengingat 08:00, status naskah 00:05.
   # Memakai image & volume yang sama dengan app; kode disinkronkan oleh app, jadi menunggu app sehat.
@@ -42,7 +67,11 @@ services:
     init: true
     entrypoint: ["php", "artisan", "schedule:work"]
     env_file:
-      - .env
+      - path: .env
+        required: false
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
     volumes:
       - itdel-aka-app:/app
     extra_hosts:
@@ -57,15 +86,12 @@ services:
     healthcheck:
       disable: true
     networks:
-      - itdel-app-network
+      - ksdas_net
 
 volumes:
+  pg_data:
   itdel-aka-app:
 
-# Jaringan dibuat di luar Compose (lihat .docs/DEPLOY.md), jadi di sini cukup nama dan external.
-# Compose tidak membuat jaringan external, sehingga driver dan subnet (10.11.0.0/16) diatur
-# saat `docker network create`, bukan di sini.
 networks:
-  itdel-app-network:
-    name: itdel-app-network
-    external: true
+  ksdas_net:
+    driver: bridge
