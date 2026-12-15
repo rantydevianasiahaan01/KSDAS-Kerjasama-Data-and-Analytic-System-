@@ -34,6 +34,9 @@
                     <img src="/images/ksdas/logo-del.jpg" alt="Lambang Institut Teknologi Del" class="size-full object-contain" />
                 </span>
                 <span class="font-inter text-[11px] font-semibold tracking-[0.08em] text-fg-label uppercase">Institut Teknologi Del</span>
+                <div class="ml-auto">
+                    <x-theme-toggle />
+                </div>
             </div>
 
             <div class="flex flex-col gap-2">

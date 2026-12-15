@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Services\ModuleADashboardService;
+use App\Support\ThemePreference;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ModuleANotificationController extends Controller
@@ -65,14 +65,7 @@ class ModuleANotificationController extends Controller
         ]);
 
         $theme = $validated['theme'];
-        session(['ksdas_theme_pref' => $theme]);
-
-        $auth = $request->attributes->get('auth');
-        if (! empty($auth->id) && Schema::hasTable('users') && Schema::hasColumn('users', 'theme_pref')) {
-            DB::table('users')
-                ->where('id', $auth->id)
-                ->update(['theme_pref' => $theme]);
-        }
+        ThemePreference::save($request->attributes->get('auth'), $theme);
 
         return response()->json([
             'status' => 'success',
