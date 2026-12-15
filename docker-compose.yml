@@ -37,11 +37,12 @@ services:
       - "${APP_PORT:-8000}:8000"
     volumes:
       - itdel-aka-app:/app
+    # Layanan kampus (service-users, service-drive, kurikulum, sdi) mengandalkan DNS
+    # normal: semuanya resolve ke 172.21.2.2. Jangan dipetakan ke `host-gateway`,
+    # karena host tidak menjalankan proxy HTTPS di port 443 sehingga koneksi gagal
+    # (gejalanya: "Data akun dari layanan pengguna SDI tidak dapat dibaca").
     extra_hosts:
       - "host.docker.internal:host-gateway"
-      - "service-drive.del.ac.id:host-gateway"
-      - "service-users.del.ac.id:host-gateway"
-      - "kurikulum.del.ac.id:host-gateway"
     healthcheck:
       test:
         [
@@ -74,11 +75,12 @@ services:
       DB_PORT: 5432
     volumes:
       - itdel-aka-app:/app
+    # Layanan kampus (service-users, service-drive, kurikulum, sdi) mengandalkan DNS
+    # normal: semuanya resolve ke 172.21.2.2. Jangan dipetakan ke `host-gateway`,
+    # karena host tidak menjalankan proxy HTTPS di port 443 sehingga koneksi gagal
+    # (gejalanya: "Data akun dari layanan pengguna SDI tidak dapat dibaca").
     extra_hosts:
       - "host.docker.internal:host-gateway"
-      - "service-drive.del.ac.id:host-gateway"
-      - "service-users.del.ac.id:host-gateway"
-      - "kurikulum.del.ac.id:host-gateway"
     depends_on:
       app:
         condition: service_healthy
