@@ -16,7 +16,7 @@ export default function UserListPage({ type, roles, role, viewer = null, items, 
     const current = viewer ?? roles[role] ?? roles.dekan;
 
     return (
-        <AppLayout role="user" title={TYPE_META[type]?.code} user={{ ...current.user, subtitle: current.subtitle }} notifications={notifications}>
+        <AppLayout role="user" title={TYPE_META[type]?.code} user={{ ...current.user, subtitle: current.subtitle }} notifications={layout?.notifications ?? notifications}>
             <NaskahUserListPage
                 key={viewer?.user.id ?? role}
                 type={type}
@@ -30,7 +30,7 @@ export default function UserListPage({ type, roles, role, viewer = null, items, 
                 relationNodes={useApi ? relationNodes : null}
                 discrepancyKinds={discrepancyKinds}
             />
-            <div className="mt-5">
+            <div id="komentar-naskah" className="mt-5 scroll-mt-20">
                 <NaskahCommentSection type={type} {...naskahComments} />
             </div>
         </AppLayout>

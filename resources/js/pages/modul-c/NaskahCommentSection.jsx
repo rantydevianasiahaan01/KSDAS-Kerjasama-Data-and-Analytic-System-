@@ -40,6 +40,7 @@ export default function NaskahCommentSection({
     initialDocumentId = null,
     initialComments = [],
     initialCommentable = true,
+    highlightCommentId = null,
     onDocumentChange = () => {},
 }) {
     const getWire = useWire();
@@ -82,7 +83,10 @@ export default function NaskahCommentSection({
 
     const submit = async (content, detail = {}) => {
         const result = await call('komentarKirim', documentId, content, detail.jenis ?? null, detail.bagian ?? null);
-        if (result?.ok) setComments((current) => [...current, result.comment]);
+        if (result?.ok) {
+            setComments((current) => [...current, result.comment]);
+            window.dispatchEvent(new Event('ksdas:notifications-refresh'));
+        }
         return result;
     };
 
@@ -103,6 +107,7 @@ export default function NaskahCommentSection({
             documentType={type}
             documents={ready ? documents : []}
             documentId={documentId}
+            highlightCommentId={highlightCommentId}
             onSelectDocument={selectDocument}
             commentable={commentable}
             comments={comments}

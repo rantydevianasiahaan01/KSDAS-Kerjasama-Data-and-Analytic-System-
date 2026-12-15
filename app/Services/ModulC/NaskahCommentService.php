@@ -294,6 +294,7 @@ class NaskahCommentService
             'content' => $comment->content,
             'jenis' => $comment->jenis_ketidaksesuaian,
             'bagian' => $comment->bagian_naskah,
+            'replyMessage' => $comment->reply_message ?? null,
             'status' => $comment->status,
             'statusLabel' => self::STATUS_LABELS[$comment->status] ?? $comment->status,
             'createdAt' => $comment->created_at?->toIso8601String(),
@@ -326,10 +327,11 @@ class NaskahCommentService
             }
 
             if ($count === 1 && $comment->user_id !== null) {
+                $bagianSuffix = ! empty($comment->bagian_naskah) ? ' (Bagian: '.$comment->bagian_naskah.')' : '';
                 $this->notify(
                     [$comment->user_id],
                     $title,
-                    'Komentar Anda pada '.$this->document($comment->naskah_id).' '.$phrase.'.',
+                    'Komentar Anda pada '.$this->document($comment->naskah_id).$bagianSuffix.' '.$phrase.'.',
                     $type,
                     $comment->id,
                     (int) $comment->naskah_id,
@@ -401,8 +403,17 @@ class NaskahCommentService
     private function adminIds(): array
     {
         return DB::table('users as u')
-            ->join('roles as r', 'r.id', '=', 'u.role_id')
-            ->where('r.name', self::ADMIN_ROLE)
+            ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
+            ->where(function ($query) {
+                $query->whereRaw('LOWER(r.name) = ?', [self::ADMIN_ROLE]);
+                if (Schema::hasColumn('users', 'is_master_admin')) {
+                    $query->orWhere('u.is_master_admin', true);
+                }
+                if (Schema::hasColumn('users', 'akses')) {
+                    $query->orWhere('u.akses', 'like', '%Kerjasama.Admin%');
+                }
+            })
+            ->distinct()
             ->orderBy('u.id')
             ->pluck('u.id')
             ->all();

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
     DEFAULT_MAX_COMMENT_LENGTH,
     documentOptionLabel,
@@ -301,13 +301,20 @@ function DeleteDialog({ onConfirm, onClose, boundsRef }) {
  * Satu komentar milik user: status, waktu, jenis/bagian, isi. Ubah/hapus mengikuti `canEdit`/`canDelete` dari BE
  * (BE 08/12: masih boleh saat status Dibaca). ASUMSI: mode ubah ikut menampilkan Jenis & Bagian (tidak ada di desain).
  */
-function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAskDelete }) {
+function OwnComment({ comment, options, statusLabels, maxLength, highlighted = false, onUpdate, onAskDelete }) {
+    const itemRef = useRef(null);
     const initialDetail = { jenis: comment.jenis ?? '', bagian: comment.bagian ?? '' };
     const [editing, setEditing] = useState(false);
     const [text, setText] = useState(comment.content);
     const [detail, setDetail] = useState(initialDetail);
     const [error, setError] = useState(null);
     const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        if (highlighted && itemRef.current) {
+            itemRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, [highlighted]);
 
     const cancel = () => {
         setEditing(false);
@@ -328,7 +335,13 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
     };
 
     return (
-        <li className="flex flex-col gap-2 border-t border-border-soft py-3.5 first:border-t-0">
+        <li
+            ref={itemRef}
+            id={`komentar-${comment.id}`}
+            className={`flex flex-col gap-2 border-t border-border-soft py-3.5 first:border-t-0 ${
+                highlighted ? 'rounded-control-sm bg-surface-selected/60 px-3 ring-2 ring-success-strong/50' : ''
+            }`}
+        >
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] leading-normal text-fg-subtle">
                 <StatusPill status={comment.status} label={comment.statusLabel || statusLabels[comment.status]} />
                 <span>
@@ -368,6 +381,12 @@ function OwnComment({ comment, options, statusLabels, maxLength, onUpdate, onAsk
                 <>
                     <ReportChips comment={comment} options={options} />
                     <p className="text-[12.5px] leading-[18px] break-words whitespace-pre-line text-fg">{comment.content}</p>
+                    {comment.replyMessage ? (
+                        <div className="rounded-control-sm border border-border-soft bg-surface-muted px-3 py-2 text-[12px] leading-5 text-fg">
+                            <span className="font-semibold text-fg-ink">Tanggapan Admin: </span>
+                            <span className="whitespace-pre-line">{comment.replyMessage}</span>
+                        </div>
+                    ) : null}
                 </>
             )}
             {!editing && (comment.canEdit || comment.canDelete) ? (
@@ -426,6 +445,7 @@ export default function DiscrepancyCommentFieldset({
     documentType = null,
     documents = [],
     documentId = null,
+    highlightCommentId = null,
     onSelectDocument = () => {},
     commentable = true,
     comments = [],
@@ -524,6 +544,7 @@ export default function DiscrepancyCommentFieldset({
                                     options={options}
                                     statusLabels={labels}
                                     maxLength={maxLength}
+                                    highlighted={Boolean(highlightCommentId) && comment.id === highlightCommentId}
                                     onUpdate={withToast((content, detail) => onUpdate(comment.id, content, detail), 'Komentar diperbarui.')}
                                     onAskDelete={() => setDeleting(comment)}
                                 />

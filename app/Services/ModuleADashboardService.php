@@ -398,36 +398,134 @@ class ModuleADashboardService
             return [];
         }
 
-        // comment_id: dipakai lonceng untuk notifikasi komentar ketidaksesuaian Modul C (US-5.4).
+        // comment_id & naskah_id: dipakai lonceng untuk notifikasi komentar ketidaksesuaian Modul C (US-5.4).
         $columns = ['id', 'title', 'message', 'type', 'is_read', 'created_at'];
-        if (Schema::hasColumn('notifications', 'comment_id')) {
+        $hasCommentId = Schema::hasColumn('notifications', 'comment_id');
+        $hasNaskahId = Schema::hasColumn('notifications', 'naskah_id');
+        if ($hasCommentId) {
             $columns[] = 'comment_id';
         }
+        if ($hasNaskahId) {
+            $columns[] = 'naskah_id';
+        }
 
-        return DB::table('notifications')
+        $rows = DB::table('notifications')
             ->where('user_id', $userId)
             ->orderByDesc('created_at')
             ->limit(20)
-            ->get($columns)
-            ->map(fn ($item) => [
-                'id' => $item->id,
-                'type' => $item->type,
-                'commentId' => $item->comment_id ?? null,
-                'actor' => ['id' => $userId, 'name' => 'Sistem'],
-                'action' => match ($item->type) {
-                    'agreement_expiring', 'REMINDER_H30' => 'memberi pengingat untuk',
-                    'NEW_COMMENT' => 'mengomentari',
-                    'REPLY_COMMENT' => 'menanggapi komentar pada',
-                    // Modul C (US-5.4). ASUMSI teks: belum ada di desain.
-                    'KOMENTAR_BARU', 'KOMENTAR_DIBACA', 'KOMENTAR_DITINDAKLANJUTI' => 'memberi tahu:',
-                    default => $item->type,
-                },
-                'target' => $item->title,
-                'excerpt' => $item->message,
-                'createdAt' => $item->created_at,
-                'read' => (bool) $item->is_read,
-                'persisted' => true,
-            ])
+            ->get($columns);
+
+        $commentsById = collect();
+        if ($hasCommentId && Schema::hasTable('comments')) {
+            $commentIds = $rows->pluck('comment_id')->filter()->unique()->values()->all();
+            if ($commentIds !== []) {
+                $commentCols = ['comments.id', 'comments.naskah_id', 'comments.user_id', 'comments.status'];
+                if (Schema::hasColumn('comments', 'bagian_naskah')) {
+                    $commentCols[] = 'comments.bagian_naskah';
+                }
+                if (Schema::hasColumn('comments', 'jenis_ketidaksesuaian')) {
+                    $commentCols[] = 'comments.jenis_ketidaksesuaian';
+                }
+                if (Schema::hasColumn('comments', 'reply_message')) {
+                    $commentCols[] = 'comments.reply_message';
+                }
+                if (Schema::hasColumn('comments', 'ditindaklanjuti_oleh')) {
+                    $commentCols[] = 'comments.ditindaklanjuti_oleh';
+                }
+                $hasUsers = Schema::hasTable('users');
+                $query = DB::table('comments')->whereIn('comments.id', $commentIds);
+                if ($hasUsers) {
+                    $query->leftJoin('users as reporter', 'reporter.id', '=', 'comments.user_id');
+                    $commentCols[] = Schema::hasColumn('users', 'name') ? 'reporter.name as reporter_name' : DB::raw('NULL as reporter_name');
+                    $commentCols[] = 'reporter.email as reporter_email';
+                    if (Schema::hasColumn('comments', 'ditindaklanjuti_oleh')) {
+                        $query->leftJoin('users as handler', 'handler.id', '=', 'comments.ditindaklanjuti_oleh');
+                        $commentCols[] = Schema::hasColumn('users', 'name') ? 'handler.name as handler_name' : DB::raw('NULL as handler_name');
+                    }
+                }
+                $commentsById = $query->get($commentCols)->keyBy('id');
+            }
+        }
+
+        $naskahById = collect();
+        if (Schema::hasTable('naskah')) {
+            $naskahIds = $rows
+                ->map(function ($row) use ($commentsById) {
+                    $comment = ! empty($row->comment_id) ? $commentsById->get($row->comment_id) : null;
+
+                    return $row->naskah_id ?? ($comment->naskah_id ?? null);
+                })
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($naskahIds !== []) {
+                $naskahById = DB::table('naskah')
+                    ->whereIn('id', $naskahIds)
+                    ->get(['id', 'jenis', 'judul', 'kode_dokumen'])
+                    ->keyBy('id');
+            }
+        }
+
+        return $rows
+            ->map(function ($item) use ($userId, $commentsById, $naskahById) {
+                $comment = ! empty($item->comment_id) ? $commentsById->get($item->comment_id) : null;
+                $naskahId = $item->naskah_id ?? ($comment->naskah_id ?? null);
+                $naskah = $naskahId !== null ? $naskahById->get((int) $naskahId) : null;
+                $naskahJenis = $naskah ? strtolower((string) $naskah->jenis) : null;
+                $validJenis = in_array($naskahJenis, ['mou', 'pks', 'ia'], true) ? $naskahJenis : null;
+
+                $href = null;
+                if ($validJenis !== null && $naskahId !== null) {
+                    if (in_array($item->type, ['KOMENTAR_DITINDAKLANJUTI', 'KOMENTAR_DIBACA', 'REPLY_COMMENT'], true)) {
+                        $query = ['naskah' => (int) $naskahId];
+                        if (! empty($item->comment_id)) {
+                            $query['komentar'] = (string) $item->comment_id;
+                        }
+                        $href = '/'.$validJenis.'?'.http_build_query($query).'#komentar-naskah';
+                    } elseif (in_array($item->type, ['KOMENTAR_BARU', 'NEW_COMMENT'], true)) {
+                        $href = '/admin/'.$validJenis.'/'.(int) $naskahId;
+                    }
+                }
+
+                $actorName = 'Sistem';
+                if (in_array($item->type, ['KOMENTAR_BARU', 'NEW_COMMENT'], true) && $comment) {
+                    $actorName = trim((string) ($comment->reporter_name ?: $comment->reporter_email ?: 'Pengguna'));
+                } elseif (in_array($item->type, ['KOMENTAR_DITINDAKLANJUTI', 'KOMENTAR_DIBACA', 'REPLY_COMMENT'], true)) {
+                    $actorName = trim((string) ($comment->handler_name ?? '')) ?: 'Admin Kerja Sama';
+                }
+
+                return [
+                    'id' => $item->id,
+                    'type' => $item->type,
+                    'commentId' => $item->comment_id ?? null,
+                    'naskahId' => $naskahId !== null ? (int) $naskahId : null,
+                    'naskahJenis' => $validJenis,
+                    'naskahTitle' => $naskah ? ($naskah->judul ?: ($naskah->kode_dokumen ?: "Naskah #{$naskah->id}")) : null,
+                    'bagian' => $comment->bagian_naskah ?? null,
+                    'jenisKetidaksesuaian' => $comment->jenis_ketidaksesuaian ?? null,
+                    'commentStatus' => $comment->status ?? null,
+                    'replyMessage' => $comment->reply_message ?? null,
+                    'href' => $href,
+                    'actor' => ['id' => $userId, 'name' => $actorName],
+                    'action' => match ($item->type) {
+                        'agreement_expiring', 'REMINDER_H30' => 'memberi pengingat untuk',
+                        'NEW_COMMENT' => 'mengomentari',
+                        'REPLY_COMMENT' => 'menanggapi komentar pada',
+                        'KOMENTAR_BARU' => 'melaporkan ketidaksesuaian:',
+                        'KOMENTAR_DIBACA' => 'membaca komentar:',
+                        'KOMENTAR_DITINDAKLANJUTI' => 'menindaklanjuti komentar:',
+                        default => $item->type,
+                    },
+                    'target' => $item->title,
+                    'excerpt' => $item->message,
+                    'createdAt' => $item->created_at,
+                    'read' => (bool) $item->is_read,
+                    'persisted' => true,
+                ];
+            })
             ->all();
     }
 

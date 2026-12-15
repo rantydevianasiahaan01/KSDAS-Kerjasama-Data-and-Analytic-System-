@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { autoUpdate, flip, FloatingFocusManager, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import Icon from '../icons/Icon';
 import { formatRelative, initialOf } from '../../lib/format';
 import { useClock } from '../../hooks/useClock';
+
+const POLL_INTERVAL_MS = 5_000;
 
 /**
  * Modul C (US-5.4): notifikasi komentar ketidaksesuaian baru. Centang = komentar "Sudah Ditindaklanjuti"
@@ -10,6 +12,7 @@ import { useClock } from '../../hooks/useClock';
  * Notifikasi lain tetap memakai /module-a/notifications/{id}/read.
  */
 const isCommentFollowUp = (item) => item.type === 'KOMENTAR_BARU' && Boolean(item.commentId);
+const isUserFollowUpNotice = (item) => item.type === 'KOMENTAR_DITINDAKLANJUTI' || item.type === 'KOMENTAR_DIBACA' || item.type === 'REPLY_COMMENT';
 
 const patch = (url) =>
     fetch(url, {
@@ -21,6 +24,22 @@ const patch = (url) =>
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
         },
     });
+
+async function fetchNotifications() {
+    const response = await fetch('/module-a/notifications', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+    });
+    if (!response.ok) {
+        return null;
+    }
+    const body = await response.json().catch(() => null);
+    return Array.isArray(body?.data) ? body.data : null;
+}
 
 async function markNotificationRead(id) {
     const response = await patch(`/module-a/notifications/${encodeURIComponent(id)}/read`);
@@ -59,7 +78,7 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                             <button
                                 type="button"
                                 onClick={() => onRead(item.id)}
-                                className={`flex w-full items-start gap-3 px-[11px] pt-1 pb-[5px] text-left hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link ${item.read ? '' : 'bg-surface-muted'}`}
+                                className={`flex w-full items-start gap-3 px-[11px] pt-1.5 pb-2 text-left hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link ${item.read ? '' : 'bg-surface-muted'}`}
                             >
                                 <span aria-hidden="true" className="mt-2 flex size-[21px] shrink-0 items-center justify-center rounded-full bg-avatar text-[10px] font-bold text-on-primary">
                                     {initialOf(item.actor.name)}
@@ -71,9 +90,30 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                                         </strong>{' '}
                                         &rdquo;{item.excerpt}&rdquo;
                                     </span>
-                                    <time dateTime={item.createdAt} className="mt-1 block text-[11px] leading-none text-fg-subtle">
-                                        {formatRelative(item.createdAt, now)}
-                                    </time>
+                                    {item.bagian ? (
+                                        <span className="mt-1 inline-flex items-center rounded-full bg-surface-selected px-2 py-0.5 text-[10.5px] font-semibold text-fg">
+                                            Bagian: {item.bagian}
+                                        </span>
+                                    ) : null}
+                                    <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                                        <time dateTime={item.createdAt} className="block text-[11px] leading-none text-fg-subtle">
+                                            {formatRelative(item.createdAt, now)}
+                                        </time>
+                                        {item.href && isUserFollowUpNotice(item) ? (
+                                            <span className="text-[11px] font-semibold text-link">
+                                                {item.type === 'KOMENTAR_DITINDAKLANJUTI' ? 'Lihat bagian ditindaklanjuti →' : 'Lihat komentar →'}
+                                            </span>
+                                        ) : null}
+                                        {item.href && isCommentFollowUp(item) ? (
+                                            <a
+                                                href={item.href}
+                                                onClick={(event) => event.stopPropagation()}
+                                                className="text-[11px] font-semibold text-link hover:underline"
+                                            >
+                                                Lihat naskah →
+                                            </a>
+                                        ) : null}
+                                    </span>
                                 </span>
                                 <Icon
                                     name="checkCircle"
@@ -106,23 +146,87 @@ export default function NotificationBell({ notifications: initial = [] }) {
     });
     const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context), useRole(context, { role: 'dialog' })]);
 
+    useEffect(() => {
+        setNotifications(initial);
+    }, [initial]);
+
+    const refreshNotifications = useCallback(async () => {
+        try {
+            const fresh = await fetchNotifications();
+            if (fresh !== null) {
+                setNotifications(fresh);
+            }
+        } catch {
+            // Abaikan error jaringan sementara; polling berikutnya akan mencoba lagi.
+        }
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        const poll = async () => {
+            if (!active || document.visibilityState === 'hidden') {
+                return;
+            }
+            await refreshNotifications();
+        };
+
+        void poll();
+        const timer = window.setInterval(poll, POLL_INTERVAL_MS);
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') {
+                void refreshNotifications();
+            }
+        };
+        const onFocus = () => void refreshNotifications();
+        const onCustomRefresh = () => void refreshNotifications();
+
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onFocus);
+        window.addEventListener('ksdas:notifications-refresh', onCustomRefresh);
+
+        return () => {
+            active = false;
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', onFocus);
+            window.removeEventListener('ksdas:notifications-refresh', onCustomRefresh);
+        };
+    }, [refreshNotifications]);
+
+    useEffect(() => {
+        if (open) {
+            void refreshNotifications();
+        }
+    }, [open, refreshNotifications]);
+
     const unread = notifications.filter((item) => !item.read).length;
     const markRead = async (id) => {
         const notification = notifications.find((item) => item.id === id);
-        if (!notification || notification.read) {
+        if (!notification) {
             return;
         }
 
+        const shouldNavigate = Boolean(notification.href) && isUserFollowUpNotice(notification);
+
         try {
-            if (notification.persisted) {
-                if (isCommentFollowUp(notification)) {
-                    await followUpComment(notification);
-                } else {
-                    await markNotificationRead(id);
+            if (!notification.read) {
+                if (notification.persisted) {
+                    if (isCommentFollowUp(notification)) {
+                        await followUpComment(notification);
+                    } else {
+                        await markNotificationRead(id);
+                    }
                 }
+                setNotifications((list) => list.map((item) => (item.id === id ? { ...item, read: true } : item)));
+                setReadError('');
             }
-            setNotifications((list) => list.map((item) => (item.id === id ? { ...item, read: true } : item)));
-            setReadError('');
+
+            if (shouldNavigate) {
+                setOpen(false);
+                window.location.assign(notification.href);
+            } else if (isCommentFollowUp(notification)) {
+                void refreshNotifications();
+            }
         } catch (error) {
             setReadError(error?.userMessage || 'Gagal menyimpan status notifikasi. Silakan coba lagi.');
         }
