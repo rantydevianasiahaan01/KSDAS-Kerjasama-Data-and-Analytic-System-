@@ -58,6 +58,33 @@ export function nextId(items) {
     return `Doc-${max + 1}`;
 }
 
+/**
+ * Keadaan Daftar admin (pencarian, tab, filter, halaman) selama tab browser terbuka (BUG-039).
+ * Hanya dipulihkan bila pengguna kembali dari halaman di bawah Daftar (Detail, Edit, ...), lewat tombol Back, atau
+ * memuat ulang; membuka Daftar dari menu tetap mulai tanpa filter.
+ */
+const LIST_KEY = (type) => `ksdas:modul-b:daftar:${type}`;
+
+export function saveListState(type, state) {
+    try {
+        window.sessionStorage.setItem(LIST_KEY(type), JSON.stringify(state));
+    } catch {
+        // Penyimpanan penuh/diblokir: daftar tetap jalan, hanya filternya tidak diingat.
+    }
+}
+
+export function loadListState(type, listHref) {
+    try {
+        const navigation = window.performance?.getEntriesByType?.('navigation')?.[0]?.type;
+        const from = document.referrer ? new URL(document.referrer) : null;
+        const fromChild = from?.origin === window.location.origin && from.pathname.startsWith(`${listHref}/`);
+        if (!fromChild && navigation !== 'back_forward' && navigation !== 'reload') return null;
+        return JSON.parse(window.sessionStorage.getItem(LIST_KEY(type)));
+    } catch {
+        return null;
+    }
+}
+
 /** Pesan sekali tampil setelah pindah halaman (toast simpan di Daftar). */
 export function setFlash(flash) {
     window.sessionStorage.setItem(FLASH_KEY, JSON.stringify(flash));

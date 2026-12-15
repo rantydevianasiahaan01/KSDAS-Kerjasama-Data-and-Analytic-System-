@@ -3,6 +3,7 @@ import { FloatingFocusManager, FloatingOverlay, FloatingPortal, useDismiss, useF
 import { formatDate } from '../../../lib/format';
 import Icon from '../../icons/Icon';
 import NaskahIcon from '../shared/NaskahIcon';
+import PdfFrame from '../shared/PdfFrame';
 import RenewalBadge from '../shared/RenewalBadge';
 import { STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
 
@@ -29,7 +30,7 @@ function formatSize(bytes) {
 
 /**
  * Drawer "Lihat" naskah untuk User (Figma 2001:13327 dalam cakupan, 2001:13641 luar cakupan):
- * pratinjau PDF (tiruan halaman pertama), DATA NASKAH 12 kolom, relasi, dan footer Tutup/Unduh.
+ * pratinjau PDF (berkas asli; tiruan halaman hanya untuk data contoh tanpa `downloadUrl`), DATA NASKAH 12 kolom, relasi, dan footer Tutup/Unduh.
  * `download`: { allowed: boolean, note: string, locked?: boolean, hint?: string }; locked = dokumen tidak boleh dilihat akun ini.
  */
 export default function NaskahViewDrawer({ type, item, detail, asOf, options, pages = 1, download, onClose, onDownload, onRelationTree, parent = null }) {
@@ -88,13 +89,13 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                         </header>
 
                         <div className="grid min-h-0 flex-1 grid-cols-[56%_44%] max-md:grid-cols-1 max-md:grid-rows-2">
-                            {/* Pratinjau PDF: tiruan halaman pertama (Fase 1 belum memuat berkas asli). */}
+                            {/* Pratinjau PDF: isi berkas asli bila ada alamatnya (BUG-037); navigasi halaman & zoom dari penampil browser. */}
                             <section aria-label="Pratinjau PDF" className="flex min-h-0 flex-col bg-(--modul-b-preview-bg)">
                                 <div className="flex items-center justify-between px-5 py-3 text-[11px] text-fg-subtle">
                                     <span className="truncate">
                                         {detail?.pdf ? `${detail.pdf.name} · ${formatSize(detail.pdf.sizeBytes)}` : download.locked ? 'Dokumen terbatas' : 'Berkas PDF belum diunggah'}
                                     </span>
-                                    {detail?.pdf ? (
+                                    {detail?.pdf && !detail.pdf.downloadUrl ? (
                                         <span className="flex items-center gap-1">
                                             <button type="button" aria-label="Halaman sebelumnya" disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-1 disabled:opacity-40">
                                                 ‹
@@ -107,8 +108,10 @@ export default function NaskahViewDrawer({ type, item, detail, asOf, options, pa
                                         </span>
                                     ) : null}
                                 </div>
-                                <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-                                    {detail?.pdf ? (
+                                <div className={`min-h-0 flex-1 ${detail?.pdf?.downloadUrl ? '' : 'overflow-y-auto px-5 pb-5'}`}>
+                                    {detail?.pdf?.downloadUrl ? (
+                                        <PdfFrame pdf={detail.pdf} />
+                                    ) : detail?.pdf ? (
                                         <div className="mx-auto w-[330px] max-w-full bg-surface px-6 py-7 text-center shadow-(--modul-b-shadow-menu)">
                                             {page === 1 ? (
                                                 <>

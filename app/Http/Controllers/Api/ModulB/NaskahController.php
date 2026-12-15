@@ -377,6 +377,23 @@ class NaskahController extends ModulBController
             );
         }
 
+        // Audit BUG-027: naskah yang masih dirujuk naskah lain (turunan PKS/IA atau perpanjangan) tidak bisa dihapus.
+        // Dicek dulu agar pengguna mendapat pesan yang jelas, bukan galat foreign key dari database.
+        $perujuk = Naskah::query()
+            ->where('induk_id', $naskah->id)
+            ->orWhere('perpanjangan_dari_id', $naskah->id)
+            ->orderBy('id')
+            ->get(['id', 'jenis', 'kode_dokumen', 'induk_id']);
+        if ($perujuk->isNotEmpty()) {
+            $turunan = $perujuk->where('induk_id', $naskah->id);
+            $daftar = fn ($items) => $items->map(fn (Naskah $n) => $n->kode_dokumen ?: "{$n->jenis} #{$n->id}")->implode(', ');
+            $pesan = $turunan->isNotEmpty()
+                ? 'Naskah ini punya turunan ('.$daftar($turunan).'). Hapus turunannya dulu.'
+                : 'Naskah ini punya naskah perpanjangan ('.$daftar($perujuk).'). Hapus naskah perpanjangannya dulu.';
+
+            return $this->error($pesan, 422);
+        }
+
         $oldSnapshot = [
             'kode_dokumen' => $naskah->kode_dokumen,
             'jenis' => $naskah->jenis,

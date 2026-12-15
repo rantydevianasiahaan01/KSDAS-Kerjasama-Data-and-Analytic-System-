@@ -48,17 +48,29 @@ export function FormField({ label, required, hint, error, note, className = '', 
     );
 }
 
-/** Grup pilihan (Tri Dharma, Magang, Relasi): label sebagai judul grup. */
-export function GroupField({ label, hint, note, className = '', children }) {
+/** Grup pilihan (Tri Dharma, Magang, Relasi): label sebagai judul grup. `required`/`error` sama dengan FormField. */
+export function GroupField({ label, required, hint, error, note, className = '', children }) {
     const id = useId();
     return (
-        <div role="group" aria-labelledby={id} className={`min-w-0 ${className}`}>
+        <div role="group" aria-labelledby={id} aria-describedby={error ? `${id}-desc` : undefined} className={`min-w-0 ${className}`}>
             <p id={id} className="mb-1.5 text-[12px] font-bold text-menu-fg">
                 {label}
+                {required ? (
+                    <span className="ml-1 text-danger" aria-hidden="true">
+                        *
+                    </span>
+                ) : null}
+                {required ? <span className="sr-only"> (wajib)</span> : null}
             </p>
             {children}
             {note}
-            {hint ? <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p> : null}
+            {error ? (
+                <p id={`${id}-desc`} className="mt-1 text-[10.5px] text-danger">
+                    {error}
+                </p>
+            ) : hint ? (
+                <p className="mt-1 text-[10.5px] text-fg-subtle">{hint}</p>
+            ) : null}
         </div>
     );
 }
@@ -97,7 +109,12 @@ export function SelectInput({ id, describedBy, changed, value, onChange, options
     return (
         <span className="relative block">
             <select id={id} value={value} onChange={(event) => onChange(event.target.value)} aria-describedby={describedBy} className={`${inputBase} ${tone(false, changed)} appearance-none pr-9 ${value ? '' : 'text-fg-subtle'}`}>
-                {placeholder ? <option value="">{placeholder}</option> : null}
+                {/* Placeholder hanya tampil saat belum memilih; tidak ikut muncul sebagai pilihan di daftar. */}
+                {placeholder ? (
+                    <option value="" disabled hidden>
+                        {placeholder}
+                    </option>
+                ) : null}
                 {options.map((option) => (
                     <option key={option.id} value={option.id}>
                         {option.label}
@@ -118,7 +135,7 @@ export function CheckChip({ checked, changed, onChange, children }) {
             }`}
         >
             <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
-            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-on-primary' : 'border-fg-subtle bg-surface'}`}>
+            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-surface' : 'border-fg-subtle bg-surface'}`}>
                 {checked ? <NaskahIcon name="check" size={10} strokeWidth={3} /> : null}
             </span>
             {children}
@@ -148,7 +165,7 @@ export function Checkbox({ checked, onChange, children }) {
     return (
         <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-bold text-menu-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-link">
             <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
-            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-on-primary' : 'border-fg-subtle bg-surface'}`}>
+            <span aria-hidden="true" className={`inline-flex size-[14px] items-center justify-center rounded-[3px] border ${checked ? 'border-fg bg-fg text-surface' : 'border-fg-subtle bg-surface'}`}>
                 {checked ? <NaskahIcon name="check" size={10} strokeWidth={3} /> : null}
             </span>
             {children}

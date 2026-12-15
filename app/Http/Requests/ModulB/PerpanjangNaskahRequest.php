@@ -28,7 +28,7 @@ class PerpanjangNaskahRequest extends FormRequest
             'is_pembelajaran_luar_kampus' => ['sometimes', 'boolean'],
             'penandatangan_itdel' => ['nullable', 'string', 'max:150'],
             'penandatangan_mitra' => ['nullable', 'string', 'max:150'],
-            'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'berkas_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:25600'], // Audit BUG-014: PDF maks. 25 MB (US-2.1 no. 8)
             'berkas_lampiran' => ['nullable', 'file', 'max:20480'],
             // Audit #6: Nonaktif tidak bisa diminta klien, termasuk lewat Perpanjang.
             'status' => ['sometimes', 'string', Rule::in(Naskah::STATUS_PILIHAN_KLIEN)],
