@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             // Peran, provinsi, fakultas, dan prodi (juga dijalankan otomatis oleh docker/entrypoint.sh).
             DataDasarSeeder::class,
             MasterAdminSeeder::class,
+            OrgStructureSeeder::class,
             PanduanSopSeeder::class,
         ]);
     }
