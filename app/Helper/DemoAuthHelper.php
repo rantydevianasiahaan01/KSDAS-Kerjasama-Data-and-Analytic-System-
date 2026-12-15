@@ -69,7 +69,7 @@ class DemoAuthHelper
             'username' => $account['username'],
             'roles' => $account['roles'],
             'akses' => [],
-            'photo' => '/assets/images/profile/M.jpg',
+            'photo' => '/assets/images/profile/M.avif',
             'is_demo' => true,
         ];
     }

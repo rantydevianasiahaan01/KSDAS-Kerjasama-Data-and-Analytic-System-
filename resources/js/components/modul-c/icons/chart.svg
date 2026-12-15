@@ -1,6 +1,1 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="icon/chart">
-<path id="Vector" d="M2.125 2.125V14.875H14.875" stroke-width="1.41667" stroke-linecap="round" stroke-linejoin="round" stroke="#122B54"/>
-<path id="Vector_2" d="M5.66667 12.0417V7.79167M9.20833 12.0417V4.95833M12.75 12.0417V9.20833" stroke-width="1.41667" stroke-linecap="round" stroke-linejoin="round" stroke="#122B54"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" overflow="visible" preserveAspectRatio="none" style="display:block" viewBox="0 0 17 17"><path stroke="#122B54" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.417" d="M2.125 2.125v12.75h12.75m-9.208-2.833v-4.25m3.541 4.25V4.958m3.542 7.084V9.208"/></svg>
