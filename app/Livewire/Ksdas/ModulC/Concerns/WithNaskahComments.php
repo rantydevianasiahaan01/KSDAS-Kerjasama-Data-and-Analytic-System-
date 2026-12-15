@@ -31,10 +31,11 @@ use Throwable;
  *
  * Aksi untuk React (useWire), semuanya Renderless:
  *   komentarMuat(naskahId)                       -> { ok, documentId, commentable, comments }   (hanya komentar milik sendiri)
- *   komentarKirim(naskahId, isi, jenis?, bagian?) -> { ok, comment }   status "Menunggu Konfirmasi", admin dapat notifikasi
- *   komentarUbah(id, isi, jenis?, bagian?)        -> { ok, comment }   pemilik, selama belum ditindaklanjuti
+ *   komentarKirim(naskahId, isi, jenis?, bagian?, nilaiSeharusnya?) -> { ok, comment }   status "Menunggu Konfirmasi", admin dapat notifikasi
+ *   komentarUbah(id, isi, jenis?, bagian?, nilaiSeharusnya?)        -> { ok, comment }   pemilik, selama belum ditindaklanjuti
  *   komentarHapus(id)                             -> { ok }            pemilik, selama belum ditindaklanjuti
- * Gagal: { ok: false, message, errors: { content?|jenis?|bagian? } }; bukan pemilik / admin: + status 403.
+ * Gagal: { ok: false, message, errors: { content?|jenis?|bagian?|nilaiSeharusnya? } }; bukan pemilik / admin: + status 403;
+ * komentar sudah ditindaklanjuti: + status 409. Selalu berupa pesan, bukan HTTP 403/409 (keputusan 14/12).
  *
  * Identitas = pengguna login (request attribute `auth` dari CheckAuthMiddleware; di halaman tanpa
  * check.auth dibaca lewat naskahCommentLogin()), dibaca sekali saat mount dan dikunci (#[Locked])
@@ -131,6 +132,7 @@ trait WithNaskahComments
             'viewer' => $viewer,
             'canComment' => $this->canSendNaskahComment($viewer),
             'maxLength' => NaskahCommentService::MAX_LENGTH,
+            'maxNilaiLength' => NaskahCommentService::MAX_NILAI_LENGTH,
             'jenisOptions' => NaskahCommentService::JENIS_OPTIONS,
             'bagianOptions' => NaskahCommentService::BAGIAN_OPTIONS,
             'statusLabels' => NaskahCommentService::STATUS_LABELS,
@@ -172,7 +174,7 @@ trait WithNaskahComments
      * @return array<string, mixed>
      */
     #[Renderless]
-    public function komentarKirim(mixed $naskahId, mixed $content, mixed $jenis = null, mixed $bagian = null): array
+    public function komentarKirim(mixed $naskahId, mixed $content, mixed $jenis = null, mixed $bagian = null, mixed $nilaiSeharusnya = null): array
     {
         if (! $this->naskahCommentsReady()) {
             return $this->naskahCommentFail('Komentar ketidaksesuaian belum tersedia.');
@@ -196,11 +198,11 @@ trait WithNaskahComments
         }
 
         $text = $this->naskahCommentText($content);
-        if ($errors = $this->naskahCommentErrors($text, $jenis, $bagian)) {
+        if ($errors = $this->naskahCommentErrors($text, $jenis, $bagian, $nilaiSeharusnya)) {
             return $this->naskahCommentInvalid($errors);
         }
 
-        $comment = $service->create($id, $viewer['id'], $text, $this->naskahCommentOption($jenis), $this->naskahCommentOption($bagian));
+        $comment = $service->create($id, $viewer['id'], $text, $this->naskahCommentOption($jenis), $this->naskahCommentOption($bagian), $this->naskahCommentOption($nilaiSeharusnya));
 
         return ['ok' => true, 'comment' => $service->toEntry($comment, $viewer['id'], false)];
     }
@@ -209,7 +211,7 @@ trait WithNaskahComments
      * @return array<string, mixed>
      */
     #[Renderless]
-    public function komentarUbah(mixed $id, mixed $content, mixed $jenis = null, mixed $bagian = null): array
+    public function komentarUbah(mixed $id, mixed $content, mixed $jenis = null, mixed $bagian = null, mixed $nilaiSeharusnya = null): array
     {
         if (! $this->naskahCommentsReady()) {
             return $this->naskahCommentFail('Komentar ketidaksesuaian belum tersedia.');
@@ -225,16 +227,16 @@ trait WithNaskahComments
             return $this->naskahCommentForbidden('Anda hanya dapat mengubah komentar milik sendiri.');
         }
         if ($comment->isLocked()) {
-            return $this->naskahCommentFail('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
+            return $this->naskahCommentConflict('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
         }
 
         $text = $this->naskahCommentText($content);
-        if ($errors = $this->naskahCommentErrors($text, $jenis, $bagian)) {
+        if ($errors = $this->naskahCommentErrors($text, $jenis, $bagian, $nilaiSeharusnya)) {
             return $this->naskahCommentInvalid($errors);
         }
 
-        if (! $service->update($comment, $text, $this->naskahCommentOption($jenis), $this->naskahCommentOption($bagian))) {
-            return $this->naskahCommentFail('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
+        if (! $service->update($comment, $text, $this->naskahCommentOption($jenis), $this->naskahCommentOption($bagian), $this->naskahCommentOption($nilaiSeharusnya))) {
+            return $this->naskahCommentConflict('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
         }
 
         return ['ok' => true, 'comment' => $service->toEntry($comment->refresh(), $viewer['id'], false)];
@@ -259,7 +261,7 @@ trait WithNaskahComments
             return $this->naskahCommentForbidden('Anda hanya dapat menghapus komentar milik sendiri.');
         }
         if ($comment->isLocked() || ! $service->delete($comment)) {
-            return $this->naskahCommentFail('Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.');
+            return $this->naskahCommentConflict('Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.');
         }
 
         return ['ok' => true];
@@ -336,7 +338,7 @@ trait WithNaskahComments
     private function naskahCommentsReady(): bool
     {
         try {
-            return Schema::hasColumns('comments', ['naskah_id', 'status', 'jenis_ketidaksesuaian'])
+            return Schema::hasColumns('comments', ['naskah_id', 'status', 'jenis_ketidaksesuaian', 'nilai_seharusnya'])
                 && Schema::hasColumns('naskah', ['id', 'jenis', 'judul'])
                 && Schema::hasTable('mitra');
         } catch (Throwable) {
@@ -352,7 +354,7 @@ trait WithNaskahComments
     /**
      * @return array<string, string>
      */
-    private function naskahCommentErrors(string $text, mixed $jenis, mixed $bagian): array
+    private function naskahCommentErrors(string $text, mixed $jenis, mixed $bagian, mixed $nilai): array
     {
         $errors = [];
         if ($text === '') {
@@ -365,6 +367,9 @@ trait WithNaskahComments
         }
         if (! $this->naskahCommentValidOption($bagian, NaskahCommentService::BAGIAN_OPTIONS)) {
             $errors['bagian'] = 'Pilih bagian naskah dari daftar.';
+        }
+        if ($message = NaskahCommentService::nilaiError($nilai)) {
+            $errors['nilaiSeharusnya'] = $message;
         }
 
         return $errors;
@@ -398,6 +403,17 @@ trait WithNaskahComments
     private function naskahCommentForbidden(string $message): array
     {
         return ['ok' => false, 'status' => 403, 'message' => $message, 'errors' => []];
+    }
+
+    /**
+     * Keadaan komentar sudah berubah (ditindaklanjuti admin, termasuk saat dua permintaan bersamaan). Berupa pesan, bukan
+     * HTTP 409 (keputusan 14/12); status dipakai React untuk memuat ulang komentar (H9).
+     *
+     * @return array{ok: false, status: 409, message: string, errors: array<string, string>}
+     */
+    private function naskahCommentConflict(string $message): array
+    {
+        return ['ok' => false, 'status' => 409, 'message' => $message, 'errors' => []];
     }
 
     /**

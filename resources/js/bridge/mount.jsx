@@ -4,6 +4,16 @@ import { pages } from './pages';
 import { WireProvider } from './wire';
 
 /**
+ * Awalan nama halaman yang mock-nya hanya dipakai saat `npm run dev` (audit Modul C, temuan M3).
+ * Di hasil `npm run build` (production) halaman ini hanya memakai props dari Livewire, jadi data contoh
+ * tidak pernah tampil. Halaman lain tetap memakai mock seperti sebelumnya; kelompok lain dapat menambah
+ * awalan halamannya di sini bila halamannya sudah tidak membutuhkan mock di production.
+ */
+const DEV_ONLY_MOCK_PREFIXES = ['modul-c/'];
+
+const usesMock = (name, entry) => Boolean(entry.mock) && (import.meta.env.DEV || !DEV_ONLY_MOCK_PREFIXES.some((prefix) => name.startsWith(prefix)));
+
+/**
  * Mount setiap halaman React yang dirender oleh komponen Livewire pembungkus
  * (resources/views/components/react-page.blade.php).
  *
@@ -24,7 +34,7 @@ export function mountReactPages(scope = document) {
         }
 
         const serverProps = JSON.parse(element.dataset.props || '{}');
-        const [{ default: Page }, mock] = await Promise.all([entry.page(), entry.mock ? entry.mock() : { default: {} }]);
+        const [{ default: Page }, mock] = await Promise.all([entry.page(), usesMock(name, entry) ? entry.mock() : { default: {} }]);
         const mockData = mock.default ?? {};
         const serverData = Array.isArray(serverProps) ? {} : serverProps;
         const fallbackLayout = mockData.layout ?? mockData.layoutByRole?.[serverData.role ?? mockData.role];

@@ -23,6 +23,7 @@
 --   [S5-02]  asal angka capaian AMI (migration 2026_12_06_000001)
 --   [TL]     tindak lanjut komentar: dibaca/ditindaklanjuti admin (migration 2026_12_08_000001
 --            dan 2026_12_09_000001)
+--   [N3]     nilai indikator boleh kosong (migration 2026_12_13_000001)
 --   tanpa label = sama persis dengan master
 --
 -- PEMETAAN VERSI 1 -> VERSI LENGKAP
@@ -111,7 +112,7 @@ CREATE TABLE IF NOT EXISTS academic_years (
     name       VARCHAR(20) NOT NULL UNIQUE,                  -- contoh: 2025/2026
     start_date DATE        NOT NULL,
     end_date   DATE        NOT NULL,
-    is_current BOOLEAN     DEFAULT FALSE,
+    is_current BOOLEAN     DEFAULT FALSE,   -- tidak dibaca lagi; tahun berjalan dari tanggal (N16)
     CHECK (end_date > start_date)
 );
 
@@ -294,6 +295,7 @@ CREATE TABLE IF NOT EXISTS comments (
     bagian_naskah         VARCHAR(60) NULL,                         -- [TL]
     ditindaklanjuti_oleh  UUID NULL REFERENCES users(id) ON DELETE SET NULL,   -- [TL]
     ditindaklanjuti_pada  TIMESTAMP NULL,                           -- [TL]
+    nilai_seharusnya      VARCHAR(500) NULL,                        -- [H9] menurut pelapor, opsional
     CONSTRAINT chk_comments_status CHECK (status IN ('MENUNGGU','DIBACA','DITINDAKLANJUTI'))   -- [TL]
 );
 CREATE INDEX IF NOT EXISTS idx_comments_naskah ON comments(naskah_id, created_at);   -- [S4-03]
@@ -344,7 +346,7 @@ CREATE TABLE IF NOT EXISTS ami_results (
     prodi_id         UUID          NULL REFERENCES prodi(id) ON DELETE CASCADE,   -- [v2] NULL = institusi
     academic_year_id INT           NOT NULL REFERENCES academic_years(id) ON DELETE RESTRICT,
     indicator_id     INT           NOT NULL REFERENCES ami_indicators(id) ON DELETE RESTRICT,
-    value            NUMERIC(12,2) NOT NULL DEFAULT 0,
+    value            NUMERIC(12,2) NULL,                     -- [N3] NULL = penyebut 0, tampil "–"
     numerator        NUMERIC(12,2) NULL,                     -- pembilang (Indikator 4-6)
     denominator      NUMERIC(12,2) NULL,                     -- penyebut  (Indikator 4-6)
     calculated_at    TIMESTAMP     DEFAULT CURRENT_TIMESTAMP,

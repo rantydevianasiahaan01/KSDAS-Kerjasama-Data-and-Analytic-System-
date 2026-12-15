@@ -74,14 +74,14 @@ class NaskahController extends ModulBController
 
         $q = trim((string) $request->query('q', ''));
         if ($q !== '') {
-            $escapedLike = '%' . $this->escapeLike($q) . '%';
+            $escapedLike = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
             $hasAlnum = preg_match('/[[:alnum:]]/u', $q) === 1;
 
             $query->where(function ($sub) use ($q, $escapedLike, $hasAlnum): void {
-                $sub->whereRaw("judul ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '\\'", [$escapedLike])
-                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '\\'", [$escapedLike]);
+                $sub->whereRaw("judul ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("nomor_dokumen ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("mitra_nama ILIKE ? ESCAPE '!'", [$escapedLike])
+                    ->orWhereRaw("kode_dokumen ILIKE ? ESCAPE '!'", [$escapedLike]);
 
                 if ($hasAlnum) {
                     $sub->orWhereRaw('similarity(COALESCE(judul, \'\'), ?) > 0.2', [$q])
@@ -375,6 +375,23 @@ class NaskahController extends ModulBController
                 'Naskah hanya dapat dihapus jika berstatus Draft.',
                 422
             );
+        }
+
+        // Audit BUG-027: naskah yang masih dirujuk naskah lain (turunan PKS/IA atau perpanjangan) tidak bisa dihapus.
+        // Dicek dulu agar pengguna mendapat pesan yang jelas, bukan galat foreign key dari database.
+        $perujuk = Naskah::query()
+            ->where('induk_id', $naskah->id)
+            ->orWhere('perpanjangan_dari_id', $naskah->id)
+            ->orderBy('id')
+            ->get(['id', 'jenis', 'kode_dokumen', 'induk_id']);
+        if ($perujuk->isNotEmpty()) {
+            $turunan = $perujuk->where('induk_id', $naskah->id);
+            $daftar = fn ($items) => $items->map(fn (Naskah $n) => $n->kode_dokumen ?: "{$n->jenis} #{$n->id}")->implode(', ');
+            $pesan = $turunan->isNotEmpty()
+                ? 'Naskah ini punya turunan ('.$daftar($turunan).'). Hapus turunannya dulu.'
+                : 'Naskah ini punya naskah perpanjangan ('.$daftar($perujuk).'). Hapus naskah perpanjangannya dulu.';
+
+            return $this->error($pesan, 422);
         }
 
         $oldSnapshot = [

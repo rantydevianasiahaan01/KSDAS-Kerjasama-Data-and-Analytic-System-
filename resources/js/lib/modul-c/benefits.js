@@ -24,8 +24,11 @@ export function formatShortDate(value) {
     return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value));
 }
 
-/** "Doc-136" (format ID naskah di desain). ASUMSI: memakai naskah_id karena BE tidak mengirim kode dokumen lain. */
-export const documentCode = (document) => `Doc-${document.id}`;
+/**
+ * "DOC-05", "DOC-136": sama dengan kolom naskah.kode_dokumen Modul B ('DOC-' + id, minimal 2 angka), sehingga kode yang
+ * terlihat sama dengan daftar & detail naskah (desain menulis "Doc-136"). Dibentuk dari id karena BE Modul C hanya mengirim id.
+ */
+export const documentCode = (document) => `DOC-${String(document.id).padStart(2, '0')}`;
 
 /** Jumlah berkas bukti satu entri: tautan bukti (http/https) + PDF laporan; BE menyimpan paling banyak satu masing-masing. */
 export const evidenceCount = (entry) => (isHttpLink(entry.link) ? 1 : 0) + (entry.report ? 1 : 0);
@@ -142,3 +145,10 @@ export function validateEvidenceUpload({ entry, file, link, maxKb = DEFAULT_MAX_
     if (!file && nextLink === (entry.link ?? '')) errors.report = 'Pilih berkas PDF atau isi tautan eksternal.';
     return errors;
 }
+
+/**
+ * Alamat halaman Bukti Manfaat untuk satu naskah. Dipakai menu ⋮ daftar IA Modul B.
+ * `action`: 'kegiatan' (form Catat kegiatan), 'manfaat' (form Catat manfaat), 'bukti' (unggah bukti), 'telusur' (tab Telusur Asesor), atau null.
+ */
+export const benefitEvidenceHref = (role, naskahId, action = null) =>
+    `${role === 'admin' ? '/admin' : ''}/bukti-manfaat?naskah=${naskahId}${action ? `&buka=${action}` : ''}`;

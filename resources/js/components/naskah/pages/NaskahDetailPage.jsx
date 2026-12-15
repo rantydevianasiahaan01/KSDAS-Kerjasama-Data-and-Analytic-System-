@@ -1,19 +1,30 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../icons/Icon';
+import NaskahActionsMenu from '../list/NaskahActionsMenu';
+import { adminActionsFor } from '../list/admin-actions';
+import { benefitActions } from '../list/benefit-actions';
 import BackLink from '../shared/BackLink';
 import { useToast } from '../../ui/Toast';
 import { formatDate } from '../../../lib/format';
+import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
+import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
 import NaskahIcon from '../shared/NaskahIcon';
 import NaskahRelationTree, { RelationLegend } from '../shared/NaskahRelationTree';
 import { buildRelationTree, collectRelationNodes } from '../lib/naskah-relation';
 import SaveToast from '../shared/SaveToast';
+import DeleteDraftDialog from '../shared/DeleteDraftDialog';
+import NaskahActionModal from '../shared/NaskahActionModal';
+import NaskahRelationTreeDialog from '../shared/NaskahRelationTreeDialog';
+import PdfPreviewDialog from '../shared/PdfPreviewDialog';
 import RenewalBadge, { renewalId, visibleRenewal } from '../shared/RenewalBadge';
 import { canAddendum } from '../lib/naskah-adendum';
-import { clearFlash, peekFlash } from '../lib/naskah-store';
+import { clearFlash, deleteItem, peekFlash, setFlash as saveFlash } from '../lib/naskah-store';
 import { formatShortDate, STATUS_META, statusOf, TYPE_META } from '../lib/naskah-utils';
 
 const TRI_DHARMA = { pendidikan: 'Pendidikan', penelitian: 'Penelitian', pengabdian: 'Pengabdian' };
 const DASH = '—';
+/** Tombol ⋮ "Aksi lain" 36px berbingkai, setinggi tombol Edit dan Adendum. */
+const MORE_BUTTON = 'inline-flex size-9 items-center justify-center rounded-[7px] border border-border bg-surface text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link';
 
 /** "5 tahun" dari selisih tanggal mulai dan berakhir (turunan, tidak disimpan). */
 function durationLabel(start, end) {
@@ -73,17 +84,17 @@ function Field({ label, value, hint, children }) {
 }
 
 /** Baris berkas PDF di kartu Berkas (Figma 594:44925: "Naskah asli · 8 Des 2021", "Adendum ke-1 · 8 Des 2026"). */
-function PdfRow({ pdf, caption, onNotYet }) {
+function PdfRow({ pdf, caption, onPreview, onNotYet }) {
     return (
         <div className="flex items-center gap-2.5 rounded-control-sm border border-border px-2.5 py-2">
-            <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-on-primary">PDF</span>
+            <span className="inline-flex h-[25px] w-[28px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[9px] font-extrabold text-surface">PDF</span>
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-bold text-menu-fg" title={pdf.name}>
                     {pdf.name}
                 </span>
                 <span className="block text-[10.5px] text-fg-subtle">{caption}</span>
             </span>
-            <button type="button" aria-label={`Pratinjau ${pdf.name}`} title="Pratinjau PDF" onClick={() => onNotYet('Pratinjau PDF')} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
+            <button type="button" aria-label={`Pratinjau ${pdf.name}`} title="Pratinjau PDF" onClick={() => (pdf.downloadUrl ? onPreview(pdf) : onNotYet('Pratinjau PDF'))} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
                 <Icon name="eye" size={11} />
             </button>
             <button type="button" aria-label={`Unduh ${pdf.name}`} title="Unduh PDF" onClick={() => (pdf.downloadUrl ? window.open(pdf.downloadUrl, '_blank') : onNotYet('Unduh PDF'))} className="inline-flex size-[26px] items-center justify-center rounded-[6px] border border-border text-menu-fg hover:bg-surface-muted">
@@ -138,7 +149,7 @@ function AddendumHistory({ addenda, onNotYet }) {
                         ) : null}
                         {entry.pdf ? (
                             <div className="mt-1.5 flex h-[37px] items-center gap-2.5 rounded-[6px] bg-(--modul-b-chip-bg) pr-3 pl-2.5">
-                                <span className="inline-flex h-5 w-[22px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[7.2px] font-extrabold text-on-primary">PDF</span>
+                                <span className="inline-flex h-5 w-[22px] shrink-0 items-center justify-center rounded-[4px] bg-(--modul-b-menu-sm-danger) text-[7.2px] font-extrabold text-surface">PDF</span>
                                 <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-menu-fg" title={entry.pdf.name}>
                                     {entry.pdf.name}
                                 </span>
@@ -166,6 +177,11 @@ function AddendumHistory({ addenda, onNotYet }) {
 export default function NaskahDetailPage({ type, item, detail, items = [], asOf, options, listHref, parents = [], parentHref = null, relationNodes = null }) {
     const toast = useToast();
     const meta = TYPE_META[type];
+    const [previewPdf, setPreviewPdf] = useState(null);
+    const [treeOpen, setTreeOpen] = useState(false);
+    const [renewing, setRenewing] = useState(false);
+    // Konfirmasi Hapus Draft dari menu ⋮: { busy, error }.
+    const [pendingDelete, setPendingDelete] = useState(null);
     // Toast "Adendum ke-N disimpan" / "Perubahan disimpan" setelah kembali dari form adendum atau edit (Figma 594:44925, 594:46734).
     const [flash, setFlash] = useState(() => {
         const value = peekFlash();
@@ -195,6 +211,8 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
     const addendumHref = `${listHref}/${encodeURIComponent(item.id)}/adendum`;
     const editHref = `${listHref}/${encodeURIComponent(item.id)}/edit`;
     const notYet = (what) => toast.show(`${what}: halaman ini dikerjakan pada langkah berikutnya.`);
+    // Halaman Bukti Manfaat memakai id database naskah; data contoh (tanpa dbId) belum bisa dibuka.
+    const openBenefit = (action) => (item.dbId ? window.location.assign(benefitEvidenceHref('admin', item.dbId, action)) : notYet(`Manfaat nyata ${item.id}`));
     const selectedFakultas = options.fakultas.filter((fak) => item.scope.fakultasIds.includes(fak.id));
     const prodiText = selectedFakultas
         .map((fak) => fak.prodi.filter((prodi) => item.scope.prodiIds.includes(prodi.id)).map((prodi) => prodi.label).join(', '))
@@ -217,6 +235,50 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                   ? `Induk ${TYPE_META[parentType].code}${parentType === 'mou' ? ' · tanpa PKS' : ''}` // Figma 2001:9647
                   : 'Belum ditautkan'
               : `${parent ? 'Induk MoU' : 'Tanpa MoU'} · ${item.derivatives.ia ? `${item.derivatives.ia} IA` : 'belum ada IA'}`;
+    const confirmDelete = async () => {
+        if (pendingDelete?.busy) return;
+        if (item.dbId) {
+            setPendingDelete({ busy: true, error: '' });
+            try {
+                await deleteNaskahFromApi(item.dbId);
+            } catch (err) {
+                setPendingDelete({ busy: false, error: err.message || `Gagal menghapus ${item.id}.` });
+                return;
+            }
+        } else {
+            deleteItem(type, item.id);
+        }
+        saveFlash({ kind: 'deleted', id: item.id, title: item.title, partner: item.partner.name });
+        window.location.assign(listHref);
+    };
+
+    /**
+     * Menu ⋮ Detail MoU/PKS: aksi per status sama dengan daftar, tanpa Lihat Detail (halaman ini) serta Edit dan
+     * Adendum (sudah ada tombolnya), ditambah pohon relasi dan unduh PDF.
+     */
+    const pdf = detail?.pdf ?? null;
+    const moreActions = () => {
+        const renewal = visibleRenewal(item);
+        const byStatus = adminActionsFor(status, {
+            onContinueDraft: () => window.location.assign(`${listHref}/${encodeURIComponent(item.id)}/lanjutkan-draf`),
+            onDelete: () => setPendingDelete({ busy: false, error: '' }),
+            onRenew: () => (item.dbId ? setRenewing(true) : notYet(`Perpanjang ${item.id}`)),
+            renewal,
+            onOpenRenewal: () => window.location.assign(`${listHref}/${encodeURIComponent(renewalId(item, items))}${renewal === 'Proses perpanjangan' ? '/lanjutkan-draf' : ''}`),
+        }).filter((action) => !['detail', 'addendum', 'edit'].includes(action.key));
+        return [
+            { key: 'tree', label: 'Lihat pohon relasi', icon: '/images/ksdas/menu-hierarchy.png', onSelect: () => setTreeOpen(true) },
+            {
+                key: 'download',
+                label: 'Unduh PDF',
+                icon: 'm:downloadBar',
+                disabled: !pdf,
+                description: pdf ? null : 'Berkas belum diunggah',
+                onSelect: () => (pdf.downloadUrl ? window.open(pdf.downloadUrl, '_blank') : notYet('Unduh PDF')),
+            },
+            ...byStatus,
+        ].map((action, index) => ({ ...action, dividerBefore: index > 0 }));
+    };
     // Callout relasi (PKS 2001:5681 biru "Lihat MoU"; IA 2001:9647 kuning "Tautkan PKS").
     const note = detail?.relationNote;
     const noteTone = note?.tone === 'warning' ? 'border-(--modul-b-callout-border) bg-(--modul-b-callout-bg) text-(--modul-b-callout-fg)' : 'border-(--modul-b-banner-border) bg-(--modul-b-banner-bg) text-(--modul-b-banner-fg)';
@@ -266,9 +328,7 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                             </a>
                         </>
                     ) : null}
-                    <button type="button" aria-label="Aksi lain" title="Aksi lain" onClick={() => notYet('Aksi lain')} className="inline-flex size-9 items-center justify-center rounded-[7px] border border-border bg-surface text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
-                        <Icon name="kebab" size={14} />
-                    </button>
+                    <NaskahActionsMenu label="Aksi lain" actions={type === 'ia' ? benefitActions(openBenefit, { dividerBefore: false }) : moreActions()} size="sm" triggerClassName={MORE_BUTTON} />
                 </div>
             </div>
 
@@ -357,12 +417,12 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                     <Card title="Berkas">
                         {detail?.pdf || addenda.length ? (
                             <div className="mt-3 flex flex-col gap-3">
-                                {detail?.pdf ? <PdfRow pdf={detail.pdf} caption={addenda.length ? `Naskah asli · ${formatShortDate(detail.pdf.uploadedAt ?? item.startDate)}` : `${formatSize(detail.pdf.sizeBytes)} · diunggah ${formatShortDate(detail.pdf.uploadedAt)}`} onNotYet={notYet} /> : null}
+                                {detail?.pdf ? <PdfRow pdf={detail.pdf} caption={addenda.length ? `Naskah asli · ${formatShortDate(detail.pdf.uploadedAt ?? item.startDate)}` : `${formatSize(detail.pdf.sizeBytes)} · diunggah ${formatShortDate(detail.pdf.uploadedAt)}`} onPreview={setPreviewPdf} onNotYet={notYet} /> : null}
                                 {[...addenda]
                                     .reverse()
                                     .filter((entry) => entry.pdf)
                                     .map((entry) => (
-                                        <PdfRow key={entry.number} pdf={entry.pdf} caption={`Adendum ke-${entry.number} · ${formatShortDate(entry.date)}`} onNotYet={notYet} />
+                                        <PdfRow key={entry.number} pdf={entry.pdf} caption={`Adendum ke-${entry.number} · ${formatShortDate(entry.date)}`} onPreview={setPreviewPdf} onNotYet={notYet} />
                                     ))}
                             </div>
                         ) : (
@@ -379,7 +439,7 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                                 </div>
                                 <ul className="mt-3.5 space-y-[7px] text-[11.5px]">
                                     {detail.completeness.checks.map((check) => (
-                                        <li key={check.text} className={`flex gap-1.5 ${check.ok ? 'text-success' : 'text-warning'}`}>
+                                        <li key={check.text} className={`flex gap-1.5 ${check.ok ? 'text-success' : 'text-(--modul-b-warning-fg)'}`}>
                                             <span aria-hidden="true">{check.ok ? '✓' : '•'}</span>
                                             {check.text}
                                         </li>
@@ -411,6 +471,22 @@ export default function NaskahDetailPage({ type, item, detail, items = [], asOf,
                     </Card>
                 </aside>
             </div>
+
+            {previewPdf ? <PdfPreviewDialog pdf={previewPdf} title={`${item.id} · ${item.title || meta.code}`} onClose={() => setPreviewPdf(null)} /> : null}
+
+            <NaskahRelationTreeDialog open={treeOpen} onClose={() => setTreeOpen(false)} item={{ ...item, type }} childrenOf={children} parents={parents} relationNodes={relationNodes} asOf={asOf} />
+
+            {pendingDelete ? <DeleteDraftDialog item={item} code={meta.code} busy={pendingDelete.busy} error={pendingDelete.error} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} /> : null}
+
+            {renewing ? (
+                <NaskahActionModal
+                    mode="perpanjang"
+                    item={item}
+                    code={meta.code}
+                    onClose={() => setRenewing(false)}
+                    onSuccess={({ data }) => window.location.assign(`${listHref}/${encodeURIComponent(data.kode_dokumen)}`)}
+                />
+            ) : null}
 
             <SaveToast flash={flash} code={meta.code} placement="bottom" />
         </div>

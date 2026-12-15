@@ -3,6 +3,7 @@
 namespace App\Livewire\Ksdas\ModulC;
 
 use App\Livewire\Ksdas\RoleScopedLivewire;
+use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\AmiCalculationService;
 use App\Services\ModulC\AmiService;
 use Illuminate\Support\Facades\DB;
@@ -125,19 +126,20 @@ class AmiImportLivewire extends RoleScopedLivewire
 
     /**
      * Endpoint kalkulasi otomatis 6 indikator AMI dari data naskah (S5-02). Admin saja.
-     * Tanpa tahun = tahun akademik berjalan. Hasil lama prodi + tahun itu ditimpa (sumber KALKULASI).
+     * Tanpa tahun = tahun akademik berjalan (dibuat otomatis bila belum ada). Hasil lama prodi + tahun itu ditimpa (sumber KALKULASI).
      *
      * @return array<string, mixed>
      */
     #[Renderless]
-    public function hitung(mixed $academicYearId, AmiCalculationService $calculator): array
+    public function hitung(mixed $academicYearId, AmiCalculationService $calculator, AcademicYearService $years): array
     {
         if (! $this->isAdmin()) {
             return ['ok' => false, 'message' => 'Hanya admin yang dapat menghitung data AMI.'];
         }
 
+        $years->ensureUntilCurrent();
         if ($academicYearId === null || $academicYearId === '') {
-            $academicYearId = $calculator->currentAcademicYearId();
+            $academicYearId = $years->currentId();
         }
         if (filter_var($academicYearId, FILTER_VALIDATE_INT) === false || ! DB::table('academic_years')->where('id', (int) $academicYearId)->exists()) {
             return ['ok' => false, 'message' => 'Tahun akademik tidak ditemukan.'];

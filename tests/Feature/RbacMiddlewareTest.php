@@ -127,8 +127,17 @@ class RbacMiddlewareTest extends TestCase
 
     public function test_route_modul_c_dibatasi_sesuai_peran(): void
     {
-        $this->loginUji($this->localUser('kaprodi'));
+        // Capaian AMI: kaprodi boleh mengunduh data prodinya (keputusan PM 14/12); dosen tidak.
+        $kaprodi = $this->localUser('kaprodi');
+        $faculty = (string) Str::uuid();
+        $prodi = (string) Str::uuid();
+        DB::table('faculties')->insert(['id' => $faculty, 'name' => 'Fakultas Uji']);
+        DB::table('prodi')->insert(['id' => $prodi, 'faculty_id' => $faculty, 'name' => 'Prodi Uji']);
+        DB::table('users')->where('id', $kaprodi)->update(['prodi_id' => $prodi]);
+        $this->loginUji($this->localUser('dosen'));
         $this->get('/modul-c/ekspor/ami')->assertForbidden();
+        $this->loginUji($kaprodi);
+        $this->get('/modul-c/ekspor/ami')->assertOk();
         $this->patchJson('/modul-c/komentar/'.Str::uuid().'/tindaklanjuti')->assertForbidden();
         // Lolos RBAC lalu ditolak validasi (parameter kosong).
         $this->get('/modul-c/laporan-dikti')->assertStatus(422);
