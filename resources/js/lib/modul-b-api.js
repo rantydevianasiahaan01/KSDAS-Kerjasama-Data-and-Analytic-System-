@@ -235,6 +235,9 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
     const alamatMitra = (form.partnerAddress ?? '').trim();
     if (mitraId !== null && alamatMitra) fd.append('alamat_mitra', alamatMitra);
     if (indukDbId !== null) fd.append('induk_id', String(indukDbId));
+    // Lanjutkan Draf: induk yang dilepas (atau gugur karena mitra diganti, BUG-044) dikirim kosong agar BE tidak memakai
+    // induk lama. IA lama yang tertaut langsung ke MoU tidak punya pilihan di form, jadi dibiarkan.
+    else if (isUpdate && type !== 'mou' && !form.parentIds?.length && !(type === 'ia' && item.parentType === 'mou')) fd.append('induk_id', '');
     if (form.documentNumber?.trim()) fd.append('nomor_dokumen', form.documentNumber.trim());
     if (form.title?.trim()) fd.append('judul', form.title.trim());
     if (form.startDate) fd.append('tgl_mulai', form.startDate);
@@ -279,6 +282,20 @@ export async function saveNaskahToApi({ type, item, form, options, relationCandi
     });
     const json = await parseJsonResponse(res);
     return { data: json.data, message: json.message ?? '', meta: json.meta ?? {} };
+}
+
+/**
+ * Ambil isi PDF untuk pratinjau (BUG-020). Endpoint unduh mengirim berkas sebagai lampiran, jadi isinya dibaca dulu
+ * lalu ditampilkan dari blob; dengan begitu galat (401/403/404) juga bisa ditampilkan sebagai pesan.
+ */
+export async function fetchPdfBlob(url, { signal } = {}) {
+    const res = await apiFetch(url, { signal, headers: { Accept: 'application/pdf, application/json' } });
+    const toLogin = res.redirected && /\/(auth\/)?login/.test(res.url);
+    if (res.status === 401 || toLogin) throw new ApiError('Sesi login Anda sudah berakhir. Masuk kembali, lalu buka pratinjau lagi.', { status: 401 });
+    if (!res.ok) await parseJsonResponse(res);
+    const data = await res.blob();
+    if ((await data.slice(0, 1024).text()).includes('%PDF-')) return new Blob([data], { type: 'application/pdf' });
+    throw new ApiError('Berkas ini bukan PDF yang valid, jadi tidak bisa ditampilkan.', { status: res.status });
 }
 
 /**

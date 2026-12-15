@@ -31,14 +31,13 @@ export function isValidDate(value) {
 }
 
 /**
- * Nama mitra kandidat relasi cocok dengan `partnerName`. Kandidat dari API (FrontendDataService::loadRelationCandidates)
- * belum membawa `partnerName`; yang tidak diketahui mitranya tetap ditampilkan agar daftar tidak kosong.
+ * Nama mitra kandidat relasi cocok dengan `partnerName` (BUG-044). Huruf besar/kecil dan spasi berlebih diabaikan,
+ * sama dengan BE. Kandidat tanpa mitra (mis. Draft yang mitranya belum diisi) tidak cocok dengan mitra mana pun.
  */
 export function matchesPartner(candidate, partnerName) {
-    const wanted = (partnerName ?? '').trim().toLowerCase();
-    if (!wanted) return false;
-    if (candidate.partnerName == null) return true;
-    return candidate.partnerName.trim().toLowerCase() === wanted;
+    const normalize = (name) => (name ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const wanted = normalize(partnerName);
+    return Boolean(wanted) && normalize(candidate.partnerName) === wanted;
 }
 
 /** Status turunan dari data (bukan disimpan): Draft → Nonaktif (lewat endDate) → Akan berakhir (≤ 30 hari) → Aktif. */

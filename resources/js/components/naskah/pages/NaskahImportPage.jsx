@@ -100,7 +100,7 @@ function TemplateCard({ code, template, onDownload }) {
 }
 
 /** Langkah 1 (Figma 2001:3438 kosong, 2001:3593 file terpilih). */
-function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
+function UploadCard({ code, file, rowsCount, columnsCount, useApi, rejected, onFile, onClear }) {
     const inputId = useId();
     const inputRef = useRef(null);
     const [dragging, setDragging] = useState(false);
@@ -124,7 +124,7 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-[12px] font-bold text-menu-fg">{file.name}</span>
                             <span className="block text-[10.5px] text-fg-subtle">
-                                {Math.max(1, Math.round(file.sizeBytes / 1024))} KB · {rowsCount} baris terbaca · jenis {code} · kolom cocok dengan template
+                                {Math.max(1, Math.round(file.sizeBytes / 1024))} KB{useApi ? ` · akan diimpor sebagai ${code}` : ` · ${rowsCount} baris terbaca · jenis ${code} · kolom cocok dengan template`}
                             </span>
                         </span>
                         <NaskahIcon name="check" size={13} strokeWidth={2.5} className="text-success" />
@@ -132,10 +132,15 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
                             <NaskahIcon name="x" size={12} />
                         </button>
                     </div>
+                    {rejected ? (
+                        <p role="alert" className="mt-2.5 rounded-[6px] border border-danger bg-danger-soft px-3 py-2 text-[12px] font-semibold text-danger-text">
+                            {rejected}
+                        </p>
+                    ) : null}
                     <p className="mt-2.5 text-[10.5px] text-fg-subtle">
-                        File berhasil dibaca. Klik <b>Lanjut ke Preview</b> untuk memeriksa tiap baris.
+                        {useApi ? 'File siap diperiksa.' : 'File berhasil dibaca.'} Klik <b>Lanjut ke Preview</b> untuk memeriksa tiap baris.
                     </p>
-                    <p className="mt-1 text-[10.5px] text-(--modul-b-warning-fg)">Simulasi Fase 1: isi file belum dibaca; preview memakai {rowsCount} baris contoh dari desain.</p>
+                    {useApi ? null : <p className="mt-1 text-[10.5px] text-(--modul-b-warning-fg)">Simulasi Fase 1: isi file belum dibaca; preview memakai {rowsCount} baris contoh dari desain.</p>}
                 </>
             ) : (
                 <>
@@ -174,7 +179,7 @@ function UploadCard({ code, file, rowsCount, columnsCount, onFile, onClear }) {
     );
 }
 
-const range = (row) => `${row.startDate ? formatShortDate(row.startDate) : '—'} – ${row.endDate ? formatShortDate(row.endDate) : '—'}`;
+const range = (row) => `${row.startDate ? formatShortDate(row.startDate) : '—'} – ${row.endDate ? formatShortDate(row.endDate) : (row.endDateText ?? '—')}`;
 
 function scopeText(row, fakultas) {
     if (row.scope.institutionLevel) return { main: 'Institusi', sub: 'semua prodi' };
@@ -327,7 +332,7 @@ function Preview({ type, code, file, rows, options, expanded, onToggle }) {
                                                         ['Nama mitra', row.partner.name],
                                                         ['Nomor dokumen', row.documentNumber ?? '(kosong)', bad('documentNumber')],
                                                         ['Judul dokumen', row.title ?? '(kosong)', bad('title')],
-                                                        ['Tanggal mulai', row.startDate ? formatShortDate(row.startDate) : '(kosong)', bad('validity') && !row.startDate],
+                                                        ['Tanggal mulai', row.startDate ? formatShortDate(row.startDate) : row.startDateText ? `"${row.startDateText}"` : '(kosong)', bad('validity') && !row.startDate],
                                                         ['Berlaku s.d.', row.endDate ? formatShortDate(row.endDate) : row.endDateText ? `"${row.endDateText}"` : '—', bad('validity')],
                                                         ['Tri Dharma', row.triDharma.length ? row.triDharma.map((key) => key[0].toUpperCase() + key.slice(1)).join(', ') : '—'],
                                                         ['Fakultas / Prodi', row.scope.institutionLevel ? 'Tingkat institusi' : `${scope.main} · ${scope.sub}`],
@@ -430,6 +435,28 @@ function ConfirmModal({ code, file, total, validCount, choice, onChoice, onCance
     );
 }
 
+/** Kolom tabel pratinjau yang dimaksud sebuah alasan dari server, untuk menandai selnya. */
+function issueField(message) {
+    const text = message.toLowerCase();
+    if (text.includes('duplikat')) return 'duplicate';
+    if (text.includes('induk')) return 'parent';
+    if (text.includes('nomor dokumen')) return 'documentNumber';
+    if (text.includes('judul')) return 'title';
+    if (/tgl_|tanggal/.test(text)) return 'validity';
+    return 'other';
+}
+
+/** Tanggal dari sel Excel: nomor seri Excel dan dd/mm/yyyy diubah ke yyyy-mm-dd; teks lain dibiarkan apa adanya. */
+function cellDate(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const text = String(value).trim();
+    if (/^\d+(\.\d+)?$/.test(text) && Number(text) > 20000) return new Date(Math.floor(Number(text) - 25569) * 86400000).toISOString().slice(0, 10);
+    const local = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(text);
+    return local ? `${local[3]}-${local[2]}-${local[1]}` : text;
+}
+
+const isIsoDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '');
+
 function mapBarisFromApi(baris) {
     const raw = baris.data_asli ?? {};
     const listed = Array.isArray(baris.alasan) ? baris.alasan : [];
@@ -437,6 +464,8 @@ function mapBarisFromApi(baris) {
     const reasons = baris.hasil === 'Anomali' && !listed.length ? ['Ditandai anomali oleh sistem impor.'] : listed;
     const originRaw = (raw.asal_mitra ?? raw.asal ?? '').toString().toLowerCase();
     const origin = originRaw.includes('inter') ? 'internasional' : originRaw.includes('lokal') ? 'lokal' : originRaw.includes('nasional') ? 'nasional' : null;
+    const start = cellDate(raw.tgl_mulai ?? raw.tanggal_mulai);
+    const end = cellDate(raw.tgl_berakhir ?? raw.tanggal_berakhir);
     const fieldRaw = (raw.bidang_mitra ?? raw.bidang ?? '').toString().toLowerCase();
 
     return {
@@ -448,8 +477,11 @@ function mapBarisFromApi(baris) {
             origin,
             field: fieldRaw || null,
         },
-        startDate: raw.tgl_mulai ?? raw.tanggal_mulai ?? null,
-        endDate: raw.tgl_berakhir ?? raw.tanggal_berakhir ?? null,
+        // Hanya tanggal sungguhan yang diformat; teks seperti "TA 2526" ditampilkan apa adanya.
+        startDate: isIsoDate(start) ? start : null,
+        startDateText: isIsoDate(start) ? null : start,
+        endDate: isIsoDate(end) ? end : null,
+        endDateText: isIsoDate(end) ? formatShortDate(end) : end,
         scope: {
             institutionLevel: (raw.tingkat ?? '').toString().toLowerCase() === 'institusi',
             fakultasIds: [],
@@ -458,28 +490,21 @@ function mapBarisFromApi(baris) {
         parentId: raw.induk_nomor ?? raw.nomor_induk ?? raw.induk_id ?? null,
         triDharma: [],
         internship: ['1', 'true', 'ya', 'yes'].includes((raw.is_magang ?? raw.magang ?? '').toString().toLowerCase()),
-        issues: reasons.map((msg) => ({
-            field: 'Data baris',
-            summary: msg,
-            detail: msg,
+        // `message` yang ditampilkan di tabel; sebelumnya tidak diisi sehingga hanya ⚠ yang tampil (BUG-045).
+        issues: [...new Set(reasons.map(String))].map((message) => ({
+            field: issueField(message),
+            message,
             level: baris.hasil === 'Anomali' ? 'error' : 'warning',
         })),
     };
 }
 
-function downloadCsvTemplate(type) {
-    const header = 'mitra,asal_mitra,bidang_mitra,nomor_dokumen,judul,tgl_mulai,tgl_berakhir,tingkat,fakultas,prodi,tridharma,is_magang,induk_nomor,penandatangan_itdel,penandatangan_mitra';
-    const sample =
-        type === 'mou'
-            ? 'PT Telkom Indonesia (Persero) Tbk,Nasional,Industri,010/ITDEL/MOU/2026,Nota Kesepahaman Transformasi Digital,2026-01-15,2029-01-15,Institusi,,,"Pendidikan,Penelitian",ya,,Dr. Arnaldo Marulitua Sinaga,Direktur Digital'
-            : 'PT Telkom Indonesia (Persero) Tbk,Nasional,Industri,010/ITDEL/PKS/2026,Perjanjian Kerja Sama Magang,2026-02-01,2028-02-01,Unit,FITE,S1-IF,"Pendidikan,PKM",ya,010/ITDEL/MOU/2026,Dekan FITE,VP Human Capital';
-    const blob = new Blob([`${header}\n${sample}\n`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+/** Unduh template .xlsx dengan nama yang sama seperti di kartu Template (BUG-032). Berkasnya di public/templates. */
+function downloadTemplate(fileName) {
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `template_impor_${type}.csv`;
+    a.href = `/templates/${fileName}`;
+    a.download = fileName;
     a.click();
-    URL.revokeObjectURL(url);
 }
 
 /**
@@ -493,6 +518,12 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
     const [batchId, setBatchId] = useState(null);
     const [apiRows, setApiRows] = useState([]);
     const [busy, setBusy] = useState(false);
+    // Alasan file ditolak server di langkah 1, mis. template jenis lain (BUG-034).
+    const [rejected, setRejected] = useState('');
+    const pickFile = (next) => {
+        setRejected('');
+        setFile(next);
+    };
     const [expanded, setExpanded] = useState(null);
     const [confirm, setConfirm] = useState(null);
 
@@ -505,6 +536,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             setStep(2);
             return;
         }
+        setRejected('');
         setBusy(true);
         try {
             const batch = await pratinjauImporToApi(type, file.rawFile);
@@ -515,7 +547,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             setExpanded(firstAnomaly?.row ?? null);
             setStep(2);
         } catch (err) {
-            toast.show(err.message || 'Gagal memproses pratinjau file.');
+            setRejected(err.message || 'Gagal memproses pratinjau file.');
         } finally {
             setBusy(false);
         }
@@ -609,8 +641,8 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
             {step === 1 ? (
                 <>
                     <div className="mt-5 grid grid-cols-[minmax(0,1fr)_400px] items-start gap-4 max-lg:grid-cols-1">
-                        <UploadCard code={meta.code} file={file} rowsCount={activeRows.length || sampleRows.length} columnsCount={template.columns.length} onFile={setFile} onClear={() => setFile(null)} />
-                        <TemplateCard code={meta.code} template={template} onDownload={() => downloadCsvTemplate(type)} />
+                        <UploadCard code={meta.code} file={file} rowsCount={activeRows.length || sampleRows.length} columnsCount={template.columns.length} useApi={useApi} rejected={rejected} onFile={pickFile} onClear={() => pickFile(null)} />
+                        <TemplateCard code={meta.code} template={template} onDownload={() => downloadTemplate(template.fileName)} />
                     </div>
                     <div className="mt-5 flex justify-end gap-2">
                         <a href={listHref} className="inline-flex h-[34px] items-center rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
@@ -640,7 +672,7 @@ export default function NaskahImportPage({ type, template, sampleRows, allItems,
                                     setBatchId(null);
                                     setApiRows([]);
                                 }
-                                setFile(null);
+                                pickFile(null);
                                 setStep(1);
                             }}
                             className="h-[34px] rounded-[7px] border border-border bg-surface px-4 text-[12px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link"
