@@ -438,6 +438,37 @@ class ExcelExportImportTest extends TestCase
         $this->assertSame([$admin], DB::table('ami_results')->distinct()->pluck('calculated_by')->all());
     }
 
+    /** Impor AMI: kolom kunci kosong, file melebihi batas baris, dan file .xlsx rusak ditolak tanpa menyimpan apa pun. */
+    public function test_periksa_menolak_kunci_kosong_batas_baris_dan_file_rusak(): void
+    {
+        $this->importer()
+            ->set('berkas', $this->amiFile([['', '', 3, 6, 2, 4, 20, 12, 10, 5, 10]]))
+            ->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['rows'][0]['errors'] === ['Kode Prodi wajib diisi.', 'Tahun Akademik wajib diisi.']
+                && $result['preview']['counts']['error'] === 1);
+
+        $terlaluBanyak = array_fill(0, AmiService::MAX_IMPORT_ROWS + 1, ['S1-IF', '2025/2026', 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+        $this->importer()
+            ->set('berkas', $this->amiFile($terlaluBanyak))
+            ->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['fileErrors'] === ['Maksimal '.AmiService::MAX_IMPORT_ROWS.' baris per file.']);
+
+        // Kemasan .xlsx sah (lolos cek format), tetapi isi workbook rusak sehingga tidak bisa dibaca.
+        $path = tempnam(sys_get_temp_dir(), 'ami').'.xlsx';
+        (new Xlsx(new Spreadsheet))->save($path);
+        $zip = new \ZipArchive;
+        $zip->open($path);
+        $zip->addFromString('xl/workbook.xml', 'bukan xml');
+        $zip->close();
+        $this->importer()
+            ->set('berkas', UploadedFile::fake()->createWithContent('data-ami.xlsx', file_get_contents($path)))
+            ->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['fileErrors'] === ['File tidak dapat dibaca. Pastikan formatnya .xlsx dari template.']);
+        @unlink($path);
+
+        $this->assertSame(0, DB::table('ami_results')->count());
+    }
+
     public function test_simpan_ditolak_bila_ada_error(): void
     {
         $this->importer()
