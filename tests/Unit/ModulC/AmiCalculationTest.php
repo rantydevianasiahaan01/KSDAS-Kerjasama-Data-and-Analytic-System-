@@ -21,12 +21,15 @@ class AmiCalculationTest extends TestCase
         $this->service = new AmiService;
     }
 
-    /** Target sama dengan seed ami_indicators (schema_modul_c_v2.sql). */
+    /**
+     * Target sama dengan database: seed ami_indicators (schema_modul_c_v2.sql), lalu IND-5 diubah menjadi
+     * "> 0" oleh migrasi 2026_12_04_000001_set_ind5_target_greater_than_zero (keputusan PM, audit M1).
+     */
     private function indicators(): Collection
     {
         return collect([
-            ['IND-1', 2], ['IND-2', 6], ['IND-3', 2], ['IND-4', 17], ['IND-5', 0], ['IND-6', 45],
-        ])->mapWithKeys(fn ($i) => [$i[0] => (object) ['code' => $i[0], 'target_value' => $i[1], 'target_operator' => '>=']]);
+            ['IND-1', 2, '>='], ['IND-2', 6, '>='], ['IND-3', 2, '>='], ['IND-4', 17, '>='], ['IND-5', 0, '>'], ['IND-6', 45, '>='],
+        ])->mapWithKeys(fn ($i) => [$i[0] => (object) ['code' => $i[0], 'target_value' => $i[1], 'target_operator' => $i[2]]]);
     }
 
     private function raw(array $override = []): array
@@ -102,6 +105,18 @@ class AmiCalculationTest extends TestCase
 
         $this->assertSame(-20.0, $result['IND-5']['value']);
         $this->assertFalse($result['IND-5']['tercapai']);
+    }
+
+    /** IND-5 bertarget "> 0": jumlah kerja sama yang sama dengan tahun lalu (tren 0%) belum tercapai (M1). */
+    public function test_tren_nol_persen_belum_tercapai(): void
+    {
+        $result = $this->service->calculate($this->raw(['kerjasama_ts' => 10, 'kerjasama_ts_lalu' => 10]), $this->indicators());
+
+        $this->assertSame(0.0, $result['IND-5']['value']);
+        $this->assertFalse($result['IND-5']['tercapai']);
+
+        $naik = $this->service->calculate($this->raw(['kerjasama_ts' => 11, 'kerjasama_ts_lalu' => 10]), $this->indicators());
+        $this->assertTrue($naik['IND-5']['tercapai'], 'tren naik sedikit saja sudah tercapai');
     }
 
     public function test_indikator_tanpa_target_dianggap_belum_tercapai(): void
