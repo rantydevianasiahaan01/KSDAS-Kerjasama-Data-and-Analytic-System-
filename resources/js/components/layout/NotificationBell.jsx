@@ -64,7 +64,7 @@ async function followUpComment(notification) {
 }
 
 /** Panel notifikasi (frame #3). Item unread berlatar `surface-muted`; centang abu saat belum, hijau saat sudah. */
-export function NotificationPanel({ notifications, onRead, readError }) {
+export function NotificationPanel({ notifications, onRead, readError, showCheckIcon = true }) {
     const now = useClock(60_000);
 
     return (
@@ -78,31 +78,50 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                             <button
                                 type="button"
                                 onClick={() => onRead(item.id)}
-                                className={`flex w-full items-start gap-3 px-[11px] pt-1.5 pb-2 text-left hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link ${item.read ? '' : 'bg-surface-muted'}`}
+                                className={`flex w-full items-start gap-3 px-[11px] pt-1.5 pb-2 text-left transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link ${
+                                    item.read ? 'bg-surface' : 'bg-surface-selected/75 dark:bg-surface-muted'
+                                }`}
                             >
-                                <span aria-hidden="true" className="mt-2 flex size-[21px] shrink-0 items-center justify-center rounded-full bg-avatar text-[10px] font-bold text-on-primary">
+                                <span
+                                    aria-hidden="true"
+                                    className={`mt-2 flex size-[21px] shrink-0 items-center justify-center rounded-full bg-avatar text-[10px] font-bold text-on-primary ${
+                                        item.read ? 'opacity-60' : ''
+                                    }`}
+                                >
                                     {initialOf(item.actor.name)}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-xs leading-snug text-fg-ink">
-                                        <strong>
+                                    <span className={`block text-xs leading-snug ${item.read ? 'text-fg-muted opacity-70' : 'text-fg-ink'}`}>
+                                        <strong className={item.read ? 'font-semibold' : 'font-bold'}>
                                             {item.actor.name} {item.action} {item.target}
                                         </strong>{' '}
                                         &rdquo;{item.excerpt}&rdquo;
                                     </span>
                                     {item.bagian ? (
-                                        <span className="mt-1 inline-flex items-center rounded-full bg-surface-selected px-2 py-0.5 text-[10.5px] font-semibold text-fg">
+                                        <span
+                                            className={`mt-1 inline-flex items-center rounded-full bg-surface-selected px-2 py-0.5 text-[10.5px] font-semibold text-fg ${
+                                                item.read ? 'opacity-70' : ''
+                                            }`}
+                                        >
                                             Bagian: {item.bagian}
                                         </span>
                                     ) : null}
                                     <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                                        <time dateTime={item.createdAt} className="block text-[11px] leading-none text-fg-subtle">
+                                        <time dateTime={item.createdAt} className={`block text-[11px] leading-none text-fg-subtle ${item.read ? 'opacity-70' : ''}`}>
                                             {formatRelative(item.createdAt, now)}
                                         </time>
                                         {item.href && isUserFollowUpNotice(item) ? (
-                                            <span className="text-[11px] font-semibold text-link">
+                                            <a
+                                                href={item.href}
+                                                onClick={(event) => {
+                                                    event.preventDefault();
+                                                    event.stopPropagation();
+                                                    void onRead(item.id);
+                                                }}
+                                                className="text-[11px] font-semibold text-link hover:underline"
+                                            >
                                                 {item.type === 'KOMENTAR_DITINDAKLANJUTI' ? 'Lihat bagian ditindaklanjuti →' : 'Lihat komentar →'}
-                                            </span>
+                                            </a>
                                         ) : null}
                                         {item.href && isCommentFollowUp(item) ? (
                                             <a
@@ -115,12 +134,14 @@ export function NotificationPanel({ notifications, onRead, readError }) {
                                         ) : null}
                                     </span>
                                 </span>
-                                <Icon
-                                    name="checkCircle"
-                                    size={18}
-                                    className={`mt-2 ${item.read ? 'text-success-strong' : 'text-fg-subtle'}`}
-                                    title={isCommentFollowUp(item) ? (item.read ? 'Sudah ditindaklanjuti' : 'Tandai sudah ditindaklanjuti') : item.read ? 'Sudah dibaca' : 'Belum dibaca'}
-                                />
+                                {showCheckIcon ? (
+                                    <Icon
+                                        name="checkCircle"
+                                        size={18}
+                                        className={`mt-2 ${item.read ? 'text-success-strong' : 'text-fg-subtle'}`}
+                                        title={isCommentFollowUp(item) ? (item.read ? 'Sudah ditindaklanjuti' : 'Tandai sudah ditindaklanjuti') : item.read ? 'Sudah dibaca' : 'Belum dibaca'}
+                                    />
+                                ) : null}
                             </button>
                         </li>
                     ))}
@@ -132,7 +153,7 @@ export function NotificationPanel({ notifications, onRead, readError }) {
     );
 }
 
-export default function NotificationBell({ notifications: initial = [] }) {
+export default function NotificationBell({ role = 'user', notifications: initial = [] }) {
     const [notifications, setNotifications] = useState(initial);
     const [open, setOpen] = useState(false);
     const [readError, setReadError] = useState('');
@@ -223,11 +244,27 @@ export default function NotificationBell({ notifications: initial = [] }) {
 
             if (shouldNavigate) {
                 setOpen(false);
+                const targetUrl = new URL(notification.href, window.location.origin);
+                const samePage = targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search;
+                if (samePage) {
+                    const el =
+                        (notification.commentId ? document.getElementById(`komentar-${notification.commentId}`) : null) ||
+                        document.getElementById('komentar-naskah');
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                }
                 window.location.assign(notification.href);
             } else if (isCommentFollowUp(notification)) {
                 void refreshNotifications();
             }
         } catch (error) {
+            if (shouldNavigate) {
+                setOpen(false);
+                window.location.assign(notification.href);
+                return;
+            }
             setReadError(error?.userMessage || 'Gagal menyimpan status notifikasi. Silakan coba lagi.');
         }
     };
@@ -251,7 +288,7 @@ export default function NotificationBell({ notifications: initial = [] }) {
             {open ? (
                 <FloatingFocusManager context={context} modal={false}>
                     <div ref={setFloating} style={floatingStyles} className="z-50" aria-label="Notifikasi" {...getFloatingProps()}>
-                        <NotificationPanel notifications={notifications} onRead={markRead} readError={readError} />
+                        <NotificationPanel notifications={notifications} onRead={markRead} readError={readError} showCheckIcon={role === 'admin'} />
                     </div>
                 </FloatingFocusManager>
             ) : null}
