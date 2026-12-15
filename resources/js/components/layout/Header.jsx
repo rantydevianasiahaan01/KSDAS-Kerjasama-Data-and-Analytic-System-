@@ -6,7 +6,7 @@ import ThemeToggle from './ThemeToggle';
 import UserMenu from './UserMenu';
 
 /** Header sticky: hamburger, breadcrumb, saklar tema, lonceng notifikasi, profil. */
-export default function Header({ user, notifications, homeHref, title, sidebarOpen, onToggleSidebar, logoutHref }) {
+export default function Header({ role = 'user', user, notifications, homeHref, title, sidebarOpen, onToggleSidebar, logoutHref }) {
     return (
         <header className="sticky top-0 z-30 -mx-4 flex h-[64px] items-center justify-between gap-3 bg-bg/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 xl:-mx-8 xl:px-8">
             <div className="flex min-w-0 items-center gap-3">
@@ -26,7 +26,7 @@ export default function Header({ user, notifications, homeHref, title, sidebarOp
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
                 <AccessibilityMenu />
                 <ThemeToggle />
-                <NotificationBell notifications={notifications} />
+                <NotificationBell role={role} notifications={notifications} />
                 <UserMenu user={user} logoutHref={logoutHref} />
             </div>
         </header>

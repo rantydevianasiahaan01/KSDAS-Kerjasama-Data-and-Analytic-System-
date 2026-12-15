@@ -106,10 +106,29 @@ trait WithNaskahComments
         }
 
         $viewer = $this->naskahCommentViewer();
+        $documents = $this->naskahCommentDocuments($type);
+        $service = app(NaskahCommentService::class);
+
+        $initialDocumentId = null;
+        $initialComments = [];
+        $initialCommentable = true;
+        $highlightCommentId = null;
+
+        $requestedNaskah = $this->naskahCommentDocumentId(request()->query('naskah'));
+        if ($requestedNaskah !== null && $service->documentExists($requestedNaskah)) {
+            $initialDocumentId = $requestedNaskah;
+            $initialCommentable = $service->documentCommentable($requestedNaskah);
+            $initialComments = $service->list($requestedNaskah, $viewer['id'] ?? null, false);
+
+            $requestedComment = request()->query('komentar');
+            if (is_string($requestedComment) && Str::isUuid($requestedComment)) {
+                $highlightCommentId = $requestedComment;
+            }
+        }
 
         return [
             'ready' => true,
-            'documents' => $this->naskahCommentDocuments($type),
+            'documents' => $documents,
             'viewer' => $viewer,
             'canComment' => $this->canSendNaskahComment($viewer),
             'maxLength' => NaskahCommentService::MAX_LENGTH,
@@ -117,6 +136,10 @@ trait WithNaskahComments
             'jenisOptions' => NaskahCommentService::JENIS_OPTIONS,
             'bagianOptions' => NaskahCommentService::BAGIAN_OPTIONS,
             'statusLabels' => NaskahCommentService::STATUS_LABELS,
+            'initialDocumentId' => $initialDocumentId,
+            'initialComments' => $initialComments,
+            'initialCommentable' => $initialCommentable,
+            'highlightCommentId' => $highlightCommentId,
         ];
     }
 
