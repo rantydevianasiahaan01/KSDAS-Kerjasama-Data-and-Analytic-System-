@@ -40,3 +40,5 @@ delcom.http
 /lighthouse/node_modules/
 TASK-MODUL-B_KSDAS.md
 AGENTS.md
+# Laporan coverage PHPUnit (dibuat ulang tiap pengujian)
+/coverage/

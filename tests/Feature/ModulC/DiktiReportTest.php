@@ -291,4 +291,21 @@ class DiktiReportTest extends TestCase
         $this->assertSame('kaprodi@uji.test', $history[0]['by']);
         $this->assertCount(2, json_decode(html_entity_decode(Str::betweenFirst($modal(null)->html(), 'data-props="', '"')), true)['history']);
     }
+
+    /** Pratinjau dengan prodi/tahun akademik kosong, bukan UUID, atau tidak terdaftar ditolak dengan pesan yang jelas. */
+    public function test_pratinjau_menolak_prodi_dan_tahun_akademik_tidak_valid(): void
+    {
+        $pratinjau = fn (mixed $prodi, mixed $tahun) => Livewire::test(DiktiReportLivewire::class, ['role' => 'admin', 'title' => 'Laporan Dikti', 'actingUserId' => null])
+            ->call('pratinjau', $prodi, $tahun)->effects['returns'][0];
+        $prodiSalah = ['ok' => false, 'message' => 'Pilih program studi.'];
+        $tahunSalah = ['ok' => false, 'message' => 'Pilih tahun akademik.'];
+
+        $this->assertSame($prodiSalah, $pratinjau(null, $this->ts));
+        $this->assertSame($prodiSalah, $pratinjau('bukan-uuid', $this->ts));
+        $this->assertSame($prodiSalah, $pratinjau((string) Str::uuid(), $this->ts));    // UUID sah, prodi tidak ada
+        $this->assertSame($tahunSalah, $pratinjau($this->if, null));
+        $this->assertSame($tahunSalah, $pratinjau($this->if, 'abc'));
+        $this->assertSame($tahunSalah, $pratinjau($this->if, $this->ts + 999));         // id tahun akademik tidak ada
+        $this->assertSame(0, DB::table('accreditation_reports')->count());               // pratinjau gagal tidak mengarsipkan apa pun
+    }
 }

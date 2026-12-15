@@ -29,6 +29,18 @@ Ami Calculation (Tests\Feature\ModulC\AmiCalculation)
  [x] Endpoint hitung khusus admin
  [x] Perintah terjadwal ami hitung
 
+Ami Calculation (Tests\Unit\ModulC\AmiCalculation)
+ [x] Semua indikator tepat di ambang target dinyatakan tercapai
+ [x] Satu angka di bawah ambang tidak tercapai
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-4 total mitra 0"
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-6 total MoU 0"
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-5 TS-1 = 0 dan TS = 0"
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-5 TS-1 = 0 dan TS > 0"
+ [x] Persentase dibulatkan dua desimal
+ [x] Tren turun bernilai negatif dan tidak tercapai
+ [x] Tren nol persen belum tercapai
+ [x] Indikator tanpa target dianggap belum tercapai
+
 Analysis Page (Tests\Feature\ModulC\AnalysisPage)
  [x] Daftar naskah tidak dikirim di halaman
  [x] Admin menerima semua prodi aktif dan naskah
@@ -65,12 +77,31 @@ Benefit Evidence (Tests\Feature\ModulC\BenefitEvidence)
  [x] Entri yang tidak ada dilaporkan tidak ditemukan
  [x] Halaman mengirim data dari database ke react
 
+Benefit Evidence Rules (Tests\Unit\ModulC\BenefitEvidenceRules)
+ [x] Laporan hanya untuk naskah ia with data set "PKS tidak (sejak S5-04)"
+ [x] Laporan hanya untuk naskah ia with data set "IA boleh"
+ [x] Laporan hanya untuk naskah ia with data set "MoU tidak"
+ [x] Laporan hanya untuk naskah ia with data set "LoI tidak"
+ [x] Laporan hanya untuk naskah ia with data set "MoA tidak"
+ [x] Laporan hanya untuk naskah ia with data set "CA tidak"
+ [x] Laporan hanya untuk naskah ia with data set "huruf kecil tidak"
+ [x] Laporan hanya untuk naskah ia with data set "null tidak"
+ [x] Hanya file laporan yang dikenali sebagai laporan
+
 Beranda Drill Down (Tests\Feature\ModulC\BerandaDrillDown)
  [x] Batas prodi per peran
  [x] Tautan lihat detail beranda membuka analisis
  [x] Pengguna tanpa prodi atau fakultas tidak menerima hasil
  [x] Lihat detail membuka analisis dengan prodi terpilih sesuai peran
  [x] Ekspor mengikuti batas peran baru
+
+Comment Permission (Tests\Unit\ModulC\CommentPermission)
+ [x] Pemilik boleh mengubah dan menghapus selama status baru
+ [x] Pemilik terkunci setelah ditindaklanjuti
+ [x] Pengguna lain dan tamu tidak punya hak apa pun
+ [x] Admin hanya bisa menandai dibaca dan tidak bisa mengubah
+ [x] Admin yang juga penulis tetap tidak bisa mengubah
+ [x] Penanda disunting mengikuti waktu perubahan
 
 Dikti Report (Tests\Feature\ModulC\DiktiReport)
  [x] Format lkps per bidang tridharma
@@ -104,6 +135,14 @@ Excel Export Import (Tests\Feature\ModulC\ExcelExportImport)
  [x] Ekspor ami bisa diimpor ulang tanpa perubahan
  [x] Template berisi kolom impor dan daftar kode
  [x] Hanya admin dan file xlsx yang diterima
+
+Excel Formula Injection (Tests\Unit\ModulC\ExcelFormulaInjection)
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "sama dengan"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "plus"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "minus"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "at"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "hyperlink"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "cmd dde"
 
 Modul CAccess (Tests\Feature\ModulC\ModulCAccess)
  [x] User tidak bisa mengubah bukti kegiatan

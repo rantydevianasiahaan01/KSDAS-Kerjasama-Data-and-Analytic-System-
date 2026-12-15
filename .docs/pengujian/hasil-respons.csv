@@ -1,0 +1,5 @@
+﻿"Data","Endpoint","Status","Rata2 (ms)","Min (ms)","Maks (ms)","Ukuran (KB)"
+"3006 naskah","Halaman Analisis (GET /admin/analisis)","200","851","778","911","7.4"
+"3006 naskah","Ekspor Excel naskah (semua)","200","1003","965","1080","8.3"
+"3006 naskah","Ekspor Excel capaian AMI","200","993","867","1072","8.2"
+"3006 naskah","Template impor AMI","200","891","832","988","9.6"
