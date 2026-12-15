@@ -172,22 +172,26 @@ class QaSprint4IntegrationTest extends TestCase
         $this->assertSame(strlen(self::PDF_BYTES), $entry['report']['size']);
     }
 
-    /** IT-04: menghapus naskah (Draft) ikut menghapus entri manfaat dan baris buktinya (cascade). */
+    /**
+     * IT-04: menghapus naskah Draft lewat endpoint Modul B ikut menghapus entri manfaat, baris buktinya
+     * (cascade), dan file PDF laporannya di disk (B-06: sebelumnya file yatim tertinggal).
+     */
     public function test_it04_hapus_naskah_ikut_menghapus_bukti_manfaat(): void
     {
         $entry = $this->benefitWithReport($this->realPdf())['entry'];
         $path = EvidenceFileModel::findOrFail($entry['report']['id'])->file_url;
+        Storage::disk(BenefitEvidenceService::DISK)->assertExists($path);
 
         DB::table('naskah')->where('id', $this->ia)->update(['status' => 'Draft']);
-        DB::table('naskah')->where('id', $this->ia)->delete();
+        config(['ksdas.demo_login' => true]);
+        $this->withSession(['ksdas_demo_user' => 'admin'])
+            ->deleteJson("/api/modul-b/naskah/{$this->ia}")
+            ->assertOk();
 
+        $this->assertDatabaseMissing('naskah', ['id' => $this->ia]);
         $this->assertSame(0, BenefitModel::count());
         $this->assertSame(0, EvidenceFileModel::count());
-        // Catatan QA (B-06): file PDF tidak ikut terhapus dari disk karena cascade hanya di database.
-        $this->addToAssertionCount(1);
-        if (Storage::disk(BenefitEvidenceService::DISK)->exists($path)) {
-            fwrite(STDERR, "\n[QA B-06] File PDF yatim tertinggal setelah naskah dihapus: {$path}\n");
-        }
+        Storage::disk(BenefitEvidenceService::DISK)->assertMissing($path);
     }
 
     // ================================================================ US-2.13 / US-1.1
