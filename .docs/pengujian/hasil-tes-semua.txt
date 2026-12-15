@@ -284,7 +284,7 @@ Modul CAccess (Tests\Feature\ModulC\ModulCAccess)
  [x] User tidak bisa mengubah bukti kegiatan
  [x] User tidak bisa mengimpor atau menghitung ami
  [x] Halaman analisis ami hanya baca
- [x] User tetap bisa membaca dan mengunduh
+ [ ] User tetap bisa membaca dan mengunduh
 
 Modul CContoh Seeder (Tests\Feature\ModulC\ModulCContohSeeder)
  [x] Data contoh tidak membuat prodi ganda
@@ -310,7 +310,7 @@ Module APdm Features (Tests\Feature\ModuleAPdmFeatures)
  [x] Theme preference persists to users table
  [x] Admin can create manual study program
  [x] Admin can manage org structure and signatory history
- [x] Admin can crud guides and attachments
+ [ ] Admin can crud guides and attachments
  [x] Protected document downloads enforce role and scope
  [x] Comments replies and h30 reminders create notifications
 
@@ -459,7 +459,7 @@ Panduan Sop (Tests\Feature\PanduanSop)
  [x] Default guides are seeded once with real pdf attachments
  [x] Seeding keeps guides that already exist
  [x] User only receives active guides that are not for admin biro
- [x] User cannot download attachments of hidden guides
+ [ ] User cannot download attachments of hidden guides
  [x] Admin creates a guide then replaces and removes its pdf
  [x] Guide input is validated
  [x] Removing attachments never touches another guide
