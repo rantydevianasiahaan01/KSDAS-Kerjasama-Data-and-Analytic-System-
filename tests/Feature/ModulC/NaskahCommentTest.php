@@ -277,6 +277,22 @@ class NaskahCommentTest extends TestCase
         $this->assertSame(2, DB::table('notifications')->count());
     }
 
+    /** Audit N35: admin yang akunnya dinonaktifkan (atau belum diaktifkan, is_active NULL) tidak diberi notifikasi. */
+    public function test_komentar_baru_tidak_memberi_notifikasi_ke_admin_nonaktif(): void
+    {
+        $adminNonaktif = $this->user('admin-nonaktif@uji.test', 'admin');
+        $adminTanpaStatus = $this->user('admin-null@uji.test', 'admin');
+        DB::table('users')->where('id', $adminNonaktif)->update(['is_active' => false]);
+        DB::table('users')->where('id', $adminTanpaStatus)->update(['is_active' => null]);
+
+        $this->as($this->dosen)->call('kirim', 'Nama mitra keliru.', 'Nama mitra / pihak keliru', 'Para pihak')
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+
+        $this->assertCount(1, $this->notificationsFor($this->adminUser));
+        $this->assertCount(0, $this->notificationsFor($adminNonaktif));
+        $this->assertCount(0, $this->notificationsFor($adminTanpaStatus));
+    }
+
     public function test_admin_menandai_dibaca_pelapor_dapat_notifikasi_dan_komentar_terkunci(): void
     {
         $comment = $this->comment();
