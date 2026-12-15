@@ -78,7 +78,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
 
         // Modul C (S4-04, S5-05): ekspor Excel, template impor AMI, laporan Dikti. Wajib login;
         // identitas & batas prodi dari pengguna login (ModulCExportController, tanpa ?sebagai=).
-        // Tanpa middleware role: peran capaian AMI (admin, wr, dekan, kaprodi; keputusan PM 14/12) dan laporan Dikti
+        // Tanpa middleware role: peran capaian AMI (admin, wr, dekan, kaprodi  ; keputusan PM 14/12) dan laporan Dikti
         // (admin, kaprodi; US-2.14) diperiksa ModulCAccess, yang juga mencatat penolakan di audit_logs (H5).
         Route::prefix('modul-c')->name('modul-c.')->group(function () {
             Route::get('/ekspor/naskah', [ModulCExportController::class, 'naskah'])->name('ekspor.naskah');
@@ -103,6 +103,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::prefix('admin')->middleware('role:admin')->name('admin.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
             Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
+            Route::get('/hak-akses/sdi-users', [HakAksesController::class, 'searchSdiUsers'])->name('hak-akses.sdi-users');
             Route::post('/hak-akses/accounts', [HakAksesController::class, 'store'])->name('hak-akses.store');
             Route::put('/hak-akses/accounts/{id}', [HakAksesController::class, 'update'])->name('hak-akses.update');
             Route::patch('/hak-akses/accounts/{id}/status', [HakAksesController::class, 'toggleStatus'])->name('hak-akses.toggle-status');

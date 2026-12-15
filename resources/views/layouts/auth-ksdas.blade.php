@@ -4,22 +4,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="shortcut icon" type="image/png" href="/img/logo-dark.png" />
+    <meta name="description" content="@yield('description', 'KSDAS — Masuk ke Sistem Informasi Manajemen dan Analitik Data Kerjasama Institut Teknologi Del.')" />
+    <link rel="icon" type="image/avif" href="/images/ksdas/logo-del-sm.avif" />
+    <link rel="alternate icon" type="image/webp" href="/images/ksdas/logo-del-sm.webp" />
+    <link rel="shortcut icon" href="/favicon.ico" />
     <title>{{ config('app.name') }} - @yield('title')</title>
+    {!! \App\Support\VitePreload::fontPreloads() !!}
+    @yield('head')
 
-    {{-- Pasang tema sebelum render agar tidak berkedip: pilihan tersimpan > preferensi sistem > light --}}
-    <script>
-        (function() {
-            var theme = null;
-            try {
-                theme = localStorage.getItem('ksdas-theme');
-            } catch (e) {}
-            if (theme !== 'light' && theme !== 'dark') {
-                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            }
-            document.documentElement.classList.toggle('dark', theme === 'dark');
-        })();
-    </script>
+    @include('partials.theme')
 
     @vite(['resources/css/app.css'])
     @livewireStyles

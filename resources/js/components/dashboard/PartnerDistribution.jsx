@@ -132,7 +132,7 @@ export default function PartnerDistribution({ mapData, className = '', mapClassN
         const tiles = L.tileLayer(DEFAULT_TILE_URL, {
             attribution: DEFAULT_ATTRIBUTION,
             maxZoom: 19,
-            detectRetina: false,
+            detectRetina: true,
         }).addTo(map);
         tiles.on('tileerror', () => setTileError(true));
         tiles.on('tileload', () => setTileError(false));

@@ -1,10 +1,1 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="icon/loader" clip-path="url(#clip0_0_4)">
-<path id="Vector" d="M8 1.33333V4M8 12V14.6667M3.26667 3.26667L5.13333 5.13333M10.8667 10.8667L12.7333 12.7333M1.33333 8H4M12 8H14.6667M3.26667 12.7333L5.13333 10.8667M10.8667 5.13333L12.7333 3.26667" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#122B54"/>
-</g>
-<defs>
-<clipPath id="clip0_0_4">
-<rect width="16" height="16" fill="white"/>
-</clipPath>
-</defs>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" overflow="visible" preserveAspectRatio="none" style="display:block" viewBox="0 0 16 16"><g clip-path="url(#a)"><path stroke="#122B54" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.333" d="M8 1.333V4m0 8v2.667m-4.733-11.4 1.866 1.866m5.734 5.734 1.866 1.866M1.333 8H4m8 0h2.667m-11.4 4.733 1.866-1.866m5.734-5.734 1.866-1.866"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>

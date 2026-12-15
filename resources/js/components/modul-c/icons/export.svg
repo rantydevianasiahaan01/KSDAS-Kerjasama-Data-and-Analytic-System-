@@ -1,5 +1,1 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="15" height="16.6667" viewBox="0 0 15 16.6667" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Group">
-<path id="Vector" d="M7.5 0.833333V10.8333M11.6667 6.66667L7.5 10.8333L3.33333 6.66667M0.833333 15.8333H14.1667" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="16.667" fill="none" overflow="visible" preserveAspectRatio="none" style="display:block" viewBox="0 0 15 16.667"><path stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.667" d="M7.5.833v10m4.167-4.166L7.5 10.833 3.333 6.667m-2.5 9.166h13.334"/></svg>

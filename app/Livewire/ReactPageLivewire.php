@@ -6,8 +6,6 @@ use App\Helper\ToolsHelper;
 use App\Helper\WithComponentNameHelper;
 use App\Http\Middleware\CheckAuthMiddleware;
 use App\Services\ModuleADashboardService;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 /**
@@ -40,13 +38,6 @@ abstract class ReactPageLivewire extends Component
         }
         if ($auth) {
             $isAdmin = ToolsHelper::hasFullMenuAccess($auth->roles ?? [], $auth->akses ?? []);
-            $themePref = session('ksdas_theme_pref');
-            if (! in_array($themePref, ['light', 'dark'], true) && ! empty($auth->id) && Schema::hasTable('users') && Schema::hasColumn('users', 'theme_pref')) {
-                $dbTheme = DB::table('users')->where('id', $auth->id)->value('theme_pref');
-                if (in_array($dbTheme, ['light', 'dark'], true)) {
-                    $themePref = $dbTheme;
-                }
-            }
 
             $this->authUser = [
                 'id' => $auth->id ?? null,
@@ -54,7 +45,6 @@ abstract class ReactPageLivewire extends Component
                 'username' => $auth->username ?? null,
                 'role' => $isAdmin ? 'admin' : 'user',
                 'isMasterAdmin' => (bool) ($auth->is_master_admin ?? false),
-                'themePref' => in_array($themePref, ['light', 'dark'], true) ? $themePref : null,
             ];
         }
     }

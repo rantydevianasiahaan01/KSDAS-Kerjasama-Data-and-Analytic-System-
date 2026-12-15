@@ -1,40 +1,40 @@
-export const THEME_STORAGE_KEY = 'ksdas-theme';
-
-/** Tema tersimpan ('light' | 'dark') atau null bila mengikuti preferensi sistem. */
-export function getStoredTheme() {
-    try {
-        const value = window.localStorage.getItem(THEME_STORAGE_KEY);
-        return value === 'light' || value === 'dark' ? value : null;
-    } catch {
-        return null;
-    }
-}
+/*
+ * Penentuan tema awal dan penyimpanan di browser ada di resources/views/partials/theme.blade.php
+ * (window.ksdasTheme), dipakai bersama halaman login. File ini menyimpan pilihan itu ke akun.
+ */
 
 export function getActiveTheme() {
-    return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    return window.ksdasTheme.get();
 }
 
-export function setTheme(theme, { persist = true } = {}) {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-        // Penyimpanan diblokir: tema tetap berlaku untuk halaman ini saja.
-    }
-    window.dispatchEvent(new CustomEvent('ksdas:theme', { detail: theme }));
+/** Terapkan tema pilihan pengguna dan simpan ke akunnya. */
+export function setTheme(theme) {
+    window.ksdasTheme.choose(theme);
+    saveToAccount(theme);
+}
 
-    if (persist) {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
-        fetch('/module-a/theme', {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify({ theme }),
-        }).catch(() => {});
-    }
+/** Simpan ke akun pilihan yang dibuat sebelum login, atau yang sebelumnya gagal tersimpan. */
+export function syncPendingTheme() {
+    if (window.ksdasTheme.isPending()) saveToAccount(getActiveTheme());
+}
+
+function saveToAccount(theme) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+    fetch('/module-a/theme', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        keepalive: true, // tetap terkirim bila pengguna langsung pindah halaman
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ theme }),
+    })
+        .then((response) => {
+            // Jangan tandai tersimpan bila pengguna sudah mengganti tema lagi sementara itu.
+            if (response.ok && getActiveTheme() === theme) window.ksdasTheme.markSaved();
+        })
+        .catch(() => {});
 }
