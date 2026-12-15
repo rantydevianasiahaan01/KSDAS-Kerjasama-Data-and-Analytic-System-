@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+.env.testing
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -18,6 +19,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/phpstan/
 /vendor
 Homestead.json
 Homestead.yaml
@@ -31,8 +33,9 @@ larastan-report.json
 
 /public/archive
 delcom.http
-.phpunit.result.cache
 
-.idea/
-.vscode/
-.env.production
+# Dokumen kerja lokal (tidak masuk repo)
+/docs/
+/.agents/
+TASK-MODUL-B_KSDAS.md
+AGENTS.md

@@ -12,7 +12,6 @@
 
     <!-- Core Css -->
     <link rel="stylesheet" href="/assets/css/styles.css" />
-    <link rel="stylesheet" href="/assets/vendor/icons-webfont-3.34.0/dist/tabler-icons.min.css" />
     <link rel="stylesheet" href="/styles/custom.css" />
 
     @livewireStyles

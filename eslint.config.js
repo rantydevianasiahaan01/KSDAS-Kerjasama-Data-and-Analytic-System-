@@ -1,0 +1,27 @@
+import js from '@eslint/js';
+import globals from 'globals';
+import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+
+export default [
+    { ignores: ['public/**', 'vendor/**', 'node_modules/**', 'storage/**', '.delcom-models/**'] },
+    js.configs.recommended,
+    {
+        files: ['resources/js/**/*.{js,jsx}'],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            sourceType: 'module',
+            globals: { ...globals.browser },
+            parserOptions: { ecmaFeatures: { jsx: true } },
+        },
+        plugins: { react, 'react-hooks': reactHooks },
+        settings: { react: { version: 'detect' } },
+        rules: {
+            ...react.configs.recommended.rules,
+            ...react.configs['jsx-runtime'].rules,
+            ...reactHooks.configs.recommended.rules,
+            // Proyek JavaScript tanpa PropTypes; bentuk props didokumentasikan di resources/js/mocks.
+            'react/prop-types': 'off',
+        },
+    },
+];

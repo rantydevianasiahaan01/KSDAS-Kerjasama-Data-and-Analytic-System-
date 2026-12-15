@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: itdel-aka-app
     container_name: itdel-aka-app
     restart: unless-stopped
     ports:
@@ -31,15 +32,40 @@ services:
     networks:
       - itdel-app-network
 
+  # Jadwal harian (routes/console.php): hitung AMI 01:00, pengingat 08:00, status naskah 00:05.
+  # Memakai image & volume yang sama dengan app; kode disinkronkan oleh app, jadi menunggu app sehat.
+  scheduler:
+    image: itdel-aka-app
+    pull_policy: never
+    container_name: itdel-aka-scheduler
+    restart: unless-stopped
+    init: true
+    entrypoint: ["php", "artisan", "schedule:work"]
+    env_file:
+      - .env
+    volumes:
+      - itdel-aka-app:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "service-drive.del.ac.id:host-gateway"
+      - "service-users.del.ac.id:host-gateway"
+      - "kurikulum.del.ac.id:host-gateway"
+    depends_on:
+      app:
+        condition: service_healthy
+    # Pemeriksaan bawaan image mengecek web server, yang tidak berjalan di container ini.
+    healthcheck:
+      disable: true
+    networks:
+      - itdel-app-network
+
 volumes:
   itdel-aka-app:
 
+# Jaringan dibuat di luar Compose (lihat .docs/DEPLOY.md), jadi di sini cukup nama dan external.
+# Compose tidak membuat jaringan external, sehingga driver dan subnet (10.11.0.0/16) diatur
+# saat `docker network create`, bukan di sini.
 networks:
   itdel-app-network:
     name: itdel-app-network
-    driver: bridge
     external: true
-    ipam:
-      config:
-        - subnet: 10.11.0.0/16
-          gateway: 10.11.0.1

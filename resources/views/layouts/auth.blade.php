@@ -10,9 +10,6 @@
     <!-- Favicon icon-->
     <link rel="shortcut icon" type="image/png" href="/img/logo-dark.png" />
 
-    {{-- Tabler Icon --}}
-    <link rel="stylesheet" href="/assets/vendor/icons-webfont-3.34.0/dist/tabler-icons.min.css" />
-
     <!-- Core Css -->
     <link rel="stylesheet" href="/assets/css/styles.css" />
 

@@ -1,0 +1,317 @@
+{
+  "info": {
+    "name": "KSDAS - Backend Modul B (Laravel REST API)",
+    "description": "Koleksi endpoint REST API Modul B KSDAS (Master Mitra, Naskah MoU/PKS/IA, Perpanjangan, Adendum, Impor Excel/CSV, Kontrak Modul C, Cron).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Master Mitra",
+      "item": [
+        {
+          "name": "List & Cari Mitra",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/mitra?q=Telkom"
+          }
+        },
+        {
+          "name": "Tambah Mitra",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"PT Contoh Mitra Baru\",\n  \"asal_mitra\": \"Nasional\",\n  \"bidang_mitra\": \"Industri\"\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/mitra"
+          }
+        },
+        {
+          "name": "Detail Mitra",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/mitra/1"
+          }
+        },
+        {
+          "name": "Update Mitra",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"PT Contoh Mitra Updated\",\n  \"asal_mitra\": \"Internasional\",\n  \"bidang_mitra\": \"Industri\"\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/mitra/6"
+          }
+        },
+        {
+          "name": "Hapus Mitra",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/mitra/6"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Naskah Kerja Sama (MoU, PKS, IA)",
+      "item": [
+        {
+          "name": "List & Filter Naskah",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/naskah"
+          }
+        },
+        {
+          "name": "Cek Duplikat Naskah",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"MoU\",\n  \"mitra_id\": 1,\n  \"nomor_dokumen\": \"001/ITDEL/MOU/2026\",\n  \"judul\": \"Nota Kesepahaman Riset dan Magang\",\n  \"tgl_mulai\": \"2026-12-01\"\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/naskah/cek-duplikat"
+          }
+        },
+        {
+          "name": "Buat Naskah Draft (MoU)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"MoU\",\n  \"mitra_id\": 1,\n  \"nomor_dokumen\": \"001/ITDEL/MOU/2026\",\n  \"judul\": \"Nota Kesepahaman Riset dan Magang\",\n  \"tgl_mulai\": \"2026-12-01\",\n  \"tgl_berakhir\": \"2029-12-01\",\n  \"tingkat\": \"Institusi\",\n  \"is_magang\": true,\n  \"status\": \"Draft\",\n  \"tridharma\": [\"Pendidikan\", \"Penelitian\"]\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/naskah"
+          }
+        },
+        {
+          "name": "Buat Naskah Aktif + Upload PDF (Form-Data)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "jenis", "value": "MoU", "type": "text" },
+                { "key": "mitra_id", "value": "1", "type": "text" },
+                { "key": "nomor_dokumen", "value": "002/ITDEL/MOU/2026", "type": "text" },
+                { "key": "judul", "value": "MoU Aktif Dengan PDF", "type": "text" },
+                { "key": "tgl_mulai", "value": "2026-12-01", "type": "text" },
+                { "key": "tgl_berakhir", "value": "2029-12-01", "type": "text" },
+                { "key": "tingkat", "value": "Institusi", "type": "text" },
+                { "key": "status", "value": "Aktif", "type": "text" },
+                { "key": "tridharma[]", "value": "Pendidikan", "type": "text" },
+                { "key": "berkas_pdf", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/modul-b/naskah"
+          }
+        },
+        {
+          "name": "Detail Naskah",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/naskah/1"
+          }
+        },
+        {
+          "name": "Update Naskah",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Nota Kesepahaman Riset dan Magang (Revisi)\",\n  \"tridharma\": [\"Pendidikan\", \"Penelitian\", \"PKM\"]\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/naskah/1"
+          }
+        },
+        {
+          "name": "Perpanjang Naskah",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomor_dokumen\": \"003/ITDEL/MOU/2029\",\n  \"tgl_mulai\": \"2029-12-02\",\n  \"tgl_berakhir\": \"2032-12-02\",\n  \"status\": \"Draft\"\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/naskah/1/perpanjang"
+          }
+        },
+        {
+          "name": "Hapus Naskah (Hanya Draft)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/naskah/1"
+          }
+        },
+        {
+          "name": "Unduh PDF Naskah",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/modul-b/naskah/1/unduh-pdf"
+          }
+        },
+        {
+          "name": "Unduh Lampiran Naskah",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/modul-b/naskah/1/unduh-lampiran"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Adendum",
+      "item": [
+        {
+          "name": "List Adendum Naskah",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/naskah/1/adendum"
+          }
+        },
+        {
+          "name": "Tambah Adendum (Khusus Naskah Aktif)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nomor", "value": "ADD-01/ITDEL/2026", "type": "text" },
+                { "key": "tanggal", "value": "2026-12-03", "type": "text" },
+                { "key": "keterangan", "value": "Penambahan ruang lingkup kerjasama.", "type": "text" },
+                { "key": "berkas_pdf", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/modul-b/naskah/1/adendum"
+          }
+        },
+        {
+          "name": "Unduh PDF Adendum",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/modul-b/adendum/1/unduh-pdf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Impor Excel / CSV",
+      "item": [
+        {
+          "name": "Pratinjau Impor (Upload Excel/CSV)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "jenis", "value": "MoU", "type": "text" },
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/modul-b/impor/pratinjau"
+          }
+        },
+        {
+          "name": "List Batch Impor",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/impor"
+          }
+        },
+        {
+          "name": "Detail Batch Impor",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/impor/1"
+          }
+        },
+        {
+          "name": "Eksekusi Impor (Valid saja / Semua)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode_impor\": \"Valid saja\"\n}"
+            },
+            "url": "{{base_url}}/api/modul-b/impor/1/eksekusi"
+          }
+        },
+        {
+          "name": "Batalkan Batch Impor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/impor/1/batal"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Kontrak Modul C & Cron",
+      "item": [
+        {
+          "name": "Kontrak Data Modul C (KA-B05)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/kontrak-modul-c"
+          }
+        },
+        {
+          "name": "Jalankan Cron Perbarui Status Kedaluwarsa",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/modul-b/cron/perbarui-status"
+          }
+        }
+      ]
+    }
+  ]
+}
