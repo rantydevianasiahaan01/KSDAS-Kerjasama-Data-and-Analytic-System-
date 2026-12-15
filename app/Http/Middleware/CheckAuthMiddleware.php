@@ -59,7 +59,7 @@ class CheckAuthMiddleware
         }
 
         $auth = $response->data->user;
-        $auth->photo = $auth->photo ?? '/assets/images/profile/' . (($auth->gender ?? '') === 'F' ? 'F' : 'M') . '.jpg';
+        $auth->photo = $auth->photo ?? '/assets/images/profile/' . (($auth->gender ?? '') === 'F' ? 'F' : 'M') . '.avif';
 
         $this->syncHakAkses($auth);
 

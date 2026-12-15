@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Helper\ToolsHelper;
+use App\Http\Api\UserApi;
 use App\Models\HakAksesModel;
 use App\Services\AuditLogService;
 use App\Services\CrossModuleSyncService;
@@ -13,6 +15,66 @@ use Illuminate\Support\Str;
 
 class HakAksesController extends Controller
 {
+    public function searchSdiUsers(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+        $limit = max(1, min(50, (int) $request->query('limit', 30)));
+        $auth = $request->attributes->get('auth');
+        $authToken = ToolsHelper::getAuthToken();
+        $isDemo = (bool) ($auth->is_demo ?? false);
+
+        if (! $isDemo && ! empty($authToken)) {
+            $result = UserApi::getUsers($authToken, search: $query, limit: $limit, alias: '');
+            if (isset($result->data->users) && is_array($result->data->users)) {
+                $users = collect($result->data->users)
+                    ->map(function ($raw): ?array {
+                        $u = is_object($raw) ? $raw : (object) $raw;
+                        $id = trim((string) ($u->id ?? ''));
+                        $username = trim((string) ($u->username ?? ''));
+                        $rawEmail = trim((string) ($u->email ?? ''));
+                        $email = str_contains($rawEmail, '@')
+                            ? $rawEmail
+                            : ($username !== '' ? "{$username}@del.ac.id" : $rawEmail);
+                        $name = trim((string) ($u->name ?? $username));
+
+                        if ($name === '' && $email === '') {
+                            return null;
+                        }
+
+                        return [
+                            'id' => $id !== '' ? $id : ($username !== '' ? $username : $email),
+                            'sso_user_id' => $id !== '' ? $id : null,
+                            'name' => $name !== '' ? $name : $email,
+                            'email' => $email,
+                            'username' => $username !== '' ? $username : null,
+                            'nim' => trim((string) ($u->nim ?? '')) ?: null,
+                            'alias' => trim((string) ($u->alias ?? '')) ?: null,
+                        ];
+                    })
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                return response()->json([
+                    'users' => $users,
+                    'source' => 'sdi',
+                ]);
+            }
+
+            return response()->json([
+                'users' => $this->searchLocalDirectory($query, $limit),
+                'source' => 'local',
+                'warning' => 'API SDI tidak dapat dijangkau saat ini. Menampilkan pengguna dari database lokal.',
+            ]);
+        }
+
+        return response()->json([
+            'users' => $this->searchLocalDirectory($query, $limit),
+            'source' => 'local',
+            'warning' => 'Mode login demo tidak memiliki token SDI; menampilkan pengguna dari database lokal.',
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $this->authorizeMasterAdmin($request);
@@ -20,6 +82,9 @@ class HakAksesController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'email' => 'required|string|max:150',
+            'sso_user_id' => 'nullable|string|max:100',
+            'username' => 'nullable|string|max:100',
+            'nim' => 'nullable|string|max:32',
             'peran' => 'required|string|in:admin,pejabat,dekan,kaprodi,pegawai',
             'scope' => 'nullable|string|max:100',
             'akses' => 'required|string|in:admin,user',
@@ -35,11 +100,23 @@ class HakAksesController extends Controller
 
         $aksesString = $validated['akses'] === 'admin' ? 'Kerjasama.Admin' : '';
         $identifier = trim($validated['email']);
+        $username = trim((string) ($validated['username'] ?? '')) ?: $identifier;
+        $ssoUserId = trim((string) ($validated['sso_user_id'] ?? '')) ?: null;
+        $nim = trim((string) ($validated['nim'] ?? '')) ?: null;
 
         $existing = HakAksesModel::query()
-            ->whereRaw('LOWER(email) = ?', [strtolower($identifier)])
-            ->orWhereRaw('LOWER(username) = ?', [strtolower($identifier)])
-            ->orWhereRaw('LOWER(nim) = ?', [strtolower($identifier)])
+            ->where(function ($q) use ($identifier, $username, $ssoUserId, $nim): void {
+                $q->whereRaw('LOWER(email) = ?', [strtolower($identifier)])
+                    ->orWhereRaw('LOWER(username) = ?', [strtolower($username)])
+                    ->orWhereRaw('LOWER(nim) = ?', [strtolower($identifier)]);
+
+                if ($ssoUserId !== null) {
+                    $q->orWhere('sso_user_id', $ssoUserId);
+                }
+                if ($nim !== null) {
+                    $q->orWhereRaw('LOWER(nim) = ?', [strtolower($nim)]);
+                }
+            })
             ->first();
 
         if ($existing) {
@@ -51,8 +128,9 @@ class HakAksesController extends Controller
         $userId = Str::uuid()->toString();
         $record = HakAksesModel::create([
             'id' => $userId,
-            'nim' => null,
-            'username' => $identifier,
+            'sso_user_id' => $ssoUserId,
+            'nim' => $nim,
+            'username' => $username,
             'name' => trim($validated['name']),
             'email' => $identifier,
             'akses' => $aksesString,
@@ -225,6 +303,43 @@ class HakAksesController extends Controller
     private function syncPdmUser(HakAksesModel $record, array $validated): void
     {
         app(CrossModuleSyncService::class)->syncHakAkses($record, $validated);
+    }
+
+    /**
+     * Pencarian fallback ke tabel `users` lokal saat sesi demo atau API SDI sedang tidak dapat dijangkau.
+     *
+     * @return array<int, array<string, ?string>>
+     */
+    private function searchLocalDirectory(string $query, int $limit): array
+    {
+        $builder = HakAksesModel::query()->orderBy('name');
+
+        if ($query !== '') {
+            $pattern = '%'.strtolower($query).'%';
+            $builder->where(function ($q) use ($pattern): void {
+                $q->whereRaw('LOWER(COALESCE(name, \'\')) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(COALESCE(email, \'\')) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(COALESCE(username, \'\')) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(COALESCE(nim, \'\')) LIKE ?', [$pattern]);
+            });
+        }
+
+        return $builder
+            ->limit($limit)
+            ->get(['id', 'sso_user_id', 'name', 'email', 'username', 'nim', 'position'])
+            ->map(function (HakAksesModel $record): array {
+                return [
+                    'id' => (string) $record->id,
+                    'sso_user_id' => $record->sso_user_id ? (string) $record->sso_user_id : null,
+                    'name' => (string) ($record->name ?: ($record->username ?: $record->email ?: 'Pengguna')),
+                    'email' => (string) ($record->email ?: ($record->username ?: '')),
+                    'username' => $record->username ? (string) $record->username : null,
+                    'nim' => $record->nim ? (string) $record->nim : null,
+                    'alias' => $record->position ? (string) $record->position : null,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

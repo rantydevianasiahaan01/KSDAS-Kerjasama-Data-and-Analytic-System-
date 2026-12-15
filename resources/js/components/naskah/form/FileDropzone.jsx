@@ -76,7 +76,7 @@ export default function FileDropzone({ label, required, accept, extensions, maxM
                 >
                     <span className="text-[12px] font-bold text-menu-fg">{emptyTitle}</span>
                     <span className="mt-0.5 text-[10.5px] text-fg-subtle">{emptyHint}</span>
-                    <input id={inputId} ref={inputRef} type="file" accept={accept} className="sr-only" onChange={(event) => take(event.target.files?.[0])} />
+                    <input id={inputId} ref={inputRef} type="file" accept={accept} aria-label={label} className="sr-only" onChange={(event) => take(event.target.files?.[0])} />
                 </label>
             ) : (
                 <div
@@ -97,7 +97,7 @@ export default function FileDropzone({ label, required, accept, extensions, maxM
                     <p className="mt-0.5 text-[10.5px] text-fg-subtle">
                         Format {extensions.map((item) => `.${item}`).join(', ')} · maks. {maxMb} MB
                     </p>
-                    <input id={inputId} ref={inputRef} type="file" accept={accept} className="sr-only" onChange={(event) => take(event.target.files?.[0])} />
+                    <input id={inputId} ref={inputRef} type="file" accept={accept} aria-label={label} className="sr-only" onChange={(event) => take(event.target.files?.[0])} />
                     <button type="button" onClick={() => inputRef.current?.click()} className="mt-2 h-7 rounded-[6px] border border-border bg-surface px-3 text-[11.5px] font-bold text-menu-fg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-link">
                         Pilih berkas
                     </button>

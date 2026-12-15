@@ -55,7 +55,7 @@ function IndicatorCard({ indicator, index, perProdi, noteContext, onShowEvidence
                 <p className="text-[11px] leading-[normal] font-semibold text-fg-subtle uppercase">Indikator {number}</p>
                 <StatusBadge indicator={indicator} />
             </div>
-            <h3 className="text-[15px] leading-[normal] font-bold text-fg">{indicator.name}</h3>
+            <h2 className="text-[15px] leading-[normal] font-bold text-fg">{indicator.name}</h2>
             <p className="flex flex-wrap items-end gap-x-2.5 leading-[normal]">
                 <span className="text-[26px] font-bold text-fg">{formatIndicatorValue(indicator)}</span>
                 <span className="text-[12.5px] font-medium text-fg-subtle">{formatTarget(indicator, { perProdi })}</span>

@@ -21,7 +21,7 @@ export function OrgNode({ node, level }) {
         return (
             <article className={`mx-auto flex min-h-[135px] w-[36.5%] flex-col items-center justify-center rounded-dialog px-[30px] py-6 text-center ${style}`}>
                 <p className="font-inter text-[12px] leading-[14px] font-semibold tracking-[0.5px] text-org-eyebrow">{node.title}</p>
-                <h3 className="mt-4 font-inter text-[18px] leading-[22px] font-bold">{node.name}</h3>
+                <h2 className="mt-4 font-inter text-[18px] leading-[22px] font-bold">{node.name}</h2>
             </article>
         );
     }
@@ -30,7 +30,7 @@ export function OrgNode({ node, level }) {
         return (
             <article className={`flex flex-col rounded-dialog px-2.5 pt-[22px] pb-3.5 text-center ${style}`}>
                 <p className="font-inter text-[14px] leading-5 font-semibold tracking-[0.5px] opacity-80">{node.title}</p>
-                <h3 className="mt-2.5 font-inter text-[15px] leading-[18px] font-bold">{node.name}</h3>
+                <h2 className="mt-2.5 font-inter text-[15px] leading-[18px] font-bold">{node.name}</h2>
                 <p className="mt-3 font-inter text-[11px] leading-4">
                     <strong>Dekan:</strong> {node.dean}
                 </p>
@@ -53,7 +53,7 @@ export function OrgNode({ node, level }) {
                 <br />
                 {node.subtitle}
             </p>
-            <h3 className="mt-3.5 text-center font-inter text-[15px] leading-[18px] font-bold">{node.name}</h3>
+            <h2 className="mt-3.5 text-center font-inter text-[15px] leading-[18px] font-bold">{node.name}</h2>
             <p className="mt-3 text-justify font-inter text-[12px] leading-4">
                 <RichText parts={node.description} />
             </p>

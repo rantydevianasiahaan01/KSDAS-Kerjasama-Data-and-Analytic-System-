@@ -37,5 +37,6 @@ delcom.http
 # Dokumen kerja lokal (tidak masuk repo)
 /docs/
 /.agents/
+/lighthouse/node_modules/
 TASK-MODUL-B_KSDAS.md
 AGENTS.md

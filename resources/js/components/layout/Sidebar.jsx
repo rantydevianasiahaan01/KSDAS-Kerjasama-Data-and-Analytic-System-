@@ -90,7 +90,11 @@ export default function Sidebar({ groups, currentPath, collapsed, mobileOpen, de
             >
                 <div className={`flex items-center justify-between gap-3 pt-6 [@media(max-height:500px)]:pt-4 ${rail ? 'justify-center px-3' : 'px-[22px]'}`}>
                     <div className="flex min-w-0 items-center gap-3.5">
-                        <img src="/images/ksdas/logo-del-sm.webp" alt="Logo Institut Teknologi Del" width={35} height={38} className="h-[38px] w-[35px] shrink-0 rounded-[3px] object-contain" />
+                        <picture className="h-[38px] w-[35px] shrink-0">
+                            <source type="image/avif" srcSet="/images/ksdas/logo-del-sm.avif" />
+                            <source type="image/webp" srcSet="/images/ksdas/logo-del-sm.webp" />
+                            <img src="/images/ksdas/logo-del-sm.webp" alt="Logo Institut Teknologi Del" width={35} height={38} loading={isHiddenMobile ? 'lazy' : 'eager'} decoding="async" className="h-[38px] w-[35px] rounded-[3px] object-contain" />
+                        </picture>
                         {rail ? null : <p className="text-[16.5px] leading-[21px] font-bold">Kerja Sama Data &amp; Analytics System</p>}
                     </div>
                     {rail ? null : (

@@ -1,13 +1,14 @@
 @import 'tailwindcss';
+@import './modul-b.css';
 
 /*
- * Definisi @font-face langsung (subset latin & latin-ext) dengan font-display: optional
- * untuk mencegah Layout Shift (CLS) saat web font selesai dimuat.
+ * Definisi @font-face langsung (subset latin & latin-ext) dengan font-display: swap
+ * dari paket self-host @fontsource-variable agar teks langsung tampil tanpa FOIT.
  */
 @font-face {
     font-family: 'Plus Jakarta Sans Variable';
     font-style: normal;
-    font-display: optional;
+    font-display: swap;
     font-weight: 200 800;
     src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
     unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
@@ -16,7 +17,7 @@
 @font-face {
     font-family: 'Plus Jakarta Sans Variable';
     font-style: normal;
-    font-display: optional;
+    font-display: swap;
     font-weight: 200 800;
     src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
     unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
@@ -25,7 +26,7 @@
 @font-face {
     font-family: 'Inter Variable';
     font-style: normal;
-    font-display: optional;
+    font-display: swap;
     font-weight: 100 900;
     src: url('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
     unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
@@ -34,10 +35,28 @@
 @font-face {
     font-family: 'Inter Variable';
     font-style: normal;
-    font-display: optional;
+    font-display: swap;
     font-weight: 100 900;
     src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
     unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans Fallback';
+    src: local('Segoe UI'), local('Arial');
+    ascent-override: 98.2%;
+    descent-override: 23.4%;
+    line-gap-override: 0%;
+    size-adjust: 103.5%;
+}
+
+@font-face {
+    font-family: 'Inter Fallback';
+    src: local('Segoe UI'), local('Arial');
+    ascent-override: 90.2%;
+    descent-override: 22.4%;
+    line-gap-override: 0%;
+    size-adjust: 107.4%;
 }
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -149,7 +168,7 @@
     /* Struktur organisasi (4 level) */
     --ksdas-org-1: #15305a;
     --ksdas-org-2: #284e8a;
-    --ksdas-org-3: #4b79c1;
+    --ksdas-org-3: #365e9e;
     --ksdas-org-4: #9ab7e4;
     --ksdas-org-on: #ffffff;
     --ksdas-org-eyebrow: #bfd2ea;
@@ -199,7 +218,7 @@
     --ksdas-success: #52ca90;
     --ksdas-success-strong: #4bd281;
     --ksdas-danger: #f07780;
-    --ksdas-danger-strong: #d93f4b;
+    --ksdas-danger-strong: #c42836;
     --ksdas-danger-text: #ff878e;
     --ksdas-danger-soft: #3a232c;
     --ksdas-danger-icon-bg: #5c303c;
@@ -233,14 +252,14 @@
     --ksdas-qa-tile: #223047;
 
     --ksdas-flow-node: #315d96;
-    --ksdas-flow-node-fg: #c4d2e6;
+    --ksdas-flow-node-fg: #edf3fc;
     --ksdas-flow-pill-bg: #30496b;
     --ksdas-flow-pill-fg: #a5c9ff;
     --ksdas-flow-soft: #355681;
     --ksdas-flow-soft-fg: #c6dbff;
     --ksdas-flow-card: #1b2738;
     --ksdas-flow-ia-pill-bg: #a1c4f5;
-    --ksdas-flow-ia-pill-fg: #355681;
+    --ksdas-flow-ia-pill-fg: #122b54;
     --ksdas-connector: #8e9bb4;
 
     --ksdas-org-1: #193455;
@@ -255,8 +274,8 @@
 }
 
 @theme inline {
-    --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-inter: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans Fallback', ui-sans-serif, system-ui, sans-serif;
+    --font-inter: 'Inter Variable', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
 
     --breakpoint-laptop: 80rem; /* 1280px */
     --breakpoint-desktop: 90rem; /* 1440px — ukuran acuan Figma */
@@ -447,4 +466,13 @@ html.a11y-reduce-motion *::after {
 
 .leaflet-control-attribution a {
     color: #1d4ed8 !important;
+}
+
+@media (max-width: 767px) {
+    main [class*='text-[9.'],
+    main [class*='text-[10'],
+    main [class*='text-[11'] {
+        font-size: 0.75rem;
+        line-height: 1.4;
+    }
 }
