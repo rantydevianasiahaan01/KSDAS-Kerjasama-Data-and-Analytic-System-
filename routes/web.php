@@ -101,6 +101,7 @@ Route::middleware(['throttle:req-limit'])->group(function () {
         Route::prefix('admin')->middleware('role:admin')->name('admin.')->group(function () {
             Route::get('/dashboard', [KsdasController::class, 'adminDashboard'])->name('dashboard');
             Route::get('/hak-akses', [KsdasController::class, 'hakAkses'])->name('hak-akses');
+            Route::get('/hak-akses/sdi-users', [HakAksesController::class, 'searchSdiUsers'])->name('hak-akses.sdi-users');
             Route::post('/hak-akses/accounts', [HakAksesController::class, 'store'])->name('hak-akses.store');
             Route::put('/hak-akses/accounts/{id}', [HakAksesController::class, 'update'])->name('hak-akses.update');
             Route::patch('/hak-akses/accounts/{id}/status', [HakAksesController::class, 'toggleStatus'])->name('hak-akses.toggle-status');

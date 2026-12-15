@@ -61,7 +61,7 @@ function StatusBadge({ status }) {
     );
 }
 
-function HakAksesContent({ accounts: initialAccounts, canManageRoles = true, roleOptions, statusOptions, directory, actor }) {
+function HakAksesContent({ accounts: initialAccounts, canManageRoles = true, roleOptions, statusOptions, directory, directorySearchUrl, actor }) {
     const toast = useToast();
     const [accounts, setAccounts] = useState(() => initialAccounts ?? []);
     const [role, setRole] = useState('all');
@@ -260,7 +260,7 @@ function HakAksesContent({ accounts: initialAccounts, canManageRoles = true, rol
                 </div>
             </section>
 
-            {dialog ? <AksesDialog account={dialog.account} directory={directory} accounts={accounts} onClose={() => setDialog(null)} onSave={save} /> : null}
+            {dialog ? <AksesDialog account={dialog.account} directory={directory} directorySearchUrl={directorySearchUrl} accounts={accounts} onClose={() => setDialog(null)} onSave={save} /> : null}
         </>
     );
 }
