@@ -92,7 +92,7 @@ export default function DocumentTrendChart({ title, subtitle, data = [] }) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="shrink-0 rounded-full bg-badge-event-bg px-3 py-1 text-xs font-semibold text-info tabular-nums">
+                    <span className="shrink-0 rounded-full bg-badge-event-bg px-3 py-1 text-xs font-semibold text-badge-event-fg tabular-nums">
                         {numberFormat.format(chart.totalSum)} dokumen (14 hari)
                     </span>
                     <div role="group" aria-label="Mode tampilan tren harian" className="inline-flex rounded-control-sm border border-border bg-bg p-0.5">

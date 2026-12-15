@@ -10,7 +10,7 @@ import SdiCombobox from './SdiCombobox';
  * Modal "Tambah Akses" (admin.pdf hlm. 10–14); mode ubah memakai modal yang sama
  * dengan pengguna terkunci. Urutan isian: Pengguna (SDI) → Peran → Hak Akses → Cakupan Data.
  */
-export default function AksesDialog({ account, directory, accounts, onClose, onSave }) {
+export default function AksesDialog({ account, directory, directorySearchUrl, accounts, onClose, onSave }) {
     const editing = Boolean(account);
     const [person, setPerson] = useState(() => (account ? { id: `akun-${account.id}`, name: account.name, email: account.email } : null));
     const [peran, setPeran] = useState(account?.peran ?? '');
@@ -22,7 +22,10 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
     const [saving, setSaving] = useState(false);
     const [submitError, setSubmitError] = useState('');
 
-    const taken = useMemo(() => new Set(accounts.filter((item) => item.id !== account?.id).map((item) => item.email)), [accounts, account]);
+    const taken = useMemo(
+        () => new Set(accounts.filter((item) => item.id !== account?.id).map((item) => (item.email ?? '').toLowerCase())),
+        [accounts, account],
+    );
     const scopeOptions = cakupanOptions(peran, account?.peran === peran ? account?.scope : null);
     const clearError = (key) => setErrors((current) => ({ ...current, [key]: undefined }));
 
@@ -56,6 +59,9 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
             await onSave({
                 name: person.name,
                 email: person.email,
+                sso_user_id: person.sso_user_id ?? null,
+                username: person.username ?? null,
+                nim: person.nim ?? null,
                 peran,
                 scope: finalScope,
                 akses,
@@ -98,6 +104,7 @@ export default function AksesDialog({ account, directory, accounts, onClose, onS
                 <Field label="Pengguna (SDI)" required error={errors.person}>
                     <SdiCombobox
                         people={directory}
+                        searchUrl={directorySearchUrl}
                         value={person}
                         onChange={(value) => {
                             setPerson(value);

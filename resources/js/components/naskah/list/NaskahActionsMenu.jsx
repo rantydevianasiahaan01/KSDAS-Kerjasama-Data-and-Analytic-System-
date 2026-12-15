@@ -16,7 +16,17 @@ function ItemIcon({ name, size = 14, box }) {
         );
     }
     if (!name) return <span style={{ width: size }} />;
-    if (name.startsWith('/')) return <img src={name} alt="" width={size} height={size} className="shrink-0 object-contain dark:brightness-0 dark:invert" />;
+    if (name.startsWith('/')) {
+        const avifSrc = name.endsWith('.png') ? `${name.slice(0, -4)}.avif` : null;
+        return avifSrc ? (
+            <picture className="shrink-0">
+                <source type="image/avif" srcSet={avifSrc} />
+                <img src={name} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain dark:brightness-0 dark:invert" />
+            </picture>
+        ) : (
+            <img src={name} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-contain dark:brightness-0 dark:invert" />
+        );
+    }
     if (name.startsWith('n:')) return <NaskahIcon name={name.slice(2)} size={size} />;
     if (name.startsWith('m:')) return <MenuIcon name={name.slice(2)} size={size} />;
     return <Icon name={name} size={size - 1} />;

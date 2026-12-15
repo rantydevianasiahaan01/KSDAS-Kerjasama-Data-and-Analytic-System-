@@ -6,7 +6,7 @@ const STEP_STYLES = [
         card: 'bg-flow-node border border-transparent',
         pill: 'bg-flow-pill-bg text-flow-pill-fg',
         text: 'text-flow-node-fg',
-        count: 'bg-white/15 text-on-primary',
+        count: 'bg-flow-pill-bg text-flow-pill-fg',
     },
     {
         card: 'bg-flow-card border-2 border-flow-soft',

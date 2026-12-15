@@ -1,0 +1,2342 @@
+{
+  "label": "Proyeksi Lokal local-final (2026-12-15)",
+  "baseUrl": "http://127.0.0.1:18080",
+  "runs": 3,
+  "generatedAt": "2026-12-15T13:33:48.298Z",
+  "results": [
+    {
+      "slug": "public-login",
+      "role": "public",
+      "path": "/auth/login",
+      "note": "Halaman masuk (form + SSO)",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 1865.3985,
+            "lcpDisplay": "1.9 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 922.3985,
+            "fcpDisplay": "0.9 s",
+            "siMs": 922.3985,
+            "siDisplay": "0.9 s",
+            "transferBytes": 189818,
+            "transferDisplay": "185.4 KiB",
+            "finalUrl": "http://127.0.0.1:18080/auth/login",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1866,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1861,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1865,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 98,
+              "displayValue": "1.9 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 40 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "image-delivery-insight",
+              "title": "Improve image delivery",
+              "score": 50,
+              "displayValue": "Est savings of 15 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "public-login-mobile.json",
+          "htmlFile": "public-login-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 1,
+          "metrics": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 462.9403,
+            "lcpDisplay": "0.5 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 259.9602,
+            "fcpDisplay": "0.3 s",
+            "siMs": 298.8912150003084,
+            "siDisplay": "0.3 s",
+            "transferBytes": 189817,
+            "transferDisplay": "185.4 KiB",
+            "finalUrl": "http://127.0.0.1:18080/auth/login",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 463,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 444,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 484,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 50,
+              "displayValue": "Est savings of 40 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "public-login-desktop.json",
+          "htmlFile": "public-login-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "public-privacy",
+      "role": "public",
+      "path": "/legal/privacy",
+      "note": "Kebijakan privasi",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 1663.4002999999998,
+            "lcpDisplay": "1.7 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 913.4003,
+            "fcpDisplay": "0.9 s",
+            "siMs": 948.7373199984978,
+            "siDisplay": "0.9 s",
+            "transferBytes": 117004,
+            "transferDisplay": "114.3 KiB",
+            "finalUrl": "http://127.0.0.1:18080/legal/privacy",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1663,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1670,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1663,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 99,
+              "displayValue": "1.7 s",
+              "weight": 25
+            }
+          ],
+          "jsonFile": "public-privacy-mobile.json",
+          "htmlFile": "public-privacy-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 2,
+          "metrics": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 412.3645,
+            "lcpDisplay": "0.4 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 252.36450000000002,
+            "fcpDisplay": "0.3 s",
+            "siMs": 281.85346250034274,
+            "siDisplay": "0.3 s",
+            "transferBytes": 117004,
+            "transferDisplay": "114.3 KiB",
+            "finalUrl": "http://127.0.0.1:18080/legal/privacy",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 417,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 412,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 410,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [],
+          "jsonFile": "public-privacy-desktop.json",
+          "htmlFile": "public-privacy-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "public-terms",
+      "role": "public",
+      "path": "/legal/terms",
+      "note": "Ketentuan layanan",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 2,
+          "metrics": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 1663.3395,
+            "lcpDisplay": "1.7 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 913.3395,
+            "fcpDisplay": "0.9 s",
+            "siMs": 913.3395,
+            "siDisplay": "0.9 s",
+            "transferBytes": 119838,
+            "transferDisplay": "117.0 KiB",
+            "finalUrl": "http://127.0.0.1:18080/legal/terms",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1664,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1663,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1661,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 99,
+              "displayValue": "1.7 s",
+              "weight": 25
+            }
+          ],
+          "jsonFile": "public-terms-mobile.json",
+          "htmlFile": "public-terms-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 100,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 413.188,
+            "lcpDisplay": "0.4 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 253.188,
+            "fcpDisplay": "0.3 s",
+            "siMs": 304.7109500005826,
+            "siDisplay": "0.3 s",
+            "transferBytes": 119838,
+            "transferDisplay": "117.0 KiB",
+            "finalUrl": "http://127.0.0.1:18080/legal/terms",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 413,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 416,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 413,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [],
+          "jsonFile": "public-terms-desktop.json",
+          "htmlFile": "public-terms-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "admin-dashboard",
+      "role": "admin",
+      "path": "/admin/dashboard",
+      "note": "Beranda admin + peta mitra",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 89,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 3246.4386250000007,
+            "lcpDisplay": "3.2 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 137,
+            "tbtDisplay": "140 ms",
+            "fcpMs": 2280.9396250000004,
+            "fcpDisplay": "2.3 s",
+            "siMs": 2280.9396250000004,
+            "siDisplay": "2.3 s",
+            "transferBytes": 403928,
+            "transferDisplay": "394.5 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/dashboard",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 89,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3254,
+              "cls": 0,
+              "tbtMs": 135
+            },
+            {
+              "performance": 90,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3209,
+              "cls": 0,
+              "tbtMs": 116
+            },
+            {
+              "performance": 89,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3246,
+              "cls": 0,
+              "tbtMs": 137
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 96,
+              "displayValue": "140 ms",
+              "weight": 30
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 71,
+              "displayValue": "3.2 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 75,
+              "displayValue": "2.3 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "2.3 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 95 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "3,250 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "cache-insight",
+              "title": "Use efficient cache lifetimes",
+              "score": 50,
+              "displayValue": "Est savings of 25 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "image-delivery-insight",
+              "title": "Improve image delivery",
+              "score": 50,
+              "displayValue": "Est savings of 25 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 86,
+              "displayValue": "140 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 94,
+              "displayValue": "3.2 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-dashboard-mobile.json",
+          "htmlFile": "admin-dashboard-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 99,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 788.1776,
+            "lcpDisplay": "0.8 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 572.8535999999999,
+            "fcpDisplay": "0.6 s",
+            "siMs": 643.180197846332,
+            "siDisplay": "0.6 s",
+            "transferBytes": 381201,
+            "transferDisplay": "372.3 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/dashboard",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 813,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 735,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 788,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 98,
+              "displayValue": "0.8 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.6 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 95 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "cache-insight",
+              "title": "Use efficient cache lifetimes",
+              "score": 50,
+              "displayValue": "Est savings of 16 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-dashboard-desktop.json",
+          "htmlFile": "admin-dashboard-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "admin-mou-catat",
+      "role": "admin",
+      "path": "/admin/mou/catat",
+      "note": "Form catat MoU",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 91,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 3087.5913999999993,
+            "lcpDisplay": "3.1 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 30.548800000000256,
+            "tbtDisplay": "30 ms",
+            "fcpMs": 2242.3779999999997,
+            "fcpDisplay": "2.2 s",
+            "siMs": 2242.3779999999997,
+            "siDisplay": "2.2 s",
+            "transferBytes": 313124,
+            "transferDisplay": "305.8 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/mou/catat",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 89,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3305,
+              "cls": 0,
+              "tbtMs": 81
+            },
+            {
+              "performance": 92,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3086,
+              "cls": 0,
+              "tbtMs": 24
+            },
+            {
+              "performance": 91,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3088,
+              "cls": 0,
+              "tbtMs": 31
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 75,
+              "displayValue": "3.1 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 76,
+              "displayValue": "2.2 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "2.2 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-insight",
+              "title": "Render blocking requests",
+              "score": 0,
+              "displayValue": "Est savings of 110 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-resources",
+              "title": "Eliminate render-blocking resources",
+              "score": 0,
+              "displayValue": "Est savings of 110 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "3,090 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 94,
+              "displayValue": "3.2 s",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 96,
+              "displayValue": "100 ms",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-mou-catat-mobile.json",
+          "htmlFile": "admin-mou-catat-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 2,
+          "metrics": {
+            "performance": 99,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 771.8067500000001,
+            "lcpDisplay": "0.8 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 591.8067500000001,
+            "fcpDisplay": "0.6 s",
+            "siMs": 646.4406021393053,
+            "siDisplay": "0.6 s",
+            "transferBytes": 313120,
+            "transferDisplay": "305.8 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/mou/catat",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 735,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 772,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 818,
+              "cls": 0,
+              "tbtMs": 9
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 98,
+              "displayValue": "0.8 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.6 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-insight",
+              "title": "Render blocking requests",
+              "score": 50,
+              "displayValue": "Est savings of 0 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-resources",
+              "title": "Eliminate render-blocking resources",
+              "score": 50,
+              "displayValue": "Est savings of 0 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-mou-catat-desktop.json",
+          "htmlFile": "admin-mou-catat-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "admin-laporan-dikti",
+      "role": "admin",
+      "path": "/admin/analisis/laporan-dikti",
+      "note": "Laporan Dikti",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 91,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 3028.0926500000005,
+            "lcpDisplay": "3.0 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 135.5,
+            "tbtDisplay": "140 ms",
+            "fcpMs": 2250.1246,
+            "fcpDisplay": "2.3 s",
+            "siMs": 2250.1246,
+            "siDisplay": "2.3 s",
+            "transferBytes": 297846,
+            "transferDisplay": "290.9 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/analisis/laporan-dikti",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 91,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 2962,
+              "cls": 0,
+              "tbtMs": 157
+            },
+            {
+              "performance": 89,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3022,
+              "cls": 0,
+              "tbtMs": 178
+            },
+            {
+              "performance": 91,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3028,
+              "cls": 0,
+              "tbtMs": 136
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 96,
+              "displayValue": "140 ms",
+              "weight": 30
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 77,
+              "displayValue": "3.0 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 76,
+              "displayValue": "2.3 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "2.3 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "forced-reflow-insight",
+              "title": "Forced reflow",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 76 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "3,030 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 77,
+              "displayValue": "170 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 95,
+              "displayValue": "3.1 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-laporan-dikti-mobile.json",
+          "htmlFile": "admin-laporan-dikti-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 99,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 743.6005,
+            "lcpDisplay": "0.7 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 578.4402,
+            "fcpDisplay": "0.6 s",
+            "siMs": 673.7758923711923,
+            "siDisplay": "0.7 s",
+            "transferBytes": 298907,
+            "transferDisplay": "291.9 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/analisis/laporan-dikti",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 100,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 724,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 755,
+              "cls": 0,
+              "tbtMs": 1
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 744,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 98,
+              "displayValue": "0.7 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.6 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "forced-reflow-insight",
+              "title": "Forced reflow",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-laporan-dikti-desktop.json",
+          "htmlFile": "admin-laporan-dikti-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "admin-spmi-ami",
+      "role": "admin",
+      "path": "/admin/spmi-ami",
+      "note": "SPMI & AMI 6 Indikator",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 87,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 3057.4286999999995,
+            "lcpDisplay": "3.1 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 227.5,
+            "tbtDisplay": "230 ms",
+            "fcpMs": 2393.1429000000007,
+            "fcpDisplay": "2.4 s",
+            "siMs": 2393.1429000000007,
+            "siDisplay": "2.4 s",
+            "transferBytes": 316135,
+            "transferDisplay": "308.7 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/spmi-ami",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 83,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3432,
+              "cls": 0,
+              "tbtMs": 278
+            },
+            {
+              "performance": 88,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3044,
+              "cls": 0,
+              "tbtMs": 194
+            },
+            {
+              "performance": 87,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3057,
+              "cls": 0,
+              "tbtMs": 228
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 87,
+              "displayValue": "230 ms",
+              "weight": 30
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 76,
+              "displayValue": "3.1 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 71,
+              "displayValue": "2.4 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 98,
+              "displayValue": "2.4 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 76 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "3,060 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 72,
+              "displayValue": "180 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 92,
+              "displayValue": "3.5 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-spmi-ami-mobile.json",
+          "htmlFile": "admin-spmi-ami-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 2,
+          "metrics": {
+            "performance": 99,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 848.9966000000001,
+            "lcpDisplay": "0.8 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 570.9983,
+            "fcpDisplay": "0.6 s",
+            "siMs": 570.9983,
+            "siDisplay": "0.6 s",
+            "transferBytes": 316131,
+            "transferDisplay": "308.7 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/spmi-ami",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 904,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 849,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 825,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 97,
+              "displayValue": "0.8 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.6 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 76 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-spmi-ami-desktop.json",
+          "htmlFile": "admin-spmi-ami-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "admin-struktur",
+      "role": "admin",
+      "path": "/admin/struktur-organisasi",
+      "note": "Struktur Organisasi",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 1,
+          "metrics": {
+            "performance": 91,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 2931.223425,
+            "lcpDisplay": "2.9 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 125.00000000000023,
+            "tbtDisplay": "130 ms",
+            "fcpMs": 2223.1986000000006,
+            "fcpDisplay": "2.2 s",
+            "siMs": 2223.1986000000006,
+            "siDisplay": "2.2 s",
+            "transferBytes": 301907,
+            "transferDisplay": "294.8 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/struktur-organisasi",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 91,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 2931,
+              "cls": 0,
+              "tbtMs": 125
+            },
+            {
+              "performance": 92,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3012,
+              "cls": 0,
+              "tbtMs": 93
+            },
+            {
+              "performance": 90,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 2996,
+              "cls": 0,
+              "tbtMs": 154
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 96,
+              "displayValue": "130 ms",
+              "weight": 30
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 80,
+              "displayValue": "2.9 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 77,
+              "displayValue": "2.2 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "2.2 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "2,930 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 92,
+              "displayValue": "120 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 94,
+              "displayValue": "3.2 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-struktur-mobile.json",
+          "htmlFile": "admin-struktur-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 99,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 802.8658500000001,
+            "lcpDisplay": "0.8 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 5,
+            "tbtDisplay": "10 ms",
+            "fcpMs": 612.0662,
+            "fcpDisplay": "0.6 s",
+            "siMs": 778.5420038456493,
+            "siDisplay": "0.8 s",
+            "transferBytes": 301905,
+            "transferDisplay": "294.8 KiB",
+            "finalUrl": "http://127.0.0.1:18080/admin/struktur-organisasi",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 822,
+              "cls": 0,
+              "tbtMs": 1
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 749,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 803,
+              "cls": 0,
+              "tbtMs": 5
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 98,
+              "displayValue": "0.8 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.6 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "0.8 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "admin-struktur-desktop.json",
+          "htmlFile": "admin-struktur-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "user-dashboard",
+      "role": "user",
+      "path": "/dashboard",
+      "note": "Beranda User",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 3,
+          "metrics": {
+            "performance": 88,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 3454.51825,
+            "lcpDisplay": "3.5 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 101,
+            "tbtDisplay": "100 ms",
+            "fcpMs": 2205.19065,
+            "fcpDisplay": "2.2 s",
+            "siMs": 2205.19065,
+            "siDisplay": "2.2 s",
+            "transferBytes": 404691,
+            "transferDisplay": "395.2 KiB",
+            "finalUrl": "http://127.0.0.1:18080/dashboard",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 84,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3549,
+              "cls": 0,
+              "tbtMs": 227
+            },
+            {
+              "performance": 89,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3431,
+              "cls": 0.01269903690949861,
+              "tbtMs": 78
+            },
+            {
+              "performance": 88,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3455,
+              "cls": 0,
+              "tbtMs": 101
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 98,
+              "displayValue": "100 ms",
+              "weight": 30
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 65,
+              "displayValue": "3.5 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 78,
+              "displayValue": "2.2 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "2.2 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 95 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "3,450 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "cache-insight",
+              "title": "Use efficient cache lifetimes",
+              "score": 50,
+              "displayValue": "Est savings of 25 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "image-delivery-insight",
+              "title": "Improve image delivery",
+              "score": 50,
+              "displayValue": "Est savings of 25 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 90,
+              "displayValue": "130 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 92,
+              "displayValue": "3.5 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "user-dashboard-mobile.json",
+          "htmlFile": "user-dashboard-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 2,
+          "metrics": {
+            "performance": 92,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 1837.3786000000005,
+            "lcpDisplay": "1.8 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 546.5345750000001,
+            "fcpDisplay": "0.5 s",
+            "siMs": 831.8258292432431,
+            "siDisplay": "0.8 s",
+            "transferBytes": 391551,
+            "transferDisplay": "382.4 KiB",
+            "finalUrl": "http://127.0.0.1:18080/dashboard",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 97,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1172,
+              "cls": 0,
+              "tbtMs": 1
+            },
+            {
+              "performance": 92,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1837,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 92,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 1860,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 68,
+              "displayValue": "1.8 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.5 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 99,
+              "displayValue": "0.8 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "lcp-discovery-insight",
+              "title": "LCP request discovery",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 95 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "prioritize-lcp-image",
+              "title": "Preload Largest Contentful Paint image",
+              "score": 0,
+              "displayValue": "Est savings of 550 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "1,840 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "cache-insight",
+              "title": "Use efficient cache lifetimes",
+              "score": 50,
+              "displayValue": "Est savings of 20 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 97,
+              "displayValue": "1.8 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "user-dashboard-desktop.json",
+          "htmlFile": "user-dashboard-desktop.html"
+        }
+      }
+    },
+    {
+      "slug": "user-mou",
+      "role": "user",
+      "path": "/mou",
+      "note": "Daftar MoU User",
+      "devices": {
+        "mobile": {
+          "medianRunIndex": 1,
+          "metrics": {
+            "performance": 88,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 3318.0896249999996,
+            "lcpDisplay": "3.3 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 160,
+            "tbtDisplay": "160 ms",
+            "fcpMs": 2325.05975,
+            "fcpDisplay": "2.3 s",
+            "siMs": 2325.05975,
+            "siDisplay": "2.3 s",
+            "transferBytes": 329301,
+            "transferDisplay": "321.6 KiB",
+            "finalUrl": "http://127.0.0.1:18080/mou",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 88,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3318,
+              "cls": 0,
+              "tbtMs": 160
+            },
+            {
+              "performance": 88,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3394,
+              "cls": 0,
+              "tbtMs": 120
+            },
+            {
+              "performance": 89,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 3295,
+              "cls": 0,
+              "tbtMs": 110
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "total-blocking-time",
+              "title": "Total Blocking Time",
+              "score": 94,
+              "displayValue": "160 ms",
+              "weight": 30
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 69,
+              "displayValue": "3.3 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 73,
+              "displayValue": "2.3 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "speed-index",
+              "title": "Speed Index",
+              "score": 98,
+              "displayValue": "2.3 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint-element",
+              "title": "Largest Contentful Paint element",
+              "score": 0,
+              "displayValue": "3,320 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-insight",
+              "title": "Render blocking requests",
+              "score": 50,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-resources",
+              "title": "Eliminate render-blocking resources",
+              "score": 50,
+              "displayValue": "Est savings of 0 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "max-potential-fid",
+              "title": "Max Potential First Input Delay",
+              "score": 89,
+              "displayValue": "130 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "interactive",
+              "title": "Time to Interactive",
+              "score": 92,
+              "displayValue": "3.5 s",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "user-mou-mobile.json",
+          "htmlFile": "user-mou-mobile.html"
+        },
+        "desktop": {
+          "medianRunIndex": 1,
+          "metrics": {
+            "performance": 99,
+            "accessibility": 100,
+            "bestPractices": 100,
+            "seo": 100,
+            "lcpMs": 836.9660999999996,
+            "lcpDisplay": "0.8 s",
+            "cls": 0,
+            "clsDisplay": "0",
+            "tbtMs": 0,
+            "tbtDisplay": "0 ms",
+            "fcpMs": 633.4830499999998,
+            "fcpDisplay": "0.6 s",
+            "siMs": 712.9379604634998,
+            "siDisplay": "0.7 s",
+            "transferBytes": 329298,
+            "transferDisplay": "321.6 KiB",
+            "finalUrl": "http://127.0.0.1:18080/mou",
+            "fetchStatus": null
+          },
+          "runsSummary": [
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 837,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 867,
+              "cls": 0,
+              "tbtMs": 0
+            },
+            {
+              "performance": 99,
+              "accessibility": 100,
+              "bestPractices": 100,
+              "seo": 100,
+              "lcpMs": 823,
+              "cls": 0,
+              "tbtMs": 0
+            }
+          ],
+          "failingAudits": [
+            {
+              "category": "performance",
+              "id": "largest-contentful-paint",
+              "title": "Largest Contentful Paint",
+              "score": 97,
+              "displayValue": "0.8 s",
+              "weight": 25
+            },
+            {
+              "category": "performance",
+              "id": "first-contentful-paint",
+              "title": "First Contentful Paint",
+              "score": 99,
+              "displayValue": "0.6 s",
+              "weight": 10
+            },
+            {
+              "category": "performance",
+              "id": "network-dependency-tree-insight",
+              "title": "Network dependency tree",
+              "score": 0,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "score": 0,
+              "displayValue": "Est savings of 75 KiB",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "bf-cache",
+              "title": "Page prevented back/forward cache restoration",
+              "score": 0,
+              "displayValue": "1 failure reason",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-insight",
+              "title": "Render blocking requests",
+              "score": 50,
+              "displayValue": "",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "render-blocking-resources",
+              "title": "Eliminate render-blocking resources",
+              "score": 50,
+              "displayValue": "Est savings of 0 ms",
+              "weight": 0
+            },
+            {
+              "category": "performance",
+              "id": "legacy-javascript",
+              "title": "Avoid serving legacy JavaScript to modern browsers",
+              "score": 50,
+              "displayValue": "Est savings of 0 KiB",
+              "weight": 0
+            }
+          ],
+          "jsonFile": "user-mou-desktop.json",
+          "htmlFile": "user-mou-desktop.html"
+        }
+      }
+    }
+  ]
+}
