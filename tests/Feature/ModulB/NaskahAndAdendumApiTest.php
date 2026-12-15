@@ -720,4 +720,36 @@ class NaskahAndAdendumApiTest extends ModulBTestCase
         ], ['Accept' => 'application/json']);
         $this->assertArrayNotHasKey('berkas_pdf', $tepat->json('errors') ?? []);
     }
+
+    /**
+     * Audit BUG-027 (TC-UAK-04): hapus Draft yang masih punya turunan ditolak dengan pesan ramah,
+     * bukan pesan galat database mentah. Setelah turunannya dihapus, induknya bisa dihapus.
+     */
+    public function test_hapus_draft_yang_punya_turunan_pesan_ramah_audit_bug027(): void
+    {
+        $mitra = Mitra::create(['nama' => 'PT Uji Hapus Induk']);
+        $penggunaId = Pengguna::firstOrFail()->id;
+        $mou = Naskah::create([
+            'jenis' => 'MoU', 'mitra_id' => $mitra->id, 'judul' => 'MoU Draft induk',
+            'status' => 'Draft', 'dibuat_oleh' => $penggunaId,
+        ]);
+        $pks = Naskah::create([
+            'jenis' => 'PKS', 'mitra_id' => $mitra->id, 'induk_id' => $mou->id, 'judul' => 'PKS Draft turunan',
+            'status' => 'Draft', 'dibuat_oleh' => $penggunaId,
+        ]);
+
+        $res = $this->deleteJson("/api/modul-b/naskah/{$mou->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertStringContainsString('punya turunan', $res->json('message'));
+        $this->assertStringContainsString($pks->fresh()->kode_dokumen, $res->json('message'));
+        $this->assertStringNotContainsString('foreign key', $res->getContent());
+        $this->assertStringNotContainsString('violates', $res->getContent());
+        $this->assertDatabaseHas('naskah', ['id' => $mou->id]);
+
+        // Hapus turunan dulu, lalu induknya bisa dihapus.
+        $this->deleteJson("/api/modul-b/naskah/{$pks->id}")->assertStatus(200);
+        $this->deleteJson("/api/modul-b/naskah/{$mou->id}")->assertStatus(200);
+        $this->assertDatabaseMissing('naskah', ['id' => $mou->id]);
+    }
 }
