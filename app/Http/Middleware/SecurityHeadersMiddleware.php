@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -26,6 +27,10 @@ class SecurityHeadersMiddleware
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains', false);
         }
 
+        if (Vite::isRunningHot()) {
+            return $response;
+        }
+
         $csp = implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
@@ -33,6 +38,7 @@ class SecurityHeadersMiddleware
             "img-src 'self' data: https://*.tile.openstreetmap.org https:",
             "font-src 'self' data:",
             "connect-src 'self'",
+            "frame-src 'self' blob:",
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",
