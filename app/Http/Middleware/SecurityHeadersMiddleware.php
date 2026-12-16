@@ -26,6 +26,12 @@ class SecurityHeadersMiddleware
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains', false);
         }
 
+        // Saat pengembangan lokal dengan Vite dev server (public/hot, sering memakai http://[::1]:5173),
+        // browser berbasis Chromium/Edge menolak literal IPv6 di directive CSP sehingga CSS/JS diblokir.
+        if (app()->isLocal() && is_file(public_path('hot'))) {
+            return $response;
+        }
+
         $csp = implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
