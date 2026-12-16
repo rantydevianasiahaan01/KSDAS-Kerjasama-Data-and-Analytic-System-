@@ -30,7 +30,7 @@ export default function UserListPage({ type, roles, role, viewer = null, items, 
                 relationNodes={useApi ? relationNodes : null}
                 discrepancyKinds={discrepancyKinds}
             />
-            <div className="mt-5">
+            <div id="komentar-naskah" className="mt-5 scroll-mt-20">
                 <NaskahCommentSection type={type} {...naskahComments} />
             </div>
         </AppLayout>

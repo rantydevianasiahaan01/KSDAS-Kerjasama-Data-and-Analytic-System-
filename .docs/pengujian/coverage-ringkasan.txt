@@ -1,0 +1,106 @@
+
+
+Code Coverage Report:
+  2026-12-15 20:33:04
+
+ Summary:
+  Classes:  8.70% (12/138)
+  Methods: 29.90% (235/786)
+  Lines:   35.13% (3211/9141)
+
+App\Helper\DemoAuthHelper
+  Methods:  16.67% ( 1/ 6)   Lines:  37.50% ( 15/ 40)
+App\Helper\ToolsHelper
+  Methods:   9.52% ( 2/21)   Lines:   4.65% (  6/129)
+App\Helper\WithComponentNameHelper
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Http\Controllers\KsdasController
+  Methods:  10.00% ( 1/10)   Lines:  16.39% ( 10/ 61)
+App\Http\Controllers\ModulB\PreviewController
+  Methods:  22.22% ( 2/ 9)   Lines:  22.22% (  2/  9)
+App\Http\Controllers\ModulC\LaporanTindakLanjutController
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% ( 10/ 10)
+App\Http\Controllers\ModulC\ModulCExportController
+  Methods:  91.67% (11/12)   Lines:  99.27% (136/137)
+App\Http\Controllers\ModulC\ModulCPageController
+  Methods:  22.22% ( 2/ 9)   Lines:  88.89% ( 56/ 63)
+App\Http\Controllers\ModulC\NaskahCommentController
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% ( 23/ 23)
+App\Http\Middleware\CheckAuthMiddleware
+  Methods:   0.00% ( 0/ 3)   Lines:  48.00% ( 12/ 25)
+App\Http\Middleware\RoleMiddleware
+  Methods:  20.00% ( 1/ 5)   Lines:  44.74% ( 17/ 38)
+App\Livewire\Ksdas\Admin\DashboardLivewire
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  7/  7)
+App\Livewire\Ksdas\ModulC\AmiAnalysisLivewire
+  Methods:  77.78% ( 7/ 9)   Lines:  95.16% ( 59/ 62)
+App\Livewire\Ksdas\ModulC\AmiImportLivewire
+  Methods:  75.00% ( 6/ 8)   Lines:  92.86% ( 52/ 56)
+App\Livewire\Ksdas\ModulC\AnalysisLivewire
+  Methods:  70.00% ( 7/10)   Lines:  95.60% ( 87/ 91)
+App\Livewire\Ksdas\ModulC\BenefitEvidenceLivewire
+  Methods:  73.33% (11/15)   Lines:  94.55% (104/110)
+App\Livewire\Ksdas\ModulC\Concerns\WithNaskahComments
+  Methods:  69.57% (16/23)   Lines:  88.00% (132/150)
+App\Livewire\Ksdas\ModulC\DiktiReportLivewire
+  Methods:  50.00% ( 2/ 4)   Lines:  92.31% ( 60/ 65)
+App\Livewire\Ksdas\ModulC\NaskahCommentLivewire
+  Methods:  83.33% (20/24)   Lines:  95.97% (119/124)
+App\Livewire\Ksdas\RoleScopedLivewire
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  4/  4)
+App\Livewire\ModulB\User\NaskahUserLivewire
+  Methods:  50.00% ( 1/ 2)   Lines:  88.89% (  8/  9)
+App\Livewire\ReactPageLivewire
+  Methods:   0.00% ( 0/ 3)   Lines:  87.80% ( 36/ 41)
+App\Models\BenefitModel
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  5/  5)
+App\Models\CommentModel
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% (  9/  9)
+App\Models\EvidenceFileModel
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  4/  4)
+App\Models\HakAksesModel
+  Methods:   0.00% ( 0/ 2)   Lines:   5.00% (  2/ 40)
+App\Models\ModulB\Naskah
+  Methods:  10.00% ( 1/10)   Lines:  10.00% (  1/ 10)
+App\Models\ModulB\VNaskah
+  Methods:  80.00% ( 8/10)   Lines:  80.00% (  8/ 10)
+App\Providers\AppServiceProvider
+  Methods:  50.00% ( 1/ 2)   Lines:  56.25% (  9/ 16)
+App\Services\AuditLogService
+  Methods:  33.33% ( 1/ 3)   Lines:  52.32% ( 79/151)
+App\Services\CrossModuleSyncService
+  Methods:   0.00% ( 0/14)   Lines:  10.72% ( 37/345)
+App\Services\DocumentModuleAService
+  Methods:  18.18% ( 2/11)   Lines:  15.83% ( 44/278)
+App\Services\ModulB\FrontendDataService
+  Methods:  29.41% ( 5/17)   Lines:  58.47% (207/354)
+App\Services\ModulC\AcademicYearService
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% ( 11/ 11)
+App\Services\ModulC\AmiAnalysisService
+  Methods:  80.00% ( 8/10)   Lines:  98.25% (168/171)
+App\Services\ModulC\AmiCalculationService
+  Methods:  87.50% ( 7/ 8)   Lines:  99.17% (120/121)
+App\Services\ModulC\AmiService
+  Methods:  72.73% ( 8/11)   Lines:  93.92% (170/181)
+App\Services\ModulC\AnalysisReportService
+  Methods:  90.91% (10/11)   Lines:  98.91% ( 91/ 92)
+App\Services\ModulC\BenefitEvidenceService
+  Methods:  80.00% (12/15)   Lines:  94.49% (120/127)
+App\Services\ModulC\DiktiReportGenerator
+  Methods:  88.89% ( 8/ 9)   Lines:  99.31% (143/144)
+App\Services\ModulC\LoginUser
+  Methods: 100.00% ( 6/ 6)   Lines: 100.00% ( 20/ 20)
+App\Services\ModulC\ModulCAccess
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 19/ 19)
+App\Services\ModulC\ModulCExcelBuilder
+  Methods: 100.00% ( 9/ 9)   Lines: 100.00% (164/164)
+App\Services\ModulC\NaskahAnalyticsService
+  Methods:  90.91% (10/11)   Lines:  98.89% ( 89/ 90)
+App\Services\ModulC\NaskahCommentService
+  Methods:  89.47% (17/19)   Lines:  99.10% (219/221)
+App\Services\ModulC\NaskahModulB
+  Methods:  83.33% ( 5/ 6)   Lines:  93.33% ( 14/ 15)
+App\Services\ModulC\ProdiScope
+  Methods:  83.33% ( 5/ 6)   Lines:  97.06% ( 33/ 34)
+App\Services\ModuleADashboardService
+  Methods:  18.18% ( 2/11)   Lines:  83.45% (469/562)

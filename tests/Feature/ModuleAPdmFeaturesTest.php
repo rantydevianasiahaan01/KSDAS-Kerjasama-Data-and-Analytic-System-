@@ -365,6 +365,18 @@ class ModuleAPdmFeaturesTest extends TestCase
             'comment_id' => $commentId,
         ]);
 
+        // Audit M6: jalur ini memakai NaskahCommentService::followUp, jadi tindak lanjut kedua ditolak (409)
+        // dan pelapor hanya menerima satu notifikasi. Keputusan dan balasan tercatat di audit log.
+        $this->patchJson("/admin/comments/{$commentId}/decision", ['status' => 'REJECT', 'reply' => 'Ditolak.'])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Komentar ini sudah ditindaklanjuti.');
+        $this->assertDatabaseHas('comments', ['id' => $commentId, 'reply_message' => 'Disetujui, akan kami proses.']);
+        $this->assertSame(1, DB::table('notifications')->where('comment_id', $commentId)->where('type', 'KOMENTAR_DITINDAKLANJUTI')->count());
+        $this->assertSame(0, DB::table('notifications')->where('comment_id', $commentId)->where('type', 'KOMENTAR_BARU')->where('is_read', false)->count());
+        $audit = json_decode(DB::table('audit_logs')->where('entity_id', $commentId)->where('action', 'COMMENT_FOLLOW_UP')->value('new_value'), true);
+        $this->assertSame(['ACCEPT', 'Disetujui, akan kami proses.'], [$audit['decision'], $audit['reply']]);
+        $this->patchJson('/admin/comments/bukan-uuid/decision', ['status' => 'ACCEPT'])->assertNotFound();
+
         // H-30 reminder job runs twice -> only 1 notification per admin
         $reminderService = app(ExpiringAgreementNotificationService::class);
         $this->assertSame(1, $reminderService->createUpcomingAgreementNotifications());

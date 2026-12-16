@@ -192,7 +192,11 @@ class DiktiReportTest extends TestCase
 
         $log = DB::table('export_logs')->sole();
         $this->assertSame(['LAPORAN_DIKTI', 4], [$log->export_type, $log->row_count]);   // 2 pendidikan + 1 penelitian + 1 belum dikategorikan
-        $this->assertEquals(['prodiId' => $this->if, 'academicYearId' => $this->ts, 'format' => 'xlsx', 'isComplete' => false, 'missing' => 5, 'reportId' => $archive->id], json_decode($log->filters, true));
+        $filters = json_decode($log->filters, true);
+        // Admin uji tidak ada di tabel users, jadi identitas loginnya ikut di filters (M9).
+        $this->assertArrayHasKey('login', $filters);
+        unset($filters['login']);
+        $this->assertEquals(['prodiId' => $this->if, 'academicYearId' => $this->ts, 'format' => 'xlsx', 'isComplete' => false, 'missing' => 5, 'reportId' => $archive->id], $filters);
     }
 
     public function test_laporan_lengkap_dan_parameter_wajib(): void
@@ -286,5 +290,22 @@ class DiktiReportTest extends TestCase
         $this->assertSame(['S1 Sistem Informasi'], array_column($history, 'prodi'));
         $this->assertSame('kaprodi@uji.test', $history[0]['by']);
         $this->assertCount(2, json_decode(html_entity_decode(Str::betweenFirst($modal(null)->html(), 'data-props="', '"')), true)['history']);
+    }
+
+    /** Pratinjau dengan prodi/tahun akademik kosong, bukan UUID, atau tidak terdaftar ditolak dengan pesan yang jelas. */
+    public function test_pratinjau_menolak_prodi_dan_tahun_akademik_tidak_valid(): void
+    {
+        $pratinjau = fn (mixed $prodi, mixed $tahun) => Livewire::test(DiktiReportLivewire::class, ['role' => 'admin', 'title' => 'Laporan Dikti', 'actingUserId' => null])
+            ->call('pratinjau', $prodi, $tahun)->effects['returns'][0];
+        $prodiSalah = ['ok' => false, 'message' => 'Pilih program studi.'];
+        $tahunSalah = ['ok' => false, 'message' => 'Pilih tahun akademik.'];
+
+        $this->assertSame($prodiSalah, $pratinjau(null, $this->ts));
+        $this->assertSame($prodiSalah, $pratinjau('bukan-uuid', $this->ts));
+        $this->assertSame($prodiSalah, $pratinjau((string) Str::uuid(), $this->ts));    // UUID sah, prodi tidak ada
+        $this->assertSame($tahunSalah, $pratinjau($this->if, null));
+        $this->assertSame($tahunSalah, $pratinjau($this->if, 'abc'));
+        $this->assertSame($tahunSalah, $pratinjau($this->if, $this->ts + 999));         // id tahun akademik tidak ada
+        $this->assertSame(0, DB::table('accreditation_reports')->count());               // pratinjau gagal tidak mengarsipkan apa pun
     }
 }

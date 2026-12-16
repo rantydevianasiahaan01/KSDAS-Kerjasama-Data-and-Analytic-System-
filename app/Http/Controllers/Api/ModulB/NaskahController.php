@@ -12,6 +12,7 @@ use App\Models\ModulB\VNaskah;
 use App\Services\AuditLogService;
 use App\Services\ModulB\NaskahService;
 use App\Services\ModulB\PenggunaContext;
+use App\Services\ModulC\BenefitEvidenceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +24,7 @@ class NaskahController extends ModulBController
         protected NaskahService $naskahService,
         protected PenggunaContext $penggunaContext,
         protected AuditLogService $auditLog,
+        protected BenefitEvidenceService $benefitEvidence,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -403,6 +405,8 @@ class NaskahController extends ModulBController
         $ownerId = $naskah->dibuat_oleh;
         $pdfPath = $naskah->berkas_pdf_path;
         $lampiranPath = $naskah->berkas_lampiran_path;
+        // QA B-06: PDF bukti manfaat Modul C. Barisnya ikut terhapus lewat cascade, filenya dihapus di bawah.
+        $buktiPaths = $this->benefitEvidence->storedFilePathsOf($naskah->id);
 
         $naskah->delete();
 
@@ -412,6 +416,17 @@ class NaskahController extends ModulBController
         if ($lampiranPath && Storage::disk('local')->exists($lampiranPath)) {
             Storage::disk('local')->delete($lampiranPath);
         }
+        $this->benefitEvidence->deleteFiles($buktiPaths);
+
+        $this->auditLog->record(
+            $this->penggunaContext->resolveUserUuid($request, $ownerId),
+            'DELETE_NASKAH',
+            'naskah',
+            (string) $id,
+            $oldSnapshot,
+            null,
+            $request->ip(),
+        );
 
         $this->auditLog->record(
             $this->penggunaContext->resolveUserUuid($request, $ownerId),

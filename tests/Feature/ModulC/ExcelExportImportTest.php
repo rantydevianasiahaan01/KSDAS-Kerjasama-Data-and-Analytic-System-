@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\Feature\ModulC\Concerns\BuatDataNaskah;
+use Tests\Feature\ModulC\Concerns\FakeCheckAuthMiddleware;
 use Tests\Feature\ModulC\Concerns\LoginUji;
 use Tests\TestCase;
 
@@ -146,6 +147,9 @@ class ExcelExportImportTest extends TestCase
         $this->assertContains(['Prodi', 'S1 Informatika'], array_map(fn ($row) => array_slice($row, 0, 2), $this->rows($workbook, 'Ringkasan')));
 
         $filters = json_decode(DB::table('export_logs')->value('filters'), true);
+        // Admin uji tidak ada di tabel users, jadi identitas loginnya ikut di filters (M9).
+        $this->assertArrayHasKey('login', $filters);
+        unset($filters['login']);
         $this->assertEquals(['programIds' => [$this->if], 'type' => 'PKS', 'year' => 2025], $filters);
     }
 
@@ -190,6 +194,31 @@ class ExcelExportImportTest extends TestCase
         $this->loginUji($this->user('kaprodi', $this->si));
         $this->assertSame(['MoU bersama'], $titles(['cari' => 'mitra nasional']));
         $this->get('/modul-c/ekspor/naskah?cari='.str_repeat('a', 101))->assertStatus(422);
+    }
+
+    /**
+     * Audit N26: daftar ribuan naskah dikirim lewat POST; GET dengan alamat sepanjang itu ditolak 422.
+     * 10.000 id melewati titik gagal regex lama (±4.900 id, "JIT stack limit exhausted").
+     */
+    public function test_ekspor_daftar_panjang_lewat_post(): void
+    {
+        $id = fn (string $judul) => DB::table('naskah')->where('judul', $judul)->value('id');
+        $ids = implode(',', [$id('PKS informatika'), $id('MoU bersama'), ...range(1_000_000, 1_009_997)]);
+        $this->assertGreaterThan(75000, strlen($ids));
+
+        $this->get('/modul-c/ekspor/naskah?jenis=PKS&id='.$ids)->assertStatus(422);
+
+        $workbook = $this->workbook($this->post('/modul-c/ekspor/naskah', ['jenis' => 'PKS', 'id' => $ids]));
+        $this->assertSame(['PKS informatika'], array_column(array_slice($this->rows($workbook, 'Daftar Naskah'), 1), 3));
+        $this->assertCount(10000, json_decode(DB::table('export_logs')->sole()->filters, true)['documentIds']);
+
+        // Body kosong = daftar kosong, bukan semua naskah; format id tetap diperiksa.
+        $empty = array_column(array_slice($this->rows($this->workbook($this->post('/modul-c/ekspor/naskah', ['id' => ''])), 'Daftar Naskah'), 1), 0);
+        $this->assertSame(['Tidak ada data'], $empty);
+        foreach (['1;2', '1,,2', ',1', '1,', '1, 2', '-1', '1234567890', '１２'] as $invalid) {
+            $this->post('/modul-c/ekspor/naskah', ['id' => $invalid])->assertStatus(422);
+        }
+        $this->post('/modul-c/ekspor/naskah', ['id' => str_repeat('1,', 50001).'1'])->assertStatus(422);
     }
 
     /** N14: daftar MoU/PKS/IA mengirim ID naskah yang tampil, sehingga semua filter layar ikut. */
@@ -362,6 +391,80 @@ class ExcelExportImportTest extends TestCase
                     && in_array('Mitra MBKM tidak boleh melebihi Total Mitra.', $rows[3]['errors'], true)
                     && $rows[4]['errors'] === ['Duplikat dengan baris 2.'];
             });
+
+        $this->assertSame(0, DB::table('ami_results')->count());
+    }
+
+    /** Audit M9: master admin/akun demo tidak ada di tabel users, jadi identitas loginnya disimpan di filters. */
+    public function test_log_ekspor_menyimpan_identitas_login_di_luar_tabel_users(): void
+    {
+        $masterId = (string) Str::uuid();
+        $this->loginUji($masterId, ['Admin']);
+        FakeCheckAuthMiddleware::$auth->name = 'Master Admin Uji';
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
+
+        $log = DB::table('export_logs')->latest('created_at')->first();
+        $this->assertNull($log->user_id);
+        $this->assertSame(['id' => $masterId, 'name' => 'Master Admin Uji'], json_decode($log->filters, true)['login']);
+
+        // Akun yang ada di tabel users tetap memakai user_id, tanpa salinan di filters.
+        DB::table('export_logs')->delete();
+        $admin = $this->user('admin');
+        $this->loginUji($admin, ['Admin']);
+        $this->get('/modul-c/ekspor/naskah')->assertOk();
+        $log = DB::table('export_logs')->first();
+        $this->assertSame($admin, $log->user_id);
+        $this->assertArrayNotHasKey('login', json_decode($log->filters, true));
+    }
+
+    /** Audit M4: impor dan hitung AMI mencatat admin yang menjalankannya di calculated_by. */
+    public function test_impor_dan_hitung_mencatat_admin_pelaku(): void
+    {
+        $admin = $this->user('admin');
+        $this->loginUji($admin, ['Admin']);
+        $this->get(route('admin.spmi-ami.impor'))->assertOk()->assertSee($admin, false);
+
+        Livewire::test(AmiImportLivewire::class, ['role' => 'admin', 'title' => 'Impor AMI', 'actingUserId' => $admin])
+            ->set('berkas', $this->amiFile([['S1-IF', '2025/2026', 3, 6, 2, 4, 20, 12, 10, 5, 10]]))
+            ->call('simpan')
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+        $this->assertSame([$admin], DB::table('ami_results')->distinct()->pluck('calculated_by')->all());
+
+        DB::table('ami_results')->delete();
+        Livewire::test(AmiImportLivewire::class, ['role' => 'admin', 'title' => 'Impor AMI', 'actingUserId' => $admin])
+            ->call('hitung', $this->tahun)
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+        $this->assertGreaterThan(0, DB::table('ami_results')->count());
+        $this->assertSame([$admin], DB::table('ami_results')->distinct()->pluck('calculated_by')->all());
+    }
+
+    /** Impor AMI: kolom kunci kosong, file melebihi batas baris, dan file .xlsx rusak ditolak tanpa menyimpan apa pun. */
+    public function test_periksa_menolak_kunci_kosong_batas_baris_dan_file_rusak(): void
+    {
+        $this->importer()
+            ->set('berkas', $this->amiFile([['', '', 3, 6, 2, 4, 20, 12, 10, 5, 10]]))
+            ->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['rows'][0]['errors'] === ['Kode Prodi wajib diisi.', 'Tahun Akademik wajib diisi.']
+                && $result['preview']['counts']['error'] === 1);
+
+        $terlaluBanyak = array_fill(0, AmiService::MAX_IMPORT_ROWS + 1, ['S1-IF', '2025/2026', 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+        $this->importer()
+            ->set('berkas', $this->amiFile($terlaluBanyak))
+            ->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['fileErrors'] === ['Maksimal '.AmiService::MAX_IMPORT_ROWS.' baris per file.']);
+
+        // Kemasan .xlsx sah (lolos cek format), tetapi isi workbook rusak sehingga tidak bisa dibaca.
+        $path = tempnam(sys_get_temp_dir(), 'ami').'.xlsx';
+        (new Xlsx(new Spreadsheet))->save($path);
+        $zip = new \ZipArchive;
+        $zip->open($path);
+        $zip->addFromString('xl/workbook.xml', 'bukan xml');
+        $zip->close();
+        $this->importer()
+            ->set('berkas', UploadedFile::fake()->createWithContent('data-ami.xlsx', file_get_contents($path)))
+            ->call('periksa')
+            ->assertReturned(fn ($result) => $result['preview']['fileErrors'] === ['File tidak dapat dibaca. Pastikan formatnya .xlsx dari template.']);
+        @unlink($path);
 
         $this->assertSame(0, DB::table('ami_results')->count());
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ModulB;
 
+use Database\Seeders\OrgStructureSeeder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -113,5 +114,20 @@ class ReferensiPenandatanganTest extends ModulBTestCase
         ], ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('data.penandatangan_itdel', 'Kaprodi S1 Informatika');
+    }
+
+    public function test_seeder_mengisi_daftar_penandatangan_it_del(): void
+    {
+        $this->kosongkanStruktur();
+        $this->seed(OrgStructureSeeder::class);
+
+        $res = $this->getJson(self::URL)->assertOk();
+        $data = $res->json('data');
+
+        $this->assertNotEmpty($data);
+        $jabatan = array_column($data, 'jabatan');
+        $this->assertContains('Rektor', $jabatan);
+        $this->assertContains('Wakil Rektor III', $jabatan);
+        $this->assertContains('Rektor', array_column($data, 'atas_nama'));
     }
 }

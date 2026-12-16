@@ -5,8 +5,8 @@ namespace App\Livewire\Ksdas\ModulC\Concerns;
 use App\Helper\DemoAuthHelper;
 use App\Helper\ToolsHelper;
 use App\Http\Api\UserApi;
-use App\Services\CrossModuleSyncService;
 use App\Models\CommentModel;
+use App\Services\CrossModuleSyncService;
 use App\Services\ModulC\NaskahCommentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -32,8 +32,8 @@ use Throwable;
  * Aksi untuk React (useWire), semuanya Renderless:
  *   komentarMuat(naskahId)                       -> { ok, documentId, commentable, comments }   (hanya komentar milik sendiri)
  *   komentarKirim(naskahId, isi, jenis?, bagian?, nilaiSeharusnya?) -> { ok, comment }   status "Menunggu Konfirmasi", admin dapat notifikasi
- *   komentarUbah(id, isi, jenis?, bagian?, nilaiSeharusnya?)        -> { ok, comment }   pemilik, selama belum ditindaklanjuti
- *   komentarHapus(id)                             -> { ok }            pemilik, selama belum ditindaklanjuti
+ *   komentarUbah(id, isi, jenis?, bagian?, nilaiSeharusnya?)        -> { ok, comment }   pemilik, selama Menunggu Konfirmasi (M7)
+ *   komentarHapus(id)                             -> { ok }            pemilik, selama Menunggu Konfirmasi (M7)
  * Gagal: { ok: false, message, errors: { content?|jenis?|bagian?|nilaiSeharusnya? } }; bukan pemilik / admin: + status 403;
  * komentar sudah ditindaklanjuti: + status 409. Selalu berupa pesan, bukan HTTP 403/409 (keputusan 14/12).
  *
@@ -106,10 +106,29 @@ trait WithNaskahComments
         }
 
         $viewer = $this->naskahCommentViewer();
+        $documents = $this->naskahCommentDocuments($type);
+        $service = app(NaskahCommentService::class);
+
+        $initialDocumentId = null;
+        $initialComments = [];
+        $initialCommentable = true;
+        $highlightCommentId = null;
+
+        $requestedNaskah = $this->naskahCommentDocumentId(request()->query('naskah'));
+        if ($requestedNaskah !== null && $service->documentExists($requestedNaskah)) {
+            $initialDocumentId = $requestedNaskah;
+            $initialCommentable = $service->documentCommentable($requestedNaskah);
+            $initialComments = $service->list($requestedNaskah, $viewer['id'] ?? null, false);
+
+            $requestedComment = request()->query('komentar');
+            if (is_string($requestedComment) && Str::isUuid($requestedComment)) {
+                $highlightCommentId = $requestedComment;
+            }
+        }
 
         return [
             'ready' => true,
-            'documents' => $this->naskahCommentDocuments($type),
+            'documents' => $documents,
             'viewer' => $viewer,
             'canComment' => $this->canSendNaskahComment($viewer),
             'maxLength' => NaskahCommentService::MAX_LENGTH,
@@ -117,6 +136,10 @@ trait WithNaskahComments
             'jenisOptions' => NaskahCommentService::JENIS_OPTIONS,
             'bagianOptions' => NaskahCommentService::BAGIAN_OPTIONS,
             'statusLabels' => NaskahCommentService::STATUS_LABELS,
+            'initialDocumentId' => $initialDocumentId,
+            'initialComments' => $initialComments,
+            'initialCommentable' => $initialCommentable,
+            'highlightCommentId' => $highlightCommentId,
         ];
     }
 
@@ -203,8 +226,8 @@ trait WithNaskahComments
         if (! $this->ownsNaskahComment($comment, $viewer)) {
             return $this->naskahCommentForbidden('Anda hanya dapat mengubah komentar milik sendiri.');
         }
-        if ($comment->isLocked()) {
-            return $this->naskahCommentConflict('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
+        if (! $comment->isEditable()) {
+            return $this->naskahCommentConflict($comment->lockedMessage('diubah'));
         }
 
         $text = $this->naskahCommentText($content);
@@ -213,7 +236,7 @@ trait WithNaskahComments
         }
 
         if (! $service->update($comment, $text, $this->naskahCommentOption($jenis), $this->naskahCommentOption($bagian), $this->naskahCommentOption($nilaiSeharusnya))) {
-            return $this->naskahCommentConflict('Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.');
+            return $this->naskahCommentConflict(($comment->fresh() ?? $comment)->lockedMessage('diubah'));
         }
 
         return ['ok' => true, 'comment' => $service->toEntry($comment->refresh(), $viewer['id'], false)];
@@ -237,8 +260,8 @@ trait WithNaskahComments
         if (! $this->ownsNaskahComment($comment, $this->naskahCommentViewer())) {
             return $this->naskahCommentForbidden('Anda hanya dapat menghapus komentar milik sendiri.');
         }
-        if ($comment->isLocked() || ! $service->delete($comment)) {
-            return $this->naskahCommentConflict('Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.');
+        if (! $comment->isEditable() || ! $service->delete($comment)) {
+            return $this->naskahCommentConflict(($comment->fresh() ?? $comment)->lockedMessage('dihapus'));
         }
 
         return ['ok' => true];

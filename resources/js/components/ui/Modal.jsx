@@ -38,15 +38,16 @@ export default function Modal({ open, onClose, title, children, footer, boundsRe
 
     useLayoutEffect(() => {
         if (!open) return undefined;
-        const frame = window.requestAnimationFrame(update);
+        const raf = window.requestAnimationFrame(update);
         window.addEventListener('resize', update);
         return () => {
-            window.cancelAnimationFrame(frame);
+            window.cancelAnimationFrame(raf);
             window.removeEventListener('resize', update);
         };
     }, [open, update]);
 
     const { bounds, anchor } = layout;
+    const ready = !boundsRef || bounds !== null;
     const cardWidth = bounds ? Math.min(width, bounds.width - 48) : width;
     const cardLeft = bounds ? bounds.left + (bounds.width - cardWidth) / 2 : undefined;
 
@@ -60,7 +61,7 @@ export default function Modal({ open, onClose, title, children, footer, boundsRe
             }}
             className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-transparent"
         >
-            {open ? (
+            {open && ready ? (
                 <>
                     {anchor ? (
                         <button
@@ -76,7 +77,13 @@ export default function Modal({ open, onClose, title, children, footer, boundsRe
                     ) : null}
                     <div
                         className="fixed flex flex-col overflow-hidden rounded-table border-[3px] border-border bg-surface"
-                        style={{ left: cardLeft, top: TOP, width: cardWidth, maxHeight: `calc(100vh - ${TOP + 32}px)` }}
+                        style={{
+                            left: cardLeft ?? '50%',
+                            transform: cardLeft === undefined ? 'translateX(-50%)' : undefined,
+                            top: TOP,
+                            width: cardWidth,
+                            maxHeight: `calc(100vh - ${TOP + 32}px)`,
+                        }}
                     >
                         <h2 id={titleId} className="m-0 flex h-[50px] shrink-0 items-center justify-center bg-hero text-[20px] leading-none font-bold text-on-primary">
                             {title}

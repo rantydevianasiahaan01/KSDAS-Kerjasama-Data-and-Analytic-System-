@@ -201,13 +201,13 @@ class NaskahCommentService
     }
 
     /**
-     * Hanya berhasil selama belum ditindaklanjuti, termasuk bila admin
-     * menindaklanjuti pada saat yang hampir bersamaan.
+     * Hanya berhasil selama Menunggu Konfirmasi (M7), termasuk bila admin
+     * membaca atau menindaklanjuti pada saat yang hampir bersamaan.
      */
     public function update(CommentModel $comment, string $content, ?string $jenis = null, ?string $bagian = null, ?string $nilai = null): bool
     {
         return CommentModel::whereKey($comment->id)
-            ->whereIn('status', CommentModel::OPEN_STATUSES)
+            ->whereIn('status', CommentModel::EDITABLE_STATUSES)
             ->update([
                 'content' => $content,
                 'jenis_ketidaksesuaian' => $jenis,
@@ -221,7 +221,7 @@ class NaskahCommentService
     {
         return DB::transaction(function () use ($comment) {
             $deleted = CommentModel::whereKey($comment->id)
-                ->whereIn('status', CommentModel::OPEN_STATUSES)
+                ->whereIn('status', CommentModel::EDITABLE_STATUSES)
                 ->delete() === 1;
             if ($deleted) {
                 // Komentarnya sudah tidak ada; jangan biarkan admin menindaklanjuti dari lonceng.
@@ -252,21 +252,30 @@ class NaskahCommentService
      * "Ditindaklanjuti": MENUNGGU/DIBACA -> DITINDAKLANJUTI, pelapor diberi tahu.
      * Bila belum ditandai dibaca, waktu dibaca ikut diisi. Mengembalikan null
      * bila komentar sudah ditindaklanjuti.
+     *
+     * Satu-satunya jalur tindak lanjut, juga untuk halaman naskah Modul A (PATCH /admin/comments/{id}/decision, audit M6):
+     * $reply = balasan admin (kolom reply_message), $decision = keputusan Modul A (ACCEPT/REJECT). Keduanya ikut
+     * di notifikasi pelapor dan audit log.
      */
-    public function followUp(CommentModel $comment, ?string $adminId): ?CommentModel
+    public function followUp(CommentModel $comment, ?string $adminId, ?string $reply = null, ?string $decision = null): ?CommentModel
     {
         $now = now();
+        $reply = $reply !== null && trim($reply) !== '' ? trim($reply) : null;
+        $changes = [
+            'status' => CommentModel::STATUS_DITINDAKLANJUTI,
+            'ditindaklanjuti_oleh' => $adminId,
+            'ditindaklanjuti_pada' => $now,
+        ];
+        if ($reply !== null && Schema::hasColumn('comments', 'reply_message')) {
+            $changes['reply_message'] = $reply;
+        }
 
         return $this->transition(
             $comment,
             CommentModel::OPEN_STATUSES,
-            [
-                'status' => CommentModel::STATUS_DITINDAKLANJUTI,
-                'ditindaklanjuti_oleh' => $adminId,
-                'ditindaklanjuti_pada' => $now,
-            ],
+            $changes,
             'Komentar Anda sudah ditindaklanjuti',
-            'sudah ditindaklanjuti admin',
+            'sudah ditindaklanjuti admin'.($decision !== null ? " ({$decision})" : '').($reply !== null ? ': '.Str::limit($reply, 150) : ''),
             self::NOTIFY_FOLLOWED_UP,
             function () use ($comment, $adminId, $now) {
                 CommentModel::whereKey($comment->id)
@@ -274,6 +283,7 @@ class NaskahCommentService
                     ->update(['dibaca_oleh' => $adminId, 'dibaca_pada' => $now]);
                 $this->closeAdminNotifications($comment->id);
             },
+            array_filter(['decision' => $decision, 'reply' => $reply], fn ($value) => $value !== null),
         );
     }
 
@@ -305,6 +315,7 @@ class NaskahCommentService
         $authors ??= $this->authors(array_filter([$comment->user_id]));
         $isOwner = ! $viewerIsAdmin && $viewerId !== null && $comment->user_id === $viewerId;
         $isOpen = ! $comment->isLocked();
+        $isEditable = $isOwner && $comment->isEditable();
 
         return [
             'id' => $comment->id,
@@ -314,6 +325,7 @@ class NaskahCommentService
             'jenis' => $comment->jenis_ketidaksesuaian,
             'bagian' => $comment->bagian_naskah,
             'nilaiSeharusnya' => $comment->nilai_seharusnya,
+            'replyMessage' => $comment->reply_message ?? null,
             'status' => $comment->status,
             'statusLabel' => self::STATUS_LABELS[$comment->status] ?? $comment->status,
             'createdAt' => $comment->created_at?->toIso8601String(),
@@ -322,8 +334,8 @@ class NaskahCommentService
                 && $comment->updated_at->gt($comment->created_at),
             'readAt' => $comment->dibaca_pada?->toIso8601String(),
             'followedUpAt' => $comment->ditindaklanjuti_pada?->toIso8601String(),
-            'canEdit' => $isOwner && $isOpen,
-            'canDelete' => $isOwner && $isOpen,
+            'canEdit' => $isEditable,
+            'canDelete' => $isEditable,
             'canMarkRead' => $viewerIsAdmin && $comment->status === CommentModel::STATUS_MENUNGGU,
             'canFollowUp' => $viewerIsAdmin && $isOpen,
         ];
@@ -337,19 +349,23 @@ class NaskahCommentService
      * @param  array<string, mixed>  $changes
      * @param  (callable(): mixed)|null  $after  dijalankan bila status berhasil diubah
      */
-    private function transition(CommentModel $comment, array $from, array $changes, string $title, string $phrase, string $type, ?callable $after = null): ?CommentModel
+    /**
+     * @param  array<string, string>  $audit  data tambahan untuk audit log tindak lanjut
+     */
+    private function transition(CommentModel $comment, array $from, array $changes, string $title, string $phrase, string $type, ?callable $after = null, array $audit = []): ?CommentModel
     {
-        $done = DB::transaction(function () use ($comment, $from, $changes, $title, $phrase, $type, $after) {
+        $done = DB::transaction(function () use ($comment, $from, $changes, $title, $phrase, $type, $after, $audit) {
             $count = CommentModel::whereKey($comment->id)->whereIn('status', $from)->update($changes);
             if ($count === 1 && $after !== null) {
                 $after();
             }
 
             if ($count === 1 && $comment->user_id !== null) {
+                $bagianSuffix = ! empty($comment->bagian_naskah) ? ' (Bagian: '.$comment->bagian_naskah.')' : '';
                 $this->notify(
                     [$comment->user_id],
                     $title,
-                    'Komentar Anda pada '.$this->document($comment->naskah_id).' '.$phrase.'.',
+                    'Komentar Anda pada '.$this->document($comment->naskah_id).$bagianSuffix.' '.$phrase.'.',
                     $type,
                     $comment->id,
                     (int) $comment->naskah_id,
@@ -367,6 +383,7 @@ class NaskahCommentService
                         'naskah_id' => $comment->naskah_id,
                         'document' => $this->document($comment->naskah_id),
                         'status' => CommentModel::STATUS_DITINDAKLANJUTI,
+                        ...$audit,
                     ],
                     request()?->ip(),
                 );
@@ -421,8 +438,19 @@ class NaskahCommentService
     private function adminIds(): array
     {
         return DB::table('users as u')
-            ->join('roles as r', 'r.id', '=', 'u.role_id')
-            ->where('r.name', self::ADMIN_ROLE)
+            ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
+            // Akun admin nonaktif tidak bisa membuka komentar (ProdiScope menolaknya), jadi tidak diberi notifikasi (N35).
+            ->where('u.is_active', true)
+            ->where(function ($query) {
+                $query->whereRaw('LOWER(r.name) = ?', [self::ADMIN_ROLE]);
+                if (Schema::hasColumn('users', 'is_master_admin')) {
+                    $query->orWhere('u.is_master_admin', true);
+                }
+                if (Schema::hasColumn('users', 'akses')) {
+                    $query->orWhere('u.akses', 'like', '%Kerjasama.Admin%');
+                }
+            })
+            ->distinct()
             ->orderBy('u.id')
             ->pluck('u.id')
             ->all();

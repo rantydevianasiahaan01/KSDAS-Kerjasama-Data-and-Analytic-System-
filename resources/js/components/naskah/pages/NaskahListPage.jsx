@@ -14,7 +14,7 @@ import StatusChipTabs from '../list/StatusChipTabs';
 import { clearFlash, deleteItem, loadItems, loadListState, peekFlash, saveListState } from '../lib/naskah-store';
 import { deleteNaskahFromApi } from '../../../lib/modul-b-api';
 import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
-import { buildListExportUrl, downloadExcel } from '../../../lib/modul-c/exportExcel';
+import { downloadListExcel } from '../../../lib/modul-c/exportExcel';
 import RenewalBadge, { renewalId, visibleRenewal } from '../shared/RenewalBadge';
 import { countFilters, daysLeft, EMPTY_FILTERS, endLabel, formatShortDate, matchesFilters, matchesQuery, parentText, STATUS_META, STATUS_ORDER, statusOf, TYPE_META, yearOf } from '../lib/naskah-utils';
 
@@ -201,7 +201,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         setFilterOpen(false);
     };
 
-    /** Ekspor Excel naskah yang sedang tampil (BE: GET /modul-c/ekspor/naskah?id=, audit N14). Draft tidak ikut. */
+    /** Ekspor Excel naskah yang sedang tampil (BE: POST /modul-c/ekspor/naskah, audit N14 & N26). Draft tidak ikut. */
     const exportList = async () => {
         // Data contoh di sessionStorage tidak punya id database, jadi tidak bisa diekspor.
         if (!useApi) {
@@ -210,7 +210,7 @@ export default function NaskahListPage({ type, items: initialItems, asOf, option
         }
         setExporting(true);
         try {
-            await downloadExcel(buildListExportUrl(rows, meta.code));
+            await downloadListExcel(rows, meta.code);
         } catch (error) {
             toast.show(error.message);
         } finally {

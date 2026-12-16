@@ -43,7 +43,7 @@ Bila PostgreSQL berjalan langsung di host (bukan sebagai container), container m
 - `pg_hba.conf`: tambahkan baris `host  itdel_kerjasama  ksdas  10.11.0.0/16  scram-sha-256`.
 - Restart PostgreSQL (`sudo systemctl restart postgresql`).
 
-Bila PostgreSQL berupa container di jaringan `itdel-app-network`, isi `DB_HOST` dengan nama container-nya.
+Bila PostgreSQL berupa container di jaringan `sdi_network`, isi `DB_HOST` dengan nama container-nya (mis. `itdel-aka-postgres`).
 
 ### 3. Buat `.env`
 
@@ -68,8 +68,8 @@ Ganti semua nilai `<...>`; penjelasan tiap variabel ada di dalam berkas. Jangan 
 ### 4. Buat jaringan Docker
 
 ```bash
-docker network inspect itdel-app-network >/dev/null 2>&1 || \
-  docker network create --subnet 10.11.0.0/16 --gateway 10.11.0.1 itdel-app-network
+docker network inspect sdi_network >/dev/null 2>&1 || \
+  docker network create --subnet 10.11.0.0/16 --gateway 10.11.0.1 sdi_network
 ```
 
 ### 5. Pasang HTTPS di reverse proxy
@@ -136,7 +136,7 @@ Tanpa `client_max_body_size`, nginx menolak unggahan di atas 1 MB dengan galat 4
    docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan migrate --force
    ```
 
-   Lalu isi peran, provinsi, fakultas, prodi, dan Master Admin:
+   Lalu isi Master Admin (sekaligus peran, provinsi, fakultas, dan prodi):
 
    ```bash
    docker compose run --rm --no-deps -w /opt/itdel-app --entrypoint php app artisan db:seed --force
@@ -146,6 +146,11 @@ Tanpa `client_max_body_size`, nginx menolak unggahan di atas 1 MB dengan galat 4
    > Pastikan `APP_ENV=production` **sebelum** perintah ini. Dengan nilai lain, 5 mitra dan 3 pengguna contoh ikut terisi.
    > Jangan menjalankan `ModulCContohSeeder` di server; isinya data fiktif.
 
+   > Data dasar juga diisi **otomatis setiap container `app` mulai** (N40): `docker/entrypoint.sh` menjalankan
+   > `DataDasarSeeder` setelah `migrate`, hanya bila `APP_ENV=production`. Peran, provinsi, 4 fakultas, dan 10 prodi
+   > selalu dilengkapi; Master Admin hanya dibuat bila belum ada satu pun, dan panduan SOP hanya bila tabelnya kosong,
+   > supaya admin yang dinonaktifkan atau panduan yang dihapus tidak kembali sendiri. Jadi di server baru langkah 6 ini
+   > tidak wajib: cukup jalankan container `app` lalu cek log `Seeding data dasar...`.
    **Sumber prodi di server adalah seeder ini** (4 fakultas, 10 prodi). Jangan menjalankan `php artisan ksdas:sync-sdi`:
    id prodi dari SDI berbeda dengan id dari seeder sehingga setiap prodi menjadi dobel, dan perintah itu tidak mengisi kode prodi
    (dipakai impor AMI) maupun tabel prodi untuk form naskah. Pindah ke SDI baru boleh setelah Modul A dan Modul B
@@ -195,7 +200,7 @@ Halaman kosong atau error "Vite manifest not found" berarti langkah 2 terlewat: 
 
 | Gejala | Penyebab paling mungkin | Yang dilakukan |
 |---|---|---|
-| `network itdel-app-network ... not found` | jaringan belum dibuat | Persiapan langkah 4 |
+| `network sdi_network ... not found` | jaringan belum dibuat | Persiapan langkah 4 |
 | `app` terus restart | database tidak terjangkau atau migrasi gagal | `docker compose logs --tail=100 app`; periksa `DB_*`, `listen_addresses`, `pg_hba.conf` |
 | Halaman tampil tanpa CSS/JS | `ASSET_URL`/`APP_URL` masih alamat lokal | perbaiki `.env`, lalu `docker compose up -d` |
 | Tombol "Masuk dengan akun SDI" tidak ada | `OIDC_*` kosong | isi `.env`, lalu `docker compose up -d` |

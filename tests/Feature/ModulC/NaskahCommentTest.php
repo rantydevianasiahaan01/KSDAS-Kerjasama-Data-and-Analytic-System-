@@ -5,6 +5,7 @@ namespace Tests\Feature\ModulC;
 use App\Livewire\Ksdas\ModulC\NaskahCommentLivewire;
 use App\Models\CommentModel;
 use App\Services\ModulC\NaskahCommentService;
+use App\Services\ModuleADashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -276,7 +277,23 @@ class NaskahCommentTest extends TestCase
         $this->assertSame(2, DB::table('notifications')->count());
     }
 
-    public function test_admin_menandai_dibaca_pelapor_dapat_notifikasi_dan_masih_bisa_mengubah(): void
+    /** Audit N35: admin yang akunnya dinonaktifkan (atau belum diaktifkan, is_active NULL) tidak diberi notifikasi. */
+    public function test_komentar_baru_tidak_memberi_notifikasi_ke_admin_nonaktif(): void
+    {
+        $adminNonaktif = $this->user('admin-nonaktif@uji.test', 'admin');
+        $adminTanpaStatus = $this->user('admin-null@uji.test', 'admin');
+        DB::table('users')->where('id', $adminNonaktif)->update(['is_active' => false]);
+        DB::table('users')->where('id', $adminTanpaStatus)->update(['is_active' => null]);
+
+        $this->as($this->dosen)->call('kirim', 'Nama mitra keliru.', 'Nama mitra / pihak keliru', 'Para pihak')
+            ->assertReturned(fn ($result) => $result['ok'] === true);
+
+        $this->assertCount(1, $this->notificationsFor($this->adminUser));
+        $this->assertCount(0, $this->notificationsFor($adminNonaktif));
+        $this->assertCount(0, $this->notificationsFor($adminTanpaStatus));
+    }
+
+    public function test_admin_menandai_dibaca_pelapor_dapat_notifikasi_dan_komentar_terkunci(): void
     {
         $comment = $this->comment();
 
@@ -295,16 +312,55 @@ class NaskahCommentTest extends TestCase
         $this->assertSame(NaskahCommentService::NOTIFY_READ, $notifications[0]->type);
         $this->assertSame('Komentar Anda pada PKS "PKS uji" sudah dibaca admin.', $notifications[0]->message);
 
-        // AC: pemilik masih boleh ubah/hapus selama belum ditindaklanjuti.
+        // Keputusan PM (audit M7): ubah/hapus hanya selama Menunggu Konfirmasi; setelah dibaca admin terkunci.
         $owner = app(NaskahCommentService::class)->list($this->naskah, $this->dosen, false)[0];
-        $this->assertTrue($owner['canEdit']);
-        $this->assertTrue($owner['canDelete']);
-        $this->as($this->dosen)->call('ubah', $comment->id, 'Diperjelas.')->assertReturned(fn ($result) => $result['ok'] === true);
+        $this->assertFalse($owner['canEdit']);
+        $this->assertFalse($owner['canDelete']);
+        $this->assertFalse($owner['canFollowUp'], 'pemilik bukan admin');
+        $this->as($this->dosen)->call('ubah', $comment->id, 'Diperjelas.')
+            ->assertReturned($this->conflict('Komentar sudah dibaca admin dan tidak dapat diubah.'));
+        $this->as($this->dosen)->call('hapus', $comment->id)
+            ->assertReturned($this->conflict('Komentar sudah dibaca admin dan tidak dapat dihapus.'));
+        $this->assertFalse(app(NaskahCommentService::class)->update($comment->refresh(), 'Lewat service.'));
+        $this->assertFalse(app(NaskahCommentService::class)->delete($comment));
+        $this->assertSame('DIBACA', $comment->refresh()->status);
+        $this->assertNotSame('Lewat service.', $comment->content);
+
+        // Admin tetap bisa menindaklanjuti komentar yang sudah dibaca.
+        $this->assertTrue(app(NaskahCommentService::class)->list($this->naskah, null, true)[0]['canFollowUp']);
 
         // Menandai ulang ditolak dan tidak mengirim notifikasi lagi.
         $this->admin()->call('tandaiDibaca', $comment->id)
             ->assertReturned($this->conflict('Komentar sudah dibaca atau sudah ditindaklanjuti.'));
         $this->assertCount(1, $this->notificationsFor($this->dosen));
+    }
+
+    /** Audit N8: komentar lama yang belum ditindaklanjuti tetap ada di lonceng admin walau ada banyak notifikasi baru. */
+    public function test_lonceng_admin_selalu_memuat_komentar_yang_belum_ditindaklanjuti(): void
+    {
+        $comment = $this->comment();
+        DB::table('notifications')->where('comment_id', $comment->id)->update(['created_at' => now()->subMonths(2)]);
+        foreach (range(1, 25) as $i) {
+            DB::table('notifications')->insert([
+                'user_id' => $this->adminUser, 'title' => "Pengingat {$i}", 'message' => 'Naskah segera berakhir.',
+                'type' => 'agreement_expiring', 'is_read' => false, 'created_at' => now()->subMinutes($i),
+            ]);
+        }
+
+        $bell = fn () => app(ModuleADashboardService::class)->notificationsForUser($this->adminUser);
+        $this->assertCount(20, $bell(), '1 komentar yang belum ditindaklanjuti + 19 notifikasi terbaru');
+        $this->assertContains($comment->id, array_column($bell(), 'commentId'));
+        $this->assertSame('Pengingat 1', $bell()[0]['target'], 'urutan tetap dari yang terbaru');
+
+        // Sudah dibaca tetapi belum ditindaklanjuti: tetap dimuat.
+        $this->admin()->call('tandaiDibaca', $comment->id);
+        $this->assertContains($comment->id, array_column($bell(), 'commentId'));
+
+        // Setelah ditindaklanjuti, lonceng kembali berisi 20 notifikasi terbaru saja.
+        $this->admin()->call('tindaklanjuti', $comment->id);
+        $this->assertCount(20, $bell());
+        $this->assertSame('Pengingat 20', $bell()[19]['target']);
+        $this->assertNotContains($comment->id, array_column($bell(), 'commentId'));
     }
 
     public function test_admin_menindaklanjuti_lalu_komentar_terkunci_dan_pelapor_dapat_notifikasi(): void

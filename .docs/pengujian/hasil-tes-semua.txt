@@ -1,0 +1,538 @@
+Academic Year Service (Tests\Feature\ModulC\AcademicYearService)
+ [x] Migrasi mengisi tahun resmi sampai tahun berjalan
+ [x] Tahun berjalan berganti tepat 1 agustus tanpa melihat flag
+ [x] Sebelum tahun baru dibuat dipakai tahun terakhir yang sudah dimulai
+ [x] Melengkapi tahun aman diulang dan tidak mengubah data yang ada
+ [x] Perintah dan tombol hitung membuat tahun baru setelah 1 agustus
+
+Akses Modul B (Tests\Feature\ModulB\AksesModulB)
+ [x] Tamu ditolak di semua halaman dan api
+ [x] Pengguna biasa tidak bisa mengelola
+ [x] Akun terdaftar dicocokkan lewat email saat login pertama
+ [x] Email sama tidak mengambil alih akun yang sudah tertaut
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi informatika"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi sistem-informasi"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi teknik-elektro"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi manajemen-rekayasa"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi teknik-metalurgi"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi teknologi-informasi"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi teknologi-komputer"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi trpl"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi teknik-bioproses"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "kaprodi bioteknologi"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "dekan fite"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "dekan fti"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "dekan fb"
+ [x] Cakupan menu hak akses terhubung ke unit with data set "dekan fv"
+ [x] Daftar dan unduhan mengikuti akun bukan alamat
+ [x] Aturan dokumen dan data with data set "pegawai"
+ [x] Aturan dokumen dan data with data set "wakil rektor"
+ [x] Aturan dokumen dan data with data set "rektor"
+ [x] Aturan dokumen dan data with data set "kaprodi IF"
+ [x] Aturan dokumen dan data with data set "dekan FITE"
+ [x] Kaprodi nonaktif kehilangan hak unduh
+ [x] Format 403 api modul b sama dengan respons lain
+
+Ami Analysis (Tests\Feature\ModulC\AmiAnalysis)
+ [x] Data awal admin berisi rumus bar chart dan tren
+ [x] Muat entitas dan tahun lain
+ [x] Drawer bukti menampilkan naskah yang dihitung
+ [x] Drawer bukti memuat bukti kegiatan dari ia turunan
+ [x] Capaian untuk admin pejabat dekan kaprodi
+ [x] Capaian ditolak untuk peran dosen
+ [x] Penolakan akun di luar tabel users tetap tercatat
+ [x] Carryover baru terbawa dan kedaluwarsa
+ [x] Batas peran pada entitas dan bukti
+ [x] Tahun tidak valid ditolak
+
+Ami Calculation (Tests\Feature\ModulC\AmiCalculation)
+ [x] Angka mentah institusi dan per prodi
+ [x] Nilai dan status tersimpan dengan sumber kalkulasi
+ [x] Naskah tanpa tridharma tidak dihitung tetapi tetap tindak lanjut
+ [x] Ind4 memakai is magang bukan flag lama
+ [x] Migrasi mengosongkan hasil lama yang penyebutnya nol
+ [x] Mou unik dihitung sekali dan naskah tercatat sebagai bukti
+ [x] Carry over dan retensi otomatis
+ [x] Hitung ulang menimpa hasil lama termasuk impor
+ [x] Endpoint hitung khusus admin
+ [x] Perintah terjadwal ami hitung
+
+Ami Calculation (Tests\Unit\ModulC\AmiCalculation)
+ [x] Semua indikator tepat di ambang target dinyatakan tercapai
+ [x] Satu angka di bawah ambang tidak tercapai
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-4 total mitra 0"
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-6 total MoU 0"
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-5 TS-1 = 0 dan TS = 0"
+ [x] Penyebut nol menghasilkan nilai kosong dan belum tercapai with data set "IND-5 TS-1 = 0 dan TS > 0"
+ [x] Persentase dibulatkan dua desimal
+ [x] Tren turun bernilai negatif dan tidak tercapai
+ [x] Tren nol persen belum tercapai
+ [x] Indikator tanpa target dianggap belum tercapai
+
+Analysis Page (Tests\Feature\ModulC\AnalysisPage)
+ [x] Daftar naskah tidak dikirim di halaman
+ [x] Admin menerima semua prodi aktif dan naskah
+ [x] Kaprodi hanya menerima prodi dan naskah prodinya
+ [x] Kaprodi tanpa prodi tidak menerima data
+ [x] Peta sebaran mitra sama dengan beranda dan ikut batas prodi
+ [x] Parameter sebagai diabaikan identitas dari login dan terkunci
+
+Analysis Report (Tests\Feature\ModulC\AnalysisReport)
+ [x] Semua data admin sesuai kontrak
+ [x] Setiap filter dan gabungannya
+ [x] Batas prodi per peran
+ [x] Tabel rincian per halaman
+ [x] Tabel rincian dibatasi prodi dan divalidasi
+ [x] Filter tidak valid ditolak
+ [x] Angka sama dengan summarize dan ekspor excel
+ [x] Pilihan jenis dikirim di props
+
+Benefit Evidence (Tests\Feature\ModulC\BenefitEvidence)
+ [x] Admin menyimpan entri beserta link
+ [x] Link kosong tidak membuat bukti
+ [x] Isian tidak valid ditolak dan tidak disimpan
+ [x] Pengguna non admin tidak bisa mengubah data
+ [x] Peran tidak bisa diganti dari browser
+ [x] Pdf laporan disimpan untuk naskah ia dan bisa diunduh
+ [x] Bukti dan pdf ditolak untuk naskah selain ia
+ [x] Entri lama di naskah non ia hanya bisa dibaca atau dihapus
+ [x] Naskah induk menyertakan bukti ia turunannya
+ [x] File selain pdf dan file terlalu besar ditolak
+ [x] Admin mengubah entri dan menghapus link
+ [x] Mengganti pdf menghapus file lama
+ [x] Remove report menghapus pdf tanpa pengganti
+ [x] Admin menghapus entri beserta bukti dan file
+ [x] Entri yang tidak ada dilaporkan tidak ditemukan
+ [x] Halaman mengirim data dari database ke react
+
+Benefit Evidence Rules (Tests\Unit\ModulC\BenefitEvidenceRules)
+ [x] Laporan hanya untuk naskah ia with data set "PKS tidak (sejak S5-04)"
+ [x] Laporan hanya untuk naskah ia with data set "IA boleh"
+ [x] Laporan hanya untuk naskah ia with data set "MoU tidak"
+ [x] Laporan hanya untuk naskah ia with data set "LoI tidak"
+ [x] Laporan hanya untuk naskah ia with data set "MoA tidak"
+ [x] Laporan hanya untuk naskah ia with data set "CA tidak"
+ [x] Laporan hanya untuk naskah ia with data set "huruf kecil tidak"
+ [x] Laporan hanya untuk naskah ia with data set "null tidak"
+ [x] Hanya file laporan yang dikenali sebagai laporan
+
+Beranda Drill Down (Tests\Feature\ModulC\BerandaDrillDown)
+ [x] Batas prodi per peran
+ [x] Tautan lihat detail beranda membuka analisis
+ [x] Pengguna tanpa prodi atau fakultas tidak menerima hasil
+ [x] Lihat detail membuka analisis dengan prodi terpilih sesuai peran
+ [x] Ekspor mengikuti batas peran baru
+
+Comment Permission (Tests\Unit\ModulC\CommentPermission)
+ [x] Pemilik boleh mengubah dan menghapus selama status baru
+ [x] Pemilik terkunci setelah ditindaklanjuti
+ [x] Pengguna lain dan tamu tidak punya hak apa pun
+ [x] Admin hanya bisa menandai dibaca dan tidak bisa mengubah
+ [x] Admin yang juga penulis tetap tidak bisa mengubah
+ [x] Penanda disunting mengikuti waktu perubahan
+
+Cross Module Integration (Tests\Feature\CrossModuleIntegration)
+ [x] Master admin enters admin pages via sdi
+ [x] Local password login is rejected for all master admins
+ [x] Old local master session is not accepted
+ [x] Sso auth uses users id as canonical identity
+ [x] Api token auth matches session auth identity
+ [x] Api token auth does not restore inactive account roles
+ [x] Account controller uses users id and active flag
+ [x] Master admin and kaprodi sync seamlessly across modules a b and c
+
+Database Guard (Tests\Unit\DatabaseGuard)
+ [x] Database tes diterima with data set #0
+ [x] Database tes diterima with data set #1
+ [x] Database tes diterima with data set #2
+ [x] Database tes diterima with data set #3
+ [x] Database lain dihentikan with data set #0
+ [x] Database lain dihentikan with data set #1
+ [x] Database lain dihentikan with data set #2
+ [x] Database lain dihentikan with data set #3
+ [x] Nama database uji per worktree
+ [x] Nama database worktree tetap diperiksa guard
+ [x] Guard tidak tertimpa trait refresh database
+
+Dikti Report (Tests\Feature\ModulC\DiktiReport)
+ [x] Format lkps per bidang tridharma
+ [x] Isian kosong ditandai data belum lengkap
+ [x] Unduh excel mengarsipkan dan mencatat log
+ [x] Laporan lengkap dan parameter wajib
+ [x] Unduh pdf dan progres penyusunan
+ [x] Laporan dikti hanya admin dan kaprodi
+ [x] Pratinjau dan batas peran
+
+Example (Tests\Feature\Example)
+ [x] The application returns a successful response
+
+Example (Tests\Unit\Example)
+ [x] That true is true
+
+Excel Export Import (Tests\Feature\ModulC\ExcelExportImport)
+ [x] Ekspor naskah tanpa filter berisi ringkasan dan daftar
+ [x] Ekspor naskah mengikuti filter aktif
+ [x] Ekspor naskah mengikuti filter tahun akademik dan status
+ [x] Ekspor naskah mengikuti pencarian daftar
+ [x] Ekspor daftar panjang lewat post
+ [x] Ekspor naskah mengikuti naskah yang tampil di daftar
+ [x] Teks berawalan sama dengan tidak menjadi rumus
+ [x] Kaprodi hanya mendapat data prodinya
+ [x] Parameter tidak valid ditolak
+ [x] Unduhan modul c wajib login
+ [x] Tanpa identitas admin ekspor ami ditolak
+ [x] Hitungan ami dari angka mentah
+ [x] Tren nol persen belum tercapai
+ [x] Ekspor tanpa hasil berisi keterangan tidak ada data
+ [x] Periksa menampilkan pratinjau tanpa menyimpan
+ [x] Log ekspor menyimpan identitas login di luar tabel users
+ [x] Impor dan hitung mencatat admin pelaku
+ [x] Simpan ditolak bila ada error
+ [x] Simpan lalu impor ulang menimpa data lama
+ [x] Ekspor ami bisa diimpor ulang tanpa perubahan
+ [x] Template berisi kolom impor dan daftar kode
+ [x] Hanya admin dan file xlsx yang diterima
+
+Excel Formula Injection (Tests\Unit\ModulC\ExcelFormulaInjection)
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "sama dengan"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "plus"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "minus"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "at"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "hyperlink"
+ [x] Judul dan mitra berawalan rumus tetap teks with data set "cmd dde"
+
+Frontend Data Props (Tests\Feature\ModulB\FrontendDataProps)
+ [x] Detail hanya berisi naskah yang dibuka
+ [x] Detail lewat id angka tetap ditemukan
+ [x] Detail naskah tidak ada mengirim details kosong
+ [x] Form baru tanpa detail
+ [x] Form lanjutkan draf hanya draf itu
+ [x] Daftar user tetap memuat detail semua naskah terbit
+
+Frontend Integration (Tests\Feature\ModulB\FrontendIntegration)
+ [x] Halaman frontend modul b terhubung ke postgresql
+
+Impor And Kontrak Modul C (Tests\Feature\ModulB\ImporAndKontrakModulC)
+ [x] Impor excel pratinjau deteksi anomali duplikat eksekusi dan batal
+ [x] Kontrak modul c dan cron perbarui status
+ [x] Impor nilai na opsional valid serta nomor underscore dan tanggal 1900 anomali bug 004
+ [x] Berkas impor lebih dari 10 mb ditolak audit bug011
+ [x] Pratinjau impor mendeteksi duplikat dalam satu file audit bug005
+ [x] Pratinjau konsisten dengan hasil impor tgl berakhir dan anomali belum lengkap audit bug046
+
+Impor Tanggal Teks (Tests\Feature\ModulB\ImporTanggalTeks)
+ [x] Masih berlaku menjadi tanpa batas waktu dan valid
+ [x] Variasi penulisan tanpa batas dikenali
+ [x] Teks tahun akademik tidak ditebak dan teksnya disimpan
+ [x] Tanggal normal tidak punya keterangan
+ [x] Keterangan tampil di api dan bisa dikosongkan admin
+ [x] Keterangan maksimal 255 karakter
+
+Jwt Verifier (Tests\Unit\JwtVerifier)
+ [x] Valid token returns claims
+ [x] Rejects wrong signature
+ [x] Rejects tampered payload
+ [x] Rejects alg none and hs256
+ [x] Rejects wrong issuer audience expired and nonce
+ [x] Unknown kid is rejected
+ [x] Aud as string is accepted
+
+Kontrak Modul C (Tests\Feature\ModulB\KontrakModulC)
+ [x] Kolom yang dibaca modul c tetap ada
+ [x] Nilai yang dipetakan modul c diterima database
+ [x] Hierarki turunan modul c tetap jalan
+ [x] View kontrak memuat kolom lengkap
+ [x] Endpoint kontrak berisi kolom audit
+ [x] Endpoint kontrak hanya admin
+
+Ksdas Auth Flow (Tests\Feature\KsdasAuthFlow)
+ [x] Login route redirects to blade auth login
+ [x] Auth login renders blade view matching ksdas design
+ [x] Demo accounts can login with form only when enabled
+ [x] Unauthenticated requests to react pages redirect to login
+ [x] Authenticated admin is routed to admin react dashboard with auth props
+ [x] Authenticated regular user is routed to user dashboard and blocked from admin
+
+Ksdas Demo Login (Tests\Feature\KsdasDemoLogin)
+ [x] Demo login authenticates via form and helper action
+ [x] Demo admin reaches admin pages
+ [x] Demo user gets user pages and is kept out of admin
+ [x] Demo login is ignored when disabled
+ [x] Logout ends demo session
+
+Legacy Schema Cleanup (Tests\Feature\LegacySchemaCleanup)
+ [x] Legacy tables are removed by fresh migrations
+ [x] Active tables remain available after cleanup
+ [x] Cleanup migration can be reversed
+ [x] Duplicate cleanup migration can be reversed
+
+Mitra Api (Tests\Feature\ModulB\MitraApi)
+ [x] Crud master mitra dan pencarian trigram
+ [x] Mitra yang dipakai naskah tidak boleh dihapus
+ [x] Duplikat mitra dengan spasi ganda di tengah ditolak bug 003
+
+Modul BHak Akses (Tests\Feature\ModulB\ModulBHakAkses)
+ [x] Tamu tanpa login dialihkan dari halaman modul b
+ [x] Tamu tanpa login ditolak api dengan 401 dan data tidak berubah
+ [x] User bukan admin hanya bisa membaca
+ [x] Admin boleh membuka halaman admin dan mengubah data
+ [x] Pembuat naskah dari sesi login bukan dari header atau input
+ [x] Pengguna context tanpa login membalas 401
+ [x] Semua route api modul b terjaga
+
+Modul CAccess (Tests\Feature\ModulC\ModulCAccess)
+ [x] User tidak bisa mengubah bukti kegiatan
+ [x] User tidak bisa mengimpor atau menghitung ami
+ [x] Halaman analisis ami hanya baca
+ [ ] User tetap bisa membaca dan mengunduh
+
+Modul CContoh Seeder (Tests\Feature\ModulC\ModulCContohSeeder)
+ [x] Data contoh tidak membuat prodi ganda
+
+Module ABackend Integration (Tests\Feature\ModuleABackendIntegration)
+ [x] Users account columns are available after fresh migrations
+ [x] Admin can sync faculties and programs from kurikulum api
+ [x] Directory sync maps api ids to canonical directory tables
+ [x] Module a migrations preserve preexisting canonical tables
+ [x] Non admin cannot sync the academic directory
+ [x] Directory sync returns an error when kurikulum is unavailable
+ [x] Partner map returns only database locations with openstreetmap config
+ [x] Partner map differentiates national and international from provinsi lingkup
+ [x] Dashboard uses database agreements and partner coordinates
+ [x] Spmi card counts only achieved institution indicators of current year
+ [x] Dashboard returns zero metrics when database is empty
+ [x] Expiring agreements create one persistent notification per owner and expiry
+ [x] Notification read status is persisted and scoped to the owner
+
+Module APdm Features (Tests\Feature\ModuleAPdmFeatures)
+ [x] All pdm tables and columns exist
+ [x] Audit log chain verifies and detects tampering
+ [x] Theme preference persists to users table
+ [x] Admin can create manual study program
+ [x] Admin can manage org structure and signatory history
+ [ ] Admin can crud guides and attachments
+ [x] Protected document downloads enforce role and scope
+ [x] Comments replies and h30 reminders create notifications
+
+Naskah Analytics Service (Tests\Feature\ModulC\NaskahAnalyticsService)
+ [x] Status mengikuti batas hari kalender
+ [x] Ringkasan sama dengan frontend
+ [x] Tanpa data
+
+Naskah And Adendum Api (Tests\Feature\ModulB\NaskahAndAdendumApi)
+ [x] Aturan edit naskah berdasarkan status draft aktif dan nonaktif
+ [x] Siklus hidup naskah mou pks ia perpanjangan dan adendum
+ [x] Path berkas dari klien diabaikan audit b3
+ [x] Alamat mitra dari form catat ikut transaksi naskah audit b14
+ [x] Simpan duplikat wajib alasan audit b5
+ [x] Pencarian karakter wildcard dan paginasi per page huruf bug 006 bug 007
+ [x] Kode dokumen tidak terpotong untuk id tiga digit bug 017
+ [x] Respons tidak membocorkan path berkas audit bug015
+ [x] Batas pdf 25 mb audit bug014
+ [x] Hapus draft yang punya turunan pesan ramah audit bug027
+
+Naskah Comment (Tests\Feature\ModulC\NaskahComment)
+ [x] User non admin bisa berkomentar
+ [x] Admin tidak bisa berkomentar
+ [x] Tanpa pengguna atau naskah tidak ada ditolak
+ [x] Isi komentar divalidasi
+ [x] Pemilik mengubah komentar selama menunggu
+ [x] Pemilik menghapus komentar selama menunggu
+ [x] User lain tidak bisa mengubah atau menghapus
+ [x] Jenis dan bagian naskah disimpan dan bisa diubah
+ [x] Nilai seharusnya opsional disimpan dan bisa diubah
+ [x] Jenis dan bagian di luar daftar ditolak
+ [x] Komentar hanya untuk naskah mou pks ia
+ [x] Komentar baru memberi notifikasi ke semua admin
+ [x] Komentar baru tidak memberi notifikasi ke admin nonaktif
+ [x] Admin menandai dibaca pelapor dapat notifikasi dan komentar terkunci
+ [x] Lonceng admin selalu memuat komentar yang belum ditindaklanjuti
+ [x] Admin menindaklanjuti lalu komentar terkunci dan pelapor dapat notifikasi
+ [x] Ditindaklanjuti menandai terbaca notifikasi komentar itu di semua admin
+ [x] Komentar dihapus pemilik menutup notifikasi admin
+ [x] Langsung ditindaklanjuti mengisi waktu dibaca
+ [x] Admin yang login tercatat sebagai pembaca dan penindak
+ [x] Perubahan ditolak bila admin menindaklanjuti lebih dulu
+ [x] Tindak lanjut tanpa pelapor tidak membuat notifikasi
+ [x] Admin tidak bisa menghapus dan user tidak bisa menindaklanjuti
+ [x] Komentar naskah lain tidak bisa disentuh
+ [x] Identitas peran dan naskah tidak bisa diganti dari browser
+ [x] Data awal untuk react sesuai pengguna yang melihat
+
+Naskah Comment Follow Up Endpoint (Tests\Feature\ModulC\NaskahCommentFollowUpEndpoint)
+ [x] Admin menindaklanjuti dari lonceng
+ [x] Menekan ulang tetap berhasil tanpa notifikasi ganda
+ [x] Bukan admin ditolak 403 dan sebagai diabaikan
+ [x] Admin yang dinonaktifkan ditolak
+ [x] Belum login dialihkan ke login dan komentar tidak berubah
+ [x] Komentar tidak ada 404
+ [x] Hanya menerima patch
+ [x] Memakai pengguna login modul a
+ [x] Master admin modul a tanpa akun users tetap bisa
+
+Naskah Comment Section (Tests\Feature\ModulC\NaskahCommentSection)
+ [x] Props hanya naskah jenis halaman dan identitas dari login
+ [x] Tanpa jenis halaman memuat mou pks ia saja
+ [x] Kirim muat ubah hapus oleh pemilik
+ [x] Nilai seharusnya opsional dan tampil di notifikasi admin
+ [x] Komentar orang lain tidak terlihat dan ditolak 403
+ [x] Isian dan naskah divalidasi
+ [x] Komentar terkunci setelah ditindaklanjuti
+ [x] Identitas tidak bisa diganti dari browser
+ [x] Akun login demo bisa berkomentar setelah seeder contoh
+ [x] Route halaman komentar admin sudah dihapus
+ [x] Halaman modul b membaca pengguna login
+ [x] Tamu tidak bisa membuka halaman modul b sehingga tidak bisa berkomentar
+
+Naskah Edit Api (Tests\Feature\ModulB\NaskahEditApi)
+ [x] Edit mengoreksi data dan mencatat riwayat
+ [x] Edit nama mitra mengganti data mitra yang terhubung
+ [x] Edit nama mitra yang sudah ada memindah naskah ke mitra tersebut
+ [x] Pindah ke mitra yang sudah ada tidak menimpa data mitra tujuan
+ [x] Adendum dari halaman tersimpan dan tampil di detail audit f11
+ [x] Edit asal lokal tidak tertimpa lokal wilayah
+ [x] Edit menolak perubahan kolom terkunci naskah aktif
+ [x] Draft tidak mencatat riwayat dan tanggal tetap bisa diubah
+ [x] Riwayat edit tampil di riwayat detail frontend
+
+Naskah Mbkm (Tests\Feature\ModulB\NaskahMbkm)
+ [x] Bawaan bukan mbkm
+ [x] Mbkm bisa ditandai dan terbaca di v naskah
+ [x] Naskah magang otomatis mbkm
+ [x] Mbkm tidak bisa dilepas selama masih magang
+ [x] Mbkm boleh dikoreksi walau naskah aktif
+ [x] Perpanjangan mewarisi mbkm
+ [x] Impor membaca kolom mbkm
+
+Naskah Perpanjangan (Tests\Feature\ModulB\NaskahPerpanjangan)
+ [x] Penanda dua tahap proses lalu diperpanjang
+ [x] Perpanjang kedua kali ditolak 409
+ [x] Draft perpanjangan dihapus penanda hilang dan bisa diperpanjang lagi
+ [x] Rantai perpanjangan penanda di masing masing naskah
+ [x] Perpanjangan dari id tidak bisa diisi lewat simpan dan edit
+ [x] Perpanjang tidak bisa meminta status nonaktif
+ [x] Database menolak dua perpanjangan untuk satu naskah
+
+Naskah Prodi Sinkron (Tests\Feature\ModulB\NaskahProdiSinkron)
+ [x] Unit prodi tercatat untuk prodi itu
+ [x] Unit fakultas tercatat untuk semua prodi di fakultas
+ [x] Naskah institusi tidak disebar ke prodi
+ [x] Ubah unit dari fakultas ke satu prodi menghapus prodi lain
+ [x] Ubah ke institusi mengosongkan naskah prodi
+ [x] Prodi yang ditautkan belakangan ikut menyusul
+ [x] Prodi baru di fakultas ikut naskah tingkat fakultas
+ [x] Prodi pindah fakultas keluar dari naskah fakultas lama
+
+Naskah Status Server (Tests\Feature\ModulB\NaskahStatusServer)
+ [x] Minta aktif tanpa pdf disimpan sebagai draft perlu pdf
+ [x] Minta aktif data kurang disimpan sebagai draft belum lengkap
+ [x] Minta aktif lengkap dengan pdf menjadi aktif
+ [x] Pilih draft atau tanpa status tetap draft walau lengkap
+ [x] Label draf dari klien diabaikan
+ [x] Ia tanpa induk dan unit tanpa prodi tidak bisa aktif
+ [x] Terbitkan draft lewat edit
+ [x] Status nonaktif tidak bisa diisi manual
+ [x] Edit naskah aktif tidak boleh mengosongkan kolom wajib
+
+Naskah Tanpa Batas Waktu (Tests\Feature\ModulB\NaskahTanpaBatasWaktu)
+ [x] Tanpa tgl berakhir dan tanpa tanda tidak bisa aktif
+ [x] Ditandai tanpa batas waktu bisa aktif dan tidak pernah nonaktif
+ [x] Isi tgl berakhir sekaligus tanpa batas ditolak
+ [x] Edit draft bertentangan ditolak dan bisa diperbaiki
+ [x] Tanda tanpa batas naskah aktif terkunci saat edit
+ [x] Naskah aktif lama tanpa tgl berakhir ditandai perlu tgl berakhir
+
+Oidc Login (Tests\Feature\OidcLogin)
+ [x] Start redirects to idp with pkce and stores session
+ [x] Happy path creates app session
+ [x] Connection failure is retried once
+ [x] State mismatch is rejected
+ [x] Callback without prior login is rejected
+ [x] Idp error param is rejected
+ [x] Wrong nonce in id token is rejected
+ [x] Expired id token is rejected
+ [x] Token endpoint error is rejected
+ [x] State cannot be replayed
+ [x] Not configured redirects back to login
+
+Panduan Sop (Tests\Feature\PanduanSop)
+ [x] Default guides are seeded once with real pdf attachments
+ [x] Seeding keeps guides that already exist
+ [x] User only receives active guides that are not for admin biro
+ [ ] User cannot download attachments of hidden guides
+ [x] Admin creates a guide then replaces and removes its pdf
+ [x] Guide input is validated
+ [x] Removing attachments never touches another guide
+ [x] Archiving twice does not reactivate the guide
+ [x] Default guides do not return after admin deletes them all
+ [x] Browser cannot switch the page to the admin role
+
+Partnership Map (Tests\Feature\PartnershipMap)
+ [x] National partnerships route renders map with seeded data
+ [x] Partnership map sorts expiry asc with nulls last and excludes inactive
+
+Postgre Sql Triggers And Constraints (Tests\Feature\ModulB\PostgreSqlTriggersAndConstraints)
+ [x] Trigger jenis immutable
+ [x] Trigger hierarki pks harus mou dan ia harus pks
+ [x] Trigger anti siklus perpanjangan
+ [x] Trigger hapus hanya draft
+ [x] Trigger adendum hanya untuk naskah aktif
+ [x] Trigger konsistensi prodi fakultas
+ [x] Deferred trigger naskah unit wajib untuk unit terbit
+ [x] Deferred trigger institusi tidak boleh punya naskah unit
+
+Prodi Scope (Tests\Feature\ModulC\ProdiScope)
+ [x] Admin dan wr tidak dibatasi
+ [x] Akun tidak dikenal tidak menerima data
+ [x] Akun dinonaktifkan tidak menerima data apa pun perannya
+ [x] Login tanpa id bukan admin
+ [x] Halaman user menampilkan pesan untuk akun tidak dikenal with data set #0
+ [x] Halaman user menampilkan pesan untuk akun tidak dikenal with data set #1
+ [x] Halaman user menampilkan pesan untuk akun tidak dikenal with data set #2
+
+Production Seed (Tests\Feature\ProductionSeed)
+ [x] Seed di server tanpa data contoh dan aman diulang
+ [x] Seed lokal tetap berisi data contoh
+
+Qa Sprint4Integration (Tests\Feature\ModulC\QaSprint4Integration)
+ [x] It01 validasi pdf berdasarkan isi file bukan ekstensi
+ [x] It02 unduh laporan tidak sah menghasilkan 404
+ [x] It03 unduhan berisi file asli dengan header pdf
+ [x] It04 hapus naskah ikut menghapus bukti manfaat
+ [x] It05 ekspor tanpa hasil berisi header dan keterangan tidak ada data
+ [x] It06 impor gagal di tengah dibatalkan seluruhnya
+ [x] It07 kaprodi tanpa prodi ditolak saat ekspor
+ [x] It08 batas panjang komentar saat kirim dan ubah
+ [x] Bug04 tren nol persen belum tercapai
+
+Qa Sprint5Integration (Tests\Feature\ModulC\QaSprint5Integration)
+ [x] It5 01 lihat detail beranda sampai analisis per peran
+ [x] It5 02 hitung manual enam indikator dan batas tanggal ts
+ [x] It5 03 carry over multi tahun tanpa batas dan kedaluwarsa
+ [x] It5 04 tren tahun tanpa data null bukan nol
+ [x] It5 05 matriks hak bukti kegiatan admin dan user
+ [x] It5 06 rbac capaian mengikuti peran di database
+ [x] It5 07 laporan dikti tanpa batas isian kosong dan log per unduhan
+
+Rbac Middleware (Tests\Feature\RbacMiddleware)
+ [x] Admin dikenali dari role sdi akses lokal dan master admin
+ [x] Bukan admin dan tanpa login ditolak
+ [x] Peran lain dari sdi atau akun lokal yang aktif
+ [x] Role tanpa parameter adalah salah konfigurasi
+ [x] Semua route admin yang wajib login memakai role admin
+ [x] Route admin mengalihkan halaman dan menolak aksi
+ [x] Route modul c dibatasi sesuai peran
+ [x] Admin yang dinonaktifkan kehilangan akses modul c
+ [x] Api sinkronisasi direktori menjawab 403 json bukan 500
+
+Referensi Penandatangan (Tests\Feature\ModulB\ReferensiPenandatangan)
+ [x] Daftar pejabat aktif dengan opsi an rektor
+ [x] Parameter tanggal memberi pejabat pada masa itu
+ [x] Tanggal tidak valid ditolak
+ [x] Hanya admin
+ [x] Struktur kosong menghasilkan daftar kosong
+ [x] Penandatangan tetap boleh teks bebas
+
+Users Master Admin Column (Tests\Feature\UsersMasterAdminColumn)
+ [x] Users has account columns
+

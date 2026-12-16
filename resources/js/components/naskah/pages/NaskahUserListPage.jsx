@@ -9,7 +9,7 @@ import NaskahRelationTreeDialog from '../shared/NaskahRelationTreeDialog';
 import StatusChipTabs from '../list/StatusChipTabs';
 import RenewalBadge from '../shared/RenewalBadge';
 import { benefitEvidenceHref } from '../../../lib/modul-c/benefits';
-import { buildListExportUrl, downloadExcel } from '../../../lib/modul-c/exportExcel';
+import { downloadListExcel } from '../../../lib/modul-c/exportExcel';
 import { countFilters, daysLeft, daysUntilDate, EMPTY_FILTERS, EXPIRING_DAYS, formatShortDate, matchesFilters, matchesQuery, STATUS_META, statusOf, TYPE_META, yearOf, endLabel, parentText, RELATION_TREE_HINT } from '../lib/naskah-utils';
 
 const USER_STATUSES = ['aktif', 'akan-berakhir', 'nonaktif'];
@@ -121,13 +121,13 @@ export default function NaskahUserListPage({ type, items, details, role, asOf, o
     };
 
     /**
-     * Ekspor Excel naskah yang sedang tampil (BE: GET /modul-c/ekspor/naskah?id=, audit N14). Mengikuti daftar:
+     * Ekspor Excel naskah yang sedang tampil (BE: POST /modul-c/ekspor/naskah, audit N14 & N26). Mengikuti daftar:
      * terbuka untuk semua pengguna login, tidak dipersempit ke prodi (keputusan PM 14/12); Draft tidak ikut.
      */
     const exportList = async () => {
         setExporting(true);
         try {
-            await downloadExcel(buildListExportUrl(rows, meta.code));
+            await downloadListExcel(rows, meta.code);
         } catch (error) {
             toast.show(error.message);
         } finally {

@@ -33,7 +33,8 @@ fi
 cd /app
 
 mkdir -p \
-    storage/framework/cache \
+    storage/app/public \
+    storage/framework/cache/data \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
@@ -63,6 +64,16 @@ echo "Running migrations..."
 php artisan config:clear
 php artisan migrate --force
 
+# Data dasar (peran, provinsi, fakultas, 10 prodi; Master Admin & panduan SOP hanya bila belum ada) diisi otomatis (N40).
+# Hanya di APP_ENV=production: di lingkungan lain ModulBSeeder ikut mengisi mitra & pengguna contoh.
+# Aman diulang setiap start. Gagal di sini tidak menghentikan app; periksa log bila prodi masih kosong.
+if php artisan env --no-ansi 2>/dev/null | grep -q '\[production\]'; then
+    echo "Seeding data dasar..."
+    php artisan db:seed --class=DataDasarSeeder --force \
+        || echo "PERINGATAN: DataDasarSeeder gagal; data prodi mungkin belum terisi." >&2
+else
+    echo "Lewati seeding data dasar otomatis: APP_ENV bukan production (jalankan php artisan db:seed manual)."
+fi
 echo "Running optimize:clear && optimize..."
 php artisan optimize:clear
 php artisan optimize

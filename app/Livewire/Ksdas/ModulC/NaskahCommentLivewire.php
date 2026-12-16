@@ -22,8 +22,8 @@ use Throwable;
  * Dipanggil dari React lewat useWire():
  *   wire().call('kirim', isi, jenis?, bagian?, nilaiSeharusnya?)      -> semua peran selain admin; hanya naskah MoU/PKS/IA.
  *                                                      Status "Menunggu Konfirmasi", semua admin dapat notifikasi.
- *   wire().call('ubah', id, isi, jenis?, bagian?, nilaiSeharusnya?)   -> pemilik, selama belum ditindaklanjuti
- *   wire().call('hapus', id)                        -> pemilik, selama belum ditindaklanjuti
+ *   wire().call('ubah', id, isi, jenis?, bagian?, nilaiSeharusnya?)   -> pemilik, selama Menunggu Konfirmasi (M7)
+ *   wire().call('hapus', id)                        -> pemilik, selama Menunggu Konfirmasi (M7)
  *   wire().call('tandaiDibaca', id)                 -> admin; MENUNGGU -> DIBACA, pelapor dapat notifikasi
  *   wire().call('tindaklanjuti', id)                -> admin; -> DITINDAKLANJUTI ("Sudah Ditindaklanjuti"),
  *                                                      pelapor dapat notifikasi, komentar terkunci
@@ -44,10 +44,6 @@ use Throwable;
 class NaskahCommentLivewire extends RoleScopedLivewire
 {
     use WithNaskahComments;
-
-    private const LOCKED_EDIT = 'Komentar sudah ditindaklanjuti admin dan tidak dapat diubah.';
-
-    private const LOCKED_DELETE = 'Komentar sudah ditindaklanjuti admin dan tidak dapat dihapus.';
 
     private const ADMIN_ONLY = 'Hanya admin yang dapat menindaklanjuti komentar.';
 
@@ -150,8 +146,8 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         if (! $this->isOwner($comment, $viewer)) {
             return $this->forbidden('Anda hanya dapat mengubah komentar milik sendiri.');
         }
-        if ($comment->isLocked()) {
-            return $this->conflict(self::LOCKED_EDIT);
+        if (! $comment->isEditable()) {
+            return $this->conflict($comment->lockedMessage('diubah'));
         }
 
         $text = $this->text($content);
@@ -160,7 +156,7 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         }
 
         if (! $service->update($comment, $text, $this->option($jenis), $this->option($bagian), $this->option($nilaiSeharusnya))) {
-            return $this->conflict(self::LOCKED_EDIT);
+            return $this->conflict(($comment->fresh() ?? $comment)->lockedMessage('diubah'));
         }
 
         return ['ok' => true, 'comment' => $service->toEntry($comment->refresh(), $viewer['id'], false)];
@@ -184,8 +180,8 @@ class NaskahCommentLivewire extends RoleScopedLivewire
         if (! $this->isOwner($comment, $viewer)) {
             return $this->forbidden('Anda hanya dapat menghapus komentar milik sendiri.');
         }
-        if ($comment->isLocked() || ! $service->delete($comment)) {
-            return $this->conflict(self::LOCKED_DELETE);
+        if (! $comment->isEditable() || ! $service->delete($comment)) {
+            return $this->conflict(($comment->fresh() ?? $comment)->lockedMessage('dihapus'));
         }
 
         return ['ok' => true];

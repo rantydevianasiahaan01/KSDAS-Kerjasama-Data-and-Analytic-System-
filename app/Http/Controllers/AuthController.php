@@ -10,6 +10,7 @@ use App\Services\AuditLogService;
 use App\Services\CrossModuleSyncService;
 use App\Services\OidcService;
 use App\Support\Oidc\OidcException;
+use App\Support\ThemePreference;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -28,6 +29,7 @@ class AuthController extends Controller
     public function logout()
     {
         DemoAuthHelper::logout();
+        ThemePreference::forget();
 
         $authToken = ToolsHelper::getAuthToken();
         if($authToken) {

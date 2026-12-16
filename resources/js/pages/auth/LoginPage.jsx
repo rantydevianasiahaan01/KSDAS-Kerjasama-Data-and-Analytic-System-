@@ -14,20 +14,49 @@ export default function LoginPage({ redirectTo = '/admin/dashboard' }) {
     return (
         <div className="flex min-h-screen flex-col lg:flex-row">
             <aside className="relative isolate flex shrink-0 flex-col justify-between gap-6 overflow-hidden bg-sidebar px-6 py-8 text-on-primary sm:px-10 lg:min-h-screen lg:w-[54%] lg:gap-0 lg:p-16">
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-cover bg-center dark:hidden"
-                    style={{ backgroundImage: "url('/images/ksdas/login-background.jpg')", backgroundPosition: '70% center' }}
-                />
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-0 hidden bg-cover bg-center dark:block"
-                    style={{ backgroundImage: "url('/images/ksdas/login-background-dark.jpg')", backgroundPosition: '70% center' }}
-                />
+                <picture aria-hidden="true" className="pointer-events-none absolute inset-0">
+                    <source
+                        media="(prefers-color-scheme: dark)"
+                        type="image/avif"
+                        srcSet="/images/ksdas/login-background-dark-420.avif 420w, /images/ksdas/login-background-dark-640.avif 640w, /images/ksdas/login-background-dark-768.avif 768w, /images/ksdas/login-background-dark.avif 1050w"
+                        sizes="(max-width: 1023px) 100vw, 54vw"
+                    />
+                    <source
+                        media="(prefers-color-scheme: dark)"
+                        type="image/webp"
+                        srcSet="/images/ksdas/login-background-dark-640.webp 640w, /images/ksdas/login-background-dark.webp 1050w"
+                        sizes="(max-width: 1023px) 100vw, 54vw"
+                    />
+                    <source
+                        type="image/avif"
+                        srcSet="/images/ksdas/login-background-420.avif 420w, /images/ksdas/login-background-640.avif 640w, /images/ksdas/login-background-768.avif 768w, /images/ksdas/login-background.avif 1050w"
+                        sizes="(max-width: 1023px) 100vw, 54vw"
+                    />
+                    <source
+                        type="image/webp"
+                        srcSet="/images/ksdas/login-background-640.webp 640w, /images/ksdas/login-background.webp 1050w"
+                        sizes="(max-width: 1023px) 100vw, 54vw"
+                    />
+                    <img
+                        src="/images/ksdas/login-background.jpg"
+                        srcSet="/images/ksdas/login-background-640.jpg 640w, /images/ksdas/login-background.jpg 1050w"
+                        sizes="(max-width: 1023px) 100vw, 54vw"
+                        alt=""
+                        width={1050}
+                        height={700}
+                        fetchPriority="high"
+                        decoding="async"
+                        className="size-full object-cover object-[70%_center]"
+                    />
+                </picture>
                 <div aria-hidden="true" className="absolute inset-0 bg-sidebar/55" />
                 <div className="relative z-10 flex flex-col gap-4 lg:gap-6">
                     <span className="flex size-14 items-center justify-center rounded-tile bg-surface lg:size-[72px]">
-                        <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width={47} height={50} />
+                        <picture>
+                            <source type="image/avif" srcSet="/images/ksdas/logo-del-sm.avif 96w, /images/ksdas/logo-del.avif 447w" sizes="47px" />
+                            <source type="image/webp" srcSet="/images/ksdas/logo-del-sm.webp 96w, /images/ksdas/logo-del.webp 447w" sizes="47px" />
+                            <img src="/images/ksdas/logo-del.jpg" alt="Logo Institut Teknologi Del" width={47} height={50} decoding="async" />
+                        </picture>
                     </span>
                     <div className="flex flex-col gap-3 lg:gap-6">
                         {/* I-2: nama sistem mengikuti teks frame login. */}
@@ -42,11 +71,18 @@ export default function LoginPage({ redirectTo = '/admin/dashboard' }) {
                 <form onSubmit={onSubmit} className="flex w-full max-w-[430px] flex-col gap-8" aria-labelledby="judul-masuk">
                     <div className="flex items-center gap-3">
                         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white p-1">
-                            <img
-                                src="/images/ksdas/logo-del.jpg"
-                                alt="Lambang Institut Teknologi Del"
-                                className="size-full object-contain"
-                            />
+                            <picture className="size-full">
+                                <source type="image/avif" srcSet="/images/ksdas/logo-del-sm.avif 96w, /images/ksdas/logo-del.avif 447w" sizes="36px" />
+                                <source type="image/webp" srcSet="/images/ksdas/logo-del-sm.webp 96w, /images/ksdas/logo-del.webp 447w" sizes="36px" />
+                                <img
+                                    src="/images/ksdas/logo-del.jpg"
+                                    alt="Lambang Institut Teknologi Del"
+                                    width={36}
+                                    height={39}
+                                    decoding="async"
+                                    className="size-full object-contain"
+                                />
+                            </picture>
                         </span>
                         <span className="font-inter text-[11px] font-semibold tracking-[0.08em] text-fg-label uppercase">
                             Institut Teknologi Del

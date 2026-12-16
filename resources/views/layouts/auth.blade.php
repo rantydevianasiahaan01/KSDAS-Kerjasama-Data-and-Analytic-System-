@@ -6,9 +6,12 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="KSDAS — Kerjasama Data Analytics System Institut Teknologi Del" />
 
     <!-- Favicon icon-->
-    <link rel="shortcut icon" type="image/png" href="/img/logo-dark.png" />
+    <link rel="icon" type="image/avif" href="/images/ksdas/logo-del-sm.avif" />
+    <link rel="alternate icon" type="image/webp" href="/images/ksdas/logo-del-sm.webp" />
+    <link rel="shortcut icon" href="/favicon.ico" />
 
     <!-- Core Css -->
     <link rel="stylesheet" href="/assets/css/styles.css" />
@@ -21,7 +24,11 @@
 <body>
     <!-- Preloader -->
     <div class="preloader">
-        <img src="/img/logo-dark.png" alt="loader" class="lds-ripple img-fluid" style="height: 76px; width: 76px;" />
+        <picture>
+            <source type="image/avif" srcset="/img/logo-dark-sm.avif" />
+            <source type="image/webp" srcset="/img/logo-dark-sm.webp" />
+            <img src="/img/logo-dark.png" alt="loader" class="lds-ripple img-fluid" width="76" height="76" style="height: 76px; width: 76px;" />
+        </picture>
     </div>
     <div id="main-wrapper" class="auth-customizer-none">
         <div
