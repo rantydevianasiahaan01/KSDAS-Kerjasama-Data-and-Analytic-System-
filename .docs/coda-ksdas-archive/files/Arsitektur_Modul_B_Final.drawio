@@ -1,0 +1,147 @@
+<mxfile host="Electron" agent="KSDAS">
+  <diagram id="p0" name="Arsitektur_Modul_B_Final">
+    <mxGraphModel dx="1548" dy="1192" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0_t" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fillColor=#ffffff;strokeColor=#ffffff;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;Arsitektur KSDAS Modul B: Client-Server 3-tier + modular monolith Laravel 12 (MVC berlapis) + PostgreSQL&lt;/b&gt;&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="40" width="1280" x="10" y="6" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_t1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fillColor=#fafafa;strokeColor=#999999;fontColor=#000000;strokeWidth=1.5;dashed=1;rounded=0;" value="" vertex="1">
+          <mxGeometry height="128" width="1260" x="20" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_t1l" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fillColor=none;strokeColor=#ffffff;fontColor=#000000;strokeWidth=1.5;align=left;spacingLeft=8;rounded=0;" value="&lt;b&gt;TIER 1 · PRESENTASI (browser)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="300" x="28" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_adm" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11.5;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;rounded=1;arcSize=20;" value="&lt;b&gt;Admin&lt;/b&gt;&lt;br&gt;WR3 · Kepala Biro · Staf Biro&lt;br&gt;(hak sama)" vertex="1">
+          <mxGeometry height="80" width="240" x="40" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_pg" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11.5;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;strokeWidth=1.5;rounded=1;arcSize=20;" value="&lt;b&gt;Pengguna&lt;/b&gt;&lt;br&gt;Rektor · Dekan · Kaprodi&lt;br&gt;(lihat semua, unduh sesuai cakupan)" vertex="1">
+          <mxGeometry height="80" width="240" x="300" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_fe" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11.5;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;Front End KSDAS (Livewire + React, tampilan mirip CIS)&lt;/b&gt;&lt;br&gt;Menu MoU / PKS / IA: Daftar · Catat · Lanjutkan draf · Edit · Adendum · Perpanjang · Detail · Impor Excel&lt;br&gt;Hanya menampilkan: status, label Draft, &amp;quot;Akan berakhir&amp;quot;, dan hak unduh dihitung server" vertex="1">
+          <mxGeometry height="94" width="680" x="580" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_t2" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fillColor=#fafafa;strokeColor=#999999;fontColor=#000000;strokeWidth=1.5;dashed=1;rounded=0;" value="" vertex="1">
+          <mxGeometry height="420" width="1260" x="20" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_t2l" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fillColor=none;strokeColor=#ffffff;fontColor=#000000;strokeWidth=1.5;align=left;spacingLeft=8;rounded=0;" value="&lt;b&gt;TIER 2 · APLIKASI · satu repositori Laravel 12, satu deploy (modular monolith)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="600" x="28" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_ma" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11.5;fillColor=#f5f5f5;strokeColor=#888888;fontColor=#000000;strokeWidth=1.5;verticalAlign=top;rounded=0;" value="&lt;b&gt;Modul A · Akses (kotak hitam)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Akun, login, sesi&lt;br&gt;Peran: Admin / Pengguna&lt;br&gt;Jabatan + cakupan fakultas/prodi&lt;br&gt;Audit log (aksi tulis, unduh)&lt;br&gt;Pengingat masa berakhir&lt;br&gt;Master fakultas &amp;amp; prodi" vertex="1">
+          <mxGeometry height="250" width="230" x="20" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_mb" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fillColor=#ffffff;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=2.2;rounded=0;" value="" vertex="1">
+          <mxGeometry height="374" width="690" x="320" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_mbl" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12.5;fillColor=none;strokeColor=#ffffff;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;Modul B · Naskah, Relasi Pohon &amp;amp; Impor Excel&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="670" x="330" y="234" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l1" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;① Routes /api/modul-b (24 endpoint) · routes/modul_b.php&lt;/b&gt;&lt;br&gt;mitra (5) · naskah (9) · adendum (3) · impor (5) · kontrak Modul C + cron status (2)" vertex="1">
+          <mxGeometry height="52" width="650" x="340" y="262" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l2a" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;② Controller&lt;/b&gt;&lt;br&gt;Mitra · Naskah · Adendum&lt;br&gt;Impor · KontrakModulC" vertex="1">
+          <mxGeometry height="70" width="210" x="340" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l2b" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;Form Request&lt;/b&gt;&lt;br&gt;validasi isian &amp;amp; berkas&lt;br&gt;(PDF maks. 25 MB) -&amp;gt; 422" vertex="1">
+          <mxGeometry height="70" width="210" x="560" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l2c" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;API Resource&lt;/b&gt;&lt;br&gt;JSON {success, message,&lt;br&gt;data, meta} + paginasi" vertex="1">
+          <mxGeometry height="70" width="210" x="780" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l3a" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;③ Service (aturan bisnis)&lt;/b&gt;&lt;br&gt;NaskahService: status, induk &amp;amp; anti-siklus,&lt;br&gt;duplikasi, Edit, Adendum, Perpanjang&lt;br&gt;ImporService: pratinjau &amp;amp; eksekusi" vertex="1">
+          <mxGeometry height="80" width="320" x="340" y="416" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l3b" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;Pendukung&lt;/b&gt;&lt;br&gt;PenggunaContext (pengguna dari Modul A)&lt;br&gt;Cron harian: fn_perbarui_status_naskah()&lt;br&gt;semua simpan dalam DB::transaction" vertex="1">
+          <mxGeometry height="80" width="320" x="670" y="416" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_l4" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#dae8fc;strokeColor=#1f5aa6;fontColor=#000000;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;④ Model (Eloquent) + Storage&lt;/b&gt;&lt;br&gt;Naskah · Mitra · NaskahUnit · NaskahTridharma · Adendum · ImporBatch · ImporBaris · VNaskah · VNaskahUntukModulC&lt;br&gt;Storage disk privat (PDF naskah, PDF adendum, lampiran) · galat trigger &amp;quot;KSDAS:&amp;quot; -&amp;gt; pesan ramah" vertex="1">
+          <mxGeometry height="80" width="650" x="340" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_mc" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11.5;fillColor=#f5f5f5;strokeColor=#888888;fontColor=#000000;strokeWidth=1.5;verticalAlign=top;rounded=0;" value="&lt;b&gt;Modul C · Dasbor &amp;amp; Laporan&lt;/b&gt;&lt;br&gt;&lt;br&gt;Dasbor &amp;amp; indikator AMI&lt;br&gt;Laporan&lt;br&gt;Kegiatan &amp;amp; bukti&lt;br&gt;&lt;br&gt;Cara membaca data naskah:&lt;br&gt;menunggu keputusan&lt;br&gt;(view untuk Modul C&lt;br&gt;dihapus 10 Des)" vertex="1">
+          <mxGeometry height="250" width="240" x="1030" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_t3" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;strokeWidth=1.5;dashed=1;rounded=0;" value="" vertex="1">
+          <mxGeometry height="190" width="1260" x="20" y="632" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_t3l" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fillColor=none;strokeColor=#ffffff;fontColor=#000000;strokeWidth=1.5;align=left;spacingLeft=8;rounded=0;" value="&lt;b&gt;TIER 3 · DATA&lt;/b&gt;" vertex="1">
+          <mxGeometry height="20" width="300" x="28" y="636" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_db" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1.5;align=left;spacingLeft=8;verticalAlign=top;rounded=0;" value="&lt;b&gt;PostgreSQL 14+ (diuji 16) · satu basis data bersama · pg_trgm&lt;/b&gt;&lt;br&gt;&lt;br&gt;Tabel Modul B: mitra · naskah · adendum · naskah_unit · naskah_tridharma · impor_batch · impor_baris · naskah_riwayat&lt;br&gt;Tabel bersama (dibaca): pengguna · fakultas · prodi · provinsi&lt;br&gt;Trigger: induk &amp;amp; anti-siklus · hapus hanya Draft · kunci status (Edit) · adendum_ke otomatis&lt;br&gt;· perpanjangan (asal Nonaktif, 1x)&lt;br&gt;View: v_naskah (dipakai API daftar &amp;amp; detail Modul B)" vertex="1">
+          <mxGeometry height="146" width="700" x="40" y="664" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_fs" parent="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1.5;rounded=0;" value="&lt;b&gt;Penyimpanan berkas privat&lt;/b&gt;&lt;br&gt;storage/app/private&lt;br&gt;PDF naskah &amp;amp; adendum maks. 25 MB&lt;br&gt;lampiran Excel opsional&lt;br&gt;tanpa URL publik; dibuka lewat&lt;br&gt;endpoint unduh (cek cakupan)" vertex="1">
+          <mxGeometry height="146" width="250" x="760" y="664" as="geometry" />
+        </mxCell>
+        <mxCell id="p0_e0" edge="1" parent="1" source="p0_adm" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;" target="p0_fe" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="160" y="179" />
+              <mxPoint x="565" y="179" />
+              <mxPoint x="565" y="125" />
+            </Array>
+            <mxPoint x="160" y="170" as="sourcePoint" />
+            <mxPoint x="580" y="125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e1" edge="1" parent="1" source="p0_pg" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;" target="p0_fe" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="540" y="150" as="sourcePoint" />
+            <mxPoint x="580" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e2" edge="1" parent="1" source="p0_fe" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;entryX=0.894;entryY=0.003;entryDx=0;entryDy=0;entryPerimeter=0;" target="p0_l1" value="HTTPS · REST JSON">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="800" y="176" as="sourcePoint" />
+            <mxPoint x="800" y="262" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e3" edge="1" parent="1" source="p0_l1" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;exitX=0.161;exitY=0.993;exitDx=0;exitDy=0;exitPerimeter=0;" target="p0_l2a" value="">
+          <mxGeometry relative="1" x="-0.0531" as="geometry">
+            <Array as="points">
+              <mxPoint x="445" y="330" />
+            </Array>
+            <mxPoint x="445" y="314" as="sourcePoint" />
+            <mxPoint x="445" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e4" edge="1" parent="1" source="p0_l2a" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;entryX=0.33;entryY=-0.006;entryDx=0;entryDy=0;entryPerimeter=0;" target="p0_l3a" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="445" y="400" as="sourcePoint" />
+            <mxPoint x="445" y="416" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e5" edge="1" parent="1" source="p0_l3a" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;entryX=0.369;entryY=0.009;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;" target="p0_l4" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="500" y="496" as="sourcePoint" />
+            <mxPoint x="500" y="512" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e6" edge="1" parent="1" source="p0_ma" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;exitX=1.007;exitY=0.177;exitDx=0;exitDy=0;exitPerimeter=0;" target="p0_l1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="290" y="288" as="sourcePoint" />
+            <mxPoint x="340" y="288" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e7" edge="1" parent="1" source="p0_l3a" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=10;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;dashed=1;entryX=1;entryY=0.88;entryDx=0;entryDy=0;entryPerimeter=0;" target="p0_ma" value="audit log">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="367.3267326732673" y="453.31" as="sourcePoint" />
+            <mxPoint x="290" y="429.9965671641791" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e9" edge="1" parent="1" source="p0_l4" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;entryX=0.897;entryY=-0.001;entryDx=0;entryDy=0;entryPerimeter=0;" target="p0_db" value="SQL · transaksi ACID">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="500" y="592" as="sourcePoint" />
+            <mxPoint x="500" y="664" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p0_e10" edge="1" parent="1" source="p0_l4" style="html=1;edgeStyle=none;rounded=0;fontFamily=Arial;fontSize=11;strokeColor=#000000;strokeWidth=1.4;endArrow=block;endFill=1;exitX=0.791;exitY=1.006;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.385;entryY=-0.001;entryDx=0;entryDy=0;entryPerimeter=0;" target="p0_fs" value="simpan / baca berkas">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="885" y="592" as="sourcePoint" />
+            <mxPoint x="885" y="664" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
