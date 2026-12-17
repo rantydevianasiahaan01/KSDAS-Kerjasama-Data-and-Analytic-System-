@@ -33,7 +33,8 @@ class PartnershipMapTest extends TestCase
         $this->get('/national-partnerships')
             ->assertOk()
             ->assertSee('ITB National Active Partnership')
-            ->assertSee('leaflet@1.9.4/dist/leaflet.js')
+            ->assertSee('partnership-map-public')
+            ->assertSee('vendor-leaflet')
             ->assertSee('DKI Jakarta');
     }
 
