@@ -97,6 +97,11 @@ case $app_url in
         ;;
 esac
 
+case $(val SESSION_ENCRYPT) in
+    true|1|on|yes) ok "SESSION_ENCRYPT=true (payload sesi termasuk token CIS terenkripsi)" ;;
+    *) warn "SESSION_ENCRYPT sebaiknya true di production agar token sesi terenkripsi di database (NFR-SEC)" ;;
+esac
+
 lifetime=$(val SESSION_LIFETIME)
 if [ -n "$lifetime" ] && [ "$lifetime" -gt 1440 ] 2>/dev/null; then
     warn "SESSION_LIFETIME=$lifetime menit (lebih dari sehari)"

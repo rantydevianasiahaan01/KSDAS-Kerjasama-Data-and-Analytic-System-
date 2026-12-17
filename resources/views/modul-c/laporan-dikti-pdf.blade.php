@@ -73,6 +73,10 @@
         </table>
     @endif
 
-    <div class="footer">Dibuat {{ \Illuminate\Support\Carbon::parse($report['generatedAt'])->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB · KSDAS Modul C</div>
+    @php($dataDigest = hash('sha256', (string) json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)))
+    <div class="footer">
+        Dibuat {{ \Illuminate\Support\Carbon::parse($report['generatedAt'])->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB · KSDAS Modul C<br>
+        Integritas Data (SHA-256): {{ $dataDigest }}
+    </div>
 </body>
 </html>
