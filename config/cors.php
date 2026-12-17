@@ -15,7 +15,9 @@ return [
     |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    // Semua path dibuka untuk antar server (termasuk halaman web), bukan hanya /api/*.
+    // Tanpa kredensial/cookie; integrasi antar server memakai token Bearer.
+    'paths' => ['*'],
 
     'allowed_methods' => ['*'],
 
