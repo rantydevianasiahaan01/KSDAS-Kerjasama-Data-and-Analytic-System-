@@ -1,0 +1,854 @@
+<mxfile host="Electron" pages="2">
+  <diagram id="erd1" name="ERD Modul B (halaman 1)">
+    <mxGraphModel dx="4015" dy="1528" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2030" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="erd1title" parent="1" style="text;html=1;fontSize=16;fontStyle=1;align=left;" value="ERD Modul B (halaman 1): tabel Modul B di atas naskah dan mitra Modul A" vertex="1">
+          <mxGeometry height="30" width="900" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_impor_batch" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="impor_batch  [Modul B]" vertex="1">
+          <mxGeometry height="190" width="270" x="40" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_id" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_pengguna_id" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_nama_file" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nama_file?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_waktu" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;waktu&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_jumlah_baris" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jumlah_baris&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_jumlah_bermasalah" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jumlah_bermasalah&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_jumlah_duplikat" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jumlah_duplikat&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_batch_status" parent="erd1t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_masalah_impor" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="masalah_impor  [Modul B]" vertex="1">
+          <mxGeometry height="150" width="270" x="40" y="410" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_masalah_impor_id" parent="erd1t_masalah_impor" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_masalah_impor_impor_baris_id" parent="erd1t_masalah_impor" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;impor_baris_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_masalah_impor_kolom" parent="erd1t_masalah_impor" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;kolom&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(60)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_masalah_impor_jenis_masalah" parent="erd1t_masalah_impor" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jenis_masalah&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_masalah_impor_nilai_asli" parent="erd1t_masalah_impor" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nilai_asli?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_masalah_impor_sudah_diperbaiki" parent="erd1t_masalah_impor" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;sudah_diperbaiki&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BOOLEAN&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_fakultas" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="fakultas  [Modul A]" vertex="1">
+          <mxGeometry height="90" width="270" x="40" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_fakultas_id" parent="erd1t_fakultas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_fakultas_kode" parent="erd1t_fakultas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;kode&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(10)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_fakultas_nama" parent="erd1t_fakultas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nama&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_prodi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="prodi  [Modul A]" vertex="1">
+          <mxGeometry height="110" width="270" x="40" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_prodi_id" parent="erd1t_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_prodi_fakultas_id" parent="erd1t_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;fakultas_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_prodi_kode" parent="erd1t_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;kode&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(10)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_prodi_nama" parent="erd1t_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nama&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_impor_baris" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="impor_baris  [Modul B]" vertex="1">
+          <mxGeometry height="190" width="270" x="440" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_id" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_impor_batch_id" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;impor_batch_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_nomor_baris_excel" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nomor_baris_excel&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_data_asli" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;data_asli&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;JSON&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_naskah_id" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;naskah_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_duplikat_naskah_id" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;duplikat_naskah_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_mitra_cocok_id" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;mitra_cocok_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_impor_baris_keputusan_duplikat" parent="erd1t_impor_baris" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;keputusan_duplikat?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_mitra" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="mitra  [Modul A]" vertex="1">
+          <mxGeometry height="150" width="270" x="440" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_mitra_id" parent="erd1t_mitra" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_mitra_nama" parent="erd1t_mitra" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nama&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_mitra_asal_mitra" parent="erd1t_mitra" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;asal_mitra&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_mitra_bidang" parent="erd1t_mitra" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;bidang?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(50)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_mitra_negara" parent="erd1t_mitra" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;negara?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_mitra_aktif" parent="erd1t_mitra" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;aktif&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BOOLEAN&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_naskah_fakultas" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="naskah_fakultas  [Modul A]" vertex="1">
+          <mxGeometry height="70" width="270" x="440" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_fakultas_naskah_id" parent="erd1t_naskah_fakultas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK,FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;naskah_id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_fakultas_fakultas_id" parent="erd1t_naskah_fakultas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK,FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;fakultas_id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_naskah_prodi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="naskah_prodi  [Modul A]" vertex="1">
+          <mxGeometry height="70" width="270" x="440" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_prodi_naskah_id" parent="erd1t_naskah_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK,FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;naskah_id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_prodi_prodi_id" parent="erd1t_naskah_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK,FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;prodi_id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_naskah" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="naskah  [Modul A]" vertex="1">
+          <mxGeometry height="390" width="270" x="840" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_id" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_jenis" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jenis&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_nomor" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nomor?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(150)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_judul" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;judul?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_mitra_id" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;mitra_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_induk_id" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;induk_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_tgl_mulai" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;tgl_mulai?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATE&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_tgl_berakhir" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;tgl_berakhir?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATE&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_ket_masa_berlaku" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;ket_masa_berlaku?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_is_magang" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;is_magang&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BOOLEAN&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_berkas_naskah_path" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;berkas_naskah_path?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_status_validasi" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status_validasi&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_skor_kelengkapan" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;skor_kelengkapan&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TINYINT +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_sumber_data" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;sumber_data&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_diunggah_oleh" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;diunggah_oleh&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_divalidasi_oleh" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;divalidasi_oleh?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_divalidasi_pada" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;divalidasi_pada?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATETIME +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_catatan_penolakan" parent="erd1t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;catatan_penolakan?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_naskah_tridharma" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="naskah_tridharma  [Modul A]" vertex="1">
+          <mxGeometry height="70" width="270" x="840" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_tridharma_naskah_id" parent="erd1t_naskah_tridharma" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK,FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;naskah_id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_naskah_tridharma_tridharma" parent="erd1t_naskah_tridharma" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;tridharma&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_berkas" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="berkas  [Modul B]" vertex="1">
+          <mxGeometry height="230" width="270" x="1240" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_id" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_batch_id" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;batch_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_naskah_id" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;naskah_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_nama_asli" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nama_asli&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_jenis_mime" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jenis_mime&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_ukuran" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;ukuran&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_path_terenkripsi" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;path_terenkripsi?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_hash" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;hash&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;CHAR(64)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_status_unggah" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status_unggah&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_berkas_alasan_gagal" parent="erd1t_berkas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;alasan_gagal?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_kegiatan" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="kegiatan  [Modul B]" vertex="1">
+          <mxGeometry height="170" width="270" x="1240" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_id" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_naskah_id" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;naskah_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_tanggal" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;tanggal&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATE&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_judul" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;judul&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_uraian" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;uraian?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_pihak_terlibat" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pihak_terlibat?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_kegiatan_aktif" parent="erd1t_kegiatan" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;aktif&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BOOLEAN&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_bukti" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="bukti  [Modul B]" vertex="1">
+          <mxGeometry height="290" width="270" x="1240" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_id" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_naskah_id" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;naskah_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_kegiatan_id" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;kegiatan_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_jenis_bukti" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jenis_bukti&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_nama_asli" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nama_asli&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_path_terenkripsi" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;path_terenkripsi&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_ukuran" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;ukuran&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_status_validasi" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status_validasi&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_diunggah_oleh" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;diunggah_oleh&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_diunggah_pada" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;diunggah_pada&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_divalidasi_oleh" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;divalidasi_oleh?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_divalidasi_pada" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;divalidasi_pada?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_bukti_catatan_penolakan" parent="erd1t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;catatan_penolakan?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_unggah_batch" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="unggah_batch  [Modul B]" vertex="1">
+          <mxGeometry height="150" width="270" x="1640" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_unggah_batch_id" parent="erd1t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_unggah_batch_pengguna_id" parent="erd1t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_unggah_batch_waktu" parent="erd1t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;waktu&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_unggah_batch_jumlah_berkas" parent="erd1t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jumlah_berkas&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TINYINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_unggah_batch_jumlah_berhasil" parent="erd1t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jumlah_berhasil&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TINYINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_unggah_batch_jumlah_gagal" parent="erd1t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;jumlah_gagal&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TINYINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_usulan_ekstraksi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="usulan_ekstraksi  [Modul B]" vertex="1">
+          <mxGeometry height="150" width="270" x="1640" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_usulan_ekstraksi_id" parent="erd1t_usulan_ekstraksi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_usulan_ekstraksi_berkas_id" parent="erd1t_usulan_ekstraksi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;berkas_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_usulan_ekstraksi_field" parent="erd1t_usulan_ekstraksi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;field&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_usulan_ekstraksi_nilai_usulan" parent="erd1t_usulan_ekstraksi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nilai_usulan?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_usulan_ekstraksi_nilai_akhir" parent="erd1t_usulan_ekstraksi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;nilai_akhir?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_usulan_ekstraksi_diterima" parent="erd1t_usulan_ekstraksi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;diterima?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BOOLEAN&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_publikasi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="publikasi  [Modul B]" vertex="1">
+          <mxGeometry height="130" width="270" x="1640" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_publikasi_id" parent="erd1t_publikasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_publikasi_naskah_id" parent="erd1t_publikasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;naskah_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_publikasi_kegiatan_id" parent="erd1t_publikasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;kegiatan_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_publikasi_status" parent="erd1t_publikasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_publikasi_url" parent="erd1t_publikasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;url?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR(500)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1t_riwayat_validasi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="riwayat_validasi  [Modul B]" vertex="1">
+          <mxGeometry height="190" width="270" x="1640" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_id" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_naskah_id" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;naskah_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_bukti_id" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;bukti_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_status_dari" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status_dari&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_status_ke" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;status_ke&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_pengguna_id" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_waktu" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;waktu&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1c_riwayat_validasi_catatan" parent="erd1t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;catatan?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="erd1r0" edge="1" parent="1" source="erd1t_naskah" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.35897;exitDx=0;exitDy=0;entryX=0;entryY=0.10256;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="810" y="290" />
+              <mxPoint x="810" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r1" edge="1" parent="1" source="erd1t_prodi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.54545;exitDx=0;exitDy=0;entryX=0;entryY=0.44444;entryDx=0;entryDy=0;" target="erd1t_fakultas" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="890" />
+              <mxPoint x="10" y="890" />
+              <mxPoint x="10" y="710" />
+              <mxPoint x="20" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r2" edge="1" parent="1" source="erd1t_bukti" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.27586;exitDx=0;exitDy=0;entryX=0;entryY=0.23529;entryDx=0;entryDy=0;" target="erd1t_kegiatan" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1220" y="770" />
+              <mxPoint x="1210" y="770" />
+              <mxPoint x="1210" y="490" />
+              <mxPoint x="1220" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r3" edge="1" parent="1" source="erd1t_impor_baris" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.84211;exitDx=0;exitDy=0;entryX=0;entryY=0.26667;entryDx=0;entryDy=0;" target="erd1t_mitra" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="310" />
+              <mxPoint x="410" y="310" />
+              <mxPoint x="410" y="470" />
+              <mxPoint x="420" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r4" edge="1" parent="1" source="erd1t_naskah_fakultas" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERoneToMany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.85714;exitDx=0;exitDy=0;entryX=1;entryY=0.44444;entryDx=0;entryDy=0;" target="erd1t_fakultas" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="730" />
+              <mxPoint x="410" y="730" />
+              <mxPoint x="410" y="710" />
+              <mxPoint x="330" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r5" edge="1" parent="1" source="erd1t_berkas" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.26087;exitDx=0;exitDy=0;entryX=0;entryY=0.26667;entryDx=0;entryDy=0;" target="erd1t_unggah_batch" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1530" y="210" />
+              <mxPoint x="1540" y="210" />
+              <mxPoint x="1540" y="190" />
+              <mxPoint x="1620" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r6" edge="1" parent="1" source="erd1t_berkas" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.34783;exitDx=0;exitDy=0;entryX=1;entryY=0.10256;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1220" y="230" />
+              <mxPoint x="1210" y="230" />
+              <mxPoint x="1210" y="190" />
+              <mxPoint x="1130" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r7" edge="1" parent="1" source="erd1t_impor_baris" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.31579;exitDx=0;exitDy=0;entryX=1;entryY=0.21053;entryDx=0;entryDy=0;" target="erd1t_impor_batch" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="210" />
+              <mxPoint x="410" y="210" />
+              <mxPoint x="410" y="190" />
+              <mxPoint x="330" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r8" edge="1" parent="1" source="erd1t_impor_baris" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.63158;exitDx=0;exitDy=0;entryX=0.1111111111111111;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="270" />
+              <mxPoint x="740" y="270" />
+              <mxPoint x="740" y="120" />
+              <mxPoint x="870" y="120" />
+              <mxPoint x="870" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r9" edge="1" parent="1" source="erd1t_impor_baris" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.73684;exitDx=0;exitDy=0;entryX=0.18518518518518517;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="290" />
+              <mxPoint x="750" y="290" />
+              <mxPoint x="750" y="110" />
+              <mxPoint x="890" y="110" />
+              <mxPoint x="890" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r10" edge="1" parent="1" source="erd1t_naskah_prodi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERoneToMany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.85714;exitDx=0;exitDy=0;entryX=1;entryY=0.36364;entryDx=0;entryDy=0;" target="erd1t_prodi" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="870" />
+              <mxPoint x="330" y="870" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r11" edge="1" parent="1" source="erd1t_naskah_tridharma" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERoneToMany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.57143;exitDx=0;exitDy=0;entryX=0.8518518518518519;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1130" y="670" />
+              <mxPoint x="1140" y="670" />
+              <mxPoint x="1140" y="120" />
+              <mxPoint x="1070" y="120" />
+              <mxPoint x="1070" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r12" edge="1" parent="1" source="erd1t_riwayat_validasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.42105;exitDx=0;exitDy=0;entryX=1;entryY=0.13793;entryDx=0;entryDy=0;" target="erd1t_bukti" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1620" y="870" />
+              <mxPoint x="1610" y="870" />
+              <mxPoint x="1610" y="730" />
+              <mxPoint x="1530" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r13" edge="1" parent="1" source="erd1t_publikasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.61538;exitDx=0;exitDy=0;entryX=1;entryY=0.23529;entryDx=0;entryDy=0;" target="erd1t_kegiatan" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1620" y="670" />
+              <mxPoint x="1610" y="670" />
+              <mxPoint x="1610" y="490" />
+              <mxPoint x="1530" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r14" edge="1" parent="1" source="erd1t_usulan_ekstraksi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.40000;exitDx=0;exitDy=0;entryX=0.8518518518518519;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_berkas" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1620" y="430" />
+              <mxPoint x="1610" y="430" />
+              <mxPoint x="1610" y="120" />
+              <mxPoint x="1470" y="120" />
+              <mxPoint x="1470" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r15" edge="1" parent="1" source="erd1t_masalah_impor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.40000;exitDx=0;exitDy=0;entryX=0.1111111111111111;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_impor_baris" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="330" y="470" />
+              <mxPoint x="340" y="470" />
+              <mxPoint x="340" y="120" />
+              <mxPoint x="470" y="120" />
+              <mxPoint x="470" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r16" edge="1" parent="1" source="erd1t_naskah" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.30769;exitDx=0;exitDy=0;entryX=1;entryY=0.26667;entryDx=0;entryDy=0;" target="erd1t_mitra" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="270" />
+              <mxPoint x="800" y="270" />
+              <mxPoint x="800" y="470" />
+              <mxPoint x="730" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r17" edge="1" parent="1" source="erd1t_kegiatan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.35294;exitDx=0;exitDy=0;entryX=0.7777777777777778;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1220" y="510" />
+              <mxPoint x="1200" y="510" />
+              <mxPoint x="1200" y="110" />
+              <mxPoint x="1050" y="110" />
+              <mxPoint x="1050" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r18" edge="1" parent="1" source="erd1t_naskah_fakultas" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERoneToMany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.57143;exitDx=0;exitDy=0;entryX=0.25925925925925924;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="710" />
+              <mxPoint x="760" y="710" />
+              <mxPoint x="760" y="100" />
+              <mxPoint x="910" y="100" />
+              <mxPoint x="910" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r19" edge="1" parent="1" source="erd1t_bukti" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.20690;exitDx=0;exitDy=0;entryX=0.7037037037037037;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1220" y="750" />
+              <mxPoint x="1190" y="750" />
+              <mxPoint x="1190" y="100" />
+              <mxPoint x="1030" y="100" />
+              <mxPoint x="1030" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r20" edge="1" parent="1" source="erd1t_naskah_prodi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERoneToMany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.57143;exitDx=0;exitDy=0;entryX=0.3333333333333333;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="850" />
+              <mxPoint x="1150" y="850" />
+              <mxPoint x="1150" y="90" />
+              <mxPoint x="930" y="90" />
+              <mxPoint x="930" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r21" edge="1" parent="1" source="erd1t_publikasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.46154;exitDx=0;exitDy=0;entryX=0.6296296296296297;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1930" y="650" />
+              <mxPoint x="1940" y="650" />
+              <mxPoint x="1940" y="70" />
+              <mxPoint x="1010" y="70" />
+              <mxPoint x="1010" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1r22" edge="1" parent="1" source="erd1t_riwayat_validasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.31579;exitDx=0;exitDy=0;entryX=0.5555555555555556;entryY=0.00000;entryDx=0;entryDy=0;" target="erd1t_naskah" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1930" y="850" />
+              <mxPoint x="1950" y="850" />
+              <mxPoint x="1950" y="60" />
+              <mxPoint x="990" y="60" />
+              <mxPoint x="990" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd1legend" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=12;align=left;verticalAlign=top;spacingLeft=8;fontSize=11;fillColor=#b1ddf0;strokeColor=#10739e;" value="&lt;b&gt;Keterangan&lt;/b&gt;&lt;br&gt;Abu-abu = tabel milik Modul A (Modul B membaca/menulis sesuai kesepakatan antarmuka). Biru = tabel Modul B. Kuning = tabel bersama.&lt;br&gt;Baris biru muda bertanda +B di &lt;i&gt;naskah&lt;/i&gt; = kolom tambahan Modul B (migrasi disepakati dengan Modul A).&lt;br&gt;PK = primary key, FK = foreign key, tanda ? = boleh kosong. Garis masuk ke baris PK atau ke kepala tabel induk.&lt;br&gt;Crow&#39;s foot: cabang = banyak; dua garis = tepat satu; lingkaran + garis = nol atau satu (FK boleh kosong).&lt;br&gt;Relasi ke tabel &lt;i&gt;pengguna&lt;/i&gt; (diunggah_oleh, divalidasi_oleh, pengguna_id) dan tabel &lt;i&gt;audit_log&lt;/i&gt; ada di halaman 2 agar diagram ini terbaca." vertex="1">
+          <mxGeometry height="130" width="1100" x="40" y="1040" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="erd2" name="ERD Modul B (halaman 2)">
+    <mxGraphModel dx="1460" dy="1125" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1570" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="erd2title" parent="1" style="text;html=1;fontSize=16;fontStyle=1;align=left;" value="ERD Modul B (halaman 2): relasi pengguna dan audit log · revisi v3 (25 Nov 2026): kolom akun CIS" vertex="1">
+          <mxGeometry height="30" width="900" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_unggah_batch" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="unggah_batch  [Modul B]" vertex="1">
+          <mxGeometry height="70" width="270" x="240" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_unggah_batch_id" parent="erd2t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_unggah_batch_pengguna_id" parent="erd2t_unggah_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_impor_batch" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="impor_batch  [Modul B]" vertex="1">
+          <mxGeometry height="70" width="270" x="640" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_impor_batch_id" parent="erd2t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_impor_batch_pengguna_id" parent="erd2t_impor_batch" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_audit_log" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="audit_log  [Modul B]" vertex="1">
+          <mxGeometry height="70" width="270" x="1040" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_audit_log_id" parent="erd2t_audit_log" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_audit_log_pengguna_id" parent="erd2t_audit_log" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_naskah" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="naskah  [Modul A]" vertex="1">
+          <mxGeometry height="90" width="270" x="100" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_naskah_id" parent="erd2t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_naskah_diunggah_oleh" parent="erd2t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;diunggah_oleh&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_naskah_divalidasi_oleh" parent="erd2t_naskah" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#e1f0ff;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;divalidasi_oleh?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT +B&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_pengguna" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#fff2cc;strokeColor=#d6b656;swimlaneFillColor=#ffffff;fontSize=12;" value="pengguna  [Bersama]" vertex="1">
+          <mxGeometry height="130" width="270" x="640" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_pengguna_id" parent="erd2t_pengguna" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_pengguna_fakultas_id" parent="erd2t_pengguna" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;fakultas_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_pengguna_prodi_id" parent="erd2t_pengguna" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;prodi_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_pengguna_sumber_akun" parent="erd2t_pengguna" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#d5e8d4;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;sumber_akun&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;ENUM v3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_pengguna_cis_id" parent="erd2t_pengguna" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=#d5e8d4;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/td&gt;&lt;td&gt;cis_id?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;VARCHAR v3&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_fakultas" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="fakultas  [Modul A]" vertex="1">
+          <mxGeometry height="50" width="270" x="1180" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_fakultas_id" parent="erd2t_fakultas" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_prodi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#f5f5f5;strokeColor=#666666;swimlaneFillColor=#ffffff;fontSize=12;" value="prodi  [Modul A]" vertex="1">
+          <mxGeometry height="50" width="270" x="1180" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_prodi_id" parent="erd2t_prodi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_bukti" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="bukti  [Modul B]" vertex="1">
+          <mxGeometry height="90" width="270" x="100" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_bukti_id" parent="erd2t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_bukti_diunggah_oleh" parent="erd2t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;diunggah_oleh&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_bukti_divalidasi_oleh" parent="erd2t_bukti" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;divalidasi_oleh?&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2t_riwayat_validasi" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" value="riwayat_validasi  [Modul B]" vertex="1">
+          <mxGeometry height="70" width="270" x="640" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_riwayat_validasi_id" parent="erd2t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;u&gt;&lt;b&gt;id&lt;/b&gt;&lt;/u&gt;&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2c_riwayat_validasi_pengguna_id" parent="erd2t_riwayat_validasi" style="text;html=1;strokeColor=none;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;fillColor=none;" value="&lt;table style=&quot;width:100%;font-size:11px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;width:38px;color:#555&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/td&gt;&lt;td&gt;pengguna_id&lt;/td&gt;&lt;td style=&quot;text-align:right;color:#777&quot;&gt;BIGINT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="20" width="270" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="erd2r0" edge="1" parent="1" source="erd2t_riwayat_validasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.85714;exitDx=0;exitDy=0;entryX=0;entryY=0.30769;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="750" />
+              <mxPoint x="610" y="750" />
+              <mxPoint x="610" y="470" />
+              <mxPoint x="620" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r1" edge="1" parent="1" source="erd2t_impor_batch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.85714;exitDx=0;exitDy=0;entryX=1;entryY=0.30769;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="190" />
+              <mxPoint x="940" y="190" />
+              <mxPoint x="940" y="470" />
+              <mxPoint x="930" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r2" edge="1" parent="1" source="erd2t_pengguna" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.46154;exitDx=0;exitDy=0;entryX=0.1111111111111111;entryY=1.00000;entryDx=0;entryDy=0;" target="erd2t_fakultas" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="490" />
+              <mxPoint x="1210" y="490" />
+              <mxPoint x="1210" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r3" edge="1" parent="1" source="erd2t_naskah" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.66667;exitDx=0;exitDy=0;entryX=0.1111111111111111;entryY=0.0;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="460" />
+              <mxPoint x="400" y="460" />
+              <mxPoint x="400" y="400" />
+              <mxPoint x="670" y="400" />
+              <mxPoint x="670" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r4" edge="1" parent="1" source="erd2t_naskah" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.88889;exitDx=0;exitDy=0;entryX=0.1111111111111111;entryY=1.0;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="480" />
+              <mxPoint x="400" y="480" />
+              <mxPoint x="400" y="590" />
+              <mxPoint x="670" y="590" />
+              <mxPoint x="670" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r5" edge="1" parent="1" source="erd2t_pengguna" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.61539;exitDx=0;exitDy=0;entryX=0.1111111111111111;entryY=0.00000;entryDx=0;entryDy=0;" target="erd2t_prodi" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="510" />
+              <mxPoint x="1210" y="510" />
+              <mxPoint x="1210" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r6" edge="1" parent="1" source="erd2t_unggah_batch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.85714;exitDx=0;exitDy=0;entryX=0.18518518518518517;entryY=0.0;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="190" />
+              <mxPoint x="540" y="190" />
+              <mxPoint x="540" y="230" />
+              <mxPoint x="690" y="230" />
+              <mxPoint x="690" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r7" edge="1" parent="1" source="erd2t_audit_log" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=0;exitY=0.85714;exitDx=0;exitDy=0;entryX=0.8518518518518519;entryY=0.0;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1020" y="190" />
+              <mxPoint x="1010" y="190" />
+              <mxPoint x="1010" y="230" />
+              <mxPoint x="870" y="230" />
+              <mxPoint x="870" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r8" edge="1" parent="1" source="erd2t_bukti" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERmandOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.66667;exitDx=0;exitDy=0;entryX=0.18518518518518517;entryY=1.0;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="690" />
+              <mxPoint x="400" y="690" />
+              <mxPoint x="400" y="660" />
+              <mxPoint x="690" y="660" />
+              <mxPoint x="690" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2r9" edge="1" parent="1" source="erd2t_bukti" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=ERmany;startFill=0;endArrow=ERzeroToOne;endFill=0;startSize=10;endSize=10;strokeColor=#555555;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.88889;exitDx=0;exitDy=0;entryX=0.25925925925925924;entryY=1.0;entryDx=0;entryDy=0;" target="erd2t_pengguna" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="710" />
+              <mxPoint x="410" y="710" />
+              <mxPoint x="410" y="650" />
+              <mxPoint x="710" y="650" />
+              <mxPoint x="710" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="erd2legend" parent="1" style="shape=note;whiteSpace=wrap;html=1;size=12;align=left;verticalAlign=top;spacingLeft=8;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;b&gt;Keterangan&lt;/b&gt;&lt;br&gt;Halaman ini hanya memuat kolom PK dan FK yang terkait &lt;i&gt;pengguna&lt;/i&gt; (ditambah kolom akun CIS v3); kolom lengkap ada di halaman 1 dan kamus data.&lt;br&gt;Validasi silang antar-Admin (BR-B01; Kabiro, Staf Biro, WR3 punya hak sama): naskah.divalidasi_oleh dan bukti.divalidasi_oleh harus berbeda dari diunggah_oleh, dicek di aplikasi dan API.&lt;br&gt;pengguna.fakultas_id wajib untuk Dekan, prodi_id wajib untuk Kaprodi, tanggal_kedaluwarsa wajib untuk Akreditator (BR-B03, BR-B04).&lt;br&gt;Baris hijau (v3) = kolom akun CIS di &lt;i&gt;pengguna&lt;/i&gt;: sumber_akun (cis/lokal) dan cis_id (ID akun CIS dari Tim SDI, unik). password_hash hanya diisi untuk akun lokal (Akreditator, atau cadangan bila SSO/API CIS belum siap); KSDAS tidak menyimpan kata sandi CIS (NF-13). Nama dan format kolom CIS menunggu konfirmasi Tim SDI (IS-22).&lt;br&gt;audit_log.entitas_id tidak memakai FK karena menunjuk ke banyak tabel (entitas = nama tabel)." vertex="1">
+          <mxGeometry height="150" width="1100" x="40" y="820" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
