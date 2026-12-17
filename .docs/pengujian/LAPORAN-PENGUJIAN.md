@@ -3,8 +3,8 @@
 - **Proyek**: Kerjasama Data and Analytic System (KSDAS) — Institut Teknologi Del
 - **Peran**: Software Quality Assurance (SQA) Backend
 - **Penguji**: Toman Sihombing
-- **Tanggal Laporan**: 16 Desember 2026 (berdasarkan eksekusi pengujian 15 Desember 2026)
-- **Branch / Commit**: `modul-c-kelompok2` / `70c2af4e`
+- **Tanggal Laporan**: 17 Desember 2026 (finalisasi Sprint 7 — verifikasi Kriptografi `S7-01` & UAT `S7-02`)
+- **Branch / Commit**: `modul-c-kelompok2` / `a34a868e` (+ Sprint 7 S7-01)
 - **Lingkungan Pengujian**: Windows 11, Laravel 12 (`^12.0`), PHP (`^8.2`), PHPUnit `11.5.3`, PostgreSQL (`itdel_kerjasama_testing` untuk uji fungsional & `itdel_kerjasama_perf` untuk uji performa)
 
 ---
@@ -19,6 +19,7 @@ Hasil utama pengujian:
 3. **Code Coverage Modul C**: Seluruh *service* inti Modul C mencapai **93,33% – 100,00% line coverage**, dan mayoritas *controller* serta komponen Livewire Modul C berada di kisaran **88,00% – 100,00% line coverage** ([coverage-ringkasan.txt](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/coverage-ringkasan.txt)).
 4. **Performa HTTP (3.006 Naskah)**: Seluruh *endpoint* utama Modul C mengembalikan HTTP `200` dengan rata-rata waktu respons **851 ms – 1.003 ms** ([hasil-respons.csv](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/hasil-respons.csv)).
 5. **Uji API Manual**: Koleksi Postman disiapkan untuk 5 *endpoint* ekspor dan unduhan Modul C ([KSDAS-Modul C.postman_collection.json](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/KSDAS-Modul%20C.postman_collection.json)).
+6. **Verifikasi Keamanan Kriptografi Sprint 7 (`S7-01` / `NFR-SEC`)**: **33 dari 33 test case lulus (100%, 354 assertions)** mencakup HTTPS/TLS & HSTS, enkripsi token sesi CIS (`AES-256-CBC` + OIDC PKCE `S256` + JWT `RS256`), proteksi RBAC HTTP `403`, enkripsi data sensitif (`SodiumHelper` + `Crypt` + `Bcrypt`), hash integritas `SHA-256` laporan ekspor (`X-Content-SHA256`), dan rantai `HMAC-SHA256` audit log ([BUKTI-KEAMANAN-KRIPTOGRAFI-SPRINT7.md](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/BUKTI-KEAMANAN-KRIPTOGRAFI-SPRINT7.md), [hasil-tes-sprint7-kriptografi.txt](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/hasil-tes-sprint7-kriptografi.txt)). Uji regresi ekspor, akses, & QA integrasi Sprint 4–5 lulus **51/51 (470 assertions)**.
 
 ---
 
@@ -36,6 +37,7 @@ Hasil utama pengujian:
 | Artefak | Fungsi | Lokasi |
 |---|---|---|
 | QA Integration Tests Sprint 4 & 5 | Pengujian integrasi skenario QA (`IT01`–`IT08`, `BUG04`, `IT5-01`–`IT5-07`) | [QaSprint4IntegrationTest.php](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/tests/Feature/ModulC/QaSprint4IntegrationTest.php), [QaSprint5IntegrationTest.php](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/tests/Feature/ModulC/QaSprint5IntegrationTest.php) |
+| QA Cryptography & Security Test Sprint 7 | Verifikasi otomatis 5 pilar NFR-SEC (`SEC-01`–`SEC-06`: HTTPS/HSTS, enkripsi sesi CIS, RBAC 403, Sodium/AES-256, SHA-256 laporan, HMAC-SHA256 audit log) | [QaSprint7CryptographySecurityTest.php](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/tests/Feature/ModulC/QaSprint7CryptographySecurityTest.php), [BUKTI-KEAMANAN-KRIPTOGRAFI-SPRINT7.md](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/BUKTI-KEAMANAN-KRIPTOGRAFI-SPRINT7.md) |
 | Koleksi Postman Modul C | Uji API 5 *endpoint* ekspor & unduhan (Naskah, Dikti Excel/PDF, AMI, Unduh Laporan) | [KSDAS-Modul C.postman_collection.json](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/KSDAS-Modul%20C.postman_collection.json) |
 | Skrip Cek Query N+1 | Mengukur jumlah query DB & waktu eksekusi service Modul C | [ukur-layanan.php](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/ukur-layanan.php) |
 | Skrip Ukur Respons HTTP | Mengukur rata-rata, min, maks latensi HTTP (5x pengulangan per endpoint) | [ukur-respons.ps1](file:///d:/SEM%205/PROYEK%20GABUNGAN/KSDAS-Kerjasama-Data-and-Analytic-System-/.docs/pengujian/ukur-respons.ps1) |
@@ -204,10 +206,15 @@ Perintah berikut dapat dijalankan langsung pada terminal PowerShell di direktori
   ```powershell
   php artisan test tests/Unit/ModulC tests/Feature/ModulC
   ```
-- **Tes QA Integration Sprint 4 & Sprint 5:**
+- **Tes QA Integration Sprint 4, 5 & Kriptografi Sprint 7 (`S7-01`):**
   ```powershell
   php artisan test tests/Feature/ModulC/QaSprint4IntegrationTest.php
   php artisan test tests/Feature/ModulC/QaSprint5IntegrationTest.php
+  php artisan test tests/Feature/ModulC/QaSprint7CryptographySecurityTest.php --testdox
+  ```
+- **Suite Keamanan & Kriptografi Lengkap (33 tes, 354 assertions — 100% lulus):**
+  ```powershell
+  vendor\bin\phpunit tests/Feature/ModulC/QaSprint7CryptographySecurityTest.php tests/Unit/JwtVerifierTest.php tests/Feature/OidcLoginTest.php tests/Feature/RbacMiddlewareTest.php --testdox
   ```
 - **Seluruh Suite Proyek (428 tes) & Ekspor Log XML:**
   ```powershell
