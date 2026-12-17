@@ -6,6 +6,7 @@ use App\Models\CommentModel;
 use App\Services\ModulC\AcademicYearService;
 use App\Services\ModulC\AmiService;
 use App\Services\ModulC\NaskahCommentService;
+use App\Support\MitraWilayahResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -215,7 +216,7 @@ class ModuleADashboardService
     }
 
     /**
-     * @return array{tileUrl: string, attribution: string, markers: array<int, array<string, mixed>>}
+     * @return array{tileUrl: string, attribution: string, markers: array<int, array<string, mixed>>, unmappedCount: int}
      */
     public function partnerMap(): array
     {
@@ -224,6 +225,7 @@ class ModuleADashboardService
                 'tileUrl' => (string) config('sdi.osm_tile_url'),
                 'attribution' => (string) config('sdi.osm_attribution'),
                 'markers' => [],
+                'unmappedCount' => 0,
             ];
         }
 
@@ -237,38 +239,31 @@ class ModuleADashboardService
 
         if ($hasProvinsi) {
             $query->leftJoin('provinsi', 'provinsi.kode', '=', 'mitra.provinsi_kode')
-                ->where(function ($q) {
-                    $q->where(function ($coords) {
-                        $coords->whereNotNull('mitra.latitude')->whereNotNull('mitra.longitude');
-                    })->orWhere(function ($provCoords) {
-                        $provCoords->whereNotNull('provinsi.latitude')->whereNotNull('provinsi.longitude');
-                    });
-                })
                 ->select([
                     'mitra.id as mitra_id',
                     'mitra.nama',
                     'mitra.alamat',
                     'mitra.negara',
                     'mitra.asal_mitra',
+                    'mitra.provinsi_kode',
                     DB::raw('COALESCE(mitra.latitude, provinsi.latitude) as resolved_latitude'),
                     DB::raw('COALESCE(mitra.longitude, provinsi.longitude) as resolved_longitude'),
                     'provinsi.nama as provinsi_nama',
                     $hasLingkup ? 'provinsi.lingkup as provinsi_lingkup' : DB::raw('NULL as provinsi_lingkup'),
                 ]);
         } else {
-            $query->whereNotNull('mitra.latitude')
-                ->whereNotNull('mitra.longitude')
-                ->select([
-                    'mitra.id as mitra_id',
-                    'mitra.nama',
-                    'mitra.alamat',
-                    'mitra.negara',
-                    'mitra.asal_mitra',
-                    'mitra.latitude as resolved_latitude',
-                    'mitra.longitude as resolved_longitude',
-                    DB::raw('NULL as provinsi_nama'),
-                    DB::raw('NULL as provinsi_lingkup'),
-                ]);
+            $query->select([
+                'mitra.id as mitra_id',
+                'mitra.nama',
+                'mitra.alamat',
+                'mitra.negara',
+                'mitra.asal_mitra',
+                DB::raw('NULL as provinsi_kode'),
+                'mitra.latitude as resolved_latitude',
+                'mitra.longitude as resolved_longitude',
+                DB::raw('NULL as provinsi_nama'),
+                DB::raw('NULL as provinsi_lingkup'),
+            ]);
         }
 
         if ($hasNaskah) {
@@ -287,48 +282,76 @@ class ModuleADashboardService
             $query->selectRaw('0 as active_agreements');
         }
 
-        $markers = $query
-            ->orderBy('mitra.nama')
-            ->get()
-            ->map(function ($mitra) {
-                $country = trim((string) ($mitra->negara ?? ''));
-                $asal = trim((string) ($mitra->asal_mitra ?? ''));
-                $provLingkup = $mitra->provinsi_lingkup ?? null;
+        $provincesCache = $hasProvinsi ? MitraWilayahResolver::loadProvinces() : [];
+        $markers = [];
+        $unmappedCount = 0;
 
-                if ($provLingkup === 'internasional' || strcasecmp($asal, 'Internasional') === 0) {
-                    $isDomestic = false;
-                } else {
-                    $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
+        foreach ($query->orderBy('mitra.nama')->get() as $mitra) {
+            $lat = $mitra->resolved_latitude;
+            $lng = $mitra->resolved_longitude;
+            $provNama = $mitra->provinsi_nama ?? null;
+            $provLingkup = $mitra->provinsi_lingkup ?? null;
+
+            // Fallback data lama: cocokkan teks alamat/negara ke tabel `provinsi` tanpa memalsukan pin.
+            if (($lat === null || $lng === null) && $provincesCache !== []) {
+                $matched = MitraWilayahResolver::resolve(
+                    provinsiKode: $mitra->provinsi_kode ?? null,
+                    alamat: $mitra->alamat ?? null,
+                    negara: $mitra->negara ?? null,
+                    asalMitra: $mitra->asal_mitra ?? null,
+                    provinces: $provincesCache,
+                );
+
+                if ($matched !== null && isset($matched->latitude, $matched->longitude)) {
+                    $lat = $matched->latitude;
+                    $lng = $matched->longitude;
+                    $provNama = $provNama ?: ($matched->nama ?? null);
+                    $provLingkup = $provLingkup ?: ($matched->lingkup ?? null);
                 }
+            }
 
-                $resolvedCountry = $isDomestic
-                    ? 'Indonesia'
-                    : ($country !== '' ? $country : ($mitra->provinsi_nama ?: 'Luar Negeri'));
+            if ($lat === null || $lng === null) {
+                $unmappedCount++;
+                continue;
+            }
 
-                $address = $mitra->alamat ?: ($mitra->provinsi_nama
-                    ? ($isDomestic ? 'Provinsi ' . $mitra->provinsi_nama : $mitra->provinsi_nama)
-                    : null);
+            $country = trim((string) ($mitra->negara ?? ''));
+            $asal = trim((string) ($mitra->asal_mitra ?? ''));
 
-                return [
-                    'id' => $mitra->mitra_id,
-                    'name' => $mitra->nama,
-                    'address' => $address,
-                    'country' => $resolvedCountry,
-                    'provinceName' => $isDomestic ? ($mitra->provinsi_nama ?: null) : null,
-                    'scope' => $isDomestic ? 'indonesia' : 'international',
-                    'lingkup' => $isDomestic ? 'nasional' : 'internasional',
-                    'lingkupLabel' => $isDomestic ? 'Nasional' : 'Internasional',
-                    'latitude' => (float) $mitra->resolved_latitude,
-                    'longitude' => (float) $mitra->resolved_longitude,
-                    'activeAgreements' => (int) $mitra->active_agreements,
-                ];
-            })
-            ->all();
+            if ($provLingkup === 'internasional' || strcasecmp($asal, 'Internasional') === 0) {
+                $isDomestic = false;
+            } else {
+                $isDomestic = $country === '' || strcasecmp($country, 'Indonesia') === 0;
+            }
+
+            $resolvedCountry = $isDomestic
+                ? 'Indonesia'
+                : ($country !== '' ? $country : ($provNama ?: 'Luar Negeri'));
+
+            $address = $mitra->alamat ?: ($provNama
+                ? ($isDomestic ? 'Provinsi ' . $provNama : $provNama)
+                : null);
+
+            $markers[] = [
+                'id' => $mitra->mitra_id,
+                'name' => $mitra->nama,
+                'address' => $address,
+                'country' => $resolvedCountry,
+                'provinceName' => $isDomestic ? ($provNama ?: null) : null,
+                'scope' => $isDomestic ? 'indonesia' : 'international',
+                'lingkup' => $isDomestic ? 'nasional' : 'internasional',
+                'lingkupLabel' => $isDomestic ? 'Nasional' : 'Internasional',
+                'latitude' => (float) $lat,
+                'longitude' => (float) $lng,
+                'activeAgreements' => (int) $mitra->active_agreements,
+            ];
+        }
 
         return [
             'tileUrl' => (string) config('sdi.osm_tile_url'),
             'attribution' => (string) config('sdi.osm_attribution'),
             'markers' => $markers,
+            'unmappedCount' => $unmappedCount,
         ];
     }
 

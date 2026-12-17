@@ -354,6 +354,11 @@ export default function PartnerDistribution({ mapData, className = '', mapClassN
                         {scopeStats.internationalCount} mitra ({scopeStats.internationalAgreements} aktif)
                     </span>
                 </span>
+                {Number(mapData?.unmappedCount) > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-fg-subtle">
+                        Belum dipetakan: {Number(mapData.unmappedCount)} mitra (alamat/provinsi belum diisi)
+                    </span>
+                ) : null}
             </div>
 
             <p id="sebaran-mitra-summary" aria-live="polite" className="sr-only">

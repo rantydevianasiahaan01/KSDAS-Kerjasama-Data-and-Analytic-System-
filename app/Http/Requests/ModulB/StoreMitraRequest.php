@@ -45,6 +45,8 @@ class StoreMitraRequest extends FormRequest
             'asal_mitra' => ['nullable', 'string', Rule::in(Mitra::ASAL_OPTIONS)],
             'bidang_mitra' => ['nullable', 'string', Rule::in(Mitra::BIDANG_OPTIONS)],
             'alamat' => ['nullable', 'string', 'max:500'],
+            'provinsi_kode' => ['nullable', 'string', 'max:10', 'exists:provinsi,kode'],
+            'negara' => ['nullable', 'string', 'max:100'],
         ];
     }
 }
