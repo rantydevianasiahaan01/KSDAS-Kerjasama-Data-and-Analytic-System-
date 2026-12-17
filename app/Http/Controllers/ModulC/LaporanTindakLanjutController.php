@@ -40,6 +40,12 @@ class LaporanTindakLanjutController extends Controller
         $disk = Storage::disk(BenefitEvidenceService::DISK);
         abort_unless($disk->exists($file->file_url), 404);
 
-        return $disk->download($file->file_url, $file->file_name, ['Content-Type' => 'application/pdf']);
+        $sha256 = hash('sha256', (string) $disk->get($file->file_url));
+
+        return $disk->download($file->file_url, $file->file_name, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-SHA256' => $sha256,
+            'X-Integrity-Algorithm' => 'SHA-256',
+        ]);
     }
 }

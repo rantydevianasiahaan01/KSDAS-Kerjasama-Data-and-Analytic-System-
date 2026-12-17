@@ -179,9 +179,14 @@ class ModulCExportController extends Controller
         $pdf->setPaper('A4', 'landscape');
         $pdf->render();
 
-        return response($pdf->output(), 200, [
+        $bytes = $pdf->output();
+        $sha256 = hash('sha256', $bytes);
+
+        return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => "attachment; filename=\"{$name}.pdf\"",
+            'X-Content-SHA256' => $sha256,
+            'X-Integrity-Algorithm' => 'SHA-256',
         ]);
     }
 
@@ -308,9 +313,24 @@ class ModulCExportController extends Controller
 
     private function download(Spreadsheet $spreadsheet, string $filename): StreamedResponse
     {
-        return response()->streamDownload(function () use ($spreadsheet) {
-            (new Xlsx($spreadsheet))->save('php://output');
+        $stream = fopen('php://temp', 'r+b');
+        try {
+            (new Xlsx($spreadsheet))->save($stream);
+            rewind($stream);
+            $bytes = (string) stream_get_contents($stream);
+        } finally {
+            fclose($stream);
             $spreadsheet->disconnectWorksheets();
-        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+        }
+
+        $sha256 = hash('sha256', $bytes);
+
+        return response()->streamDownload(function () use ($bytes) {
+            echo $bytes;
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'X-Content-SHA256' => $sha256,
+            'X-Integrity-Algorithm' => 'SHA-256',
+        ]);
     }
 }
