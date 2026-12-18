@@ -1,0 +1,4 @@
+# Cache mentah dan salinan duplikat (~52 MB masing-masing) disimpan lokal saja;
+# viewer offline utama yang di-commit adalah index.html.
+coda_raw_cache.json
+dokumen_coda_lengkap.html
