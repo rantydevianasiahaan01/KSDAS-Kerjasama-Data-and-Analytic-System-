@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  Menguji penolakan request ekspor naskah tanpa sesi login dengan header Accept: application/json. Harus mengembalikan 401 JSON.
+method: GET
+url: '{{base_url}}/modul-c/ekspor/naskah'
+order: 1000
+headers:
+  - key: 'Accept'
+    value: 'application/json'
+  - key: 'X-Skip-Session-Cookie'
+    value: 'true'
+    description: 'Tanda internal agar pre-request script mengirim sesi tidak valid'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Ditolak dengan status 401 Unauthorized', function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test('Respons JSON error valid', function () {
+          const json = pm.response.json();
+          pm.expect(json.success).to.eql(false);
+          pm.expect(json.status).to.eql('error');
+      });

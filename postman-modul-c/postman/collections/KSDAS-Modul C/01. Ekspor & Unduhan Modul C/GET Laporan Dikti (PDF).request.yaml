@@ -1,0 +1,47 @@
+$kind: http-request
+description: |-
+  Unduh Laporan Akreditasi Dikti format PDF landscape A4. Wajib parameter prodi (UUID) & tahun_akademik (integer). Hanya Admin & Kaprodi (US-2.14).
+method: GET
+url: '{{base_url}}/modul-c/laporan-dikti/pdf?prodi={{prodi_id}}&tahun_akademik={{tahun_akademik_id}}'
+order: 6000
+queryParams:
+  - key: 'prodi'
+    value: '{{prodi_id}}'
+    description: 'UUID program studi (wajib)'
+  - key: 'tahun_akademik'
+    value: '{{tahun_akademik_id}}'
+    description: 'ID tahun akademik (wajib)'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK (bukan redirect login)', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Content-Type adalah application/pdf', function () {
+          const ct = pm.response.headers.get('Content-Type') || '';
+          pm.expect(ct).to.include('application/pdf');
+      });
+
+      pm.test('Content-Disposition berisi nama berkas PDF yang sesuai', function () {
+          const cd = pm.response.headers.get('Content-Disposition') || '';
+          pm.expect(cd).to.include('attachment');
+          pm.expect(cd).to.include('laporan-dikti-');
+          pm.expect(cd).to.include('.pdf');
+      });
+
+      pm.test('Header integritas SHA-256 (S7-01) valid', function () {
+          const algo = pm.response.headers.get('X-Integrity-Algorithm') || '';
+          const hash = pm.response.headers.get('X-Content-SHA256') || '';
+          pm.expect(algo).to.eql('SHA-256');
+          pm.expect(hash).to.match(/^[a-f0-9]{64}$/i);
+      });
+
+      pm.test('Body diawali magic bytes %PDF- dan bukan HTML login', function () {
+          const text = pm.response.text();
+          pm.expect(text.slice(0, 5)).to.eql('%PDF-');
+          pm.expect(text).to.not.include('<title>Kerjasama - Masuk</title>');
+      });

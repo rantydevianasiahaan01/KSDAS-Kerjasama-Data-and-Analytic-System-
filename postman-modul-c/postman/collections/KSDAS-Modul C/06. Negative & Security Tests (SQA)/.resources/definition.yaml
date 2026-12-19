@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Skenario pengujian negatif & keamanan untuk SQA: akses tanpa autentikasi (401/302), validasi parameter tidak lengkap/invalid (422), dan resource tidak ditemukan (404).
+order: 6000

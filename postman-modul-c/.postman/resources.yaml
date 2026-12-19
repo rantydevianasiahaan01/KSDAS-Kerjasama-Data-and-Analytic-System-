@@ -1,0 +1,11 @@
+workspace:
+  id: a77ec6ff-ee17-4059-8ff2-855259327828
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+cloudResources:
+  collections:
+    ../postman/collections/KSDAS-Modul C: 60210094-251be56a-799e-43ed-9ca7-60675120717f
+  environments:
+    ../postman/environments/KSDAS Local.environment.yaml: 60210094-155c56a9-5564-4069-b8fc-dc4e5dd28b2d
+  globals:
+    ../postman/globals/workspace.globals.yaml: 19b8a015-d2de-4204-8d27-4aab9a58bdcb

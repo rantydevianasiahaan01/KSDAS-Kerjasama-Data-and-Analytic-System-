@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Menguji penolakan akses browser tanpa sesi login. Harus mengembalikan 302 redirect ke /auth/login (bukan 200 file Excel).
+method: GET
+url: '{{base_url}}/modul-c/ekspor/naskah'
+order: 2000
+headers:
+  - key: 'X-Skip-Session-Cookie'
+    value: 'true'
+    description: 'Tanda internal agar pre-request script mengirim sesi tidak valid'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Dialihkan dengan status 302 Found', function () {
+          pm.response.to.have.status(302);
+      });
+
+      pm.test('Header Location mengarah ke halaman login', function () {
+          const loc = pm.response.headers.get('Location') || '';
+          pm.expect(loc).to.include('/auth/login');
+      });

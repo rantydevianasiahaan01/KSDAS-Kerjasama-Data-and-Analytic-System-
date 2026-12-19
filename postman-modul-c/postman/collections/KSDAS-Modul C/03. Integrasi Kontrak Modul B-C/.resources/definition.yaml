@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Endpoint integrasi Modul B ke Modul C (KA-B05) dan cron pembaruan status naskah kedaluwarsa (KontrakModulCController). Hanya Admin (api.session.auth + role:admin).
+order: 3000

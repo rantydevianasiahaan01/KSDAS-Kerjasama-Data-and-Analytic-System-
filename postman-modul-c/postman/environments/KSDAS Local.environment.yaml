@@ -1,0 +1,47 @@
+name: KSDAS Local
+values:
+  - key: base_url
+    value: 'http://127.0.0.1:8000'
+    enabled: true
+    type: default
+    description: Base URL server Laravel KSDAS lokal (php artisan serve)
+  - key: session_cookie
+    value: ''
+    enabled: true
+    type: secret
+    description: Nilai cookie kerjasama_session (ambil dari buat-sesi-postman.php atau DevTools browser setelah login Admin)
+  - key: xsrf_cookie
+    value: ''
+    enabled: true
+    type: secret
+    description: Nilai mentah cookie XSRF-TOKEN (otomatis terisi oleh script collection saat GET)
+  - key: xsrf_token
+    value: ''
+    enabled: true
+    type: secret
+    description: Nilai XSRF-TOKEN hasil URL-decode untuk header X-XSRF-TOKEN pada POST/PATCH web (otomatis terisi)
+  - key: prodi_id
+    value: '9642b5ea-9b74-48dc-9d3f-3e6b92db2a22'
+    enabled: true
+    type: default
+    description: UUID program studi (S1 Informatika di tabel prodi) untuk uji Laporan Dikti & Ekspor AMI
+  - key: tahun_akademik_id
+    value: '3'
+    enabled: true
+    type: default
+    description: ID tahun akademik (2025/2026 di tabel academic_years) untuk uji Laporan Dikti & Ekspor AMI
+  - key: evidence_id
+    value: '01a28623-0941-7091-9362-462aa4819a8d'
+    enabled: true
+    type: default
+    description: UUID file laporan tindak lanjut PDF (tabel evidence_files)
+  - key: comment_id
+    value: '01a25dc6-a70e-7383-97ff-e14f71a5dd78'
+    enabled: true
+    type: default
+    description: UUID komentar naskah (tabel comments) untuk uji PATCH tindaklanjuti
+  - key: naskah_ids
+    value: '1,2,3'
+    enabled: true
+    type: default
+    description: Daftar ID naskah dipisah koma tanpa spasi (contoh 1,2,3) untuk POST /modul-c/ekspor/naskah

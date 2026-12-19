@@ -1,0 +1,71 @@
+$kind: collection
+name: KSDAS-Modul C
+description: |-
+  Koleksi SQA Backend KSDAS — Modul C & Integrasi Kontrak Modul B-C.
+  
+  Panduan Pengujian Cepat:
+  1. Pilih environment "KSDAS Local" dan pastikan server Laravel berjalan (default http://127.0.0.1:8000).
+  2. Isi variable "session_cookie" dengan nilai cookie kerjasama_session (dari DevTools browser setelah login atau dari script .docs/pengujian/buat-sesi-uji.php).
+  3. Jalankan salah satu request GET terlebih dahulu agar XSRF-TOKEN otomatis tertangkap ke environment untuk request POST/PATCH web.
+  4. Sesuaikan prodi_id, tahun_akademik_id, evidence_id, comment_id, dan naskah_ids sesuai data di database lokal Anda.
+scripts:
+  - type: http:beforeRequest
+    language: text/javascript
+    code: |-
+      const skipAuth = pm.request.headers.get('X-Skip-Session-Cookie') === 'true';
+      if (skipAuth) {
+          pm.request.headers.remove('X-Skip-Session-Cookie');
+          pm.request.headers.upsert({ key: 'Cookie', value: 'kerjasama_session=invalid-session-for-unauth-test' });
+          pm.request.headers.remove('X-XSRF-TOKEN');
+          return;
+      }
+
+      const sessionCookie = (pm.environment.get('session_cookie') || '').trim();
+      const xsrfCookie = (pm.environment.get('xsrf_cookie') || '').trim();
+      const xsrfTokenEnv = (pm.environment.get('xsrf_token') || '').trim();
+
+      if (sessionCookie) {
+          const safeSession = /[+/=]/.test(sessionCookie) ? encodeURIComponent(sessionCookie) : sessionCookie;
+          const cookieParts = ['kerjasama_session=' + safeSession];
+          if (xsrfCookie) {
+              const safeXsrf = /[+/=]/.test(xsrfCookie) ? encodeURIComponent(xsrfCookie) : xsrfCookie;
+              cookieParts.push('XSRF-TOKEN=' + safeXsrf);
+          }
+          pm.request.headers.upsert({ key: 'Cookie', value: cookieParts.join('; ') });
+      }
+
+      const method = (pm.request.method || 'GET').toUpperCase();
+      const urlStr = pm.request.url ? pm.request.url.toString() : '';
+      const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+      const isApiRoute = urlStr.indexOf('/api/') !== -1;
+
+      if (isMutation && !isApiRoute) {
+          let token = xsrfTokenEnv;
+          if (!token && xsrfCookie) {
+              try {
+                  token = decodeURIComponent(xsrfCookie);
+              } catch (e) {
+                  token = xsrfCookie;
+              }
+          }
+          if (token) {
+              pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: token });
+          }
+      }
+  - type: http:afterResponse
+    language: text/javascript
+    code: |-
+      // Tangkap cookie XSRF-TOKEN dari respons Laravel untuk request POST/PATCH web berikutnya
+      const setCookies = pm.response.headers.filter(h => h.key && h.key.toLowerCase() === 'set-cookie');
+      for (const h of setCookies) {
+          const match = String(h.value || '').match(/^XSRF-TOKEN=([^;]+)/i);
+          if (match && match[1] && match[1] !== 'deleted') {
+              const raw = match[1];
+              pm.environment.set('xsrf_cookie', raw);
+              try {
+                  pm.environment.set('xsrf_token', decodeURIComponent(raw));
+              } catch (e) {
+                  pm.environment.set('xsrf_token', raw);
+              }
+          }
+      }

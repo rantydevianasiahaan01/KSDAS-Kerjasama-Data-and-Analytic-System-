@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Menguji penolakan API Kontrak Modul C tanpa sesi login. Harus mengembalikan 401 JSON dengan format standar Modul B.
+method: GET
+url: '{{base_url}}/api/modul-b/kontrak-modul-c'
+order: 3000
+headers:
+  - key: 'Accept'
+    value: 'application/json'
+  - key: 'X-Skip-Session-Cookie'
+    value: 'true'
+    description: 'Tanda internal agar pre-request script mengirim sesi tidak valid'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Ditolak dengan status 401 Unauthorized', function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test('Format JSON 401 standar Modul B valid', function () {
+          const json = pm.response.json();
+          pm.expect(json.success).to.eql(false);
+          pm.expect(json.data).to.eql(null);
+          pm.expect(json.message).to.be.a('string');
+      });

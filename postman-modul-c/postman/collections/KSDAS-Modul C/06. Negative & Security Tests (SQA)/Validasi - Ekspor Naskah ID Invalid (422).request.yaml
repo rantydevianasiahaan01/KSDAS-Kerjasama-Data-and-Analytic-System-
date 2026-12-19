@@ -1,0 +1,22 @@
+$kind: http-request
+description: |-
+  Menguji penolakan format parameter id non-numerik pada Ekspor Naskah (isIdList). Harus mengembalikan 422.
+method: GET
+url: '{{base_url}}/modul-c/ekspor/naskah?id=abc'
+order: 5000
+headers:
+  - key: 'Accept'
+    value: 'application/json'
+queryParams:
+  - key: 'id'
+    value: 'abc'
+    description: 'Nilai tidak valid (seharusnya angka dipisah koma)'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Ditolak dengan status 422 Unprocessable Entity', function () {
+          pm.response.to.have.status(422);
+      });

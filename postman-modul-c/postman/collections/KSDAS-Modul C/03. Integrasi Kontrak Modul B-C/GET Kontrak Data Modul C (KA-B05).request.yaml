@@ -1,0 +1,55 @@
+$kind: http-request
+description: |-
+  Mengambil data kontrak naskah dari view v_naskah_untuk_modul_c (KA-B05) dengan paginasi & filter. Hanya Admin (401 tanpa sesi, 403 non-admin).
+method: GET
+url: '{{base_url}}/api/modul-b/kontrak-modul-c'
+order: 1000
+headers:
+  - key: 'Accept'
+    value: 'application/json'
+queryParams:
+  - key: 'jenis'
+    value: 'PKS'
+    description: 'Filter jenis naskah: MoU | PKS | IA (opsional)'
+    disabled: true
+  - key: 'status_terkini'
+    value: 'Aktif'
+    description: 'Filter status terkini (opsional)'
+    disabled: true
+  - key: 'tingkat'
+    value: 'Nasional'
+    description: 'Filter tingkat kerja sama (opsional)'
+    disabled: true
+  - key: 'asal_mitra'
+    value: 'Dalam Negeri'
+    description: 'Filter asal mitra (opsional)'
+    disabled: true
+  - key: 'bidang_mitra'
+    value: 'Industri'
+    description: 'Filter bidang mitra (opsional)'
+    disabled: true
+  - key: 'is_magang'
+    value: 'true'
+    description: 'Filter magang true/false (opsional)'
+    disabled: true
+  - key: 'per_page'
+    value: '50'
+    description: 'Jumlah item per halaman, maks 200 (opsional)'
+    disabled: true
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Struktur respons standar Modul B { success, message, data, meta } valid', function () {
+          const json = pm.response.json();
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.message).to.be.a('string');
+          pm.expect(json.data).to.be.an('array');
+          pm.expect(json.meta).to.be.an('object');
+      });

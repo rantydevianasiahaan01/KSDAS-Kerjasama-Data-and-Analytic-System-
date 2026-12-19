@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Menguji PATCH tindaklanjuti untuk UUID komentar yang tidak ada di database (sesi Admin). Harus mengembalikan 404 JSON { ok: false }.
+method: PATCH
+url: '{{base_url}}/modul-c/komentar/00000000-0000-0000-0000-000000000000/tindaklanjuti'
+order: 6000
+headers:
+  - key: 'Accept'
+    value: 'application/json'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Mengembalikan status 404 Not Found', function () {
+          pm.response.to.have.status(404);
+      });
+
+      pm.test('Respons JSON berisi { ok: false, message }', function () {
+          const json = pm.response.json();
+          pm.expect(json.ok).to.eql(false);
+          pm.expect(json.message).to.be.a('string');
+      });

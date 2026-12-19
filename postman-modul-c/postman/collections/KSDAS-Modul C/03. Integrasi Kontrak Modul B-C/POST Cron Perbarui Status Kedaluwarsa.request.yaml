@@ -1,0 +1,26 @@
+$kind: http-request
+description: |-
+  Menjalankan fungsi PostgreSQL fn_perbarui_status_naskah() secara manual untuk memperbarui status naskah kedaluwarsa yang dipakai Modul C. Hanya Admin.
+method: POST
+url: '{{base_url}}/api/modul-b/cron/perbarui-status'
+order: 2000
+headers:
+  - key: 'Accept'
+    value: 'application/json'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Respons JSON mengembalikan jumlah_diperbarui dan dijalankan_pada', function () {
+          const json = pm.response.json();
+          pm.expect(json.success).to.eql(true);
+          pm.expect(json.data).to.be.an('object');
+          pm.expect(json.data.jumlah_diperbarui).to.be.a('number');
+          pm.expect(json.data.dijalankan_pada).to.be.a('string');
+      });
