@@ -231,7 +231,7 @@ class AnalysisLivewire extends RoleScopedLivewire
 
         $map = app(ModuleADashboardService::class)->partnerMap();
         $map['markers'] = array_values(array_filter(
-            $map['markers'] ?? [],
+            $map['markers'],
             fn (array $marker) => is_numeric($marker['id'] ?? null) && isset($partnerIds[(int) $marker['id']]),
         ));
 
