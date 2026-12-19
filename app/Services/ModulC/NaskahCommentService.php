@@ -193,7 +193,7 @@ class NaskahCommentService
                     'nilai_seharusnya' => $nilai,
                     'status' => $comment->status,
                 ],
-                request()?->ip(),
+                request()->ip(),
             );
 
             return $comment;
@@ -385,7 +385,7 @@ class NaskahCommentService
                         'status' => CommentModel::STATUS_DITINDAKLANJUTI,
                         ...$audit,
                     ],
-                    request()?->ip(),
+                    request()->ip(),
                 );
             }
 
