@@ -78,7 +78,7 @@ class ModulCExportController extends Controller
         abort_if($actor->isDeactivated(), 403, ProdiScope::INACTIVE_MESSAGE);
 
         // `id=` kosong berarti daftar di layar kosong, bukan tanpa filter.
-        $ids = array_key_exists('id', $this->input($request)) ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), 'strlen')))) : null;
+        $ids = array_key_exists('id', $this->input($request)) ? array_values(array_unique(array_map('intval', array_filter(explode(',', $input['id'] ?? ''), static fn (string $value): bool => $value !== '')))) : null;
         // Dari daftar MoU/PKS/IA (`id=`): tidak dipersempit ProdiScope. Dari Analisis: dibatasi prodi; peran tanpa prodi ditolak (403).
         $requested = array_values(array_unique($input['prodi'] ?? []));
 
