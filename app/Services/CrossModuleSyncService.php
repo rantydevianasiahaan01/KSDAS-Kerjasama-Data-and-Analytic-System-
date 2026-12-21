@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\HakAksesModel;
 use App\Models\ModulB\Pengguna;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -242,7 +243,16 @@ class CrossModuleSyncService
     public function ensureAuthUserSynced(object $auth): void
     {
         $userId = isset($auth->id) ? (string) $auth->id : '';
-        if (! Str::isUuid($userId) || ! Schema::hasTable('users')) {
+        if (! Str::isUuid($userId)) {
+            return;
+        }
+
+        $cacheKey = 'ksdas_auth_synced:'.$userId;
+        if (! app()->runningUnitTests() && Cache::get($cacheKey) === true) {
+            return;
+        }
+
+        if (! Schema::hasTable('users')) {
             return;
         }
 
@@ -307,6 +317,10 @@ class CrossModuleSyncService
                     isset($userRow->prodi_id) && $userRow->prodi_id ? (string) $userRow->prodi_id : null,
                 );
             }
+        }
+
+        if (! app()->runningUnitTests()) {
+            Cache::put($cacheKey, true, now()->addMinutes(5));
         }
     }
 

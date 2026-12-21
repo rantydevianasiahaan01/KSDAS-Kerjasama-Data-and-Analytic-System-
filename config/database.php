@@ -55,6 +55,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'options' => extension_loaded('pdo_pgsql') && filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOLEAN)
+                ? [PDO::ATTR_PERSISTENT => true]
+                : [],
         ],
 
     ],
