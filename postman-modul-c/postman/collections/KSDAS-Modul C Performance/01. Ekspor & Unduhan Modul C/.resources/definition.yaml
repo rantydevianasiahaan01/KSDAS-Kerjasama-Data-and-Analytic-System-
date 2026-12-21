@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Endpoint ekspor Excel, template impor AMI, Laporan Dikti (Excel/PDF), dan unduh PDF laporan tindak lanjut (ModulCExportController & LaporanTindakLanjutController).
+order: 1000

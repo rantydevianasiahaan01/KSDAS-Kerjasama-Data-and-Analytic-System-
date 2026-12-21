@@ -20,6 +20,11 @@ values:
     enabled: true
     type: secret
     description: Nilai XSRF-TOKEN hasil URL-decode untuk header X-XSRF-TOKEN pada POST/PATCH web (otomatis terisi)
+  - key: csrf_token
+    value: ''
+    enabled: true
+    type: secret
+    description: Nilai CSRF token sesi untuk Performance Test (otomatis diisi dari kolom csrf_token di storage/framework/sesi-120-user.csv lewat Add data file)
   - key: prodi_id
     value: '9642b5ea-9b74-48dc-9d3f-3e6b92db2a22'
     enabled: true

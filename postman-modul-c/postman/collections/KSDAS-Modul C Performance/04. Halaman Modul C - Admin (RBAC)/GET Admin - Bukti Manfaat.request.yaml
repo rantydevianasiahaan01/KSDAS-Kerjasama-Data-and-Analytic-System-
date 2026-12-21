@@ -1,0 +1,38 @@
+$kind: http-request
+description: |-
+  Halaman Admin Modul C (/admin/bukti-manfaat). Harus mengembalikan 200 OK untuk sesi Admin dan ditolak untuk non-admin.
+method: GET
+url: '{{base_url}}/admin/bukti-manfaat'
+order: 3000
+headers:
+  - key: 'Cookie'
+    value: 'kerjasama_session={{session_cookie}}'
+  - key: 'X-Ksdas-Perf-Session'
+    value: '{{session_cookie}}'
+  - key: 'X-Forwarded-For'
+    value: '{{$randomIP}}'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK (sesi Admin)', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Content-Type adalah text/html', function () {
+          const ct = pm.response.headers.get('Content-Type') || '';
+          pm.expect(ct).to.include('text/html');
+      });
+
+      pm.test('Bukan halaman login dan memuat judul halaman "Bukti Manfaat"', function () {
+          const body = pm.response.text();
+          pm.expect(body).to.not.include('<title>Kerjasama - Masuk</title>');
+          const hasTitle = body.includes('Bukti Manfaat') || body.includes('Bukti Manfaat');
+          pm.expect(hasTitle, 'Judul halaman "Bukti Manfaat" tidak ditemukan di HTML').to.eql(true);
+      });
+      
+      pm.test('SLA Waktu respons < 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });

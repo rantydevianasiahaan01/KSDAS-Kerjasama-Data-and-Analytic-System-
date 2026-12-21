@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Verifikasi HTTP 200 & RBAC pada 5 halaman Modul C sisi Admin (wajib login + role:admin). Non-admin akan ditolak (403/redirect).
+order: 4000

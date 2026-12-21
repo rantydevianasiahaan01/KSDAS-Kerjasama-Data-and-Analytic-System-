@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Verifikasi HTTP 200 & akses halaman Modul C sisi User (wajib login check.auth).
+order: 5000

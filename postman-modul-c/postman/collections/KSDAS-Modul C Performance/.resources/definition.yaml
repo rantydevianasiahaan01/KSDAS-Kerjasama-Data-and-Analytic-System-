@@ -1,0 +1,9 @@
+$kind: collection
+name: KSDAS-Modul C Performance
+description: |-
+  Koleksi Performance / Load Testing SQA Backend KSDAS Modul C (18 endpoint pengguna konkuren dari Folder 01-05).
+  - Menggunakan header deklaratif (Cookie: kerjasama_session={{session_cookie}}, X-Forwarded-For: {{$randomIP}}, X-CSRF-TOKEN: {{csrf_token}}) agar bebas drop skrip sandbox di beban 100+ VU (0% 419, 0% 429).
+  - Wajib dilampirkan data file CSV: storage/framework/sesi-120-user.csv (buat dengan: php -d xdebug.mode=off artisan tinker --execute="require '.docs/pengujian/buat-sesi-perf-csv.php';").
+  - Target SLA: >= 100 Virtual Users (VU), error_rate = 0%, failure_rate = 0%, p95 < 2000 ms.
+  - Jalankan server multi-worker lokal terlebih dahulu: node .docs/pengujian/serve-multiworker.cjs --port=8000 --workers=10
+scripts: []

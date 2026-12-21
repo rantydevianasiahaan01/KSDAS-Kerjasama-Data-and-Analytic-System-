@@ -1,0 +1,4 @@
+$kind: collection
+description: |-
+  Endpoint tindak lanjut komentar ketidaksesuaian dari lonceng notifikasi admin (US-5.4, NaskahCommentController).
+order: 2000

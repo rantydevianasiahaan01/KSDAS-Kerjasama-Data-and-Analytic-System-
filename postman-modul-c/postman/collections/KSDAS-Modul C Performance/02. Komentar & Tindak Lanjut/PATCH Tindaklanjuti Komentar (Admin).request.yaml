@@ -1,0 +1,45 @@
+$kind: http-request
+description: |-
+  Menandai komentar ketidaksesuaian sebagai "Sudah Ditindaklanjuti" (hanya Admin, idempoten). Membutuhkan X-XSRF-TOKEN (otomatis terisi setelah menjalankan GET). Pastikan variable comment_id diisi UUID komentar yang ada di tabel comments.
+method: PATCH
+url: '{{base_url}}/modul-c/komentar/:commentId/tindaklanjuti'
+order: 1000
+headers:
+  - key: 'Cookie'
+    value: 'kerjasama_session={{session_cookie}}'
+  - key: 'X-Ksdas-Perf-Session'
+    value: '{{session_cookie}}'
+  - key: 'X-Forwarded-For'
+    value: '{{$randomIP}}'
+  - key: 'X-CSRF-TOKEN'
+    value: '{{csrf_token}}'
+  - key: 'X-XSRF-TOKEN'
+    value: '{{xsrf_token}}'
+  - key: 'Accept'
+    value: 'application/json'
+pathVariables:
+  - key: 'commentId'
+    value: '{{comment_id}}'
+    description: 'UUID komentar pada tabel comments'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Respons JSON sesuai kontrak { ok, changed, comment }', function () {
+          const json = pm.response.json();
+          pm.expect(json).to.be.an('object');
+          pm.expect(json.ok).to.eql(true);
+          pm.expect(json.changed).to.be.a('boolean');
+          pm.expect(json.comment).to.be.an('object');
+          pm.expect(json.comment).to.have.property('id');
+      });
+      
+      pm.test('SLA Waktu respons < 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });

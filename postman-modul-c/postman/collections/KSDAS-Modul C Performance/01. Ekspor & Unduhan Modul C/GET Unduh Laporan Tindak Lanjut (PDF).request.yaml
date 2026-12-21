@@ -1,0 +1,53 @@
+$kind: http-request
+description: |-
+  Unduh berkas PDF laporan tindak lanjut dari disk privat (US-2.15). Path variable evidenceId wajib UUID yang valid pada tabel evidence_files (tipe laporan). Dibatasi ProdiScope.
+method: GET
+url: '{{base_url}}/modul-c/laporan/:evidenceId/unduh'
+order: 7000
+headers:
+  - key: 'Cookie'
+    value: 'kerjasama_session={{session_cookie}}'
+  - key: 'X-Ksdas-Perf-Session'
+    value: '{{session_cookie}}'
+  - key: 'X-Forwarded-For'
+    value: '{{$randomIP}}'
+pathVariables:
+  - key: 'evidenceId'
+    value: '{{evidence_id}}'
+    description: 'UUID berkas bukti manfaat tipe laporan (evidence_files.id)'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK (bukan redirect login)', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Content-Type adalah application/pdf', function () {
+          const ct = pm.response.headers.get('Content-Type') || '';
+          pm.expect(ct).to.include('application/pdf');
+      });
+
+      pm.test('Content-Disposition berupa attachment', function () {
+          const cd = pm.response.headers.get('Content-Disposition') || '';
+          pm.expect(cd).to.include('attachment');
+      });
+
+      pm.test('Header integritas SHA-256 (S7-01) valid', function () {
+          const algo = pm.response.headers.get('X-Integrity-Algorithm') || '';
+          const hash = pm.response.headers.get('X-Content-SHA256') || '';
+          pm.expect(algo).to.eql('SHA-256');
+          pm.expect(hash).to.match(/^[a-f0-9]{64}$/i);
+      });
+
+      pm.test('Body diawali magic bytes %PDF- dan bukan HTML login', function () {
+          const text = pm.response.text();
+          pm.expect(text.slice(0, 5)).to.eql('%PDF-');
+          pm.expect(text).to.not.include('<title>Kerjasama - Masuk</title>');
+      });
+      
+      pm.test('SLA Waktu respons < 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });

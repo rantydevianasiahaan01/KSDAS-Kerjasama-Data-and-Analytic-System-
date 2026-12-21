@@ -5,6 +5,7 @@ workspace:
 cloudResources:
   collections:
     ../postman/collections/KSDAS-Modul C: 60210094-251be56a-799e-43ed-9ca7-60675120717f
+    ../postman/collections/KSDAS-Modul C Performance: 60210094-273b8c31-37ec-41b6-9618-9e256ff7468f
   environments:
     ../postman/environments/KSDAS Local.environment.yaml: 60210094-155c56a9-5564-4069-b8fc-dc4e5dd28b2d
   globals:

@@ -1,0 +1,51 @@
+$kind: http-request
+description: |-
+  Unduh template Excel (.xlsx) untuk impor data capaian AMI (berisi referensi kode prodi, tahun akademik, dan indikator AMI). Wajib login.
+method: GET
+url: '{{base_url}}/modul-c/ami/template'
+order: 4000
+headers:
+  - key: 'Cookie'
+    value: 'kerjasama_session={{session_cookie}}'
+  - key: 'X-Ksdas-Perf-Session'
+    value: '{{session_cookie}}'
+  - key: 'X-Forwarded-For'
+    value: '{{$randomIP}}'
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status HTTP adalah 200 OK (bukan redirect login)', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Content-Type adalah Excel (.xlsx)', function () {
+          const ct = pm.response.headers.get('Content-Type') || '';
+          pm.expect(ct).to.include('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      });
+
+      pm.test('Content-Disposition berisi nama berkas .xlsx yang sesuai', function () {
+          const cd = pm.response.headers.get('Content-Disposition') || '';
+          pm.expect(cd).to.include('attachment');
+          pm.expect(cd).to.include('template-impor-ami');
+          pm.expect(cd).to.include('.xlsx');
+      });
+
+      pm.test('Header integritas SHA-256 (S7-01) valid', function () {
+          const algo = pm.response.headers.get('X-Integrity-Algorithm') || '';
+          const hash = pm.response.headers.get('X-Content-SHA256') || '';
+          pm.expect(algo).to.eql('SHA-256');
+          pm.expect(hash).to.match(/^[a-f0-9]{64}$/i);
+      });
+
+      pm.test('Body berisi magic bytes file XLSX/ZIP (PK) dan bukan halaman HTML login', function () {
+          const text = pm.response.text();
+          pm.expect(text.slice(0, 2)).to.eql('PK');
+          pm.expect(text).to.not.include('<title>Kerjasama - Masuk</title>');
+      });
+      
+      pm.test('SLA Waktu respons < 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
