@@ -49,7 +49,7 @@ function evidenceNote(entry, files) {
  * ASUMSI (sama dengan tab Bukti Dukung S4-02): kolom Verifikasi disembunyikan (BE belum punya status verifikasi);
  * Tanggal = tanggal manfaat; tautan → "Lihat" (tab baru), PDF laporan → "Unduh" (BE mengirim PDF sebagai unduhan).
  */
-function EvidenceFileTable({ entry }) {
+function EvidenceFileTable({ entry, canDownload = true }) {
     const files = evidenceFiles([entry]);
     const headClass = 'px-3 py-2.5 text-left text-[12px] font-normal text-fg-subtle';
     const actionClass = 'inline-flex items-center gap-[5px] text-[12.5px] font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link';
@@ -96,12 +96,17 @@ function EvidenceFileTable({ entry }) {
                                         Lihat
                                         <span className="sr-only">{file.name} (tab baru)</span>
                                     </a>
-                                ) : (
+                                ) : canDownload ? (
                                     <a href={file.url} download={file.name} className={actionClass}>
                                         <AssetIcon icon={ICONS.download} />
                                         Unduh
                                         <span className="sr-only">{file.name}</span>
                                     </a>
+                                ) : (
+                                    // BUG-C-004 (ASUMSI tampilan): tanpa izin unduh, tombol diganti tanda "-" (unduhan pasti ditolak 403).
+                                    <span className="text-[12.5px] text-fg-subtle">
+                                        -<span className="sr-only">Anda tidak memiliki akses mengunduh {file.name}</span>
+                                    </span>
                                 )}
                             </td>
                         </tr>
@@ -126,10 +131,11 @@ function EvidenceFileTable({ entry }) {
  * - partner: string|null = null        nama mitra naskah sumber; null → kotak NASKAH menampilkan judul naskah
  * - indicatorLabel: string = ''        isi kotak INDIKATOR AMI ("1 · Kerja sama internasional"); kosong → kotak tidak tampil
  * - defaultOpen: boolean = false       tabel berkas terbuka saat pertama tampil
+ * - canDownload: boolean = true        false = tombol "Unduh" PDF laporan diganti "-" (BUG-C-004, pengguna tanpa izin unduh)
  *
  * Contoh: <EvidenceTraceCard entry={activity} partner={document.partner} indicatorLabel="1 · Kerja sama internasional" />
  */
-export default function EvidenceTraceCard({ entry, documentType = 'IA', partner = null, indicatorLabel = '', defaultOpen = false }) {
+export default function EvidenceTraceCard({ entry, documentType = 'IA', partner = null, indicatorLabel = '', defaultOpen = false, canDownload = true }) {
     const [open, setOpen] = useState(defaultOpen);
     const tableId = useId();
     const files = evidenceCount(entry);
@@ -167,7 +173,7 @@ export default function EvidenceTraceCard({ entry, documentType = 'IA', partner 
                 {files === 0 ? <span className="rounded-[20px] bg-danger-soft px-2.5 py-1 text-[11.5px] leading-[normal] font-semibold text-danger-text">Perlu bukti</span> : null}
             </div>
             <div id={tableId} hidden={!open}>
-                {open ? <EvidenceFileTable entry={entry} /> : null}
+                {open ? <EvidenceFileTable entry={entry} canDownload={canDownload} /> : null}
             </div>
         </li>
     );

@@ -34,6 +34,16 @@ export const documentCode = (document) => `DOC-${String(document.id).padStart(2,
 export const evidenceCount = (entry) => (isHttpLink(entry.link) ? 1 : 0) + (entry.report ? 1 : 0);
 
 /**
+ * BUG-C-004: apakah tombol "Unduh" PDF laporan entri ini boleh tampil. `downloadableDocumentIds` dikirim BE
+ * (BenefitEvidenceLivewire) dengan aturan yang sama dengan route unduhan (ProdiScope, keputusan N22):
+ * null = semua naskah boleh (admin/wr atau tanpa data BE), [] = tidak ada (mis. akun tanpa jabatan).
+ * Yang dicek naskah asal entri (`entry.documentId`), termasuk bukti IA turunan di halaman MoU/PKS.
+ */
+export function canDownloadReport(entry, downloadableDocumentIds = null) {
+    return downloadableDocumentIds === null || downloadableDocumentIds.some((id) => String(id) === String(entry.documentId));
+}
+
+/**
  * Angka kartu ringkasan (Figma 105:3767) yang bisa dihitung dari data BE:
  * files = jumlah berkas bukti, withEvidence = manfaat yang punya ≥ 1 bukti, percent = kelengkapan (dibulatkan).
  */
