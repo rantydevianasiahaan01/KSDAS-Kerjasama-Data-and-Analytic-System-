@@ -1,4 +1,5 @@
 import { documentCode } from '../../lib/modul-c/benefits';
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import {
     activitySourceType,
     describeSource,
@@ -100,7 +101,7 @@ function DocumentCard({ document, indicatorLabel }) {
                     <div>
                         <dt className="text-fg-subtle">Pembelajaran luar kampus</dt>
                         <dd className="mt-0.5">
-                            <span className="rounded-[20px] bg-badge-active-bg px-2.5 py-0.5 text-[11.5px] font-semibold text-badge-valid-fg">MBKM</span>
+                            <span className={`rounded-[20px] px-2.5 py-0.5 text-[11.5px] font-semibold ${GREEN_BADGE}`}>MBKM</span>
                         </dd>
                     </div>
                 ) : null}

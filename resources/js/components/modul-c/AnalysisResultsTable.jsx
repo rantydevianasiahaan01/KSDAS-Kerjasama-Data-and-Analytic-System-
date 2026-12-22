@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { documentCode } from '../../lib/modul-c/benefits';
 import { formatValidity } from '../../lib/modul-c/carryover';
 import { STATUS_OPTIONS } from '../../lib/modul-c/analytics';
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import Pagination from '../ui/Pagination';
 import AssetIcon from './AssetIcon';
 import infoIcon from './icons/info.svg';
@@ -14,7 +15,7 @@ const INFO_ICON_SMALL = { src: infoIcon, box: 14, width: 11.6667, height: 11.666
  * (Figma 106:2874: #e4f4ea/#16783c, #fde8e8/#e04646); Akan berakhir = kuning "Menunggu" Modul C (warning-soft/warning-icon).
  */
 const STATUS_TONES = {
-    active: 'bg-badge-active-bg text-badge-valid-fg',
+    active: GREEN_BADGE,
     expiring: 'bg-warning-soft text-warning-icon',
     expired: 'bg-danger-soft text-danger-text',
 };

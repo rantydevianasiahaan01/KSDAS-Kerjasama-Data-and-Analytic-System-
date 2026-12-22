@@ -1,3 +1,4 @@
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import { useId, useState } from 'react';
 import AssetIcon from './AssetIcon';
 import ColumnChart from './ColumnChart';
@@ -282,7 +283,7 @@ function TypeDonut({ items, total }) {
 
 /** Kotak status (latar lembut + teks kuat), pola sama dengan kotak Valid/Menunggu/Ditolak di Beranda. */
 const STATUS_TILES = {
-    active: 'bg-badge-active-bg text-badge-valid-fg',
+    active: GREEN_BADGE,
     expiring: 'bg-warning-soft text-warning-icon',
     expired: 'bg-danger-soft text-danger-text',
 };
