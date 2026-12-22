@@ -42,4 +42,5 @@ TASK-MODUL-B_KSDAS.md
 AGENTS.md
 # Laporan coverage PHPUnit (dibuat ulang tiap pengujian)
 /coverage/
+/storage/jest-coverage/
 /lighthouse/reports/

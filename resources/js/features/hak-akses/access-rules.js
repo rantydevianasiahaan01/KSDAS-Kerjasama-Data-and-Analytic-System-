@@ -20,15 +20,12 @@ export const aksesOptions = [
 
 export const needsScope = (peran) => peran === 'pejabat' || peran === 'dekan' || peran === 'kaprodi';
 
-/** Pilihan Cakupan Data per peran. `currentScope` di luar daftar tetap disertakan. */
-export function cakupanOptions(peran, currentScope = null) {
-    let options = [];
-    if (peran === 'kaprodi') options = programs.map((program) => ({ value: program.id, label: programLabel(program) }));
-    if (peran === 'dekan') options = faculties.map((faculty) => ({ value: faculty.code.toLowerCase(), label: facultyLabel(faculty) }));
-    if (peran === 'pejabat') options = officials.map((official) => ({ value: official.id, label: official.label }));
-
-    const extra = peran === 'pejabat' && currentScope && !options.some((option) => option.value === currentScope) ? officials.find((official) => official.id === currentScope) : null;
-    return extra ? [{ value: extra.id, label: extra.label }, ...options] : options;
+/** Pilihan Cakupan Data per peran. */
+export function cakupanOptions(peran) {
+    if (peran === 'kaprodi') return programs.map((program) => ({ value: program.id, label: programLabel(program) }));
+    if (peran === 'dekan') return faculties.map((faculty) => ({ value: faculty.code.toLowerCase(), label: facultyLabel(faculty) }));
+    if (peran === 'pejabat') return officials.map((official) => ({ value: official.id, label: official.label }));
+    return [];
 }
 
 /** Teks kolom "Peran & Akses" (jabatan) dan "Cakupan Data" dari peran + lingkup. */
