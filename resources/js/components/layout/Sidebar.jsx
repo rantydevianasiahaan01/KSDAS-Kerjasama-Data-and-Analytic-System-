@@ -2,8 +2,13 @@ import { useEffect, useRef } from 'react';
 import Icon from '../icons/Icon';
 import UiIcon from '../icons/UiIcon';
 
-function isActive(href, currentPath) {
+function matchesPath(href, currentPath) {
     return currentPath === href || currentPath.startsWith(`${href}/`);
+}
+
+/** Menu aktif bila alamat = `href` (atau halaman di bawahnya), atau salah satu `activePaths` opsional (BUG-C-011). */
+function isActive(item, currentPath) {
+    return [item.href, ...(item.activePaths ?? [])].some((href) => matchesPath(href, currentPath));
 }
 
 function NavIcon({ icon }) {
@@ -48,7 +53,7 @@ export function SidebarGroup({ group, currentPath, collapsed }) {
             <GroupTitle title={group.title} collapsed={collapsed} />
             <ul className="flex flex-col gap-1">
                 {group.items.map((item) => (
-                    <SidebarItem key={item.href ?? item.label} item={item} active={Boolean(item.href) && isActive(item.href, currentPath)} collapsed={collapsed} />
+                    <SidebarItem key={item.href ?? item.label} item={item} active={Boolean(item.href) && isActive(item, currentPath)} collapsed={collapsed} />
                 ))}
             </ul>
         </div>

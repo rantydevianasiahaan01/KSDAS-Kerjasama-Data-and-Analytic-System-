@@ -1,6 +1,7 @@
 /**
  * Menu sidebar per peran (dokumen admin.pdf hlm. 1). Grup tanpa `title` tampil tanpa judul.
  * icon: { vector: nama di icon-paths } | { ui: nama di UiIcon }.
+ * activePaths (opsional): alamat lain yang juga membuat menu itu aktif, mis. halaman tanpa menu sendiri.
  */
 const naskahIcon = { vector: 'navNaskah', size: 22 };
 const analisisIcon = { vector: 'navAnalisis', size: 22 };
@@ -20,7 +21,11 @@ export const navigation = {
                 { label: 'IA', href: '/admin/ia', icon: naskahIcon },
             ],
         },
-        { title: 'Analisis & Mutu', items: [{ label: 'Analisis', href: '/admin/analisis', icon: analisisIcon }] },
+        {
+            title: 'Analisis & Mutu',
+            // BUG-C-011: admin membuka SPMI & AMI dari halaman Analisis (tidak punya menu sendiri), jadi menu Analisis tetap aktif di sana.
+            items: [{ label: 'Analisis', href: '/admin/analisis', icon: analisisIcon, activePaths: ['/admin/spmi-ami'] }],
+        },
         {
             title: 'Informasi & Dokumen',
             items: [
