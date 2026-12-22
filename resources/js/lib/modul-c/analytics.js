@@ -26,7 +26,10 @@ export const STATUS_OPTIONS = [
     { value: 'expired', label: 'Kedaluwarsa' },
 ];
 
-/** Bidang (kategori) mitra: kode & label sama persis dengan NaskahAnalyticsService::CATEGORIES di BE. */
+/**
+ * Bidang (kategori) mitra: kode & label sama persis dengan NaskahAnalyticsService::CATEGORIES di BE, termasuk
+ * "Lainnya" dari pilihan bidang Modul B (BUG-C-001).
+ */
 const PARTNER_CATEGORIES = [
     ['PENDIDIKAN', 'Pendidikan'],
     ['INDUSTRI', 'Industri'],
@@ -35,6 +38,7 @@ const PARTNER_CATEGORIES = [
     ['LEMBAGA', 'Lembaga'],
     ['YAYASAN', 'Yayasan'],
     ['UMKM', 'UMKM'],
+    ['LAINNYA', 'Lainnya'],
 ];
 
 /** Skop (skala wilayah) mitra: kode & label sama persis dengan NaskahAnalyticsService::SCOPES di BE. */

@@ -1,6 +1,7 @@
 import MaskIcon from './MaskIcon';
 import Button from '../ui/Button';
 import { formatTargetShort, indicatorTraceLabel } from '../../lib/modul-c/ami';
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import {
     achievedChangeLabel,
     barHeight,
@@ -40,7 +41,7 @@ const ICONS = {
  * progress-track/fg-subtle.
  */
 const TONES = {
-    up: { badge: 'bg-badge-active-bg text-badge-valid-fg', text: 'text-badge-valid-fg', icon: arrowUpSmallIcon, deltaIcon: arrowUpIcon },
+    up: { badge: GREEN_BADGE, text: 'text-badge-valid-fg', icon: arrowUpSmallIcon, deltaIcon: arrowUpIcon },
     down: { badge: 'bg-danger-soft text-danger-text', text: 'text-danger-text', icon: arrowDownSmallIcon, deltaIcon: arrowDownIcon },
     navy: { badge: 'bg-surface-selected text-fg', icon: arrowUpSmallIcon },
     muted: { badge: 'bg-progress-track text-fg-subtle', text: 'text-fg-subtle', icon: null },
@@ -102,7 +103,9 @@ function AchievedChart({ entries, total, currentAcademicYearId }) {
                                         –
                                     </span>
                                     <span aria-hidden="true" className="h-10 w-[70px] rounded-[6px] border-[1.5px] border-dashed border-border" />
-                                    <span className="text-[11px] font-medium text-connector">Belum ada data</span>
+                                    {/* BUG-C-007: text-connector (#8e9bb4) tidak lolos kontras untuk teks 11 px; fg-subtle (#475569) lolos.
+                                        Token global --ksdas-connector tidak diubah karena dipakai modul lain. */}
+                                    <span className="text-[11px] font-medium text-fg-subtle">Belum ada data</span>
                                 </>
                             )}
                             <span className="text-[12.5px] font-semibold whitespace-nowrap text-fg-label">{label}</span>

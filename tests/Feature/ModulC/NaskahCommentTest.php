@@ -446,6 +446,34 @@ class NaskahCommentTest extends TestCase
         $this->assertSame([NaskahCommentService::NOTIFY_FOLLOWED_UP], array_column($this->notificationsFor($this->dosen), 'type'));
     }
 
+    /** BUG-C-002: tandai dibaca / ditindaklanjuti admin bukan perubahan isi, jadi komentar tidak bertanda "diubah". */
+    public function test_tindakan_admin_tidak_menandai_komentar_diubah(): void
+    {
+        $notEdited = fn ($result) => $result['ok'] === true && $result['comment']['isEdited'] === false;
+
+        // Jalur 1: dibaca dulu, lalu ditindaklanjuti (transition()).
+        $dibaca = $this->comment('Tanggal mulai salah.');
+        $updatedAt = $dibaca->updated_at;
+        $this->travel(1)->hours();
+        $this->admin()->call('tandaiDibaca', $dibaca->id)->assertReturned($notEdited);
+        $this->travel(1)->hours();
+        $this->admin()->call('tindaklanjuti', $dibaca->id)->assertReturned($notEdited);
+        $this->assertEquals($updatedAt, $dibaca->refresh()->updated_at);
+
+        // Jalur 2: langsung ditindaklanjuti; waktu dibaca diisi di callback, juga tanpa menyentuh updated_at.
+        $langsung = $this->comment('Nama mitra salah.');
+        $updatedAt = $langsung->updated_at;
+        $this->travel(1)->hours();
+        $this->admin()->call('tindaklanjuti', $langsung->id)->assertReturned($notEdited);
+        $langsung->refresh();
+        $this->assertEquals($updatedAt, $langsung->updated_at);
+        $this->assertNotNull($langsung->dibaca_pada);
+
+        // Tampilan pemilik juga tidak menampilkan "diubah".
+        $owner = app(NaskahCommentService::class)->list($this->naskah, $this->dosen, false);
+        $this->assertSame([false, false], array_column($owner, 'isEdited'));
+    }
+
     public function test_admin_yang_login_tercatat_sebagai_pembaca_dan_penindak(): void
     {
         $comment = $this->comment();

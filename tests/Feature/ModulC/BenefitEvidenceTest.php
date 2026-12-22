@@ -301,4 +301,53 @@ class BenefitEvidenceTest extends TestCase
             ->assertOk()
             ->assertSee('&quot;canEdit&quot;:false', false);
     }
+
+    /**
+     * BUG-C-004: tombol Unduh PDF hanya untuk naskah yang boleh diunduh. Daftar id naskah dari BE memakai aturan yang
+     * sama dengan route unduhan (ProdiScope, N22), jadi akun tanpa jabatan tidak melihat tombol yang pasti ditolak 403.
+     */
+    public function test_izin_unduh_pdf_dikirim_sesuai_batas_prodi(): void
+    {
+        $fakultas = (string) Str::uuid();
+        DB::table('faculties')->insert(['id' => $fakultas, 'name' => 'FITE']);
+        [$if, $si] = [(string) Str::uuid(), (string) Str::uuid()];
+        DB::table('prodi')->insert([
+            ['id' => $if, 'faculty_id' => $fakultas, 'name' => 'S1-IF', 'kode' => 'S1-IF'],
+            ['id' => $si, 'faculty_id' => $fakultas, 'name' => 'S1-SI', 'kode' => 'S1-SI'],
+        ]);
+        DB::table('naskah_prodi')->insert(['naskah_id' => $this->ia, 'prodi_id' => $if]);
+        $prop = fn (string $json) => '&quot;downloadableDocumentIds&quot;:'.$json;
+
+        $this->loginAdminUji();
+        $this->get('/admin/bukti-manfaat')->assertOk()->assertSee($prop('null'), false);
+
+        $this->loginUserUji();   // login yang tidak tercatat di tabel users
+        $this->get('/bukti-manfaat')->assertOk()->assertSee($prop('[]'), false);
+
+        foreach ([
+            ['kaprodi', ['prodi_id' => $if], '['.$this->ia.']'],
+            ['kaprodi', ['prodi_id' => $si], '[]'],
+            ['dekan', ['faculty_id' => $fakultas], '['.$this->ia.']'],
+            ['dosen', ['prodi_id' => $if], '[]'],   // akun tanpa jabatan
+            ['wr', [], 'null'],
+        ] as [$role, $user, $expected]) {
+            DB::table('roles')->insertOrIgnore(['name' => $role]);
+            $id = (string) Str::uuid();
+            DB::table('users')->insert(['id' => $id, 'email' => "{$id}@uji.test", 'password_hash' => 'x', 'is_active' => true,
+                'role_id' => DB::table('roles')->where('name', $role)->value('id'), ...$user]);
+            $this->loginUji($id);
+            $this->get('/bukti-manfaat')->assertOk()->assertSee($prop($expected), false);
+
+            DB::table('users')->where('id', $id)->update(['is_active' => false]);
+            $this->get('/bukti-manfaat')->assertOk()->assertSee($prop('[]'), false);   // akun dinonaktifkan
+        }
+    }
+
+    public function test_pengguna_login_tidak_bisa_diganti_dari_browser(): void
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test(BenefitEvidenceLivewire::class, ['role' => 'user', 'title' => 'Bukti Manfaat', 'actingUserId' => (string) Str::uuid()])
+            ->set('actingUserId', null);
+    }
 }

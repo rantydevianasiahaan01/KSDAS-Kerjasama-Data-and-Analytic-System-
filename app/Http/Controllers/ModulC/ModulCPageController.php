@@ -52,7 +52,13 @@ class ModulCPageController extends Controller
 
         $title = 'Bukti Manfaat';
 
-        return $this->reactPage($title, BenefitEvidenceLivewire::getComponentName(), ['role' => $request->route('role'), 'title' => $title]);
+        return $this->reactPage($title, BenefitEvidenceLivewire::getComponentName(), [
+            'role' => $request->route('role'),
+            'title' => $title,
+            // BUG-C-004: identitas sama dengan LaporanTindakLanjutController::download (admin = null, tidak dibatasi),
+            // agar tombol Unduh hanya tampil bila unduhannya memang diizinkan.
+            'actingUserId' => LoginUser::from($request)->scopeUserId(),
+        ]);
     }
 
     /**

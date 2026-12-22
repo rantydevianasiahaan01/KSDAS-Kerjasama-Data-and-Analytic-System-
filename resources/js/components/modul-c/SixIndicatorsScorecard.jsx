@@ -1,4 +1,5 @@
 import { describeSource, formatCalculatedAt, formatIndicatorValue, formatTarget, indicatorNote, progressPercent, summarizeDetail } from '../../lib/modul-c/ami';
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import AssetIcon from './AssetIcon';
 import badgeCheckIcon from './icons/badge-check.svg';
 import badgeXIcon from './icons/badge-x.svg';
@@ -27,7 +28,7 @@ export function StatusBadge({ indicator }) {
 
     return (
         <span
-            className={`flex h-[22px] shrink-0 items-center gap-[5px] rounded-[20px] px-2.5 text-[11.5px] leading-[normal] font-semibold ${achieved ? 'bg-badge-active-bg text-badge-valid-fg' : 'bg-danger-soft text-danger-text'}`}
+            className={`flex h-[22px] shrink-0 items-center gap-[5px] rounded-[20px] px-2.5 text-[11.5px] leading-[normal] font-semibold ${achieved ? GREEN_BADGE : 'bg-danger-soft text-danger-text'}`}
         >
             <AssetIcon icon={achieved ? ICONS.check : ICONS.x} />
             {achieved ? 'Tercapai' : 'Belum tercapai'}

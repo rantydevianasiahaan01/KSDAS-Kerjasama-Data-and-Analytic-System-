@@ -67,8 +67,19 @@ function uploadReport(wire, file, onProgress) {
  * ke naskah lain, supaya bukti tidak tercatat di naskah yang salah.
  * BE: BenefitEvidenceLivewire (simpan/ubah/hapus). `maxReportKb` hanya dikirim bila database siap,
  * jadi tanpa nilai itu halaman memakai data contoh dalam mode baca saja.
+ * `downloadableDocumentIds` (BUG-C-004) = id naskah yang PDF laporannya boleh diunduh; null = semua.
  */
-export default function BenefitEvidencePage({ layout, layoutByRole, role, title, documents = [], entries: initialEntries = [], canEdit = false, maxReportKb }) {
+export default function BenefitEvidencePage({
+    layout,
+    layoutByRole,
+    role,
+    title,
+    documents = [],
+    entries: initialEntries = [],
+    canEdit = false,
+    maxReportKb,
+    downloadableDocumentIds = null,
+}) {
     const frame = layout ?? layoutByRole[role];
     const getWire = useWire();
     const live = maxReportKb !== undefined;
@@ -133,6 +144,8 @@ export default function BenefitEvidencePage({ layout, layoutByRole, role, title,
                                 canAddEvidence={selected.canAddEvidence !== false}
                                 canUploadReport={Boolean(selected.canUploadReport)}
                                 maxReportKb={maxReportKb}
+                                // BUG-C-004: tombol Unduh hanya untuk naskah yang boleh diunduh (BE, ProdiScope N22).
+                                downloadableDocumentIds={downloadableDocumentIds}
                                 backHref={backHrefOf(selected, role)}
                                 // N9: tab Kegiatan & Kunjungan ditunda PM (14/12), jadi `sampleActivities` tidak dikirim:
                                 // tab, menu "Catat kegiatan", dan kartunya tidak tampil; ?buka=kegiatan membuka Manfaat Nyata.

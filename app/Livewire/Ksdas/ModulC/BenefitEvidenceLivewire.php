@@ -7,6 +7,7 @@ use App\Models\BenefitModel;
 use App\Services\ModulC\BenefitEvidenceService;
 use App\Services\ModulC\LoginUser;
 use App\Services\ModulC\ModulCAccess;
+use App\Services\ModulC\ProdiScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
@@ -48,6 +49,13 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
     #[Locked]
     public string $role = 'admin';
 
+    /**
+     * Pengguna login untuk batas unduhan PDF (null = tidak dibatasi, mis. admin). Dikunci seperti $role.
+     * Diisi ModulCPageController::benefitEvidence dengan LoginUser::scopeUserId().
+     */
+    #[Locked]
+    public ?string $actingUserId = null;
+
     /** PDF laporan tindak lanjut yang sudah diunggah sementara oleh Livewire. */
     public $laporanPdf = null;
 
@@ -73,7 +81,32 @@ class BenefitEvidenceLivewire extends RoleScopedLivewire
             'entries' => $service->entries(),
             'canEdit' => $this->canManage(),
             'maxReportKb' => self::MAX_REPORT_KB,
+            'downloadableDocumentIds' => $this->downloadableDocumentIds(),
         ];
+    }
+
+    /**
+     * BUG-C-004: id naskah yang PDF laporannya boleh diunduh pengguna ini (null = semua naskah).
+     * Aturannya sama dengan LaporanTindakLanjutController::download → ProdiScope::allowsNaskah (keputusan N22):
+     * admin/wr = semua; kaprodi/dekan = naskah prodinya (naskah_prodi); tanpa jabatan atau nonaktif = tidak ada.
+     * Hanya untuk tampilan (tombol Unduh disembunyikan); penolakan 403 tetap dilakukan di route unduhan.
+     *
+     * @return list<int>|null
+     */
+    private function downloadableDocumentIds(): ?array
+    {
+        $allowed = app(ProdiScope::class)->allowedProgramIds($this->actingUserId);
+        if ($allowed === null || $allowed === []) {
+            return $allowed;
+        }
+
+        return DB::table('naskah_prodi')
+            ->whereIn('prodi_id', $allowed)
+            ->distinct()
+            ->orderBy('naskah_id')
+            ->pluck('naskah_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /**

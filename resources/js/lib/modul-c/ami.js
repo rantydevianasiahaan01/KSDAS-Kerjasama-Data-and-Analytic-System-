@@ -52,12 +52,19 @@ export function amiImportPageUrl(role) {
 const numberFormat = (fractionDigits, signed = false) =>
     new Intl.NumberFormat('id-ID', { maximumFractionDigits: fractionDigits, signDisplay: signed ? 'exceptZero' : 'auto' });
 
-/** Nilai besar di kartu: jumlah = bilangan bulat ("3"); persen = maks. 1 desimal ("21%", "22,5%"); tren diberi tanda ("+12,5%"). */
+/**
+ * Desimal persen = presisi yang disimpan & dibandingkan BE (ami_results.value NUMERIC(12,2), AmiService membulatkan
+ * ke 2 desimal sebelum dicek terhadap target). Dengan presisi yang sama, nilai di bawah target tidak pernah tampil sama
+ * dengan target (BUG-C-005: 16,96 sempat tampil "17%" padahal Belum tercapai).
+ */
+const PERCENT_DIGITS = 2;
+
+/** Nilai besar di kartu: jumlah = bilangan bulat ("3"); persen = maks. 2 desimal ("21%", "22,5%", "16,96%"); tren diberi tanda ("+12,5%"). */
 export function formatIndicatorValue(indicator) {
     if (indicator.value === null || indicator.value === undefined) return '–';
     if (indicator.unit !== 'persen') return numberFormat(0).format(indicator.value);
 
-    return `${numberFormat(1, indicator.code === TREND_CODE).format(indicator.value)}%`;
+    return `${numberFormat(PERCENT_DIGITS, indicator.code === TREND_CODE).format(indicator.value)}%`;
 }
 
 /**
@@ -78,7 +85,8 @@ export function formatTarget(indicator, { perProdi = true } = {}) {
 export function formatTargetShort(indicator, { perProdi = true } = {}) {
     if (indicator.targetValue === null || indicator.targetValue === undefined) return '–';
     const operator = OPERATORS[indicator.targetOperator] ?? indicator.targetOperator;
-    const value = numberFormat(1).format(indicator.targetValue);
+    // Presisi sama dengan nilai (BUG-C-005), agar nilai dan target dibandingkan dengan angka yang sama di layar.
+    const value = numberFormat(PERCENT_DIGITS).format(indicator.targetValue);
 
     if (indicator.unit === 'persen') return `${operator} ${value}%`;
 

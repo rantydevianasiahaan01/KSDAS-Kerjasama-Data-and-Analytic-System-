@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import MaskIcon from './MaskIcon';
 import { documentCode } from '../../lib/modul-c/benefits';
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import {
     ALL_STATUS,
     amiYearLabel,
@@ -26,7 +27,7 @@ import { FilterDropdown } from './ProdiFilterBar';
  */
 const TONES = {
     navy: { badge: 'bg-surface-selected text-fg', icon: repeatSmallIcon },
-    green: { badge: 'bg-badge-active-bg text-badge-valid-fg', icon: badgeCheckIcon },
+    green: { badge: GREEN_BADGE, icon: badgeCheckIcon },
     red: { badge: 'bg-danger-soft text-danger-text', icon: badgeXIcon },
     muted: { badge: 'bg-progress-track text-fg-subtle', icon: null },
 };

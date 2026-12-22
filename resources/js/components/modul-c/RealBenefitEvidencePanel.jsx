@@ -3,6 +3,7 @@ import {
     DEFAULT_MAX_REPORT_KB,
     EVIDENCE_KINDS,
     benefitLabel,
+    canDownloadReport,
     documentCode,
     evidenceCount,
     evidenceFiles,
@@ -365,7 +366,7 @@ function BenefitTable({ entries, canEdit, canUpload, onEdit, onDelete, onShowEvi
  * Aksi. ASUMSI: kolom Verifikasi disembunyikan (BE belum punya status verifikasi); "Tanggal" = tanggal manfaat
  * (BE belum menyimpan tanggal dokumen); PDF hanya "Unduh" karena BE selalu mengirim PDF sebagai unduhan, tautan "Lihat".
  */
-function EvidenceTable({ files, canEdit, onRemove }) {
+function EvidenceTable({ files, canEdit, downloadableDocumentIds = null, onRemove }) {
     const headClass = 'px-3 py-2.5 text-left text-[12px] leading-normal font-normal text-fg-subtle';
     const actionClass = 'inline-flex items-center gap-[5px] text-[12.5px] font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-link';
 
@@ -418,11 +419,17 @@ function EvidenceTable({ files, canEdit, onRemove }) {
                                         <AssetIcon icon={ICONS.view} />
                                         Lihat
                                     </a>
-                                ) : (
+                                ) : canDownloadReport(file.entry, downloadableDocumentIds) ? (
                                     <a href={file.url} download={file.name} className={actionClass}>
                                         <AssetIcon icon={ICONS.download} />
                                         Unduh
                                     </a>
+                                ) : (
+                                    // BUG-C-004 (ASUMSI tampilan): tanpa izin unduh (mis. akun tanpa jabatan), tombol diganti "-"
+                                    // karena unduhannya pasti ditolak 403 oleh route unduhan.
+                                    <span className="text-[12.5px] text-fg-subtle">
+                                        -<span className="sr-only">Anda tidak memiliki akses mengunduh {file.name}</span>
+                                    </span>
                                 )}
                             </td>
                             {canEdit ? (
@@ -528,6 +535,8 @@ function DeleteDialog({ title, message, onConfirm, onClose, boundsRef }) {
  * - canAddEvidence: boolean = true      S5-04: false untuk naskah non-IA (tidak bisa mencatat, entri lama hanya dihapus)
  * - canUploadReport: boolean = true     false = modal unggah hanya menerima tautan
  * - maxReportKb: number = 10240         batas ukuran PDF dari BE
+ * - downloadableDocumentIds: number[]|null = null   id naskah yang PDF laporannya boleh diunduh (BE, ProdiScope N22);
+ *     null = semua boleh; naskah lain → tombol "Unduh" diganti "-" (BUG-C-004). Tautan "Lihat" tetap tampil.
  * - backHref: string|null = null        tujuan tombol kembali (detail/daftar naskah); null = tombol tidak tampil
  * - sampleActivities: Activity[]|null = null   kegiatan CONTOH (lib/modul-c/activities.js), selalu diberi label
  *     "Data contoh" dan tidak ikut dihitung di kartu ringkasan; null = tab Kegiatan & Kunjungan, menu "Catat kegiatan",
@@ -548,6 +557,7 @@ export default function RealBenefitEvidencePanel({
     canAddEvidence = true,
     canUploadReport = true,
     maxReportKb = DEFAULT_MAX_REPORT_KB,
+    downloadableDocumentIds = null,
     backHref = null,
     sampleActivities = null,
     initialAction = null,
@@ -704,6 +714,7 @@ export default function RealBenefitEvidencePanel({
                                             documentType={entry.source?.type ?? document.type}
                                             partner={entry.source ? null : document.partner}
                                             defaultOpen={entry.id === firstWithEvidence?.id}
+                                            canDownload={canDownloadReport(entry, downloadableDocumentIds)}
                                         />
                                     ))}
                                 </ul>
@@ -714,7 +725,12 @@ export default function RealBenefitEvidencePanel({
                                     "n berkas" (drill-down asesor) terlihat dan bisa dihapus. Saringan verifikasi hanya untuk admin. */}
                                 <EvidenceToolbar search={search} onSearch={setSearch} kind={kind} onKind={setKind} canEdit={canEdit} />
                                 {shownFiles.length > 0 ? (
-                                    <EvidenceTable files={shownFiles} canEdit={canEdit} onRemove={(file) => setDeleting({ kind: 'file', file })} />
+                                    <EvidenceTable
+                                        files={shownFiles}
+                                        canEdit={canEdit}
+                                        downloadableDocumentIds={downloadableDocumentIds}
+                                        onRemove={(file) => setDeleting({ kind: 'file', file })}
+                                    />
                                 ) : (
                                     // ASUMSI: teks keadaan kosong tab Bukti Dukung tidak ada di desain.
                                     <p className="py-10 text-center text-[12.5px] leading-normal text-fg-subtle">

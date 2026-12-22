@@ -1,3 +1,4 @@
+import { GREEN_BADGE } from '../../lib/modul-c/tones';
 import { useId, useState } from 'react';
 import { BarList } from './AnalyticSummaryCharts';
 import AssetIcon from './AssetIcon';
@@ -77,7 +78,7 @@ function CrossProgramRow({ item }) {
             </div>
             <span
                 title="Naskah dihitung +1 di setiap prodi terkait"
-                className="shrink-0 rounded-control-sm bg-badge-active-bg py-[5px] pr-[11px] pl-2.5 text-[11.5px] leading-normal font-semibold text-badge-valid-fg"
+                className={`shrink-0 rounded-control-sm py-[5px] pr-[11px] pl-2.5 text-[11.5px] leading-normal font-semibold ${GREEN_BADGE}`}
             >
                 +1 / prodi
             </span>
