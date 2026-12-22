@@ -278,8 +278,10 @@ class NaskahCommentService
             'sudah ditindaklanjuti admin'.($decision !== null ? " ({$decision})" : '').($reply !== null ? ': '.Str::limit($reply, 150) : ''),
             self::NOTIFY_FOLLOWED_UP,
             function () use ($comment, $adminId, $now) {
+                // toBase(): updated_at tidak ikut berubah, karena updated_at hanya untuk perubahan isi oleh pemilik (BUG-C-002).
                 CommentModel::whereKey($comment->id)
                     ->whereNull('dibaca_pada')
+                    ->toBase()
                     ->update(['dibaca_oleh' => $adminId, 'dibaca_pada' => $now]);
                 $this->closeAdminNotifications($comment->id);
             },
@@ -355,7 +357,9 @@ class NaskahCommentService
     private function transition(CommentModel $comment, array $from, array $changes, string $title, string $phrase, string $type, ?callable $after = null, array $audit = []): ?CommentModel
     {
         $done = DB::transaction(function () use ($comment, $from, $changes, $title, $phrase, $type, $after, $audit) {
-            $count = CommentModel::whereKey($comment->id)->whereIn('status', $from)->update($changes);
+            // toBase(): update lewat Eloquent ikut mengisi updated_at sehingga komentar tampil "diubah" (isEdited)
+            // padahal isinya tidak diubah pemilik. Perubahan status admin tidak boleh menyentuh updated_at (BUG-C-002).
+            $count = CommentModel::whereKey($comment->id)->whereIn('status', $from)->toBase()->update($changes);
             if ($count === 1 && $after !== null) {
                 $after();
             }

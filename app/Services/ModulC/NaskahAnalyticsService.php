@@ -31,7 +31,11 @@ class NaskahAnalyticsService
 
     public const SCOPES = ['nasional' => 'Nasional', 'lokal' => 'Lokal', 'internasional' => 'Internasional'];
 
-    /** Bidang mitra; kode & label sama dengan CATEGORIES di analytics.js. */
+    /**
+     * Bidang mitra; kode & label sama dengan PARTNER_CATEGORIES di analytics.js. Kode = UPPER(bidang_mitra) Modul B
+     * (NaskahModulB), jadi wajib memuat semua pilihan Mitra::BIDANG_OPTIONS. Bidang yang tidak ada di sini tidak
+     * terhitung di grafik mana pun (BUG-C-001: "Lainnya" sempat hilang).
+     */
     public const CATEGORIES = [
         'PENDIDIKAN' => 'Pendidikan',
         'INDUSTRI' => 'Industri',
@@ -40,6 +44,7 @@ class NaskahAnalyticsService
         'LEMBAGA' => 'Lembaga',
         'YAYASAN' => 'Yayasan',
         'UMKM' => 'UMKM',
+        'LAINNYA' => 'Lainnya',
     ];
 
     /**

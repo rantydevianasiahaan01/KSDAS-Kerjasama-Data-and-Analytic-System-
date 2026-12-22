@@ -3,6 +3,7 @@
 namespace Tests\Feature\ModulC;
 
 use App\Livewire\Ksdas\ModulC\AnalysisLivewire;
+use App\Models\ModulB\Mitra;
 use App\Services\ModulC\NaskahAnalyticsService;
 use App\Services\ModulC\ProdiScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -123,7 +124,7 @@ class AnalysisReportTest extends TestCase
         $this->assertSame(['id' => 2022, 'label' => '2022', 'value' => 1], $summary['byYear'][0]);
         $this->assertSame([1, 0, 1, 4, 1], array_column($summary['byYear'], 'value'));
         // Bidang & skop menghitung naskah, bukan mitra.
-        $this->assertSame(['Pendidikan' => 2, 'Industri' => 3, 'Pemerintah' => 1, 'Organisasi' => 0, 'Lembaga' => 0, 'Yayasan' => 0, 'UMKM' => 0, 'Tanpa kategori' => 1], $this->values($summary['byCategory']));
+        $this->assertSame(['Pendidikan' => 2, 'Industri' => 3, 'Pemerintah' => 1, 'Organisasi' => 0, 'Lembaga' => 0, 'Yayasan' => 0, 'UMKM' => 0, 'Lainnya' => 0, 'Tanpa kategori' => 1], $this->values($summary['byCategory']));
         $this->assertSame(['Nasional' => 3, 'Lokal' => 1, 'Internasional' => 2, 'Belum diisi' => 1], $this->values($summary['byScope']));
         $this->assertNull(last($summary['byScope'])['id']);
 
@@ -147,6 +148,29 @@ class AnalysisReportTest extends TestCase
 
         $active = array_column($result['mapCounts'], 'activeAgreements', 'partnerId');
         $this->assertEquals([$this->mitra['Beta'] => 1, $this->mitra['alfa'] => 2, $this->mitra['Gama'] => 1, $this->mitra['Delta'] => 0, $this->mitra['Epsilon'] => 1], $active);
+    }
+
+    /** BUG-C-001: naskah bermitra bidang "Lainnya" (pilihan sah Modul B) ikut terhitung, tidak hilang dari grafik bidang. */
+    public function test_bidang_lainnya_ikut_terhitung(): void
+    {
+        $this->mitra['Zeta'] = $this->mitraUji('Zeta', 'Nasional', 'Lainnya');
+        $this->naskah('PKS', 'PKS Zeta', 'Zeta', '2025-11-01', '2027-11-01', [$this->if]);
+
+        $summary = $this->muat()['summary'];
+
+        $this->assertSame(8, $summary['total']);
+        $this->assertSame(1, $this->values($summary['byCategory'])['Lainnya']);
+        $this->assertSame('LAINNYA', collect($summary['byCategory'])->firstWhere('label', 'Lainnya')['id']);
+        // Setiap naskah masuk tepat satu baris bidang, jadi jumlah semua baris = total naskah.
+        $this->assertSame($summary['total'], array_sum(array_column($summary['byCategory'], 'value')));
+    }
+
+    /** BUG-C-001: setiap pilihan bidang mitra Modul B punya baris di grafik bidang Modul C (kode = UPPER(bidang_mitra)). */
+    public function test_semua_pilihan_bidang_modul_b_punya_kategori(): void
+    {
+        foreach (Mitra::BIDANG_OPTIONS as $bidang) {
+            $this->assertSame($bidang, NaskahAnalyticsService::CATEGORIES[strtoupper($bidang)] ?? null, "Bidang {$bidang} belum ada di CATEGORIES.");
+        }
     }
 
     public function test_setiap_filter_dan_gabungannya(): void
