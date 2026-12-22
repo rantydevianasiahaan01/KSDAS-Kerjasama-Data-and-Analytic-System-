@@ -202,26 +202,26 @@ function ReportContent({ programs, academicYears, downloadUrl, sampleReport }) {
             const request = ++requestRef.current;
             let next;
             try {
-                const result = await wire()?.call('pratinjau', prodiId, Number(academicYearId));
-                next = result?.ok
-                    ? { status: 'ready', report: result.report, downloadUrl: result.downloadUrl ?? null, pdfUrl: result.pdfUrl ?? null, error: '' }
-                    : { ...FORM_STATE, error: result?.message ?? 'Laporan gagal disusun. Coba lagi.' };
-            } catch {
-                next = { ...FORM_STATE, error: 'Laporan gagal disusun karena koneksi terputus. Coba lagi.' };
-            }
-            if (request !== requestRef.current) return;
-            setState(next);
-            setActiveSection(null);
-        },
-        [wire],
-    );
+                    const result = await wire()?.call('pratinjau', prodiId, Number(academicYearId));
+                    next = result?.ok
+                        ? { status: 'ready', report: result.report, downloadUrl: result.downloadUrl ?? null, pdfUrl: result.pdfUrl ?? null, error: '' }
+                        : { ...FORM_STATE, error: result?.message ?? 'Laporan gagal disusun. Coba lagi.' };
+                } catch {
+                    next = { ...FORM_STATE, error: 'Laporan gagal disusun karena koneksi terputus. Coba lagi.' };
+                }
+                if (request !== requestRef.current) return;
+                setState(next);
+                setActiveSection(null);
+            },
+            [wire],
+        );
 
-    // Halaman dibuka dari modal Analisis (?prodi=&tahun_akademik=): langsung susun laporan.
-    useEffect(() => {
-        if (mockMode) return;
-        const params = readReportParams(window.location.search);
-        if (params.prodiId && params.academicYearId) fetchPreview(params);
-    }, [fetchPreview, mockMode]);
+        // Halaman dibuka dari modal Analisis (?prodi=&tahun_akademik=): langsung susun laporan.
+        useEffect(() => {
+            if (mockMode) return;
+            const params = readReportParams(window.location.search);
+            if (params.prodiId && params.academicYearId) fetchPreview(params);
+        }, [fetchPreview, mockMode]);
 
     // Memilih ulang di modal halaman ini: alamat ikut diperbarui agar muat ulang menampilkan laporan yang sama.
     const submit = (next) => {
